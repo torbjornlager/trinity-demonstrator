@@ -189,6 +189,15 @@ seed when the hub is unreachable). The hub URL the directory queries is the
 `PORTAL_HUB_URL` constant in `web/demonstrator.html` (empty = same origin, so
 the node serving the page is itself the hub).
 
+An experimental alternative view, **Discovery Globe**, is
+[`examples/APIs/discovery-globe.html`](../APIs/discovery-globe.html). Every node
+serves it at `/examples/APIs/discovery-globe.html`, and it leaves `/discovery-hub` unchanged.
+It shows the same register and filters beside a globe of the nodes, the links between them and
+places where Prolog is developed and taught. It queries the same relations, plus two optional
+ones the hub does not serve yet: `node_link(From, To, Kind)` and `node_location(Id, Lat, Lng)`.
+`#demo` adds two pretend nodes (Brisbane and Helsinki) running actor sessions against N3. Its
+source is maintained in the separate `trinity-discovery-hub` repository.
+
 Tests: [`tests/discovery_hub_tests.pl`](../../tests/discovery_hub_tests.pl)
 (status derivation + a hub/peer integration pass).
 
