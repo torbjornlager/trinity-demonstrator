@@ -919,6 +919,9 @@ function initGlobe() {
       .polygonsTransitionDuration(0)
       .htmlLat("lat").htmlLng("lng").htmlAltitude(0.008).htmlTransitionDuration(0)
       .htmlElement(marker)
+      // A hair above the surface: at close zoom globe.gl's occlusion test
+      // otherwise treats surface markers as hidden behind the globe.
+      .htmlAltitude(0.0002)
       .htmlElementVisibilityModifier(function (el, visible) { el.style.visibility = visible ? "visible" : "hidden"; })
       .onGlobeClick(function () { if (selectedKey) showInfo(null); })
       .ringColor(function () { var c = hexRgb(css("--up")); return function (t) { return "rgba(" + c + "," + (1 - t).toFixed(2) + ")"; }; })
