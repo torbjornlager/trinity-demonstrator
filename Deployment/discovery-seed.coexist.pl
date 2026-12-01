@@ -3,14 +3,26 @@
 % (see compose.hub-attach.yaml). n0 itself is added automatically and
 % self-probes localhost, so it is not listed here.
 %
-% A seed lists addresses only. Everything a card shows (implementation,
-% version, description, profile, auth, capabilities) comes from each
-% node's own /node_info.
+% A seed lists addresses, and optionally where each node runs. Everything
+% a card shows (implementation, version, description, profile, auth,
+% capabilities) comes from each node's own /node_info.
 %
 % Every peer is DISPLAYED at its public URL but PROBED over the container
 % network at its in-stack service name and port — fast, no NAT hairpin,
 % and nothing extra exposed publicly. (Demonstrator service names/ports:
 % wp_n1:3051, wp_n2:3052, wp_n3:3053, wp_n4:3055, wp_n5:3060.)
+
+% Where the nodes run, for the Discovery Globe (node_location/3): all of
+% them on one machine in Skarhamn, on the island of Tjorn.  A node that
+% reports its own /node_info `location` overrides its line here.
+seed_location(n0, 57.988, 11.546, 'Skärhamn, Tjörn, Sweden').
+seed_location(n1, 57.988, 11.546, 'Skärhamn, Tjörn, Sweden').
+seed_location(n2, 57.988, 11.546, 'Skärhamn, Tjörn, Sweden').
+seed_location(n3, 57.988, 11.546, 'Skärhamn, Tjörn, Sweden').
+seed_location(n4, 57.988, 11.546, 'Skärhamn, Tjörn, Sweden').
+seed_location(n5, 57.988, 11.546, 'Skärhamn, Tjörn, Sweden').
+seed_location(n6, 57.988, 11.546, 'Skärhamn, Tjörn, Sweden').
+seed_location(n7, 57.988, 11.546, 'Skärhamn, Tjörn, Sweden').
 
 seed_node(n1, 'https://n1.elfenbenstornet.se').
 seed_probe_url(n1, 'http://wp_n1:3051').

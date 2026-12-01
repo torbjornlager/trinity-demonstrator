@@ -99,7 +99,10 @@ test(long_or_missing_node_text_is_bounded,
                             10, Short),
     discovery_hub:info_text(description, _{description:null}, 10, Empty).
 
-% The production seeds hold addresses only; the hub adds its own row.
+% The production seeds hold addresses only, plus where each node runs
+% (seed_location/4: deployment knowledge like the probe address, not a
+% self-description); the hub adds its own row.  Labels, descriptions and
+% capabilities always come from the node's own /node_info.
 test(production_seeds_hold_addresses_only,
      [cleanup(discovery_hub:clear_seed)]) :-
     forall(member(File, ['Deployment/discovery-seed.coexist.pl',
@@ -108,7 +111,8 @@ test(production_seeds_hold_addresses_only,
            ( discovery_hub:load_seed_file(File),
              discovery_hub:read_seed_terms(File, Terms),
              assertion(forall(member(T, Terms),
-                              ( T = seed_node(_, _) ; T = seed_probe_url(_, _) ))) )),
+                              ( T = seed_node(_, _) ; T = seed_probe_url(_, _)
+                              ; T = seed_location(_, _, _, _) ))) )),
     discovery_hub:load_seed_file('Deployment/discovery-seed.coexist.pl'),
     discovery_hub:ensure_seed('http://localhost'),
     findall(Id, discovery_hub:seed_node(Id, _), Ids0),
