@@ -33,6 +33,12 @@ unreachable.
 > than `node/1` (the node server owns `node/1`). Slices 2–4 (capability
 > harvesting, the query builder, authenticated self-registration) remain
 > as specified below.
+>
+> **Revision (1 December 2026).** Slice 3 is no longer "authenticated
+> self-registration". It is **open self-registration by node opt-in**
+> (§5.1): anyone may nominate an address, and the hub lists a node only if
+> the node's own `/node_info` asks to be listed by this hub. Accepted nodes
+> are **listed immediately**, without owner approval.
 
 ---
 
@@ -88,6 +94,12 @@ Two rules fall straight out:
 - **A node never reports its own liveness.**  Status is something the hub
   *decides* by probing — otherwise a dead node that lies stays "up"
   forever (see §4).
+
+Self-registered nodes (§5.1) have **no seed tier**. Their `url` is the
+address the hub itself fetched and verified, and their `id` is derived by
+the hub, so neither comes from the node's say-so. Everything else they
+show is self-reported or hub-observed, as for seed nodes. A fourth fact,
+`node_tier(Id, curated | registered)`, records which kind a node is.
 
 ### 2.2 Normalized relations, not one fat tuple
 
@@ -410,6 +422,13 @@ The read/query path stays **`open`**; the write/register path requires
 **`private`** (an authenticated principal).  Otherwise a stranger could
 advertise a fake "actor node" and poison the directory.
 
+> **Superseded for registration by §5.1.** Requiring an authenticated
+> principal turned out to exclude the very people who should register: the
+> owner of a new node elsewhere has no account on the hub, and a signed-in
+> user could still claim an address that is not theirs. §5.1 replaces the
+> question "who is asking?" with "does the node at this address ask to be
+> listed?". The analysis below still governs the custodian's control pid.
+
 It is tempting to say the custodian stays "dumb about identity" and let
 authority be enforced **at the HTTP boundary in front** — the node only
 injects a `register` message if the request cleared the `private` boundary.
@@ -443,6 +462,121 @@ The first slice therefore ships **probe-only**, with no self-registration
 at all — which also means the spoofing surface above does not exist yet.
 It must be closed as a precondition of the registration phase (§9), not
 after.
+
+### 5.1 Open self-registration by node opt-in (slice 3, revised)
+
+**Principle.** Anyone may *nominate* an address. The hub lists the node
+only if the node's own `/node_info` says that it wants to be listed by
+this hub. Only whoever runs the server can change what its `/node_info`
+says, so that statement is the proof of control: no accounts, passwords
+or tokens are needed. A nomination never changes the register by itself;
+it only asks the hub to look.
+
+**Node side: two new `/node_info` fields.**
+
+| Field | Example | Meaning |
+| --- | --- | --- |
+| `discovery_hubs` | `["https://n0.elfenbenstornet.se"]` | Hubs this node asks to be listed by. Absent or empty: not opted in. |
+| `location` (optional) | `{"lat": -27.47, "lng": 153.03, "place": "Brisbane, Australia"}` | Where the node runs; feeds `node_location/3`. |
+
+`/node_info` already reports `self_url`, which is the other half of the
+proof. On the native node the fields come from settings such as
+`WP_DISCOVERY_HUBS` (a comma-separated list) and `WP_LOCATION`
+(`lat,lng,place`). The Trealla, GNU Prolog and ECLiPSe ports add the same
+two fields. Optionally, a node *announces* itself at startup by
+nominating its `self_url` to each hub in `discovery_hubs`, best effort
+with a few retries, so that its owner does not have to use the form.
+
+**Hub side: admission.** A nomination of `Url` makes the custodian spawn
+one transient prober (the §3.2 pattern). The node is admitted when all
+of these hold:
+
+```prolog
+admissible(Url, Info) :-
+    get_dict(self_url, Info, Url),               % the node claims this address
+    get_dict(discovery_hubs, Info, Hubs),
+    hub_public_url(Me), memberchk(Me, Hubs),     % and asks this hub to list it
+    call_succeeds(Url, true).                    % and answers /call
+```
+
+Admission is **immediate**: the node appears in the next published
+replica, with `node_tier(Id, registered)`, and from then on is probed on
+the ordinary 30s sweep with status derived exactly as in §4.
+
+**Identity.** Registered nodes never receive `nN` names; those stay
+reserved for the curated seed. The hub derives the id from the host
+(`'prolog.example.org'`, or `'prolog.example.org:8443'` when a port is
+needed to tell two nodes apart). A nomination for an address that is
+already listed is a no-op that reports the existing id.
+
+**Leaving.** Nobody can remove a node they do not run, and nobody needs to:
+
+- If a probe succeeds but `discovery_hubs` no longer names this hub, or
+  `self_url` no longer matches, the node is removed at that probe.
+- If a registered node stays `down` for **7 days**, it is removed.
+- The hub owner can remove and block a node from n0's owner-local
+  toplevel (`deregister/1` and `block_host/1`, sent to the control pid).
+
+**Answers the nominator receives.** The nomination call waits for its
+probe (bounded by the probe timeout) and replies with one of:
+
+```prolog
+listed(Id)                    % admitted now, or already listed
+not_opted_in                  % /node_info lacks this hub in discovery_hubs
+self_url_mismatch(Reported)   % /node_info names another address
+unreachable(Reason)           % no usable /node_info or /call
+refused(Reason)               % blocked, cap reached, rate-limited, unsafe address
+```
+
+The "Add your node" panel in the hub's pages turns these into
+instructions, for example "your `/node_info` does not list this hub yet:
+set `WP_DISCOVERY_HUBS=https://n0.elfenbenstornet.se`".
+
+**Protections (preconditions of the slice, not follow-ups).** The hub now
+fetches addresses that strangers supply, so it must not become a tool for
+reaching other machines or for flooding:
+
+- **Unsafe addresses:** `https` only; resolve the host and refuse loopback,
+  private (10/8, 172.16/12, 192.168/16), link-local, carrier-grade NAT
+  (100.64/10) and IPv6 unique-local or link-local addresses; connect to the
+  address that was checked, so DNS rebinding cannot swap it; follow no
+  redirects to another host.
+- **Bounded fetches:** short timeout (5s) and a size limit on `/node_info`
+  (64 KB).
+- **Volume:** nominations are rate-limited per client with the node's
+  existing admission machinery; at most one prober per address at a time;
+  a cap on the number of registered nodes (initially 200); an owner-local
+  `blocked_host/1` list.
+- **Control pid:** nominations reach the custodian only through the
+  unpublished control pid of §5, mitigation 1. Even a forged `nominate`
+  message can only trigger a check, never a listing, so the capability
+  token of §5, mitigation 2, is optional for nominations. It stays
+  required for owner actions such as `deregister/1` and `block_host/1`.
+
+**Why listing is immediate.** Approval would be safer while the network is
+small, but it puts the hub owner in the path of every new node, which
+works against the point of a federated network. The protections above,
+the separate `registered` tier (a "community" badge in the UI and a
+filter), and the owner's remove-and-block actions are the counterweight.
+An approval step can be added later as a pending state between
+nomination and listing without changing anything else.
+
+**Relations added to the directory.**
+
+```prolog
+node_tier(Id, Tier).                 % curated | registered
+node_location(Id, Lat, Lng).         % self-reported, from /node_info location
+node_place(Id, Place).               % the location's human-readable name
+node_registered_at(Id, Time).        % hub-observed
+```
+
+`node_location/3` is the relation the Discovery Globe already asks for;
+curated nodes can get one from a `seed_location/4` fact in the seed.
+
+**What the nomination does not cover.** Links between nodes
+(`node_link/3`, "From is running against To") need their own source; a
+node could report its open sessions in `/node_info`, but that is a
+separate decision.
 
 ---
 
@@ -557,10 +691,14 @@ Then, only once the registry has proven boring:
    that publishes `services` and `provides` (the first slice-1-external
    node change); lattice / auth / capability filters; the visible goal;
    "Open in toplevel".
-3. **Authenticated self-registration** over the `private` boundary, with
-   the §5 spoofing fix (off-registry control pid + verified capability) as
-   a precondition, not a follow-up; `register` / `deregister`; TTL aging of
-   self-registered nodes.
+3. **Open self-registration by node opt-in** (§5.1, revised 1 December
+   2026): `discovery_hubs` and optional `location` in `/node_info` on every
+   port; nomination through the unpublished control pid, with an HTTP entry
+   point and an "Add your node" panel; immediate listing in the
+   `registered` tier; removal on withdrawn opt-in or 7 days down. The
+   unsafe-address, size, rate and cap protections of §5.1 are
+   preconditions, not follow-ups. The hub side can be built and tested
+   against a stub node serving a fixed `/node_info` before any port changes.
 4. **(Optional)** derived buttons; adaptive probe backoff; registry
    federation/gossip between hubs.
 
@@ -587,7 +725,21 @@ Resolved:
   remaining open part is mechanical (how to run `actor` internally
   while advertising a narrower public profile), tracked below.
 
+- **Registration is by node opt-in, and listing is immediate** (decided
+  1 December 2026; §5.1). Control of an address is proven by what the
+  address itself serves, not by an account on the hub. Registered nodes
+  form their own tier with hub-derived ids, and leave when they withdraw
+  the opt-in or stay down for 7 days.
+
 Still open:
+
+- **Nomination entry point.** A small `POST` route on the hub node, or a
+  `/call`-visible predicate that forwards to the control pid? The route
+  keeps `/call` free of side effects; the predicate needs no change to the
+  node's routes.
+- **Startup announcement.** Which ports announce themselves to their
+  `discovery_hubs` at startup, and with what retry schedule.
+- **Limits.** Whether 7 days and 200 nodes are the right first values.
 
 - **Probe transport.**  Plain HTTP `GET /node_info`, or an `rpc/2-3` call so the
   probe path exercises the same cross-node machinery the demonstrator
