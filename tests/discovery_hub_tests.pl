@@ -791,6 +791,16 @@ test(read_side_tier_location_and_place) :-
     assertion(\+ node_location(n1, _, _)),
     assertion(node_registered_at(r1, Now)).
 
+test(seed_file_is_read_as_utf8, Codes == [0'S,0'k,0'\xE4,0'r]) :-
+    tmp_file_stream(File, Out, [encoding(utf8), extension(pl)]),
+    format(Out, "seed_location(x1, 57.988, 11.546, 'Sk\xE4rhamn').~n", []),
+    close(Out),
+    setup_call_cleanup(
+        true,
+        ( discovery_hub:read_seed_terms(File, [seed_location(x1, _, _, Place)]),
+          atom_codes(Place, All), length(Codes, 4), append(Codes, _, All) ),
+        delete_file(File)).
+
 test(published_record_drops_seed_location) :-
     reg_record(r1, u, 1, 1, N),
     discovery_hub:published_record(N, Rec),

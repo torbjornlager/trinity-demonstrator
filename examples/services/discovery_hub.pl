@@ -221,9 +221,11 @@ load_seed_file(File) :-
     clear_seed,
     forall(member(Term, Terms), assert_seed_term(Term)).
 
+%   Seed files are UTF-8 whatever the locale (a container often has none),
+%   so place names such as Skärhamn survive.
 read_seed_terms(File, Terms) :-
     setup_call_cleanup(
-        open(File, read, Stream),
+        open(File, read, Stream, [encoding(utf8)]),
         read_seed_stream(Stream, Terms),
         close(Stream)).
 
