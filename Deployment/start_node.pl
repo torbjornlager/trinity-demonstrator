@@ -303,6 +303,10 @@ resolve_config([port-Port, public_url-PublicURL, options-Options]) :-
     tutorial_sections_option(TutorialSections0, TutorialOpts),
     env_atom('WP_DESCRIPTION', '', Description),
     description_option(Description, DescriptionOpts),
+    csv_atoms('WP_DISCOVERY_HUBS', DiscoveryHubs),
+    discovery_hubs_option(DiscoveryHubs, DiscoveryOpts),
+    env_atom('WP_LOCATION', '', LocationText),
+    location_option(LocationText, LocationOpts),
     owner_option(Auth, OwnerOpts),
     shared_db_option(SharedOpts),
     append([
@@ -326,6 +330,8 @@ resolve_config([port-Port, public_url-PublicURL, options-Options]) :-
         LoadUriOpts,
         TutorialOpts,
         DescriptionOpts,
+        DiscoveryOpts,
+        LocationOpts,
         OwnerOpts,
         SharedOpts
     ], Options).
@@ -354,6 +360,29 @@ tutorial_sections_option(Sections, [tutorial_sections(Sections)]).
 %  WP_DESCRIPTION: the node's one-line self-description in /node_info.
 description_option('', []) :- !.
 description_option(Description, [description(Description)]).
+
+%  WP_DISCOVERY_HUBS: comma-separated discovery hubs this node asks to be
+%  listed by (its /node_info `discovery_hubs`; discovery hub plan §5.1),
+%  e.g. https://n0.elfenbenstornet.se.  Unset: not opted in.
+discovery_hubs_option([], []) :- !.
+discovery_hubs_option(Hubs, [discovery_hubs(Hubs)]).
+
+%  WP_LOCATION: "lat,lng,place", e.g. "57.70,11.97,Gothenburg, Sweden"
+%  (the place may itself contain commas).  Advertised as `location`.
+location_option('', []) :- !.
+location_option(Text, [location(Lat, Lng, Place)]) :-
+    atom_string(Text, S),
+    split_string(S, ",", "", [LatS0, LngS0|PlaceParts]),
+    split_string(LatS0, "", " \t", [LatS]),
+    split_string(LngS0, "", " \t", [LngS]),
+    number_string(Lat, LatS),
+    number_string(Lng, LngS),
+    atomic_list_concat(PlaceParts, ',', Place0),
+    split_string(Place0, "", " \t", [Place]),
+    !.
+location_option(Text, _) :-
+    throw(error(domain_error(wp_location, Text),
+                context(location_option/2, 'WP_LOCATION is "lat,lng,place"'))).
 
 owner_option(private, [owner(Owner)]) :-
     env_atom('WP_OWNER', '', Owner),

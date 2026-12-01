@@ -221,9 +221,11 @@ resolve to public machines are checked. The read side adds `node_tier/2`,
 `node_location/3`, `node_place/2` and `node_registered_at/2`; a seed may give
 curated nodes a location with `seed_location(Id, Lat, Lng, Place)`.
 
-Nodes cannot opt in until their `/node_info` can carry `discovery_hubs` (and
-optionally `location`): that is the node-side half of slice 3, still to be
-added to swi-prolog-node and the other ports.
+A SWI node opts in with the `discovery_hubs/1` node option (and may report
+where it runs with `location/3`), or, when started with
+`Deployment/start_node.pl`, with `WP_DISCOVERY_HUBS` and `WP_LOCATION`; see
+[`docs/DISCOVERY_NODE_METADATA.md`](../../docs/DISCOVERY_NODE_METADATA.md).
+The Trealla, GNU Prolog and ECLiPSe ports do not report these fields yet.
 
 Tests: [`tests/discovery_hub_tests.pl`](../../tests/discovery_hub_tests.pl)
 (status derivation + a hub/peer integration pass).

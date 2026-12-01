@@ -54,8 +54,12 @@ unreachable.
 > nomination entry point is a `POST` route registered by the hub itself,
 > so `/call` stays free of side effects and no node route changes. The
 > "answers /call" check accepts any reply in the Web Prolog JSON format,
-> because a RELATION node may refuse the goal `true`. Still to do: the
-> node-side `/node_info` fields in swi-prolog-node and the other ports.
+> because a RELATION node may refuse the goal `true`. On the node side,
+> swi-prolog-node reports `discovery_hubs` and `location` from the
+> `discovery_hubs/1` and `location/3` node options (1 December 2026), and
+> `Deployment/start_node.pl` sets them from `WP_DISCOVERY_HUBS` and
+> `WP_LOCATION`. Still to do: the same fields in the Trealla, GNU Prolog and
+> ECLiPSe ports, and the optional startup announcement.
 
 ---
 

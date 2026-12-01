@@ -12,6 +12,8 @@ from the hub's probes.
 | `profile`, `auth` | badges, plus the profile's routes | — |
 | `provides`, `services` | capability lists and filters | — |
 | `self_contained` | portability badge | — |
+| `location` | where the node sits on the Discovery Globe; optional | place 80 characters |
+| `discovery_hubs` | not shown; the opt-in to open registration (see below) | 8 hubs |
 
 Whitespace is collapsed and longer text is cut. A missing field shows as
 nothing. A description should add only what the card cannot already show.
@@ -29,6 +31,31 @@ nothing. A description should add only what the card cannot already show.
 SWI and Trealla report their engine version from `version_data`. A RELATION
 node (N0) advertises exactly its relation patterns as `provides`. N7 reports
 its shared database's export list, `self_contained`, and `ECLiPSe Prolog`.
+
+## Opting in to a hub (open self-registration)
+
+A node outside the curated seed joins a hub's register by naming the hub
+in its own `/node_info` and then being nominated (plan §5.1; the "Add your
+node" panel in the Discovery Globe, or `POST /discovery/nominate`). The hub
+checks that `self_url` is the nominated address and that `discovery_hubs`
+names the hub.
+
+On a SWI node these come from node options, or from environment variables
+when the node is started with `Deployment/start_node.pl`:
+
+| `/node_info` field | node option | `start_node.pl` variable |
+|---|---|---|
+| `discovery_hubs` | `discovery_hubs(["https://n0.elfenbenstornet.se"])` | `WP_DISCOVERY_HUBS=https://n0.elfenbenstornet.se` (comma-separated) |
+| `location` | `location(57.70, 11.97, "Gothenburg, Sweden")` | `WP_LOCATION="57.70,11.97,Gothenburg, Sweden"` |
+| `self_url` | `public_url(...)` | `WP_PUBLIC_URL` |
+
+Both fields are absent unless configured. The curated nodes do not need
+`discovery_hubs`; they can still report a `location`.
+
+`location/3` and `discovery_hubs/1` need swi-prolog-node `f225d20` or later.
+An older node refuses `location(...)` at startup (an option term must have
+one argument there), so set `WP_LOCATION` only on nodes built from a
+demonstrator that pins `f225d20` or later.
 
 ## Release order
 
