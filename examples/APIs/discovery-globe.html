@@ -947,6 +947,13 @@ function initGlobe() {
   ctl.autoRotate = spinOn; ctl.autoRotateSpeed = 0.45; ctl.enableDamping = true; ctl.minDistance = 100.3; ctl.maxDistance = 900;
   ctl.addEventListener("start", pauseSpin);
   globe.pointOfView({ lat: 38, lng: 8, altitude: 2.3 }, 0);
+  // onZoom is not reliably fired for programmatic camera moves (flyTo,
+  // zoom buttons), and the data mode can change after a zoom; recheck both.
+  var seenView = "";
+  setInterval(function () {
+    var a = globe.pointOfView().altitude, k = a.toFixed(5) + MODE;
+    if (k !== seenView) { seenView = k; zoomChanged(a); }
+  }, 500);
   var stage = $("stage");
   var sized = new ResizeObserver(function () { globe.width(stage.clientWidth).height(stage.clientHeight); });
   sized.observe(stage);
