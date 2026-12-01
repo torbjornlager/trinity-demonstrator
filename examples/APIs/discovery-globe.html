@@ -285,7 +285,7 @@ input::placeholder{color:var(--muted);opacity:.8;font-weight:400}
         <span><i class="ln"></i>Link · dashes flow with the messages</span>
       </div>
       <div class="info" id="info" hidden></div>
-      <div class="tile-credit" id="tile-credit" hidden>Map © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors © <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a></div>
+      <div class="tile-credit" id="tile-credit" hidden>Map © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors<span id="carto-credit"> © <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a></span></div>
     </div>
   </section>
 </main>
@@ -309,6 +309,9 @@ var POLL_MS = 10000;
 
 // Where nodes sit on the globe. The hub has no location relation yet: if it ever answers
 // node_location(Id, Lat, Lng), those values win. Otherwise NODE_LOCATIONS, then NODE_HOME.
+// Map tiles for close zoom: put a CARTO basemaps key here to use CARTO's light/dark maps.
+var CARTO_KEY = "";
+
 var NODE_HOME = { lat: 57.988, lng: 11.546, place: "Skärhamn, Tjörn, Sweden" };
 var NODE_LOCATIONS = { /* n5: { lat: 52.52, lng: 13.40, place: "Berlin" } */ };
 
@@ -822,17 +825,23 @@ function themeGlobe() {
     globe.polygonsData(COUNTRIES.slice());
   }
   $("tile-credit").hidden = !tilesOn;
+  $("carto-credit").hidden = !CARTO_KEY;
   globeKey = ""; updateGlobe();
 }
 
 // Detailed map tiles once the camera is close (where islands like Tjörn appear),
-// the outline map further out. CARTO's light and dark base maps follow the page theme.
+// the outline map further out. With a CARTO basemaps key (free for non-commercial use,
+// carto.com/basemaps/apikey) the light and dark CARTO maps follow the page theme;
+// without one, OpenStreetMap's standard tiles are used (light use only, per its policy).
 function darkTheme() {
   var t = document.documentElement.getAttribute("data-theme");
   return t ? t === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
 }
 function tileUrl(x, y, l) {
-  return "https://" + "abcd"[(x + y) % 4] + ".basemaps.cartocdn.com/" + (darkTheme() ? "dark_all" : "light_all") + "/" + l + "/" + x + "/" + y + ".png";
+  if (CARTO_KEY) {
+    return "https://basemaps.cartocdn.com/rastertiles/" + (darkTheme() ? "dark_all" : "light_all") + "/" + l + "/" + x + "/" + y + ".png?key=" + encodeURIComponent(CARTO_KEY);
+  }
+  return "https://tile.openstreetmap.org/" + l + "/" + x + "/" + y + ".png";
 }
 function tilesAllowed() { return MODE !== "snapshot"; }   // a sandboxed preview cannot load them
 function zoomChanged(alt) {
@@ -923,7 +932,7 @@ function initGlobe() {
       // to keep the lines about as thick on screen at every zoom level.
       .arcStroke(arcStrokeFn())
       .onZoom(function (pov) { zoomChanged(pov.altitude); })
-      .globeTileEngineMaxLevel(17)
+      .globeTileEngineMaxLevel(16)
       .arcDashLength(0.22).arcDashGap(0.1)
       .arcDashInitialGap(function (d) { return d.dir === "req" ? 0 : 0.16; })
       .arcDashAnimateTime(function (d) { return Math.round(1400 + d.deg * 18); })
