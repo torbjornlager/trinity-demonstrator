@@ -47,6 +47,7 @@ n0.elfenbenstornet.se {
 	handle @options {
 		respond 204
 	}
+	header /examples/APIs/*.html Cache-Control "no-cache"
 	@allowed path / /call /discovery-hub /discovery/nominate /admin/tabler.min.css /manual /node_info /version /healthz /readyz /img* /vendor* /portal /demonstrator /tutorial /swi-wasm-tutorial /isobase-profile-tutorial /isotope-profile-tutorial /actor-profile-tutorial /statechart-behaviour-tutorial /isobase-api-tutorial /isotope-api-tutorial /actor-api-tutorial /jev-sxml-tutorial /editor_frame /examples_index /interaction_log /__viewer* /examples* /statecharts* /wasm* /swipl-bundle.js /swi_wasm_actor_worker.js
 	handle @allowed {
 		reverse_proxy n0:3060 {

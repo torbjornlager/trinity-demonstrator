@@ -120,6 +120,8 @@ input::placeholder{color:var(--muted);opacity:.8;font-weight:400}
 .key i.ln{width:16px;height:0;border-radius:0;border-top:2px dashed var(--link);background:none}
 .info .meta{font:11px var(--font-mono);color:var(--muted);margin:-4px 0 8px}
 .addnode{margin-top:14px}
+.add-btn{height:30px;padding:0 10px;font-size:12px}
+@media (max-width:420px){.add-btn{padding:0 8px}.left .pane-head .impl{display:none}}
 .addnode summary{cursor:pointer;font-weight:650;color:var(--accent)}
 .addnode p,.addnode li{font-size:12.5px;color:var(--fg);max-width:70ch}
 .addnode ol{padding-left:20px;margin:8px 0}
@@ -209,6 +211,7 @@ input::placeholder{color:var(--muted);opacity:.8;font-weight:400}
     <div class="pane-head">
       <span class="pane-title"><svg class="i" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Register</span>
       <span class="impl" id="updated" style="margin-left:auto">—</span>
+      <button type="button" class="primary ui-button add-btn" id="open-addnode" aria-controls="addnode"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add your node</button>
     </div>
     <div class="scroll-y" id="left-scroll">
       <p class="intro">The live register of Prolog Web nodes. The hub probes each node and publishes the result; discovery is a query against its stateless API.</p>
@@ -949,6 +952,12 @@ $("tier").addEventListener("change", function (e) { FILTERS.tier = e.target.valu
 $("cap").addEventListener("input", function (e) { FILTERS.capability = e.target.value.trim(); render(); });
 $("run").addEventListener("click", runOnHub);
 $("nominate-form").addEventListener("submit", nominate);
+$("open-addnode").addEventListener("click", function () {
+  var box = $("addnode");
+  box.open = true;
+  box.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+  setTimeout(function () { $("nominate-url").focus({ preventScroll: true }); }, 400);
+});
 $("clear").addEventListener("click", function () {
   FILTERS = { profileMin: "", auth: "", tier: "", capability: "" };
   $("auth").value = ""; $("tier").value = ""; $("cap").value = ""; setProfileUI(""); render();
