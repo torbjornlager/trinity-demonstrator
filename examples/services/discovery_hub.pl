@@ -758,8 +758,8 @@ nominate_(Url0, Answer) :-
 nominate_address(Url, Answer) :-
     (   url_host(Url, Host), blocked_host(Host)
     ->  Answer = refused(blocked)
-    ;   \+ address_is_safe(Url)
-    ->  Answer = refused(unsafe_address)
+    ;   address_check(Url, Check), Check \== safe
+    ->  ( Check == unresolved -> Answer = unreachable(cannot_resolve) ; Answer = refused(unsafe_address) )
     ;   listed_id(Url, Id)
     ->  Answer = listed(Id)
     ;   catch(fetch_info(Url, Info, LatencyMs), _, fail)
@@ -906,15 +906,27 @@ url_host(Url, Host) :-
 %   lifts this for local tests.  The check is repeated before every probe
 %   of a registered node; a name that is re-pointed between the check and
 %   the fetch is the remaining (narrow) window.
-address_is_safe(_Url) :-
+address_is_safe(Url) :-
+    address_check(Url, safe).
+
+%!  address_check(+Url, -Result) is det.
+%
+%   Result is `safe`, `unsafe` (not https, an IPv6 literal, or a
+%   non-public address) or `unresolved` (the host name does not resolve
+%   from the hub), so a nominator is told which of the two it is.
+address_check(_Url, safe) :-
     reg_option(allow_unsafe_addresses, true),
     !.
-address_is_safe(Url) :-
-    uri_components(Url, uri_components(https, Authority, _, _, _)),
-    uri_authority_components(Authority, uri_authority(_, _, Host, _)),
-    \+ sub_atom(Host, _, _, _, ':'),
-    catch(tcp_host_to_address(Host, Address), _, fail),
-    public_address(Address).
+address_check(Url, Result) :-
+    (   uri_components(Url, uri_components(https, Authority, _, _, _)),
+        uri_authority_components(Authority, uri_authority(_, _, Host, _)),
+        \+ sub_atom(Host, _, _, _, ':')
+    ->  (   catch(tcp_host_to_address(Host, Address), _, fail)
+        ->  ( public_address(Address) -> Result = safe ; Result = unsafe )
+        ;   Result = unresolved
+        )
+    ;   Result = unsafe
+    ).
 
 public_address(ip(A, B, _, _)) :-
     \+ private_v4(A, B).

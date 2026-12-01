@@ -628,6 +628,7 @@ var REASONS = {
   hub_not_running: "The hub's registry is not running.",
   timeout: "The hub took too long to answer. Please try again.",
   no_node_info: "The hub could not read /node_info at that address (it must answer within 5 seconds, without redirects).",
+  cannot_resolve: "The hub could not resolve that host name.",
   no_call_endpoint: "/node_info was fine, but /call did not answer in the Web Prolog format."
 };
 function hubBase() { return HUB || location.origin; }

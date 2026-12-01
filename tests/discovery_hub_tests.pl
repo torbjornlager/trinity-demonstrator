@@ -694,6 +694,12 @@ test(unsafe_addresses_refused_by_default) :-
           assertion(\+ discovery_hub:address_is_safe('https://[::1]')) ),
         retractall(discovery_hub:registration_option(_, _))).
 
+test(unresolvable_host_is_reported_as_such, R == unresolved) :-
+    setup_call_cleanup(
+        retractall(discovery_hub:registration_option(_, _)),
+        discovery_hub:address_check('https://no-such-host.invalid', R),
+        retractall(discovery_hub:registration_option(_, _))).
+
 test(opt_in_rule, As == [ok, not_opted_in, self_url_mismatch('https://other.example'),
                          self_url_mismatch('')]) :-
     Hub = 'https://hub.example',
