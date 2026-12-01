@@ -921,15 +921,42 @@ address_check(Url, Result) :-
     (   uri_components(Url, uri_components(https, Authority, _, _, _)),
         uri_authority_components(Authority, uri_authority(_, _, Host, _)),
         \+ sub_atom(Host, _, _, _, ':')
-    ->  (   catch(tcp_host_to_address(Host, Address), _, fail)
-        ->  ( public_address(Address) -> Result = safe ; Result = unsafe )
-        ;   Result = unresolved
+    ->  resolve_all(Host, Addresses),
+        (   Addresses == []
+        ->  Result = unresolved
+        ;   forall(member(A, Addresses), public_address(A))
+        ->  Result = safe
+        ;   Result = unsafe
         )
     ;   Result = unsafe
     ).
 
+%   Every address the name resolves to, IPv4 and IPv6: all of them must
+%   be public, since a connection may use any.  (tcp_host_to_address/2
+%   cannot be used: in SWI-Prolog 11.0.0 it always fails for a name.)
+resolve_all(Host, Addresses) :-
+    findall(A,
+            catch(( host_address(Host, Sock, [type(stream)]),
+                    get_dict(address, Sock, A) ), _, fail),
+            As0),
+    sort(As0, Addresses).
+
 public_address(ip(A, B, _, _)) :-
+    !,
     \+ private_v4(A, B).
+public_address(ip(A, B, C, D, E, F, G, H)) :-
+    !,
+    \+ private_v6(A, B, C, D, E, F, G, H).
+
+%   IPv6: unspecified and loopback, IPv4-mapped (judged as IPv4),
+%   unique-local fc00::/7, link-local fe80::/10, multicast ff00::/8,
+%   and documentation 2001:db8::/32.
+private_v6(0, 0, 0, 0, 0, 0, 0, L) :- L =< 1.
+private_v6(0, 0, 0, 0, 0, 0xffff, G, _) :- A is G >> 8, B is G /\ 0xff, private_v4(A, B).
+private_v6(A, _, _, _, _, _, _, _) :- A >= 0xfc00, A =< 0xfdff.
+private_v6(A, _, _, _, _, _, _, _) :- A >= 0xfe80, A =< 0xfebf.
+private_v6(A, _, _, _, _, _, _, _) :- A >= 0xff00.
+private_v6(0x2001, 0x0db8, _, _, _, _, _, _).
 
 private_v4(0, _).
 private_v4(10, _).

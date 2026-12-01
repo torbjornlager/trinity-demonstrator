@@ -685,14 +685,34 @@ test(private_and_loopback_addresses_are_not_public) :-
            assertion(\+ discovery_hub:public_address(A))),
     assertion(discovery_hub:public_address(ip(93,184,216,34))).
 
-test(unsafe_addresses_refused_by_default) :-
+%  Each case names its expected result, so a resolver that always fails
+%  (as tcp_host_to_address/2 does for names in SWI-Prolog 11.0.0) cannot
+%  make these pass: localhost and the IP literals resolve without DNS.
+test(address_checks_by_default,
+     Rs == [unsafe, unsafe, unsafe, unsafe, unsafe, safe]) :-
     setup_call_cleanup(
         retractall(discovery_hub:registration_option(_, _)),
-        ( assertion(\+ discovery_hub:address_is_safe('http://prolog.example.org')),
-          assertion(\+ discovery_hub:address_is_safe('https://127.0.0.1')),
-          assertion(\+ discovery_hub:address_is_safe('https://localhost')),
-          assertion(\+ discovery_hub:address_is_safe('https://[::1]')) ),
+        findall(R,
+                ( member(U, [ 'http://93.184.216.34',     % not https
+                              'https://127.0.0.1',
+                              'https://localhost',         % resolves to loopback
+                              'https://10.0.0.1',
+                              'https://[::1]',
+                              'https://93.184.216.34' ]),  % public literal
+                  discovery_hub:address_check(U, R) ),
+                Rs),
         retractall(discovery_hub:registration_option(_, _))).
+
+test(localhost_resolves_through_the_resolver) :-
+    discovery_hub:resolve_all(localhost, As),
+    assertion(memberchk(ip(127,0,0,1), As)).
+
+test(ipv6_ranges) :-
+    forall(member(A, [ip(0,0,0,0,0,0,0,1), ip(0xfd12,0,0,0,0,0,0,1), ip(0xfe80,0,0,0,0,0,0,1),
+                      ip(0xff02,0,0,0,0,0,0,1), ip(0x2001,0x0db8,0,0,0,0,0,1),
+                      ip(0,0,0,0,0,0xffff,0x7f00,1)]),          % ::ffff:127.0.0.1
+           assertion(\+ discovery_hub:public_address(A))),
+    assertion(discovery_hub:public_address(ip(0x2606,0x2800,0x21f,0xcb07,0x6820,0x80da,0xaf6b,0x8b2c))).
 
 test(unresolvable_host_is_reported_as_such, R == unresolved) :-
     setup_call_cleanup(
