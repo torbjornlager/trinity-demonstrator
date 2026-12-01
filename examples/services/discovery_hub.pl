@@ -8,7 +8,12 @@
     load_seed_file/1,             % +File
     clear_seed/0,
     directory_source_file/1,      % -File
-    seed_node/2                   % ?Id, ?Url
+    seed_node/2,                  % ?Id, ?Url
+    nominate/2,                   % +Url, -Answer
+    deregister_node/1,            % +Id
+    block_host/1,                 % +Host
+    unblock_host/1,               % +Host
+    set_registration_options/1    % +Options
 ]).
 
 /** <module> Discovery hub — the registry custodian (slice 1)
@@ -45,6 +50,14 @@ Usage (after `?- [load].`):
 
 Reconfigure the seed before starting with set_seed/1 (handy for tests
 that probe locally-started nodes instead of the public deployment).
+
+Slice 3 (plan §5.1) adds open self-registration by node opt-in: anyone
+may nominate an address (nominate/2, or `POST /discovery/nominate`), and
+the hub lists the node only if that address's own /node_info names this
+hub in `discovery_hubs` and reports the nominated `self_url`, and the
+address answers /call.  Registered nodes form their own tier, get
+hub-derived ids, and leave when they withdraw the opt-in or stay down
+for 7 days.
 */
 
 :- use_module(library(web_prolog)).
@@ -52,9 +65,23 @@ that probe locally-started nodes instead of the public deployment).
 :- use_module(library(http/json)).
 :- use_module(library(apply)).
 :- use_module(library(lists)).
+:- use_module(library(uri)).
+:- use_module(library(socket)).
+:- use_module(library(http/http_dispatch)).
+:- use_module(library(http/http_json)).
+:- use_module(library(http/http_client)).
 
 :- dynamic seed_node/2.            % Id, public URL
 :- dynamic seed_probe_url/2.        % Id, internal probe URL (optional)
+:- dynamic seed_location/4.         % Id, Lat, Lng, Place (optional)
+:- dynamic hub_context/3.           % SharedModule, HubUrl, RegistryPid
+:- dynamic control_token/1.         % capability for mutating messages
+:- dynamic registration_option/2.   % Key, Value (set_registration_options/1)
+:- dynamic blocked_host_fact/1.     % Host (lower case)
+:- dynamic nomination_hit/2.        % ClientKey, Time (rate limiting)
+
+:- http_handler(root(discovery/nominate), nominate_handler,
+                [ methods([post, options]), id(discovery_nominate) ]).
 
 
                 /*******************************
@@ -95,10 +122,14 @@ attach_discovery_hub(Port, RegistryPid) :-
     ensure_seed(SelfUrl),
     findall(Node0, seed_to_node(Node0), Nodes0),
     maplist(localize_probe_url(Port), Nodes0, Nodes),
-    State = hub{module:SharedModule, gen:0, nodes:Nodes},
+    new_control_token(Token),
+    State = hub{module:SharedModule, gen:0, nodes:Nodes, hub_url:SelfUrl, token:Token},
     stop_registry_service,
     spawn(registry_boot(State), RegistryPid, [link(false)]),
-    register_service(registry, RegistryPid).
+    register_service(registry, RegistryPid),
+    retractall(hub_context(_, _, _)),
+    canonical_url(SelfUrl, HubUrl),
+    assertz(hub_context(SharedModule, HubUrl, RegistryPid)).
 
 %!  localize_probe_url(+Port, +Node0, -Node) is det.
 %
@@ -122,15 +153,26 @@ localize_probe_url(Port, Node0, Node) :-
 %   http_stop_server/2 if you want the port back.
 
 stop_discovery_hub :-
-    stop_registry_service.
+    stop_registry_service,
+    retractall(hub_context(_, _, _)),
+    retractall(control_token(_)).
 
+%   The custodian is stopped through the pid recorded at attach time as
+%   well as through the service name: outside the node's request context
+%   the name may not resolve, and a custodian left running would keep
+%   publishing into the shared database.
 stop_registry_service :-
-    (   whereis_service(registry, Pid),
+    forall(hub_context(_, _, Pid), stop_custodian(Pid)),
+    (   catch(whereis_service(registry, Pid), _, fail),
         Pid \== undefined
-    ->  catch(exit(Pid, kill), _, true),
-        catch(unregister_service(registry), _, true)
-    ;   catch(unregister_service(registry), _, true)
-    ).
+    ->  stop_custodian(Pid)
+    ;   true
+    ),
+    catch(unregister_service(registry), _, true).
+
+stop_custodian(Pid) :-
+    catch(Pid ! stop, _, true),
+    catch(exit(Pid, kill), _, true).
 
 directory_source_file(File) :-
     module_property(discovery_hub, file(Self)),
@@ -197,6 +239,7 @@ read_seed_stream(Stream, Terms) :-
 
 valid_seed_term(seed_node(_, _)).
 valid_seed_term(seed_probe_url(_, _)).
+valid_seed_term(seed_location(_, _, _, _)).
 valid_seed_term(seed_node(_, _, _, _, _)).      % legacy, prose dropped
 valid_seed_term(seed_implementation(_, _)).     % legacy, ignored
 
@@ -206,6 +249,10 @@ assert_seed_term(seed_node(Id, Url)) :-
 assert_seed_term(seed_probe_url(Id, Url)) :-
     !,
     assertz(seed_probe_url(Id, Url)).
+assert_seed_term(seed_location(Id, Lat, Lng, Place)) :-
+    !,
+    must_be(number, Lat), must_be(number, Lng),
+    assertz(seed_location(Id, Lat, Lng, Place)).
 assert_seed_term(seed_node(Id, Url, _Desc, _SharedDb, _Note)) :-
     !,
     legacy_seed_warning(seed_node/5),
@@ -224,7 +271,8 @@ legacy_seed_warning(PI) :-
 
 clear_seed :-
     retractall(seed_node(_, _)),
-    retractall(seed_probe_url(_, _)).
+    retractall(seed_probe_url(_, _)),
+    retractall(seed_location(_, _, _, _)).
 
 %!  ensure_seed(+SelfUrl) is det.
 %
@@ -265,8 +313,16 @@ default_seed :-
 seed_to_node(Node) :-
     seed_node(Id, Url),
     ( seed_probe_url(Id, ProbeUrl) -> true ; ProbeUrl = Url ),
+    (   seed_location(Id, Lat, Lng, Place0)
+    ->  format(string(Place), "~w", [Place0]),
+        SeedLocation = loc{lat:Lat, lng:Lng, place:Place}
+    ;   SeedLocation = none
+    ),
     Node = node{
         id: Id,
+        tier: curated,
+        seed_location: SeedLocation,
+        location: SeedLocation,
         url: Url,
         probe_url: ProbeUrl,    % internal probe target if seeded, else url;
                                 % n0 is further localized (localize_probe_url/3)
@@ -313,14 +369,36 @@ registry_boot(State0) :-
 %   clauses are qualified with this module so that the on_timeout goal
 %   and the clause bodies resolve here and not in `actors`.
 
-registry_actor(State0, Deadline0) :-
+registry_actor(StateIn, Deadline0) :-
     get_time(Now),
     sweep_schedule(Now, Deadline0, Sweep, Deadline, Wait),
-    ( Sweep == true -> do_sweep(State0) ; true ),
+    (   Sweep == true
+    ->  evict_stale(StateIn, State0),
+        do_sweep(State0)
+    ;   State0 = StateIn
+    ),
     receive(discovery_hub:{
         probe_result(Id, Outcome) ->
             apply_probe(Id, Outcome, State0, State1),
             publish_replica(State1, State2),
+            registry_actor(State2, Deadline) ;
+
+        admit(Token, Node, Reply) ->
+            (   get_dict(token, State0, Expected), Token == Expected
+            ->  admit_node(Node, State0, State1, Answer),
+                ( State1 == State0 -> State2 = State1 ; publish_replica(State1, State2) ),
+                reply(Reply, Answer)
+            ;   State2 = State0
+            ),
+            registry_actor(State2, Deadline) ;
+
+        deregister(Token, Id, Reply) ->
+            (   get_dict(token, State0, Expected), Token == Expected
+            ->  remove_registered(Id, State0, State1, Answer),
+                ( State1 == State0 -> State2 = State1 ; publish_replica(State1, State2) ),
+                reply(Reply, Answer)
+            ;   State2 = State0
+            ),
             registry_actor(State2, Deadline) ;
 
         nodes(From) ->
@@ -358,10 +436,14 @@ sweep_schedule(Now, Deadline0, Sweep, Deadline, Wait) :-
 do_sweep(State) :-
     self(Me),
     forall(member(Node, State.nodes),
-           spawn(probe_one(Node.id, Node.probe_url, Me), _Pid, [link(false)])).
+           ( node_tier(Node, Tier),
+             spawn(probe_one(Node.id, Tier, Node.probe_url, Me), _Pid, [link(false)]) )).
 
-probe_one(Id, Url, Registry) :-
-    (   catch(fetch_info(Url, Info, LatencyMs), _, fail)
+%   A registered node's address is checked again on every probe, so a
+%   name that later resolves to a private address stops being fetched.
+probe_one(Id, Tier, Url, Registry) :-
+    (   ( Tier == registered -> address_is_safe(Url) ; true ),
+        catch(fetch_info(Url, Info, LatencyMs), _, fail)
     ->  Registry ! probe_result(Id, ok(Info, LatencyMs))
     ;   Registry ! probe_result(Id, error)
     ).
@@ -377,14 +459,27 @@ fetch_info(Url, Info, LatencyMs) :-
     setup_call_cleanup(
         http_open(InfoUrl, Stream,
                   [ request_header('Accept'='application/json'),
-                    timeout(5)
+                    timeout(5),
+                    max_redirect(0)
                   ]),
-        json_read_dict(Stream, Info0),
+        read_limited_json(Stream, Info0),
         close(Stream)),
     get_time(T1),
     LatencyMs is integer((T1 - T0) * 1000),
     readiness_maintenance(Url, Maintenance),
     Info = Info0.put(maintenance, Maintenance).
+
+%   /node_info is read with a size bound (64 KB), so a hostile address
+%   cannot make a prober hold an unbounded document.
+read_limited_json(Stream, Dict) :-
+    read_string(Stream, 65537, String),
+    string_length(String, Length),
+    Length =< 65536,
+    setup_call_cleanup(
+        open_string(String, In),
+        json_read_dict(In, Dict),
+        close(In)),
+    is_dict(Dict).
 
 node_info_url(Url, InfoUrl) :-
     atom_string(Url, S),
@@ -408,7 +503,8 @@ http_status(URL, Status) :-
         http_open(URL, Stream,
                   [ request_header('Accept'='application/json'),
                     status_code(Status),
-                    timeout(5)
+                    timeout(5),
+                    max_redirect(0)
                   ]),
         read_string(Stream, _, _),
         close(Stream)).
@@ -429,8 +525,22 @@ http_status(URL, Status) :-
 
 apply_probe(Id, Outcome, State0, State) :-
     now(Now),
-    maplist(update_matching(Id, Outcome, Now), State0.nodes, Nodes),
+    (   withdrawn(Id, Outcome, State0)
+    ->  exclude(has_id(Id), State0.nodes, Nodes)
+    ;   maplist(update_matching(Id, Outcome, Now), State0.nodes, Nodes)
+    ),
     State = State0.put(nodes, Nodes).
+
+%   A registered node leaves at the first successful probe whose
+%   /node_info no longer asks this hub to list it at this address.
+withdrawn(Id, ok(Info, _), State) :-
+    member(Node, State.nodes),
+    Node.id == Id,
+    !,
+    node_tier(Node, registered),
+    \+ opted_in(Node.url, Info, State.hub_url).
+
+has_id(Id, Node) :- Node.id == Id.
 
 update_matching(Id, Outcome, Now, Node0, Node) :-
     (   Node0.id == Id
@@ -449,7 +559,10 @@ apply_outcome(ok(Info, LatencyMs), Now, Node0, Node) :-
     atom_string(Implementation, ImplementationText),
     info_text(version, Info, 40, Version),
     info_text(description, Info, 160, Description),
+    ( get_dict(seed_location, Node0, SeedLocation) -> true ; SeedLocation = none ),
+    info_location(Info, SeedLocation, Location),
     Node = Node0.put(_{
+        location: Location,
         implementation: Implementation,
         version: Version,
         description: Description,
@@ -520,6 +633,20 @@ info_text(Key, Info, MaxLength, Text) :-
     ;   Text = ""
     ).
 
+%!  info_location(+Info, +Fallback, -Location) is det.
+%
+%   The node's self-reported `location` ({lat, lng, place}), when it is
+%   well formed and in range; otherwise the seed's location, if any.
+info_location(Info, Fallback, Location) :-
+    (   get_dict(location, Info, Loc),
+        is_dict(Loc),
+        get_dict(lat, Loc, Lat), number(Lat), Lat >= -90, Lat =< 90,
+        get_dict(lng, Loc, Lng), number(Lng), Lng >= -180, Lng =< 180
+    ->  info_text(place, Loc, 80, Place),
+        Location = loc{lat:Lat, lng:Lng, place:Place}
+    ;   Location = Fallback
+    ).
+
 to_atom(A, A) :- atom(A), !.
 to_atom(S, A) :- ( atom_string(A, S) -> true ; term_to_atom(A, S) ).
 
@@ -558,4 +685,432 @@ publish_replica(State0, State) :-
 %   advertised directory entry.
 
 published_record(Node, Record) :-
-    ( del_dict(probe_url, Node, _, Record) -> true ; Record = Node ).
+    ( del_dict(probe_url, Node, _, R1) -> true ; R1 = Node ),
+    ( del_dict(seed_location, R1, _, Record) -> true ; Record = R1 ).
+
+
+                /*******************************
+                *   OPEN SELF-REGISTRATION     *
+                *******************************/
+
+%   Plan §5.1.  Anyone may nominate an address; a nomination never
+%   changes the register by itself.  The hub fetches the address's own
+%   /node_info and lists the node only if it reports the nominated
+%   self_url, names this hub in discovery_hubs, and the address answers
+%   /call in the Web Prolog format.  The check runs in the caller's
+%   thread (an HTTP worker or an owner's toplevel); only the final
+%   admission goes to the custodian, which stays the single writer.
+
+node_tier(Node, Tier) :-
+    ( get_dict(tier, Node, Tier0) -> Tier = Tier0 ; Tier = curated ).
+
+%!  set_registration_options(+Options) is det.
+%
+%   Override the registration defaults.  Options:
+%     - max_registered(N): cap on registered nodes (200)
+%     - evict_after(Seconds): remove a registered node down this long (7 days)
+%     - nominations_per_window(N), nomination_window(Seconds): rate limit
+%       per client (10 per 600 s)
+%     - allow_unsafe_addresses(Bool): accept http and private or loopback
+%       addresses (false; only for local tests and demos)
+
+set_registration_options(Options) :-
+    must_be(list, Options),
+    forall(member(Opt, Options),
+           ( Opt =.. [Key, Value],
+             registration_default(Key, _)
+           ->  retractall(registration_option(Key, _)),
+               assertz(registration_option(Key, Value))
+           ;   throw(error(domain_error(registration_option, Opt), _))
+           )).
+
+registration_default(max_registered, 200).
+registration_default(evict_after, 604800).
+registration_default(nominations_per_window, 10).
+registration_default(nomination_window, 600).
+registration_default(allow_unsafe_addresses, false).
+
+reg_option(Key, Value) :-
+    (   registration_option(Key, Value0)
+    ->  Value = Value0
+    ;   registration_default(Key, Value)
+    ).
+
+%!  nominate(+Url, -Answer) is det.
+%
+%   Ask the hub to list the node at Url.  Answer is one of listed(Id),
+%   not_opted_in, self_url_mismatch(Reported), unreachable(Reason) or
+%   refused(Reason) (plan §5.1).
+
+nominate(Url0, Answer) :-
+    catch(nominate_(Url0, Answer0), E,
+          ( print_message(warning, E), Answer0 = refused(internal_error) )),
+    Answer = Answer0.
+
+nominate_(Url0, Answer) :-
+    (   \+ hub_context(_, _, _)
+    ->  Answer = refused(hub_not_running)
+    ;   canonical_url(Url0, Url)
+    ->  nominate_address(Url, Answer)
+    ;   Answer = refused(bad_address)
+    ).
+
+nominate_address(Url, Answer) :-
+    (   url_host(Url, Host), blocked_host(Host)
+    ->  Answer = refused(blocked)
+    ;   \+ address_is_safe(Url)
+    ->  Answer = refused(unsafe_address)
+    ;   listed_id(Url, Id)
+    ->  Answer = listed(Id)
+    ;   catch(fetch_info(Url, Info, LatencyMs), _, fail)
+    ->  check_opt_in(Url, Info, LatencyMs, Answer)
+    ;   Answer = unreachable(no_node_info)
+    ).
+
+check_opt_in(Url, Info, LatencyMs, Answer) :-
+    hub_context(_, HubUrl, _),
+    admission_answer(Url, Info, HubUrl, Pending),
+    (   Pending \== ok
+    ->  Answer = Pending
+    ;   \+ answers_call(Url)
+    ->  Answer = unreachable(no_call_endpoint)
+    ;   registered_node(Url, Info, LatencyMs, Node),
+        registry_request(admit, Node, Answer)
+    ).
+
+%   The opt-in itself, as an answer: ok when the node may be admitted.
+admission_answer(Url, Info, HubUrl, Answer) :-
+    (   get_dict(self_url, Info, Reported0),
+        canonical_url(Reported0, Reported)
+    ->  (   Reported \== Url
+        ->  Answer = self_url_mismatch(Reported)
+        ;   lists_hub(Info, HubUrl)
+        ->  Answer = ok
+        ;   Answer = not_opted_in
+        )
+    ;   Answer = self_url_mismatch('')
+    ).
+
+opted_in(Url, Info, HubUrl0) :-
+    canonical_url(HubUrl0, HubUrl),
+    admission_answer(Url, Info, HubUrl, ok).
+
+lists_hub(Info, HubUrl) :-
+    get_dict(discovery_hubs, Info, Hubs),
+    is_list(Hubs),
+    member(Hub0, Hubs),
+    canonical_url(Hub0, HubUrl),
+    !.
+
+%   The address speaks the Web Prolog /call protocol: a JSON reply with a
+%   `type` field.  A RELATION node may refuse the goal `true`; a refusal in
+%   the protocol's own format still counts.
+answers_call(Url) :-
+    atom_string(Url, S),
+    format(atom(CallUrl), '~w/call?goal=true&template=true&format=json', [S]),
+    catch(setup_call_cleanup(
+              http_open(CallUrl, Stream,
+                        [ request_header('Accept'='application/json'),
+                          timeout(5), max_redirect(0),
+                          status_code(_)
+                        ]),
+              read_limited_json(Stream, Reply),
+              close(Stream)),
+          _, fail),
+    get_dict(type, Reply, Type),
+    memberchk(Type, ["success", "failure", "error", success, failure, error]).
+
+%!  registered_node(+Url, +Info, +LatencyMs, -Node) is det.
+%
+%   A fresh record for a node admitted by opt-in: no seed tier, a
+%   hub-derived id, and the first probe already applied.
+registered_node(Url, Info, LatencyMs, Node) :-
+    now(Now),
+    url_default_id(Url, Id),
+    Node0 = node{
+        id: Id,
+        tier: registered,
+        url: Url,
+        probe_url: Url,
+        seed_location: none,
+        location: none,
+        registered_at: Now,
+        implementation: '',
+        description: "",
+        profile: unknown,
+        auth: unknown,
+        version: "",
+        services: [],
+        provides: [],
+        self_contained: unknown,
+        maintenance: false,
+        last_seen: 0,
+        last_error: 0,
+        latency_ms: 0
+    },
+    apply_outcome(ok(Info.put(maintenance, false), LatencyMs), Now, Node0, Node).
+
+%   Ids come from the host (plus the port when one is given); names of
+%   the nN shape stay reserved for the curated seed.
+url_default_id(Url, Id) :-
+    uri_components(Url, uri_components(_, Authority, _, _, _)),
+    uri_authority_components(Authority, uri_authority(_, _, Host, Port)),
+    (   var(Port) -> Id0 = Host ; format(atom(Id0), '~w:~w', [Host, Port]) ),
+    (   reserved_id(Id0) -> atom_concat('node-', Id0, Id) ; Id = Id0 ).
+
+reserved_id(Id) :-
+    atom_codes(Id, [0'n|Digits]),
+    Digits \== [],
+    forall(member(D, Digits), code_type(D, digit)).
+
+%!  canonical_url(+Url0, -Url) is semidet.
+%
+%   Scheme and host in lower case, no default port, no trailing slash,
+%   no query or fragment.  Only http and https.
+canonical_url(Url0, Url) :-
+    atomic(Url0),
+    atom_string(Url0, S0),
+    split_string(S0, "", " \t\r\n", [S1]),
+    S1 \== "",
+    uri_components(S1, uri_components(Scheme0, Authority, Path0, _, _)),
+    atom(Scheme0), nonvar(Authority),
+    downcase_atom(Scheme0, Scheme),
+    memberchk(Scheme, [http, https]),
+    uri_authority_components(Authority, uri_authority(User, _, Host0, Port0)),
+    var(User),
+    atom(Host0), Host0 \== '',
+    downcase_atom(Host0, Host),
+    (   ( var(Port0) ; default_port(Scheme, Port0) )
+    ->  Port = _
+    ;   integer(Port0), Port0 > 0, Port0 < 65536, Port = Port0
+    ),
+    uri_authority_components(Authority1, uri_authority(_, _, Host, Port)),
+    (   var(Path0) -> Path1 = '' ; Path1 = Path0 ),
+    atom_string(Path1, PS),
+    ( string_concat(PS1, "/", PS) -> true ; PS1 = PS ),
+    atom_string(Path, PS1),
+    uri_components(Url, uri_components(Scheme, Authority1, Path, _, _)).
+
+default_port(http, 80).
+default_port(https, 443).
+
+url_host(Url, Host) :-
+    uri_components(Url, uri_components(_, Authority, _, _, _)),
+    uri_authority_components(Authority, uri_authority(_, _, Host, _)).
+
+%!  address_is_safe(+Url) is semidet.
+%
+%   https only, and the host must resolve to a public address: never
+%   loopback, private, link-local, carrier-grade NAT, multicast or
+%   reserved ranges, and never an IPv6 literal.  allow_unsafe_addresses
+%   lifts this for local tests.  The check is repeated before every probe
+%   of a registered node; a name that is re-pointed between the check and
+%   the fetch is the remaining (narrow) window.
+address_is_safe(_Url) :-
+    reg_option(allow_unsafe_addresses, true),
+    !.
+address_is_safe(Url) :-
+    uri_components(Url, uri_components(https, Authority, _, _, _)),
+    uri_authority_components(Authority, uri_authority(_, _, Host, _)),
+    \+ sub_atom(Host, _, _, _, ':'),
+    catch(tcp_host_to_address(Host, Address), _, fail),
+    public_address(Address).
+
+public_address(ip(A, B, _, _)) :-
+    \+ private_v4(A, B).
+
+private_v4(0, _).
+private_v4(10, _).
+private_v4(127, _).
+private_v4(169, 254).
+private_v4(172, B) :- B >= 16, B =< 31.
+private_v4(192, 168).
+private_v4(100, B) :- B >= 64, B =< 127.
+private_v4(A, _) :- A >= 224.
+
+%!  block_host(+Host) is det.
+%!  unblock_host(+Host) is det.
+%!  blocked_host(?Host) is nondet.
+%
+%   The owner's block list.  Blocking also removes any registered node
+%   on that host.
+block_host(Host0) :-
+    downcase_atom(Host0, Host),
+    ( blocked_host_fact(Host) -> true ; assertz(blocked_host_fact(Host)) ),
+    forall(( listed_registered(Id, Url), url_host(Url, Host) ),
+           deregister_node(Id)).
+
+unblock_host(Host0) :-
+    downcase_atom(Host0, Host),
+    retractall(blocked_host_fact(Host)).
+
+blocked_host(Host) :-
+    blocked_host_fact(Host).
+
+%!  deregister_node(+Id) is det.
+%
+%   Owner action: remove a registered node now.  Curated nodes are part
+%   of the seed and are changed there instead.
+deregister_node(Id) :-
+    registry_request(deregister, Id, _).
+
+%   The current replica, read the way /call clients read it.
+listed_id(Url, Id) :-
+    hub_context(Module, _, _),
+    Module:current_gen(Gen),
+    !,
+    Module:node_record_gen(Gen, Id, Rec),
+    get_dict(url, Rec, Url0),
+    canonical_url(Url0, Url),
+    !.
+
+listed_registered(Id, Url) :-
+    hub_context(Module, _, _),
+    Module:current_gen(Gen),
+    !,
+    Module:node_record_gen(Gen, Id, Rec),
+    node_tier(Rec, registered),
+    get_dict(url, Rec, Url).
+
+%   Send a mutating request to the custodian with the capability token,
+%   and wait for its answer on a private queue.
+registry_request(Kind, Arg, Answer) :-
+    (   hub_context(_, _, Pid), control_token(Token)
+    ->  message_queue_create(Queue),
+        Msg =.. [Kind, Token, Arg, queue(Queue)],
+        call_cleanup(
+            ( send(Pid, Msg),
+              (   thread_get_message(Queue, answer(Answer0), [timeout(10)])
+              ->  Answer = Answer0
+              ;   Answer = refused(timeout)
+              ) ),
+            message_queue_destroy(Queue))
+    ;   Answer = refused(hub_not_running)
+    ).
+
+reply(queue(Queue), Answer) :-
+    catch(thread_send_message(Queue, answer(Answer)), _, true).
+
+new_control_token(Token) :-
+    retractall(control_token(_)),
+    crypto_n_random_bytes_or_random(16, Bytes),
+    hex_bytes(Hex, Bytes),
+    atom_string(Token, Hex),
+    assertz(control_token(Token)).
+
+crypto_n_random_bytes_or_random(N, Bytes) :-
+    (   catch(( use_module(library(crypto)), crypto_n_random_bytes(N, Bytes) ), _, fail)
+    ->  true
+    ;   length(Bytes, N), maplist([B]>>(B is random(256)), Bytes)
+    ).
+
+%   In the custodian: admit, unless the address is already listed or the
+%   cap is reached.  An id clash gets a numeric suffix.
+admit_node(Node0, State0, State, Answer) :-
+    (   member(N, State0.nodes), N.url == Node0.url
+    ->  State = State0, Answer = listed(N.id)
+    ;   include([N]>>node_tier(N, registered), State0.nodes, Registered),
+        length(Registered, Count),
+        reg_option(max_registered, Max),
+        Count >= Max
+    ->  State = State0, Answer = refused(capacity)
+    ;   unique_id(Node0.id, State0.nodes, 1, Id),
+        Node = Node0.put(id, Id),
+        append(State0.nodes, [Node], Nodes),
+        State = State0.put(nodes, Nodes),
+        Answer = listed(Id)
+    ).
+
+unique_id(Base, Nodes, K, Id) :-
+    ( K =:= 1 -> Try = Base ; format(atom(Try), '~w-~w', [Base, K]) ),
+    (   memberchk(Try, [n0]) ; member(N, Nodes), N.id == Try
+    ->  K1 is K + 1, unique_id(Base, Nodes, K1, Id)
+    ;   Id = Try
+    ).
+
+remove_registered(Id, State0, State, Answer) :-
+    (   member(N, State0.nodes), N.id == Id, node_tier(N, registered)
+    ->  exclude(has_id(Id), State0.nodes, Nodes),
+        State = State0.put(nodes, Nodes),
+        Answer = removed(Id)
+    ;   State = State0, Answer = not_registered
+    ).
+
+%   At each sweep: a registered node not seen for evict_after seconds
+%   (counted from its admission if it was never seen since) leaves.
+evict_stale(State0, State) :-
+    now(Now),
+    reg_option(evict_after, After),
+    exclude(stale_registered(Now, After), State0.nodes, Nodes),
+    (   length(Nodes, L), length(State0.nodes, L)
+    ->  State = State0
+    ;   publish_replica(State0.put(nodes, Nodes), State)
+    ).
+
+stale_registered(Now, After, Node) :-
+    node_tier(Node, registered),
+    Since is max(Node.last_seen, Node.registered_at),
+    Now - Since > After.
+
+
+                /*******************************
+                *     HTTP NOMINATION ROUTE     *
+                *******************************/
+
+%   POST /discovery/nominate with JSON {"url": "..."} or a form field
+%   url=...; replies JSON {"answer": ..., ...}.  Rate-limited per client.
+
+nominate_handler(Request) :-
+    memberchk(method(options), Request),
+    !,
+    format("Status: 204~n~n").
+nominate_handler(Request) :-
+    (   memberchk(content_length(Len), Request), Len > 4096
+    ->  Answer = refused(request_too_large)
+    ;   \+ nomination_allowed(Request)
+    ->  Answer = refused(rate_limited)
+    ;   catch(nomination_url(Request, Url), _, fail)
+    ->  nominate(Url, Answer)
+    ;   Answer = refused(bad_request)
+    ),
+    answer_json(Answer, Json),
+    reply_json_dict(Json).
+
+nomination_url(Request, Url) :-
+    http_read_data(Request, Data, [json_object(dict)]),
+    (   is_dict(Data) -> get_dict(url, Data, Url)
+    ;   is_list(Data) -> memberchk(url=Url, Data)
+    ;   atom(Data) -> Url = Data
+    ;   string(Data) -> Url = Data
+    ).
+
+answer_json(listed(Id), _{answer:listed, id:Id}) :- !.
+answer_json(not_opted_in, _{answer:not_opted_in}) :- !.
+answer_json(self_url_mismatch(R), _{answer:self_url_mismatch, reported:R}) :- !.
+answer_json(unreachable(R), _{answer:unreachable, reason:R}) :- !.
+answer_json(refused(R), _{answer:refused, reason:R}) :- !.
+answer_json(Other, _{answer:refused, reason:Text}) :-
+    term_to_atom(Other, Text).
+
+%   At most nominations_per_window per client per window.  Behind the
+%   edge proxy the client is the first X-Forwarded-For hop.
+nomination_allowed(Request) :-
+    client_key(Request, Key),
+    now(Now),
+    reg_option(nomination_window, Window),
+    reg_option(nominations_per_window, Max),
+    Cutoff is Now - Window,
+    forall(( nomination_hit(K, T), T < Cutoff ), retractall(nomination_hit(K, T))),
+    aggregate_all(count, nomination_hit(Key, _), Count),
+    Count < Max,
+    assertz(nomination_hit(Key, Now)).
+
+client_key(Request, Key) :-
+    (   memberchk(x_forwarded_for(XFF), Request),
+        split_string(XFF, ",", " ", [First|_]),
+        First \== ""
+    ->  atom_string(Key, First)
+    ;   memberchk(peer(Peer), Request)
+    ->  term_to_atom(Peer, Key)
+    ;   Key = unknown
+    ).

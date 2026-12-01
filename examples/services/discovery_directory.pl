@@ -40,6 +40,10 @@ relation_filter(node_service(_, _)).
 relation_filter(node_provides(_, _)).
 relation_filter(node_self_contained(_, _)).
 relation_filter(node_profile_at_least(_, _)).
+relation_filter(node_tier(_, _)).
+relation_filter(node_location(_, _, _)).
+relation_filter(node_place(_, _)).
+relation_filter(node_registered_at(_, _)).
 
 
 %!  node_record(?Id, -Record) is nondet.
@@ -240,3 +244,42 @@ node_profile_at_least(Id, Min) :-
     profile_rank(Profile, Rank),
     profile_rank(Min, MinRank),
     Rank >= MinRank.
+
+
+%!  node_tier(?Id, -Tier) is nondet.
+%
+%   `curated` for nodes in the hub's seed, `registered` for nodes that
+%   joined by opt-in (plan §5.1).  Records that predate the field are
+%   curated.
+node_tier(Id, Tier) :-
+    node_record(Id, Record),
+    (   get_dict(tier, Record, Tier0)
+    ->  Tier = Tier0
+    ;   Tier = curated
+    ).
+
+%!  node_location(?Id, -Lat, -Lng) is nondet.
+%!  node_place(?Id, -Place) is nondet.
+%
+%   Where a node runs: what it reports in its /node_info `location`, or
+%   else a location in the hub's seed.  Nodes with neither have no row.
+node_location(Id, Lat, Lng) :-
+    node_record(Id, Record),
+    get_dict(location, Record, Loc),
+    is_dict(Loc),
+    get_dict(lat, Loc, Lat),
+    get_dict(lng, Loc, Lng).
+
+node_place(Id, Place) :-
+    node_record(Id, Record),
+    get_dict(location, Record, Loc),
+    is_dict(Loc),
+    get_dict(place, Loc, Place),
+    Place \== "".
+
+%!  node_registered_at(?Id, -Time) is nondet.
+%
+%   When a registered node was admitted (hub-observed; Unix seconds).
+node_registered_at(Id, Time) :-
+    node_record(Id, Record),
+    get_dict(registered_at, Record, Time).

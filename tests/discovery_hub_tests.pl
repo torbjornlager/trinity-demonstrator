@@ -25,6 +25,9 @@
 :- use_module(library(http/thread_httpd), [http_stop_server/2]).
 :- use_module(library(http/http_open), [http_open/3]).
 :- use_module(library(http/json), [json_read_dict/2]).
+:- use_module(library(http/thread_httpd), [http_server/2]).
+:- use_module(library(http/http_json), [reply_json_dict/1]).
+:- use_module(library(http/http_client), [http_post/4]).
 
 %  The read side, loaded here so we can drive its dynamic replica facts
 %  directly with known timestamps.  A plain (non-module) file's clauses
@@ -37,7 +40,11 @@
 :- use_module('../examples/services/discovery_hub.pl').
 
 run :-
-    run_tests([discovery_status, discovery_integration,
+    %  Unit suites that read discovery_directory.pl's clauses in `user`
+    %  run first: starting a hub reloads that file into the hub node's
+    %  own module, which takes its clauses away from `user`.
+    run_tests([discovery_status, registration_units, discovery_integration,
+               registration_integration,
                relation_conjunction, relation_provides_exclusion,
                node_resident_provides,
                dependent_undefined_call, dependent_custom_import]).
@@ -626,3 +633,324 @@ test(custom_import_is_dependent) :-
     assertion(dh_falsy(Dict.self_contained)).
 
 :- end_tests(dependent_custom_import).
+
+
+
+                /*******************************
+                *  OPEN SELF-REGISTRATION (§5.1)*
+                *******************************/
+
+%  Pure parts of registration: address canonicalisation, ids, the opt-in
+%  rule, location harvesting, withdrawal and eviction, and the new
+%  read-side relations.
+
+reg_state(Nodes, hub{module:user, gen:0, nodes:Nodes, hub_url:'https://hub.example', token:t}).
+
+reg_record(Id, Url, LastSeen, RegisteredAt, node{
+        id:Id, tier:registered, url:Url, probe_url:Url, seed_location:none,
+        location:none, registered_at:RegisteredAt, implementation:'',
+        description:"", profile:isobase, auth:open, version:"", services:[],
+        provides:[], self_contained:unknown, maintenance:false,
+        last_seen:LastSeen, last_error:0, latency_ms:1 }).
+
+:- begin_tests(registration_units).
+
+test(canonical_url_normalises,
+     Us == ['https://prolog.example.org', 'https://prolog.example.org:8443/node',
+            'http://localhost:3981']) :-
+    discovery_hub:canonical_url('HTTPS://Prolog.Example.org:443/', U1),
+    discovery_hub:canonical_url(' https://prolog.example.org:8443/node/ ', U2),
+    discovery_hub:canonical_url("http://localhost:3981", U3),
+    Us = [U1, U2, U3].
+
+test(canonical_url_rejects_other_schemes_and_junk) :-
+    assertion(\+ discovery_hub:canonical_url('ftp://example.org', _)),
+    assertion(\+ discovery_hub:canonical_url('not a url', _)),
+    assertion(\+ discovery_hub:canonical_url('https://user@example.org', _)),
+    assertion(\+ discovery_hub:canonical_url('', _)).
+
+test(ids_come_from_the_host, Ids == ['prolog.example.org', 'localhost:3981', 'node-n7']) :-
+    discovery_hub:url_default_id('https://prolog.example.org', I1),
+    discovery_hub:url_default_id('http://localhost:3981', I2),
+    discovery_hub:url_default_id('https://n7', I3),          % nN stays reserved
+    Ids = [I1, I2, I3].
+
+test(id_clash_gets_a_suffix, Id == 'a.example-2') :-
+    reg_record('a.example', 'https://a.example', 1, 1, N),
+    discovery_hub:unique_id('a.example', [N], 1, Id).
+
+test(private_and_loopback_addresses_are_not_public) :-
+    forall(member(A, [ip(127,0,0,1), ip(10,1,2,3), ip(192,168,1,1), ip(172,20,0,1),
+                      ip(169,254,0,1), ip(100,64,0,1), ip(0,0,0,0), ip(224,0,0,1)]),
+           assertion(\+ discovery_hub:public_address(A))),
+    assertion(discovery_hub:public_address(ip(93,184,216,34))).
+
+test(unsafe_addresses_refused_by_default) :-
+    setup_call_cleanup(
+        retractall(discovery_hub:registration_option(_, _)),
+        ( assertion(\+ discovery_hub:address_is_safe('http://prolog.example.org')),
+          assertion(\+ discovery_hub:address_is_safe('https://127.0.0.1')),
+          assertion(\+ discovery_hub:address_is_safe('https://localhost')),
+          assertion(\+ discovery_hub:address_is_safe('https://[::1]')) ),
+        retractall(discovery_hub:registration_option(_, _))).
+
+test(opt_in_rule, As == [ok, not_opted_in, self_url_mismatch('https://other.example'),
+                         self_url_mismatch('')]) :-
+    Hub = 'https://hub.example',
+    Url = 'https://node.example',
+    discovery_hub:admission_answer(Url,
+        _{self_url:"https://node.example/", discovery_hubs:["https://HUB.example/"]}, Hub, A1),
+    discovery_hub:admission_answer(Url, _{self_url:"https://node.example"}, Hub, A2),
+    discovery_hub:admission_answer(Url,
+        _{self_url:"https://other.example", discovery_hubs:["https://hub.example"]}, Hub, A3),
+    discovery_hub:admission_answer(Url, _{discovery_hubs:["https://hub.example"]}, Hub, A4),
+    As = [A1, A2, A3, A4].
+
+test(location_harvested_when_well_formed) :-
+    discovery_hub:info_location(_{location:_{lat: -27.47, lng:153.03, place:"Brisbane"}}, none, L1),
+    assertion(L1 == loc{lat:(-27.47), lng:153.03, place:"Brisbane"}),
+    discovery_hub:info_location(_{location:_{lat:200, lng:0}}, none, L2),
+    assertion(L2 == none),
+    Seed = loc{lat:57.7, lng:11.97, place:"Gothenburg"},
+    discovery_hub:info_location(_{}, Seed, L3),
+    assertion(L3 == Seed).
+
+test(withdrawn_opt_in_removes_a_registered_node, Ids == []) :-
+    reg_record(r1, 'https://node.example', 1, 1, N),
+    reg_state([N], S0),
+    Info = _{self_url:"https://node.example", discovery_hubs:[]},
+    discovery_hub:apply_probe(r1, ok(Info, 5), S0, S),
+    findall(Id, ( member(X, S.nodes), Id = X.id ), Ids).
+
+test(continued_opt_in_keeps_the_node, Ids == [r1]) :-
+    reg_record(r1, 'https://node.example', 1, 1, N),
+    reg_state([N], S0),
+    Info = _{self_url:"https://node.example", discovery_hubs:["https://hub.example"]},
+    discovery_hub:apply_probe(r1, ok(Info, 5), S0, S),
+    findall(Id, ( member(X, S.nodes), Id = X.id ), Ids).
+
+test(eviction_after_long_downtime) :-
+    get_time(F), Now is integer(F),
+    Week is 7 * 86400,
+    Old is Now - Week - 10,
+    reg_record(gone, u, Old, Old, Gone),
+    reg_record(fresh, u, Now, Old, Fresh),
+    reg_record(new, u, 0, Now, New),                      % never seen, just admitted
+    assertion(discovery_hub:stale_registered(Now, Week, Gone)),
+    assertion(\+ discovery_hub:stale_registered(Now, Week, Fresh)),
+    assertion(\+ discovery_hub:stale_registered(Now, Week, New)).
+
+test(curated_nodes_are_never_evicted) :-
+    get_time(F), Now is integer(F),
+    Curated = node{id:n1, url:u, last_seen:0, last_error:0},
+    assertion(\+ discovery_hub:stale_registered(Now, 1, Curated)).
+
+test(read_side_tier_location_and_place) :-
+    retractall(user:node_record_gen(_, _, _)),
+    retractall(user:current_gen(_)),
+    get_time(F), Now is integer(F),
+    reg_record(r1, 'https://node.example', Now, Now, R0),
+    R = R0.put(location, loc{lat:60.17, lng:24.94, place:"Helsinki"}),
+    del_dict(seed_location, R, _, R1),
+    Curated = node{id:n1, url:u, description:"", profile:actor, auth:open,
+                   version:"", services:[], provides:[], last_seen:Now,
+                   last_error:0, latency_ms:1},
+    assertz(user:node_record_gen(1, r1, R1)),
+    assertz(user:node_record_gen(1, n1, Curated)),
+    assertz(user:current_gen(1)),
+    assertion(node_tier(r1, registered)),
+    assertion(node_tier(n1, curated)),
+    assertion(node_location(r1, 60.17, 24.94)),
+    assertion(node_place(r1, "Helsinki")),
+    assertion(\+ node_location(n1, _, _)),
+    assertion(node_registered_at(r1, Now)).
+
+test(published_record_drops_seed_location) :-
+    reg_record(r1, u, 1, 1, N),
+    discovery_hub:published_record(N, Rec),
+    assertion(\+ get_dict(seed_location, Rec, _)),
+    assertion(\+ get_dict(probe_url, Rec, _)).
+
+:- end_tests(registration_units).
+
+
+%  A running hub and small stub servers that each serve a fixed
+%  /node_info and answer /call.  The stubs stand in for nodes whose
+%  /node_info already carries the plan §5.1 fields.
+
+reg_hub_port(3980).
+reg_hub_url(Url) :- reg_hub_port(P), format(atom(Url), 'http://localhost:~w', [P]).
+stub_url(Port, Url) :- format(atom(Url), 'http://localhost:~w', [Port]).
+
+:- dynamic stub_info/2.
+
+stub_start(Port, Info) :-
+    retractall(stub_info(Port, _)),
+    assertz(stub_info(Port, Info)),
+    http_server(stub_reply(Port), [port(Port)]).
+
+stub_reply(Port, Request) :-
+    memberchk(path(Path), Request),
+    (   Path == '/node_info'
+    ->  stub_info(Port, Info), reply_json_dict(Info)
+    ;   Path == '/call'
+    ->  reply_json_dict(_{type:success, data:[_{}], more:false})
+    ;   Path == '/readyz'
+    ->  format("Content-type: text/plain~n~nready~n")
+    ;   format("Status: 404~nContent-type: text/plain~n~nnot found~n")
+    ).
+
+opted_in_info(Port, Info) :-
+    stub_url(Port, Self), reg_hub_url(Hub),
+    Info = _{ self_url:Self, discovery_hubs:[Hub], profile:isobase, auth:open,
+              implementation:"Stub Prolog", version:"0.1",
+              description:"A stub node that asks to be listed.",
+              location:_{lat: -27.47, lng:153.03, place:"Brisbane, Australia"} }.
+
+registration_setup :-
+    retractall(discovery_hub:registration_option(_, _)),
+    retractall(discovery_hub:blocked_host_fact(_)),
+    retractall(discovery_hub:nomination_hit(_, _)),
+    set_registration_options([allow_unsafe_addresses(true)]),
+    opted_in_info(3981, A), stub_start(3981, A),
+    stub_url(3982, B), stub_start(3982, _{self_url:B, profile:isobase, auth:open}),
+    reg_hub_url(Hub),
+    stub_start(3983, _{self_url:"http://elsewhere.example", discovery_hubs:[Hub]}),
+    opted_in_info(3984, D), stub_start(3984, D),
+    opted_in_info(3985, E), stub_start(3985, E),
+    set_seed([seed_node(n1, 'http://localhost:3999')]),
+    reg_hub_port(P),
+    start_discovery_hub(P).
+
+registration_cleanup :-
+    catch(stop_discovery_hub, _, true),
+    forall(member(P, [3980, 3981, 3982, 3983, 3984, 3985]),
+           catch(http_stop_server(P, []), _, true)),
+    retractall(stub_info(_, _)),
+    retractall(discovery_hub:registration_option(_, _)),
+    retractall(discovery_hub:blocked_host_fact(_)),
+    retractall(discovery_hub:nomination_hit(_, _)),
+    clear_seed.
+
+:- begin_tests(registration_integration,
+               [ setup(registration_setup), cleanup(registration_cleanup) ]).
+
+test(opted_in_node_is_listed_immediately, A == listed('localhost:3981')) :-
+    nominate('http://localhost:3981/', A).
+
+test(listed_node_is_registered_and_up) :-
+    reg_hub_url(Hub),
+    nominate('http://localhost:3981', listed(Id)),
+    wait_until(rpc(Hub, node_status(Id, up)), 25),
+    rpc(Hub, node_tier(Id, Tier)),
+    assertion(Tier == registered),
+    rpc(Hub, node_url(Id, Url)),
+    assertion(Url == 'http://localhost:3981'),
+    rpc(Hub, node_implementation(Id, Impl)),
+    assertion(Impl == 'Stub Prolog').
+
+test(location_reaches_the_directory, [Lat, Lng] == [-27.47, 153.03]) :-
+    reg_hub_url(Hub),
+    nominate('http://localhost:3981', listed(Id)),
+    rpc(Hub, node_location(Id, Lat, Lng)).
+
+test(second_nomination_reports_the_same_id, A == listed('localhost:3981')) :-
+    nominate('http://localhost:3981', _),
+    nominate('HTTP://LOCALHOST:3981', A).
+
+test(curated_nodes_stay_curated, T == curated) :-
+    reg_hub_url(Hub),
+    rpc(Hub, node_tier(n1, T)).
+
+test(node_without_opt_in_is_not_listed, A == not_opted_in) :-
+    reg_hub_url(Hub),
+    nominate('http://localhost:3982', A),
+    assertion(\+ rpc(Hub, node_id('localhost:3982'))).
+
+test(node_claiming_another_address, A == self_url_mismatch('http://elsewhere.example')) :-
+    nominate('http://localhost:3983', A).
+
+test(dead_address_is_unreachable, A == unreachable(no_node_info)) :-
+    nominate('http://localhost:3998', A).
+
+test(bad_address_refused, A == refused(bad_address)) :-
+    nominate('gopher://example.org', A).
+
+test(unsafe_address_refused_when_not_allowed, A == refused(unsafe_address)) :-
+    setup_call_cleanup(
+        set_registration_options([allow_unsafe_addresses(false)]),
+        nominate('http://localhost:3984', A),
+        set_registration_options([allow_unsafe_addresses(true)])).
+
+test(blocked_host_refused_and_removed) :-
+    reg_hub_url(Hub),
+    nominate('http://localhost:3984', listed(Id)),
+    assertion(rpc(Hub, node_id(Id))),
+    setup_call_cleanup(
+        block_host(localhost),
+        ( nominate('http://localhost:3984', A),
+          assertion(A == refused(blocked)),
+          assertion(wait_until(\+ rpc(Hub, node_id(Id)), 25)) ),
+        unblock_host(localhost)).
+
+test(owner_can_deregister) :-
+    reg_hub_url(Hub),
+    nominate('http://localhost:3985', listed(Id)),
+    deregister_node(Id),
+    assertion(\+ rpc(Hub, node_id(Id))).
+
+test(capacity_cap_refuses_new_nodes) :-
+    reg_hub_url(Hub),
+    findall(I, rpc(Hub, node_tier(I, registered)), Regs),
+    length(Regs, Count),
+    setup_call_cleanup(
+        set_registration_options([max_registered(Count)]),
+        ( nominate('http://localhost:3985', A),
+          assertion(A == refused(capacity)) ),
+        set_registration_options([max_registered(200)])).
+
+test(curated_node_cannot_be_deregistered) :-
+    reg_hub_url(Hub),
+    deregister_node(n1),
+    assertion(rpc(Hub, node_id(n1))).
+
+test(http_route_lists_an_opted_in_node, [Answer, Id] == ["listed", "localhost:3981"]) :-
+    retractall(discovery_hub:nomination_hit(_, _)),
+    reg_hub_url(Hub),
+    format(atom(Route), '~w/discovery/nominate', [Hub]),
+    http_post(Route, json(_{url:"http://localhost:3981"}), Reply, [json_object(dict)]),
+    atom_string(Answer0, Reply.answer), atom_string(Answer0, Answer),
+    atom_string(Id0, Reply.id), atom_string(Id0, Id).
+
+test(http_route_explains_a_missing_opt_in, Answer == "not_opted_in") :-
+    retractall(discovery_hub:nomination_hit(_, _)),
+    reg_hub_url(Hub),
+    format(atom(Route), '~w/discovery/nominate', [Hub]),
+    http_post(Route, form([url='http://localhost:3982']), Reply, [json_object(dict)]),
+    atom_string(Reply.answer, Answer).
+
+test(http_route_is_rate_limited, Answers == ["listed", "listed", "refused"]) :-
+    retractall(discovery_hub:nomination_hit(_, _)),
+    reg_hub_url(Hub),
+    format(atom(Route), '~w/discovery/nominate', [Hub]),
+    setup_call_cleanup(
+        set_registration_options([nominations_per_window(2)]),
+        findall(A,
+                ( between(1, 3, _),
+                  http_post(Route, json(_{url:"http://localhost:3981"}), R, [json_object(dict)]),
+                  atom_string(R.answer, A) ),
+                Answers),
+        ( set_registration_options([nominations_per_window(10)]),
+          retractall(discovery_hub:nomination_hit(_, _)) )).
+
+test(forged_admission_without_the_token_is_ignored) :-
+    reg_hub_url(Hub),
+    discovery_hub:hub_context(_, _, Pid),
+    reg_record('forged.example', 'https://forged.example', 1, 1, Node),
+    message_queue_create(Q),
+    send(Pid, admit(wrong_token, Node, queue(Q))),
+    assertion(\+ thread_get_message(Q, _, [timeout(1)])),
+    message_queue_destroy(Q),
+    assertion(\+ rpc(Hub, node_id('forged.example'))).
+
+:- end_tests(registration_integration).

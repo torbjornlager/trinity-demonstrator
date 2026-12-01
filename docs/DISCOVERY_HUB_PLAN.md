@@ -39,6 +39,23 @@ unreachable.
 > (§5.1): anyone may nominate an address, and the hub lists a node only if
 > the node's own `/node_info` asks to be listed by this hub. Accepted nodes
 > are **listed immediately**, without owner approval.
+>
+> **Status (slice 3, hub side, as built).** Nomination (`nominate/2` and
+> `POST /discovery/nominate`), admission, the `registered` tier, removal on
+> withdrawn opt-in, eviction after 7 days down, the cap, the block list,
+> per-client rate limiting, the unsafe-address check (repeated before every
+> probe of a registered node) and the size and redirect bounds are built in
+> [`discovery_hub.pl`](../examples/services/discovery_hub.pl), with
+> `node_tier/2`, `node_location/3`, `node_place/2` and `node_registered_at/2`
+> in [`discovery_directory.pl`](../examples/services/discovery_directory.pl)
+> and tests against stub nodes in
+> [`tests/discovery_hub_tests.pl`](../tests/discovery_hub_tests.pl). Mutating
+> messages to the custodian carry a capability token. Resolved: the
+> nomination entry point is a `POST` route registered by the hub itself,
+> so `/call` stays free of side effects and no node route changes. The
+> "answers /call" check accepts any reply in the Web Prolog JSON format,
+> because a RELATION node may refuse the goal `true`. Still to do: the
+> node-side `/node_info` fields in swi-prolog-node and the other ports.
 
 ---
 
@@ -496,7 +513,7 @@ admissible(Url, Info) :-
     get_dict(self_url, Info, Url),               % the node claims this address
     get_dict(discovery_hubs, Info, Hubs),
     hub_public_url(Me), memberchk(Me, Hubs),     % and asks this hub to list it
-    call_succeeds(Url, true).                    % and answers /call
+    answers_call(Url).                           % and speaks /call (any JSON reply)
 ```
 
 Admission is **immediate**: the node appears in the next published
@@ -733,10 +750,6 @@ Resolved:
 
 Still open:
 
-- **Nomination entry point.** A small `POST` route on the hub node, or a
-  `/call`-visible predicate that forwards to the control pid? The route
-  keeps `/call` free of side effects; the predicate needs no change to the
-  node's routes.
 - **Startup announcement.** Which ports announce themselves to their
   `discovery_hubs` at startup, and with what retry schedule.
 - **Limits.** Whether 7 days and 200 nodes are the right first values.

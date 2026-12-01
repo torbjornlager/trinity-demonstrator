@@ -119,6 +119,18 @@ input::placeholder{color:var(--muted);opacity:.8;font-weight:400}
 .card.demo{border-style:dashed}
 .key i.ln{width:16px;height:0;border-radius:0;border-top:2px dashed var(--link);background:none}
 .info .meta{font:11px var(--font-mono);color:var(--muted);margin:-4px 0 8px}
+.addnode{margin-top:14px}
+.addnode summary{cursor:pointer;font-weight:650;color:var(--accent)}
+.addnode p,.addnode li{font-size:12.5px;color:var(--fg);max-width:70ch}
+.addnode ol{padding-left:20px;margin:8px 0}
+.addnode code{font:12px var(--font-mono);background:var(--raised);padding:0 4px;border-radius:4px}
+.addnode .goal{margin:6px 0}
+.nominate .row-in{display:flex;gap:8px;margin-top:4px}
+.nominate input{flex:1;height:32px;font-size:13px}
+.nominate button{height:32px}
+#nominate-result:not(:empty){margin-top:10px;padding:9px 12px;border-radius:8px;border:1px solid var(--line);background:var(--raised);font-size:12.5px}
+#nominate-result.good{border-color:color-mix(in srgb,var(--up) 45%,var(--line));background:color-mix(in srgb,var(--up) 10%,var(--panel))}
+#nominate-result.bad{border-color:color-mix(in srgb,var(--unreach) 45%,var(--line));background:color-mix(in srgb,var(--unreach) 10%,var(--panel))}
 .legend-note{color:var(--muted);font-size:11.5px;margin:14px 0 4px;max-width:70ch}
 .empty{padding:30px 10px;text-align:center;color:var(--muted)}
 
@@ -204,6 +216,8 @@ input::placeholder{color:var(--muted);opacity:.8;font-weight:400}
       <div class="box">
         <div class="filters">
           <div class="field"><label class="lbl" id="prof-l">Profile</label><div class="seg" id="profile" role="group" aria-labelledby="prof-l"></div></div>
+          <div class="field"><label class="lbl" for="tier">Listed as</label>
+            <select id="tier"><option value="">Any</option><option value="curated">curated</option><option value="registered">community</option></select></div>
           <div class="field"><label class="lbl" for="auth">Auth</label>
             <select id="auth"><option value="">Any</option><option value="open">open</option><option value="private">private</option></select></div>
           <div class="field grow"><label class="lbl" for="cap">Capability (a served predicate or service)</label>
@@ -216,6 +230,24 @@ input::placeholder{color:var(--muted);opacity:.8;font-weight:400}
       </div>
       <div class="summary" id="summary"></div>
       <div class="cards" id="cards"><div class="empty">Asking the hub…</div></div>
+      <details class="box addnode" id="addnode">
+        <summary>Add your node</summary>
+        <p>Run a Web Prolog node somewhere public? It can join this register in two steps.</p>
+        <ol>
+          <li>Make its <code>/node_info</code> ask to be listed by this hub:
+            <pre class="goal" id="optin-snippet">"discovery_hubs": ["https://n0.elfenbenstornet.se"]</pre>
+            Its <code>self_url</code> must be the address you enter below. Optionally add
+            <code>"location": {"lat": 57.70, "lng": 11.97, "place": "Gothenburg, Sweden"}</code> to appear in the right place on the globe.</li>
+          <li>Enter the node's address and let the hub check it.</li>
+        </ol>
+        <form id="nominate-form" class="nominate">
+          <label class="lbl" for="nominate-url">Node address</label>
+          <div class="row-in"><input type="text" id="nominate-url" placeholder="https://prolog.example.org" autocomplete="url" inputmode="url">
+          <button type="submit" class="primary" id="nominate-go">Check and add</button></div>
+        </form>
+        <div id="nominate-result" aria-live="polite"></div>
+        <p class="impl">Accepted nodes are listed at once as <b>community</b> nodes. A node leaves when its <code>/node_info</code> stops listing this hub, or after 7 days down.</p>
+      </details>
       <p class="legend-note">Status is derived at read time from the hub's probes: a fresh success is <b style="color:var(--up)">up</b>; one missed probe after a good one is <b style="color:var(--unreach)">unreachable</b>; a node that is alive but draining is <b style="color:var(--maint)">maintenance</b>; anything unreachable long enough is <b style="color:var(--down)">down</b>.</p>
     </div>
   </section>
@@ -362,8 +394,8 @@ var PROFILE_ROUTES = {
   isotope:  "/call · toplevel sessions",
   actor:    "/call · toplevel sessions · /ws actors"
 };
-var RAW = [], ALL = [], HUB_LINKS = [], demoOn = false, demoTouched = false, FILTERS = { profileMin: "", auth: "", capability: "" };
-var MODE = "connecting", lastFetch = 0, hubLocations = null, locationAsked = false;
+var RAW = [], ALL = [], HUB_LINKS = [], demoOn = false, demoTouched = false, FILTERS = { profileMin: "", auth: "", tier: "", capability: "" };
+var MODE = "connecting", lastFetch = 0, hubLocations = null;
 
 function $(id) { return document.getElementById(id); }
 function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
@@ -394,6 +426,7 @@ function buildGoal(f) {
   var conj = [];
   if (f.profileMin) conj.push("node_profile_at_least(Id, " + prologAtom(f.profileMin) + ")");
   if (f.auth) conj.push("node_auth(Id, " + prologAtom(f.auth) + ")");
+  if (f.tier) conj.push("node_tier(Id, " + prologAtom(f.tier) + ")");
   if (f.capability) conj.push(f.capability.indexOf("/") >= 0 ? "node_provides(Id, " + prologAtom(f.capability) + ")" : "node_service(Id, " + prologAtom(f.capability) + ")");
   if (!conj.length) conj.push("node_id(Id)");
   return conj.join(",\n   ");
@@ -402,6 +435,7 @@ function applyFilters(rows, f) {
   return rows.filter(function (r) {
     if (f.profileMin && profRank(r.profile) < profRank(f.profileMin)) return false;
     if (f.auth && r.auth !== f.auth) return false;
+    if (f.tier && (r.tier || "curated") !== f.tier) return false;
     if (f.capability && (r.services || []).concat(r.provides || []).indexOf(f.capability) < 0) return false;
     return true;
   });
@@ -456,7 +490,8 @@ function nodeCard(r) {
     '<div class="card-h"><div><h3>' + esc(r.id) + "</h3>" + (engine ? '<div class="impl">' + esc(engine) + "</div>" : "") + "</div>" +
       '<span class="state"><i class="dot' + (r.status === "up" ? " live" : "") + '"></i>' + esc(st.label) + "</span></div>" +
     '<div class="card-b">' +
-      '<div class="badges">' + badges + (r.demo ? tag("demo", "var(--muted)") : "") + "</div>" + peers +
+      '<div class="badges">' + badges + (r.tier === "registered" ? tag("community", "var(--blue)", "Joined the register by opting in from its own /node_info") : "") +
+        (r.demo ? tag("demo", "var(--muted)") : "") + "</div>" + peers +
       '<p class="desc">' + (PROFILE_ROUTES[profile] ? '<span class="routes">' + esc(PROFILE_ROUTES[profile]) + "</span>" : "") + esc(r.description || "") + "</p>" +
       '<div><div class="cap-l">provides</div><div class="chips">' + prov + "</div></div>" +
       '<div><div class="cap-l">services</div><div class="chips svc">' + svc + "</div></div>" +
@@ -465,7 +500,7 @@ function nodeCard(r) {
       '<span class="acts">' +
         '<button type="button" class="btn" data-locate="' + esc(r.id) + '" title="Show on the globe (' + esc(loc.place) + ')"><svg class="i" viewBox="0 0 24 24" style="width:13px;height:13px"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.3"/></svg>Locate</button>' +
         (r.url && r.id !== "n7" ? '<a class="btn' + dis + '" href="' + esc(r.url) + '" target="_blank" rel="noopener" title="Shared data and programs">Data</a>' : "") +
-        (r.url ? '<a class="btn primary' + dis + '" href="' + esc(shellUrl) + '" target="_blank" rel="noopener" title="Open a shell against this node">Shell</a>' : "") +
+        (r.url && r.tier !== "registered" ? '<a class="btn primary' + dis + '" href="' + esc(shellUrl) + '" target="_blank" rel="noopener" title="Open a shell against this node">Shell</a>' : "") +
       "</span></div></article>";
 }
 function summary(list, total) {
@@ -517,28 +552,44 @@ function tick() {
       optionalCall("node_provides(Id,Predicate)"),
       optionalCall("node_self_contained(Id,SelfContained)")
     ]).then(function (extras) {
-      // asked after the batch of three, to stay within the hub's public concurrency allowance
-      return optionalCall("node_link(From,To,Kind)").then(function (l) { return [directory].concat(extras, [l]); });
+      // asked one at a time after the batch of three, to stay within the hub's public concurrency allowance
+      var more = [];
+      return ["node_link(From,To,Kind)", "node_tier(Id,Tier)", "node_location(Id,Lat,Lng)", "node_place(Id,Place)"]
+        .reduce(function (p, goal) { return p.then(function () { return optionalCall(goal).then(function (j) { more.push(j); }); }); }, Promise.resolve())
+        .then(function () { return [directory].concat(extras, more); });
     });
   }).then(function (res) {
     var byId = {};
+    // ids that are not plain Prolog atoms (e.g. localhost:3981) arrive quoted
+    [res[0], res[1], res[2], res[3], res[5], res[6], res[7]].forEach(function (j) {
+      if (successful(j)) (j.data || []).forEach(function (d) { if ("Id" in d) d.Id = unq(d.Id); });
+    });
     (res[0].data || []).forEach(function (d) {
       byId[d.Id] = { id: d.Id, status: d.Status || "down", profile: d.Profile, auth: d.Auth, lastSeen: Number(d.LastSeen) || 0,
         url: unq(d.Url), implementation: unq(d.Implementation), version: unq(d.Version), description: unq(d.Description),
-        services: [], provides: [], selfContained: "unknown" };
+        services: [], provides: [], selfContained: "unknown", tier: "curated" };
     });
     if (successful(res[1])) res[1].data.forEach(function (d) { if (byId[d.Id]) byId[d.Id].services.push(unq(d.Service)); });
     if (successful(res[2])) res[2].data.forEach(function (d) { if (byId[d.Id]) byId[d.Id].provides.push(unq(d.Predicate)); });
     if (successful(res[3])) res[3].data.forEach(function (d) { if (byId[d.Id]) byId[d.Id].selfContained = d.SelfContained; });
     RAW = Object.keys(byId).map(function (k) { return byId[k]; });
-    HUB_LINKS = successful(res[4]) ? (res[4].data || []).map(function (d) { return { from: d.From, to: d.To, kind: unq(d.Kind) || "call" }; }) : [];
+    HUB_LINKS = successful(res[4]) ? (res[4].data || []).map(function (d) { return { from: unq(d.From), to: unq(d.To), kind: unq(d.Kind) || "call" }; }) : [];
+    if (successful(res[5])) res[5].data.forEach(function (d) { if (byId[d.Id]) byId[d.Id].tier = unq(d.Tier); });
+    if (successful(res[6])) {
+      var places = {};
+      if (successful(res[7])) res[7].data.forEach(function (d) { places[d.Id] = unq(d.Place); });
+      hubLocations = {};
+      res[6].data.forEach(function (d) {
+        var la = parseFloat(d.Lat), ln = parseFloat(d.Lng);
+        if (isFinite(la) && isFinite(ln)) hubLocations[d.Id] = { lat: la, lng: ln, place: places[d.Id] || "reported by the node" };
+      });
+    }
     recompute();
     setMode("live");
     lastFetch = Date.now();
     rebuildCapList(); rebuildPlaces(); render();
     var partial = res.slice(1, 4).some(function (j) { return !successful(j); });
     setAlert(partial ? "<strong>Directory loaded.</strong> Node details are temporarily incomplete." : "");
-    if (!locationAsked) askLocations();
   }).catch(function (e) {
     if (!RAW.length || MODE === "snapshot") {
       RAW = SNAPSHOT.map(function (r) { return Object.assign({}, r); });
@@ -552,16 +603,6 @@ function tick() {
     }
   });
 }
-// One extra call, once: lets the hub place nodes itself if it serves node_location/3.
-function askLocations() {
-  locationAsked = true;
-  optionalCall("node_location(Id,Lat,Lng)").then(function (j) {
-    if (!successful(j) || !j.data || !j.data.length) return;
-    hubLocations = {};
-    j.data.forEach(function (d) { var la = parseFloat(d.Lat), ln = parseFloat(d.Lng); if (isFinite(la) && isFinite(ln)) hubLocations[d.Id] = { lat: la, lng: ln, place: "reported by the hub" }; });
-    globeKey = ""; updateGlobe();
-  });
-}
 function runOnHub() {
   var goal = buildGoal(FILTERS), out = $("run-result");
   if (MODE === "snapshot") {
@@ -572,10 +613,52 @@ function runOnHub() {
   out.textContent = "running…";
   callJSON(goal).then(function (j) {
     if (!j || j.type === "error") throw new Error(j && j.data ? j.data : "error");
-    var ids = (j.data || []).map(function (d) { return d.Id; });
+    var ids = (j.data || []).map(function (d) { return unq(d.Id); });
     out.innerHTML = ids.length ? '<span class="ok">✓ ' + ids.length + " node(s):</span> " + ids.map(esc).join(", ") : "no nodes match";
   }).catch(function (e) { out.innerHTML = '<span class="err">error: ' + esc(e.message) + "</span>"; });
 }
+
+// ---------------------------------------------------------------- add your node
+var REASONS = {
+  bad_address: "That is not a usable address. Enter the node's base address, for example https://prolog.example.org.",
+  unsafe_address: "The hub only checks https addresses that resolve to a public machine.",
+  blocked: "This host is blocked on this hub.",
+  capacity: "The register is full for now. Please try again later.",
+  rate_limited: "Too many attempts from here. Please wait a few minutes.",
+  hub_not_running: "The hub's registry is not running.",
+  timeout: "The hub took too long to answer. Please try again.",
+  no_node_info: "The hub could not read /node_info at that address (it must answer within 5 seconds, without redirects).",
+  no_call_endpoint: "/node_info was fine, but /call did not answer in the Web Prolog format."
+};
+function hubBase() { return HUB || location.origin; }
+function nominationMessage(a, url) {
+  var hub = hubBase();
+  if (a.answer === "listed") return { ok: true, html: "✓ Listed as <b>" + esc(a.id) + "</b>. It appears in the register within a few seconds." };
+  if (a.answer === "not_opted_in") return { ok: false, html: "The node answered, but its <code>/node_info</code> does not list this hub. Add <code>\"discovery_hubs\": [\"" + esc(hub) + "\"]</code> and try again." };
+  if (a.answer === "self_url_mismatch") return { ok: false, html: a.reported ? "The node reports its address as <code>" + esc(a.reported) + "</code>. Enter that address, or correct <code>self_url</code>." : "The node's <code>/node_info</code> has no <code>self_url</code>." };
+  var why = REASONS[a.reason] || ("The hub refused: " + esc(a.reason || a.answer) + ".");
+  return { ok: false, html: why };
+}
+function nominate(e) {
+  e.preventDefault();
+  var url = $("nominate-url").value.trim(), out = $("nominate-result");
+  if (!url) return;
+  out.className = ""; out.textContent = "Checking " + url + "…";
+  $("nominate-go").disabled = true;
+  fetch(hubBase() + "/discovery/nominate", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ url: url }) })
+    .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+    .then(function (a) {
+      var m = nominationMessage(a, url);
+      out.className = m.ok ? "good" : "bad"; out.innerHTML = m.html;
+      if (m.ok) setTimeout(tick, 800);
+    })
+    .catch(function (err) {
+      out.className = "bad";
+      out.innerHTML = MODE === "snapshot" ? "The hub can't be reached from this page, so nominations are unavailable here." : "The hub did not accept the request (" + esc(err.message) + ").";
+    })
+    .then(function () { $("nominate-go").disabled = false; });
+}
+$("optin-snippet").textContent = '"discovery_hubs": ["' + hubBase() + '"]';
 
 // ---------------------------------------------------------------- filter controls
 function buildProfileControl() {
@@ -861,11 +944,13 @@ function logoFallback() {
 if ($("logo").complete && !$("logo").naturalWidth) logoFallback(); else $("logo").addEventListener("error", logoFallback);
 buildProfileControl();
 $("auth").addEventListener("change", function (e) { FILTERS.auth = e.target.value; render(); });
+$("tier").addEventListener("change", function (e) { FILTERS.tier = e.target.value; render(); });
 $("cap").addEventListener("input", function (e) { FILTERS.capability = e.target.value.trim(); render(); });
 $("run").addEventListener("click", runOnHub);
+$("nominate-form").addEventListener("submit", nominate);
 $("clear").addEventListener("click", function () {
-  FILTERS = { profileMin: "", auth: "", capability: "" };
-  $("auth").value = ""; $("cap").value = ""; setProfileUI(""); render();
+  FILTERS = { profileMin: "", auth: "", tier: "", capability: "" };
+  $("auth").value = ""; $("tier").value = ""; $("cap").value = ""; setProfileUI(""); render();
 });
 $("cards").addEventListener("click", function (e) {
   var b = e.target.closest("[data-locate]"); if (!b) return;

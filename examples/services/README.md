@@ -198,6 +198,33 @@ ones the hub does not serve yet: `node_link(From, To, Kind)` and `node_location(
 `#demo` adds two pretend nodes (Brisbane and Helsinki) running actor sessions against N3. Its
 source is maintained in the separate `trinity-discovery-hub` repository.
 
+**Open self-registration** (plan §5.1). Anyone may nominate an address,
+from the "Add your node" panel in the Discovery Globe, with
+`POST /discovery/nominate` (JSON `{"url": "..."}`), or from n0's owner
+toplevel:
+
+```prolog
+?- discovery_hub:nominate('https://prolog.example.org', Answer).
+Answer = listed('prolog.example.org').
+```
+
+The hub lists the node only if that address's own `/node_info` reports the
+nominated `self_url`, names this hub in `discovery_hubs`, and the address
+answers `/call`. Otherwise the answer says what is missing
+(`not_opted_in`, `self_url_mismatch(Reported)`, `unreachable(Reason)` or
+`refused(Reason)`). Accepted nodes are listed at once as `registered`
+(shown as "community"), with an id derived from the host, and leave when
+their `/node_info` stops listing the hub or after 7 days down. The owner
+can `deregister_node/1`, `block_host/1` and `unblock_host/1`, and tune the
+limits with `set_registration_options/1`. Only `https` addresses that
+resolve to public machines are checked. The read side adds `node_tier/2`,
+`node_location/3`, `node_place/2` and `node_registered_at/2`; a seed may give
+curated nodes a location with `seed_location(Id, Lat, Lng, Place)`.
+
+Nodes cannot opt in until their `/node_info` can carry `discovery_hubs` (and
+optionally `location`): that is the node-side half of slice 3, still to be
+added to swi-prolog-node and the other ports.
+
 Tests: [`tests/discovery_hub_tests.pl`](../../tests/discovery_hub_tests.pl)
 (status derivation + a hub/peer integration pass).
 
