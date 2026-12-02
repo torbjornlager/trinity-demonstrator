@@ -6,8 +6,8 @@ const vm = require('node:vm');
 const {spawnSync} = require('node:child_process');
 
 const html = fs.readFileSync(path.join(__dirname, '../web/discovery-hub.html'), 'utf8');
-const start = html.indexOf('    function prologAtom(');
-const end = html.indexOf('    function applyFilters(', start);
+const start = html.indexOf('function prologAtom(');
+const end = html.indexOf('function applyFilters(', start);
 assert.ok(start >= 0 && end > start);
 const context = vm.createContext({});
 vm.runInContext(html.slice(start, end), context);
@@ -43,9 +43,12 @@ async function checkCards(unavailable = false) {
   };
   const elements = new Map();
   let inflight = 0, maximum = 0, directoryQueries = 0;
-  const page = vm.createContext({URLSearchParams,
+  // The page's globe and map are stubbed: only the register's data flow is under test.
+  const page = vm.createContext({URLSearchParams, HUB: '',
+    locOf: () => ({lat: 0, lng: 0, place: 'Somewhere'}),
+    rebuildPlaces() {}, updateGlobe() {}, setDemo() {},
     document: {getElementById(id) {
-      if (!elements.has(id)) elements.set(id, {innerHTML:'', textContent:''});
+      if (!elements.has(id)) elements.set(id, {innerHTML:'', textContent:'', className:''});
       return elements.get(id);
     }},
     fetch: async url => {
@@ -67,8 +70,8 @@ async function checkCards(unavailable = false) {
       }
       return {ok:true, json:async () => ({type:'success', data})};
     }});
-  const scriptStart = html.indexOf('    var POLL_MS');
-  const scriptEnd = html.indexOf('    buildProfileControl();', scriptStart);
+  const scriptStart = html.indexOf('var POLL_MS');
+  const scriptEnd = html.indexOf('// ---------------------------------------------------------------- add your node', scriptStart);
   assert.ok(scriptStart >= 0 && scriptEnd > scriptStart);
   vm.runInContext(html.slice(scriptStart, scriptEnd), page);
   page.tick();
@@ -77,7 +80,7 @@ async function checkCards(unavailable = false) {
   assert.ok(page.lastFetch, 'directory polling did not finish');
   assert.equal(directoryQueries, 1);
   assert.ok(maximum <= 3, 'public query concurrency exceeded: ' + maximum);
-  const alert = elements.get('dh-alert').innerHTML;
+  const alert = elements.get('alert').innerHTML;
   if (unavailable) { assert.match(alert, /incomplete/i); return; }
   assert.equal(alert, '');
   const card = id => page.nodeCard(page.ALL.find(r => r.id === id));
@@ -86,7 +89,7 @@ async function checkCards(unavailable = false) {
   assert.ok(card('n5').includes('>Trealla Prolog</div>'));
   assert.ok(card('n5').includes('Trealla &lt;port&gt;.'));
   assert.ok(card('n6').includes('GNU Prolog port of the ISOBASE profile.'));
-  assert.ok(!card('n9').includes('text-muted small"></div>'), 'no empty engine line');
+  assert.ok(!card('n9').includes('class="impl"'), 'no empty engine line');
   assert.ok(!card('n0').includes('registry</span>'), 'no hub-invented badges');
 }
 (async () => {

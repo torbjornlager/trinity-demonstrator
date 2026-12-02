@@ -17,10 +17,10 @@ infrastructure made this project possible.
   *The Craft of Prolog* and the wider Prolog literature, several of which are
   adapted or referenced in the demonstrator's example collection.
 
-## Discovery Globe
+## Discovery Hub globe
 
 - **Vasco Asturiano** — [globe.gl](https://github.com/vasturiano/globe.gl) (MIT), which draws
-  the globe in `examples/APIs/discovery-globe.html`. Version 2.46.2 is vendored as
+  the globe in the Discovery Hub page (`web/discovery-hub.html`). Version 2.46.2 is vendored as
   `web/vendor/globe.gl.min.js` and bundles [three.js](https://threejs.org/) (MIT).
 - **Natural Earth** — the public-domain 1:110m country outlines, via
   [world-atlas](https://github.com/topojson/world-atlas) 2.0.2, embedded in the same page.
