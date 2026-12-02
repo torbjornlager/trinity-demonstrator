@@ -322,7 +322,8 @@ then a query (a RELATION node serves conjunctions of advertised relations):
 
 The browser directory at `https://n0.elfenbenstornet.se/discovery-hub`
 renders the register live (status dots, a ~10 s poll, `provides`/`services`
-chips) with a query builder that runs the composed goal on the hub.
+chips) with a query builder that runs the composed goal on the hub, beside a
+globe of the nodes and of places where logic programming is developed and taught.
 
 n0 is its own compose file so it can join the main stack's network and
 probe the peers internally (no NAT hairpin):

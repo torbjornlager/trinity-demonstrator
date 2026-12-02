@@ -189,14 +189,15 @@ seed when the hub is unreachable). The hub URL the directory queries is the
 `PORTAL_HUB_URL` constant in `web/demonstrator.html` (empty = same origin, so
 the node serving the page is itself the hub).
 
-An experimental alternative view, **Discovery Globe**, is
-[`examples/APIs/discovery-globe.html`](../APIs/discovery-globe.html). Every node
-serves it at `/examples/APIs/discovery-globe.html`, and it leaves `/discovery-hub` unchanged.
-It shows the same register and filters beside a globe of the nodes, the links between them and
-places where Prolog is developed and taught. It queries the same relations, plus two optional
-ones the hub does not serve yet: `node_link(From, To, Kind)` and `node_location(Id, Lat, Lng)`.
-`#demo` adds two pretend nodes (Brisbane and Helsinki) running actor sessions against N3. Its
-source is maintained in the separate `trinity-discovery-hub` repository.
+The **Discovery Hub** page, [`web/discovery-hub.html`](../../web/discovery-hub.html), served at
+`/discovery-hub`, shows the register and its filters beside a globe of the nodes, the links
+between them, and places where Prolog and other logic programming systems are developed and
+taught. Besides the directory relations it asks for `node_tier/2`, `node_location/3` and
+`node_place/2`, and the optional `node_link(From, To, Kind)`, which the hub does not serve yet.
+The Demo switch adds two pretend nodes (Brisbane and Helsinki) running actor sessions against N3.
+Off n0 the page queries the public hub; `?hub=` points it elsewhere. The former
+`/examples/APIs/discovery-globe.html` now redirects here. The page's source is maintained in the
+separate `trinity-discovery-hub` repository, whose build output is copied to `web/discovery-hub.html`.
 
 **Open self-registration** (plan §5.1). Anyone may nominate an address,
 from the "Add your node" panel in the Discovery Globe, with
