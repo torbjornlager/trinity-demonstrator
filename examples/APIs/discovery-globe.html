@@ -50,6 +50,8 @@ svg.i{width:15px;height:15px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .brand{display:flex;align-items:center;gap:8px;font-size:16px;letter-spacing:-.45px;white-space:nowrap;color:var(--muted)}
 .brand strong{font-weight:650;color:var(--fg)}
 .brand-mark{width:32px;height:32px;display:block}
+/* As in SXML Studio: the spider on a white disc inside an accent ring, legible in both themes. */
+img.brand-mark{width:42px;height:42px;flex:0 0 auto;object-fit:contain;padding:3px;background:#fff;border:2px solid var(--accent);border-radius:50%;box-sizing:border-box}
 .top-actions{margin-left:auto;display:flex;align-items:center;gap:8px}
 .seg.theme button{width:32px;padding:0;display:grid;place-items:center}
 .seg.theme svg.i{width:14px;height:14px}
@@ -193,7 +195,7 @@ input::placeholder{color:var(--muted);opacity:.8;font-weight:400}
 <header class="topbar">
   <div class="brand">
     <a href="https://trinity.elfenbenstornet.se" title="Trinity homepage" aria-label="Trinity homepage">
-      <img class="brand-mark" id="logo" src="/img/spider-agent.png" data-fallback="https://trinity.elfenbenstornet.se/sxml-studio/img/spider-agent.png" width="32" height="32" alt="">
+      <img class="brand-mark" id="logo" src="/img/spider-agent.png" data-fallback="https://trinity.elfenbenstornet.se/sxml-studio/img/spider-agent.png" width="42" height="42" alt="">
     </a>
     <span>Trinity <strong>Discovery Hub</strong></span>
   </div>
@@ -280,7 +282,7 @@ input::placeholder{color:var(--muted);opacity:.8;font-weight:400}
       </div>
       <div class="key" aria-hidden="true">
         <span><i style="--c:var(--up)"></i>Trinity node (colour = status)</span>
-        <span><i style="--c:var(--dev)"></i>Prolog developed here</span>
+        <span><i style="--c:var(--dev)"></i>Prolog / logic programming developed here</span>
         <span><i class="sq" style="--c:var(--teach)"></i>Prolog taught here</span>
         <span><i class="ln"></i>Link · dashes flow with the messages</span>
       </div>
@@ -327,7 +329,7 @@ var DEMO_NODES = [
 var DEMO_LOCATIONS = { n8: { lat: -27.4698, lng: 153.0251, place: "Brisbane, Australia" }, n9: { lat: 60.1699, lng: 24.9384, place: "Helsinki, Finland" } };
 var DEMO_LINKS = [ { from: "n8", to: "n3", kind: "actor" }, { from: "n9", to: "n3", kind: "actor" } ];
 
-// Where Prolog is developed and taught. A curated starting set (checked Nov 2026); extend freely.
+// Where Prolog and other logic programming systems are developed, and where Prolog is taught. A curated starting set (checked Nov 2026); extend freely.
 // [kind, name, place, lat, lng, note, url]   kind: "dev" | "teach"
 var SITES = [
   ["dev", "SWI-Prolog", "Amsterdam, Netherlands", 52.3676, 4.9041, "SWI-Prolog Solutions b.v.; the most widely used open-source Prolog.", "https://www.swi-prolog.org"],
@@ -345,6 +347,13 @@ var SITES = [
   ["dev", "s(CASP)", "University of Texas at Dallas, USA", 32.9858, -96.7501, "Goal-directed answer set programming built on Prolog.", "https://github.com/SWI-Prolog/sCASP"],
   ["dev", "ProB", "Heinrich Heine University Düsseldorf, Germany", 51.1893, 6.7943, "Formal-methods toolset written in Prolog.", "https://prob.hhu.de"],
   ["dev", "Visual Prolog", "Prolog Development Center, Copenhagen, Denmark", 55.6497, 12.4194, "Strongly typed, object-oriented Prolog.", "https://www.visual-prolog.com"],
+  ["dev", "B-Prolog", "Kyushu Institute of Technology, Iizuka, Japan", 33.6526, 130.6720, "Constraint logic programming system by Neng-Fa Zhou, begun at Kyutech (1994), later Afany Software and CUNY; Picat's predecessor.", "https://www.picat-lang.org/bprolog/"],
+  ["dev", "Mercury", "Melbourne, Australia", -37.8136, 144.9631, "Pure, statically typed logic/functional language from the University of Melbourne, now maintained by YesLogic and Opturion.", "https://mercurylang.org"],
+  ["dev", "Logtalk", "University of Beira Interior, Covilhã, Portugal", 40.2777, -7.5096, "Object-oriented logic programming language by Paulo Moura, running on many Prolog systems.", "https://logtalk.org"],
+  ["dev", "cplint", "University of Ferrara, Italy", 44.8386, 11.6209, "Probabilistic logic programming suite by Fabrizio Riguzzi.", "https://github.com/friguzzi/cplint"],
+  ["dev", "Strawberry Prolog", "Institute of Mathematics and Informatics, Sofia, Bulgaria", 42.6744, 23.3683, "Prolog for Windows by Dimiter Dobrev (Bulgarian Academy of Sciences and Sofia University).", "https://dobrev.com"],
+  ["dev", "Ichiban Prolog", "Tokyo, Japan", 35.6812, 139.7671, "Embeddable ISO Prolog interpreter for Go by Yutaka Ichibangase.", "https://github.com/ichiban/prolog"],
+  ["dev", "Dogelog Player", "Switzerland", 47.3769, 8.5417, "Prolog written mostly in Prolog and transpiled to JavaScript, Python and Java, by Jan Burse (XLOG Technologies).", "https://www.xlog.ch/"],
   ["dev", "Trealla Prolog", "Brisbane, Australia", -27.5200, 152.9800, "Compact ISO Prolog in C by Andrew Davison.", "https://github.com/trealla-prolog/trealla"],
   ["dev", "Trinity / Web Prolog", "Skärhamn, Tjörn, Sweden", 57.9938, 11.5415, "Web Prolog: actor concurrency and federated nodes.", "https://trinity.elfenbenstornet.se"],
   ["teach", "Imperial College London", "London, UK", 51.4988, -0.1749, "Prolog (module 70074).", "https://www.imperial.ac.uk/computing/"],
@@ -547,7 +556,7 @@ function setMode(m) {
 function setStatus() {
   var list = shown(), up = list.filter(function (r) { return r.status === "up"; }).length;
   $("status").textContent = "● " + (MODE === "live" ? "Live" : MODE === "snapshot" ? "Snapshot " + SNAPSHOT_DATE : "Ready") +
-    " · " + list.length + " node" + (list.length === 1 ? "" : "s") + " shown, " + up + " up · " + links().length + " link" + (links().length === 1 ? "" : "s") + " · " + SITES.length + " Prolog sites";
+    " · " + list.length + " node" + (list.length === 1 ? "" : "s") + " shown, " + up + " up · " + links().length + " link" + (links().length === 1 ? "" : "s") + " · " + SITES.length + " logic programming sites";
 }
 
 // ---------------------------------------------------------------- polling
@@ -941,7 +950,7 @@ function showInfo(d) {
   } else {
     box.innerHTML = '<button type="button" class="x" aria-label="Close">✕</button><h4>' + esc(d.name) + "</h4>" +
       '<div class="place">' + esc(d.place) + "</div><p>" + esc(d.note) + "</p>" +
-      '<div class="row">' + tag(d.kind === "dev" ? "Prolog developed here" : "Prolog taught here", d.kind === "dev" ? "var(--dev)" : "var(--teach)") +
+      '<div class="row">' + tag(d.kind === "dev" ? "Logic programming developed here" : "Prolog taught here", d.kind === "dev" ? "var(--dev)" : "var(--teach)") +
       '<a class="btn" style="margin-left:auto" href="' + esc(d.url) + '" target="_blank" rel="noopener">Website ↗</a></div>';
   }
   box.hidden = false;
