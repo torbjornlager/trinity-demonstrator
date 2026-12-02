@@ -859,11 +859,23 @@ function outlineMapImage() {
     var polys = geo.type === "Polygon" ? [geo.coordinates] : geo.coordinates;
     polys.forEach(function (poly) {
       poly.forEach(function (ring) {
-        ring.forEach(function (p, i) {
-          var x = (p[0] + 180) / 360 * W, y = (90 - p[1]) / 180 * H;
-          if (i) g.lineTo(x, y); else g.moveTo(x, y);
+        // Rings that cross the 180° meridian (Russia, Fiji) jump from +180 to -180;
+        // unwrap them into one continuous outline and draw it on both sides of the seam.
+        var off = 0, prev = null, xs = [], minX = Infinity, maxX = -Infinity;
+        ring.forEach(function (p) {
+          if (prev !== null) { var d = p[0] - prev; if (d > 180) off -= 360; else if (d < -180) off += 360; }
+          prev = p[0];
+          var x = (p[0] + off + 180) / 360 * W; xs.push(x);
+          if (x < minX) minX = x; if (x > maxX) maxX = x;
         });
-        g.closePath();
+        [-W, 0, W].forEach(function (shift) {
+          if (maxX + shift < 0 || minX + shift > W) return;
+          ring.forEach(function (p, i) {
+            var x = xs[i] + shift, y = (90 - p[1]) / 180 * H;
+            if (i) g.lineTo(x, y); else g.moveTo(x, y);
+          });
+          g.closePath();
+        });
       });
     });
   });
