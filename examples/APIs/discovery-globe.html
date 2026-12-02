@@ -757,7 +757,7 @@ function arcData(pts) {
   var out = [];
   links().forEach(function (l) {
     var a = at[l.from.id], b = at[l.to.id]; if (!a || !b) return;
-    var deg = angle(a, b), base = Math.min(0.6, 0.06 + deg / 260);
+    var deg = angle(a, b), base = Math.min(0.2, 0.015 + deg / 800);  // low arcs: ~0.18 radii for antipodal-ish links
     var common = { key: l.key, link: l, deg: deg };
     out.push(Object.assign({ dir: "req", sLat: a.lat, sLng: a.lng, eLat: b.lat, eLng: b.lng, alt: base }, common));
     if (l.kind !== "call") out.push(Object.assign({ dir: "rep", sLat: b.lat, sLng: b.lng, eLat: a.lat, eLng: a.lng, alt: base * 0.82 }, common));
