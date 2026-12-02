@@ -18,7 +18,7 @@
   --accent:#147e6c;--accent-bg:#e6f3ee;--blue:#456bc2;--error:#ae3730;
   --up:#1f9d55;--unreach:#d08a00;--maint:#456bc2;--down:#c43c3c;--unknown:#8b98a5;
   --dev:#b8590f;--lp:#b5367a;--teach:#456bc2;--link:#8b4fc9;
-  --sea:#f7faf9;--land:#dbece4;--border:#b9d2c6;--grat:#e6eeea;
+  --sea:#f7faf9;--land:#d2e7dc;--border:#a8c9b9;--grat:#e6eeea;
   --shadow:0 2px 8px #152b3b10,0 8px 28px #152b3b0a;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){
@@ -880,7 +880,7 @@ function showOutlineMap(m) {
     if (tilesOn || globe.globeImageUrl() !== url) return;
     if (m.map && m.map.image && (!m.map.image.src || m.map.image.src === url)) {
       whiteBase(m);
-      if (m.emissive) { m.emissive.set("#ffffff"); m.emissiveMap = m.map; m.emissiveIntensity = 0.25; }
+      if (m.emissive) { m.emissive.set("#ffffff"); m.emissiveMap = m.map; m.emissiveIntensity = darkTheme() ? 0.25 : 0.1; }
       m.needsUpdate = true;
     } else if (++tries < 100) setTimeout(glow, 50);
   })();
