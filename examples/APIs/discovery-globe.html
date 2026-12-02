@@ -17,19 +17,19 @@
   --bg:#f4f6f8;--panel:#fff;--raised:#f0f3f6;--fg:#25333f;--muted:#65727f;--line:#e0e6eb;
   --accent:#147e6c;--accent-bg:#e6f3ee;--blue:#456bc2;--error:#ae3730;
   --up:#1f9d55;--unreach:#d08a00;--maint:#456bc2;--down:#c43c3c;--unknown:#8b98a5;
-  --dev:#b8590f;--teach:#456bc2;--link:#8b4fc9;
+  --dev:#b8590f;--lp:#b5367a;--teach:#456bc2;--link:#8b4fc9;
   --sea:#f7faf9;--land:#dbece4;--border:#b9d2c6;--grat:#e6eeea;
   --shadow:0 2px 8px #152b3b10,0 8px 28px #152b3b0a;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){
   color-scheme:dark;--bg:#151a1c;--panel:#1c2225;--raised:#252d31;--fg:#dce5e3;--muted:#899a9e;--line:#303c40;
   --accent:#88d9b4;--accent-bg:#203f34;--blue:#98c7e8;--error:#ffaba5;
-  --up:#6fd39a;--unreach:#f2c14e;--maint:#98c7e8;--down:#ff8f87;--unknown:#7d8b90;--dev:#f0a86a;--teach:#98c7e8;--link:#c9a0f0;
+  --up:#6fd39a;--unreach:#f2c14e;--maint:#98c7e8;--down:#ff8f87;--unknown:#7d8b90;--dev:#f0a86a;--lp:#f08cc0;--teach:#98c7e8;--link:#c9a0f0;
   --sea:#101517;--land:#24493b;--border:#3a6b58;--grat:#222b2e;--shadow:0 2px 10px #0006}}
 :root[data-theme=dark]{
   color-scheme:dark;--bg:#151a1c;--panel:#1c2225;--raised:#252d31;--fg:#dce5e3;--muted:#899a9e;--line:#303c40;
   --accent:#88d9b4;--accent-bg:#203f34;--blue:#98c7e8;--error:#ffaba5;
-  --up:#6fd39a;--unreach:#f2c14e;--maint:#98c7e8;--down:#ff8f87;--unknown:#7d8b90;--dev:#f0a86a;--teach:#98c7e8;--link:#c9a0f0;
+  --up:#6fd39a;--unreach:#f2c14e;--maint:#98c7e8;--down:#ff8f87;--unknown:#7d8b90;--dev:#f0a86a;--lp:#f08cc0;--teach:#98c7e8;--link:#c9a0f0;
   --sea:#101517;--land:#24493b;--border:#3a6b58;--grat:#222b2e;--shadow:0 2px 10px #0006}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -169,10 +169,12 @@ input::placeholder{color:var(--muted);opacity:.8;font-weight:400}
 .mk{position:relative;width:0;height:0;pointer-events:auto;cursor:pointer}
 .mk i{position:absolute;left:0;top:0;width:var(--s);height:var(--s);transform:translate(-50%,-50%);border-radius:50%;background:var(--c);border:1.5px solid var(--panel);box-shadow:0 1px 3px #0003;transition:width .15s,height .15s}
 .mk.node i{--s:11px}.mk.site i{--s:9px}
+.mk.site.lp i{border-radius:2.5px;--s:8px}
 .mk.site.teach i{border-radius:2px;transform:translate(-50%,-50%) rotate(45deg);--s:8px}
 .mk:hover i,.mk.sel i{--s:15px}.mk.sel i{box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 35%,transparent)}
 .mk .gt{position:absolute;left:10px;top:-12px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .12s}
 .mk:hover .gt{opacity:1;z-index:5}
+.key i.bx{border-radius:2px;width:7px;height:7px}
 .key i.sq{border-radius:2px;transform:rotate(45deg);width:7px;height:7px}
 .noglobe{position:absolute;inset:0;display:grid;place-items:center;padding:30px;text-align:center;color:var(--muted)}
 
@@ -266,6 +268,7 @@ input::placeholder{color:var(--muted);opacity:.8;font-weight:400}
       <div class="layers">
         <label class="chip" style="--c:var(--up)"><input type="checkbox" id="ly-nodes" checked><i class="sw"></i>Nodes <b id="n-nodes">0</b></label>
         <label class="chip" style="--c:var(--dev)"><input type="checkbox" id="ly-dev" checked><i class="sw"></i>Developed <b id="n-dev">0</b></label>
+        <label class="chip" style="--c:var(--lp)" title="Other logic programming systems"><input type="checkbox" id="ly-lp" checked><i class="sw"></i>LP systems <b id="n-lp">0</b></label>
         <label class="chip" style="--c:var(--teach)"><input type="checkbox" id="ly-teach" checked><i class="sw"></i>Taught <b id="n-teach">0</b></label>
         <label class="chip" style="--c:var(--link)"><input type="checkbox" id="ly-links" checked><i class="sw"></i>Links <b id="n-links">0</b></label>
         <label class="chip" style="--c:var(--muted)" title="Add two pretend nodes, in Brisbane and Helsinki, running actor sessions against N3"><input type="checkbox" id="demo">Demo</label>
@@ -282,7 +285,8 @@ input::placeholder{color:var(--muted);opacity:.8;font-weight:400}
       </div>
       <div class="key" aria-hidden="true">
         <span><i style="--c:var(--up)"></i>Trinity node (colour = status)</span>
-        <span><i style="--c:var(--dev)"></i>Prolog / logic programming developed here</span>
+        <span><i style="--c:var(--dev)"></i>Prolog developed here</span>
+        <span><i class="bx" style="--c:var(--lp)"></i>LP system developed here</span>
         <span><i class="sq" style="--c:var(--teach)"></i>Prolog taught here</span>
         <span><i class="ln"></i>Link · dashes flow with the messages</span>
       </div>
@@ -330,7 +334,7 @@ var DEMO_LOCATIONS = { n8: { lat: -27.4698, lng: 153.0251, place: "Brisbane, Aus
 var DEMO_LINKS = [ { from: "n8", to: "n3", kind: "actor" }, { from: "n9", to: "n3", kind: "actor" } ];
 
 // Where Prolog and other logic programming systems are developed, and where Prolog is taught. A curated starting set (checked Nov 2026); extend freely.
-// [kind, name, place, lat, lng, note, url]   kind: "dev" | "teach"
+// [kind, name, place, lat, lng, note, url]   kind: "dev" (Prolog) | "lp" (other LP systems) | "teach"
 var SITES = [
   ["dev", "SWI-Prolog", "Amsterdam, Netherlands", 52.3676, 4.9041, "SWI-Prolog Solutions b.v.; the most widely used open-source Prolog.", "https://www.swi-prolog.org"],
   ["dev", "SICStus Prolog", "RISE, Kista, Sweden", 59.4045, 17.9497, "Commercial ISO Prolog from RISE Research Institutes of Sweden.", "https://sicstus.sics.se"],
@@ -339,22 +343,23 @@ var SITES = [
   ["dev", "GNU Prolog", "Université Paris 1 Panthéon-Sorbonne, France", 48.8467, 2.3443, "ISO Prolog compiler with finite-domain constraints.", "http://www.gprolog.org"],
   ["dev", "ECLiPSe CLP", "London, UK", 51.5155, -0.0922, "Constraint logic programming system.", "https://eclipseclp.org"],
   ["dev", "YAP Prolog", "University of Porto, Portugal", 41.1780, -8.5980, "High-performance Prolog from Porto.", "https://github.com/vscosta/yap"],
-  ["dev", "Picat", "Brooklyn College, CUNY, USA", 40.6311, -73.9527, "Logic-based language descended from B-Prolog.", "http://picat-lang.org"],
+  ["lp", "Picat", "Brooklyn College, CUNY, USA", 40.6311, -73.9527, "Logic-based language descended from B-Prolog.", "http://picat-lang.org"],
   ["dev", "Scryer Prolog", "Vienna, Austria", 48.2082, 16.3738, "ISO Prolog in Rust; the community meets yearly in Vienna.", "https://www.scryer.pl"],
   ["dev", "Tau Prolog", "University of Castilla-La Mancha, Albacete, Spain", 38.9786, -1.8556, "ISO Prolog interpreter written in JavaScript.", "http://tau-prolog.org"],
   ["dev", "tuProlog / 2P-Kt", "University of Bologna, Cesena, Italy", 44.1391, 12.2431, "Lightweight Prolog for the JVM and JavaScript.", "https://github.com/tuProlog/2p-kt"],
-  ["dev", "ProbLog", "KU Leuven, Belgium", 50.8638, 4.6786, "Probabilistic logic programming.", "https://dtai.cs.kuleuven.be/problog/"],
-  ["dev", "s(CASP)", "University of Texas at Dallas, USA", 32.9858, -96.7501, "Goal-directed answer set programming built on Prolog.", "https://github.com/SWI-Prolog/sCASP"],
+  ["lp", "ProbLog", "KU Leuven, Belgium", 50.8638, 4.6786, "Probabilistic logic programming.", "https://dtai.cs.kuleuven.be/problog/"],
+  ["lp", "s(CASP)", "University of Texas at Dallas, USA", 32.9858, -96.7501, "Goal-directed answer set programming built on Prolog.", "https://github.com/SWI-Prolog/sCASP"],
   ["dev", "ProB", "Heinrich Heine University Düsseldorf, Germany", 51.1893, 6.7943, "Formal-methods toolset written in Prolog.", "https://prob.hhu.de"],
   ["dev", "Visual Prolog", "Prolog Development Center, Copenhagen, Denmark", 55.6497, 12.4194, "Strongly typed, object-oriented Prolog.", "https://www.visual-prolog.com"],
   ["dev", "B-Prolog", "Kyushu Institute of Technology, Iizuka, Japan", 33.6526, 130.6720, "Constraint logic programming system by Neng-Fa Zhou, begun at Kyutech (1994), later Afany Software and CUNY; Picat's predecessor.", "https://www.picat-lang.org/bprolog/"],
-  ["dev", "Mercury", "Melbourne, Australia", -37.8136, 144.9631, "Pure, statically typed logic/functional language from the University of Melbourne, now maintained by YesLogic and Opturion.", "https://mercurylang.org"],
-  ["dev", "Logtalk", "University of Beira Interior, Covilhã, Portugal", 40.2777, -7.5096, "Object-oriented logic programming language by Paulo Moura, running on many Prolog systems.", "https://logtalk.org"],
-  ["dev", "cplint", "University of Ferrara, Italy", 44.8386, 11.6209, "Probabilistic logic programming suite by Fabrizio Riguzzi.", "https://github.com/friguzzi/cplint"],
+  ["lp", "Mercury", "Melbourne, Australia", -37.8136, 144.9631, "Pure, statically typed logic/functional language from the University of Melbourne, now maintained by YesLogic and Opturion.", "https://mercurylang.org"],
+  ["lp", "Logtalk", "University of Beira Interior, Covilhã, Portugal", 40.2777, -7.5096, "Object-oriented logic programming language by Paulo Moura, running on many Prolog systems.", "https://logtalk.org"],
+  ["lp", "cplint", "University of Ferrara, Italy", 44.8386, 11.6209, "Probabilistic logic programming suite by Fabrizio Riguzzi.", "https://github.com/friguzzi/cplint"],
   ["dev", "Strawberry Prolog", "Institute of Mathematics and Informatics, Sofia, Bulgaria", 42.6744, 23.3683, "Prolog for Windows by Dimiter Dobrev (Bulgarian Academy of Sciences and Sofia University).", "https://dobrev.com"],
   ["dev", "Ichiban Prolog", "Tokyo, Japan", 35.6812, 139.7671, "Embeddable ISO Prolog interpreter for Go by Yutaka Ichibangase.", "https://github.com/ichiban/prolog"],
   ["dev", "Dogelog Player", "Switzerland", 47.3769, 8.5417, "Prolog written mostly in Prolog and transpiled to JavaScript, Python and Java, by Jan Burse (XLOG Technologies).", "https://www.xlog.ch/"],
   ["dev", "Trealla Prolog", "Brisbane, Australia", -27.5200, 152.9800, "Compact ISO Prolog in C by Andrew Davison.", "https://github.com/trealla-prolog/trealla"],
+  ["lp", "LPS (Logic Production System)", "Imperial College London, UK", 51.4994, -0.1765, "Logic and production rules for reactive systems, by Robert Kowalski and Fariba Sadri.", "https://lps.doc.ic.ac.uk"],
   ["dev", "Trinity / Web Prolog", "Skärhamn, Tjörn, Sweden", 57.9938, 11.5415, "Web Prolog: actor concurrency and federated nodes.", "https://trinity.elfenbenstornet.se"],
   ["teach", "Imperial College London", "London, UK", 51.4988, -0.1749, "Prolog (module 70074).", "https://www.imperial.ac.uk/computing/"],
   ["teach", "University of Cambridge", "Cambridge, UK", 52.2109, 0.0917, "Prolog – Programming in Logic, 2025–26.", "https://www.cl.cam.ac.uk/teaching/2526/Prolog/"],
@@ -719,16 +724,21 @@ function nodePoints(list) {
   });
   return { pts: pts, centres: centres };
 }
+var KINDS = {
+  dev:   { v: "--dev",   layer: "ly-dev",   label: "Prolog developed here",    short: "Prolog developed here" },
+  lp:    { v: "--lp",    layer: "ly-lp",    label: "LP system developed here", short: "LP system developed here" },
+  teach: { v: "--teach", layer: "ly-teach", label: "Prolog taught here",       short: "taught here" }
+};
 function colorOf(d) {
   if (d.type === "node") return css((STATUS[d.r.status] || STATUS.unknown).v);
-  return css(d.kind === "dev" ? "--dev" : "--teach");
+  return css(KINDS[d.kind].v);
 }
 function tooltip(d) {
   if (d.type === "node") {
     var st = STATUS[d.r.status] || STATUS.unknown;
     return '<div class="gt"><b>' + esc(d.r.id.toUpperCase()) + "</b> · " + esc(st.label) + "<small>" + esc([d.r.implementation, d.r.profile].filter(Boolean).join(" · ")) + "</small></div>";
   }
-  return '<div class="gt"><b>' + esc(d.name) + "</b><small>" + esc(d.place) + " · " + (d.kind === "dev" ? "developed here" : "taught here") + "</small></div>";
+  return '<div class="gt"><b>' + esc(d.name) + "</b><small>" + esc(d.place) + " · " + KINDS[d.kind].short + "</small></div>";
 }
 function marker(d) {
   var el = document.createElement("div");
@@ -817,7 +827,7 @@ function updateGlobe() {
   if (!globe) return;
   var list = $("ly-nodes").checked ? shown() : [];
   var np = nodePoints(list);
-  var sites = SITES.filter(function (s) { return (s.kind === "dev" && $("ly-dev").checked) || (s.kind === "teach" && $("ly-teach").checked); })
+  var sites = SITES.filter(function (s) { return $(KINDS[s.kind].layer).checked; })
     .map(function (s) { return Object.assign({ type: "site" }, s); });
   var lk = $("ly-links").checked ? links() : [];
   $("n-links").textContent = links().length;
@@ -959,7 +969,7 @@ function showInfo(d) {
   } else {
     box.innerHTML = '<button type="button" class="x" aria-label="Close">✕</button><h4>' + esc(d.name) + "</h4>" +
       '<div class="place">' + esc(d.place) + "</div><p>" + esc(d.note) + "</p>" +
-      '<div class="row">' + tag(d.kind === "dev" ? "Logic programming developed here" : "Prolog taught here", d.kind === "dev" ? "var(--dev)" : "var(--teach)") +
+      '<div class="row">' + tag(KINDS[d.kind].label, "var(" + KINDS[d.kind].v + ")") +
       '<a class="btn" style="margin-left:auto" href="' + esc(d.url) + '" target="_blank" rel="noopener">Website ↗</a></div>';
   }
   box.hidden = false;
@@ -1034,7 +1044,7 @@ function findPlace(v) {
   if (m) { var r = ALL.filter(function (x) { return x.id.toLowerCase() === m[1]; })[0]; if (r) d = nodePoints([r]).pts[0]; }
   if (!d) { var s = SITES.filter(function (x) { return (x.name + " — " + x.place).toLowerCase().indexOf(v) >= 0; })[0]; if (s) d = Object.assign({ type: "site" }, s); }
   if (!d) return;
-  if (d.type === "site" && !$(d.kind === "dev" ? "ly-dev" : "ly-teach").checked) { $(d.kind === "dev" ? "ly-dev" : "ly-teach").checked = true; }
+  if (d.type === "site" && !$(KINDS[d.kind].layer).checked) { $(KINDS[d.kind].layer).checked = true; }
   showInfo(d); flyTo(d.lat, d.lng, d.type === "node" ? 0.35 : 0.8);
 }
 
@@ -1104,8 +1114,9 @@ $("info").addEventListener("click", function (e) {
   var c = e.target.closest("[data-card]"); if (c) flashCard(c.getAttribute("data-card"));
 });
 $("demo").addEventListener("change", function (e) { demoTouched = true; setDemo(e.target.checked); });
-["ly-nodes", "ly-dev", "ly-teach", "ly-links"].forEach(function (id) { $(id).addEventListener("change", function () { if (selectedKey) showInfo(null); updateGlobe(); }); });
+["ly-nodes", "ly-dev", "ly-lp", "ly-teach", "ly-links"].forEach(function (id) { $(id).addEventListener("change", function () { if (selectedKey) showInfo(null); updateGlobe(); }); });
 $("n-dev").textContent = SITES.filter(function (s) { return s.kind === "dev"; }).length;
+$("n-lp").textContent = SITES.filter(function (s) { return s.kind === "lp"; }).length;
 $("n-teach").textContent = SITES.filter(function (s) { return s.kind === "teach"; }).length;
 $("find").addEventListener("change", function (e) { findPlace(e.target.value); });
 $("find").addEventListener("keydown", function (e) { if (e.key === "Enter") findPlace(e.target.value); });
