@@ -807,22 +807,61 @@ function updateGlobe() {
   globe.arcsData(arcData(np.pts));
   globe.ringsData(np.centres.filter(function (c) { return c.up; }));
 }
+// The outline map is painted once per theme onto an equirectangular canvas and
+// wrapped round the globe as its texture: one draw call. (As globe.gl polygons
+// the ~180 countries cost over a thousand draw calls on every frame.)
+var mapImages = {};
+function outlineMapImage() {
+  var key = css("--sea") + css("--land") + css("--border");
+  if (mapImages[key]) return mapImages[key];
+  var W = 4096, H = 2048, c = document.createElement("canvas");
+  c.width = W; c.height = H;
+  var g = c.getContext("2d");
+  g.fillStyle = css("--sea"); g.fillRect(0, 0, W, H);
+  g.beginPath();
+  COUNTRIES.forEach(function (f) {
+    var geo = f.geometry; if (!geo) return;
+    var polys = geo.type === "Polygon" ? [geo.coordinates] : geo.coordinates;
+    polys.forEach(function (poly) {
+      poly.forEach(function (ring) {
+        ring.forEach(function (p, i) {
+          var x = (p[0] + 180) / 360 * W, y = (90 - p[1]) / 180 * H;
+          if (i) g.lineTo(x, y); else g.moveTo(x, y);
+        });
+        g.closePath();
+      });
+    });
+  });
+  g.fillStyle = css("--land"); g.fill("evenodd");
+  g.strokeStyle = css("--border"); g.lineWidth = 1.6; g.lineJoin = "round"; g.stroke();
+  return (mapImages[key] = c.toDataURL("image/png"));
+}
+function showOutlineMap(m) {
+  var url = outlineMapImage();
+  globe.globeImageUrl(url);
+  // Keep the flat, softly lit look: the map also glows a little on its own.
+  m.emissive && m.emissive.set("#ffffff"); m.emissiveIntensity = 0.55;
+  var tries = 0;
+  (function glow() {
+    if (tilesOn || globe.globeImageUrl() !== url) return;
+    if (m.map && m.map.image && (!m.map.image.src || m.map.image.src === url)) { m.emissiveMap = m.map; m.needsUpdate = true; }
+    else if (++tries < 100) setTimeout(glow, 50);
+  })();
+}
 function themeGlobe() {
   if (!globe) return;
   var m = globe.globeMaterial();
-  globe.atmosphereColor(css("--accent"))
-    .polygonCapColor(function () { return css("--land"); })
-    .polygonStrokeColor(function () { return css("--border"); });
+  globe.atmosphereColor(css("--accent"));
+  m.color.set("#ffffff"); m.shininess = 4;
   if (tilesOn) {
     // Map tiles carry their own colours: a neutral surface under them, no outlines.
-    m.color.set("#ffffff"); m.emissive && m.emissive.set("#000000"); m.emissiveIntensity = 0;
-    globe.polygonsData([]);
+    m.emissive && m.emissive.set("#000000"); m.emissiveIntensity = 0;
+    globe.globeImageUrl(null);
     globe.globeTileEngineClearCache();
     globe.globeTileEngineUrl(tileUrl);
   } else {
-    m.color.set(css("--sea")); m.emissive && m.emissive.set(css("--sea")); m.emissiveIntensity = 0.55; m.shininess = 4;
     globe.globeTileEngineUrl(null);
-    globe.polygonsData(COUNTRIES.slice());
+    showOutlineMap(m);
   }
   $("tile-credit").hidden = !tilesOn;
   $("carto-credit").hidden = !CARTO_KEY;
@@ -915,13 +954,10 @@ function initGlobe() {
       .backgroundColor("rgba(0,0,0,0)")
       .showAtmosphere(true).atmosphereAltitude(0.13)
       .showGraticules(true)
-      .polygonAltitude(0.005).polygonSideColor(function () { return "rgba(0,0,0,0)"; })
-      .polygonsTransitionDuration(0)
-      .htmlLat("lat").htmlLng("lng").htmlAltitude(0.008).htmlTransitionDuration(0)
+      // Markers sit a hair above the surface, below the closest camera
+      // altitude (0.003); higher, they end up behind the camera at close zoom.
+      .htmlLat("lat").htmlLng("lng").htmlAltitude(0.0002).htmlTransitionDuration(0)
       .htmlElement(marker)
-      // A hair above the surface: at close zoom globe.gl's occlusion test
-      // otherwise treats surface markers as hidden behind the globe.
-      .htmlAltitude(0.0002)
       .htmlElementVisibilityModifier(function (el, visible) { el.style.visibility = visible ? "visible" : "hidden"; })
       .onGlobeClick(function () { if (selectedKey) showInfo(null); })
       .ringColor(function () { var c = hexRgb(css("--up")); return function (t) { return "rgba(" + c + "," + (1 - t).toFixed(2) + ")"; }; })
@@ -1080,7 +1116,10 @@ rebuildPlaces();
 renderGoal();
 setStatus();
 tick();
-setInterval(tick, POLL_MS);
+setInterval(function () { if (!document.hidden) tick(); }, POLL_MS);
+document.addEventListener("visibilitychange", function () {
+  if (!document.hidden && MODE === "live" && Date.now() - lastFetch > POLL_MS) tick();
+});
 }
 </script>
 </body>
