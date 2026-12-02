@@ -299,6 +299,27 @@ input::placeholder{color:var(--muted);opacity:.8;font-weight:400}
 <footer class="statusbar"><span id="status" role="status">● Ready</span><span id="status-r">Drag to turn · scroll or pinch to zoom</span></footer>
 
 <!-- A Trinity node serves globe.gl from /vendor; elsewhere (a local file, another host) it comes from jsdelivr. -->
+<script>
+// Frame gate. globe.gl redraws on every animation frame; on a large Retina window that
+// keeps the GPU busy even when nothing moves. All requestAnimationFrame callbacks go
+// through here, so the page can run the globe at a chosen rate, or not at all.
+window.FrameGate = (function () {
+  var nativeRAF = window.requestAnimationFrame.bind(window);
+  var queue = new Map(), nextId = 1, pending = 0, last = 0, fps = 60;
+  function pump(t) {
+    pending = 0;
+    if (!queue.size || fps <= 0) return;
+    if (fps < 60 && t - last < 1000 / fps - 4) { pending = nativeRAF(pump); return; }
+    last = t;
+    var due = queue; queue = new Map();
+    due.forEach(function (cb) { try { cb(t); } catch (e) { setTimeout(function () { throw e; }); } });
+  }
+  function ensure() { if (!pending && fps > 0 && queue.size) pending = nativeRAF(pump); }
+  window.requestAnimationFrame = function (cb) { var id = nextId++; queue.set(id, cb); ensure(); return id; };
+  window.cancelAnimationFrame = function (id) { queue.delete(id); };
+  return { setFps: function (f) { fps = f; ensure(); }, fps: function () { return fps; } };
+})();
+</script>
 <script src="/vendor/globe.gl.min.js"></script>
 <script>window.Globe || document.write('<script src="https://cdn.jsdelivr.net/npm/globe.gl@2.46.2/dist/globe.gl.min.js"><\/script>');</script>
 <script>
@@ -838,6 +859,7 @@ function updateGlobe() {
   var key = np.pts.map(function (p) { return p.key + p.r.status + p.lat.toFixed(3); }).join("|") + "#" + sites.map(function (s) { return s.key; }).join("") + "#" + lk.map(function (l) { return l.key; }).join("") + "#" + selectedKey;
   if (key === globeKey) return;
   globeKey = key;
+  wake(600);
   globe.htmlElementsData(sites.concat(np.pts));
   globe.pathsData(linkPaths(np.pts));
   globe.ringsData(np.centres.filter(function (c) { return c.up; }));
@@ -897,7 +919,7 @@ function showOutlineMap(m) {
     if (m.map && m.map.image && (!m.map.image.src || m.map.image.src === url)) {
       whiteBase(m);
       if (m.emissive) { m.emissive.set("#ffffff"); m.emissiveMap = m.map; m.emissiveIntensity = darkTheme() ? 0.25 : 0.1; }
-      m.needsUpdate = true;
+      m.needsUpdate = true; wake(300);
     } else if (++tries < 100) setTimeout(glow, 50);
   })();
 }
@@ -954,6 +976,42 @@ function flyTo(lat, lng, alt) {
   pauseSpin();
   globe.pointOfView({ lat: lat, lng: lng, altitude: alt == null ? 0.55 : alt }, 1200);
 }
+// How often the globe is redrawn: smoothly while you interact or the camera flies, at
+// 30 fps while it spins, 20 fps while message dashes flow, and not at all when nothing
+// moves (pulsing rings then hold still). An unattended spin dozes after two minutes.
+var lastActive = Date.now(), awakeUntil = 0, dozing = false;
+function wake(ms) { awakeUntil = Math.max(awakeUntil, Date.now() + (ms || 800)); framePolicy(); }
+function framePolicy() {
+  if (!globe) return;
+  var now = Date.now(), ctl = globe.controls(), fps;
+  if (spinOn && ctl.autoRotate && now - lastActive > 120000) { ctl.autoRotate = false; dozing = true; }
+  if (now < awakeUntil) fps = 60;
+  else if (ctl.autoRotate) fps = 30;
+  else if (globe.pathsData().length) fps = 20;
+  else fps = 0;
+  if (FrameGate.fps() !== fps) FrameGate.setFps(fps);
+}
+function initFramePolicy(host) {
+  function active(ms) {
+    return function () {
+      lastActive = Date.now();
+      if (dozing) { dozing = false; pauseSpin(); }   // spin comes back after the usual pause
+      wake(ms);
+    };
+  }
+  ["pointerdown", "wheel", "touchstart"].forEach(function (ev) { host.addEventListener(ev, active(1500), { passive: true }); });
+  host.addEventListener("pointermove", active(600), { passive: true });
+  globe.controls().addEventListener("change", function () {   // drag damping, tiles arriving
+    if (!globe.controls().autoRotate) wake(tilesOn ? 4000 : 500);
+  });
+  var pov = globe.pointOfView.bind(globe);
+  globe.pointOfView = function (p, ms) {   // camera flights run smoothly to the end
+    if (p && ms) { lastActive = Date.now(); wake(ms + 400); }
+    return pov.apply(null, arguments);
+  };
+  setInterval(framePolicy, 250);
+  wake(3000);
+}
 function pauseSpin() {
   if (!globe) return;
   globe.controls().autoRotate = false;
@@ -962,7 +1020,8 @@ function pauseSpin() {
 }
 function setSpin(on) {
   spinOn = on; $("spin").setAttribute("aria-pressed", on);
-  if (globe) { globe.controls().autoRotate = on; clearTimeout(resumeTimer); }
+  lastActive = Date.now(); dozing = false;
+  if (globe) { globe.controls().autoRotate = on; clearTimeout(resumeTimer); framePolicy(); }
 }
 function showInfo(d) {
   var box = $("info");
@@ -1041,6 +1100,10 @@ function initGlobe() {
   ctl.autoRotate = spinOn; ctl.autoRotateSpeed = 0.45; ctl.enableDamping = true; ctl.minDistance = 100.3; ctl.maxDistance = 900;
   ctl.addEventListener("start", pauseSpin);
   globe.pointOfView({ lat: 38, lng: 8, altitude: 2.3 }, 0);
+  // Retina screens: the globe is drawn at up to 1.5x, which looks the same and
+  // shades about half as many pixels as 2x. Markers and labels are HTML and stay sharp.
+  globe.renderer().setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+  initFramePolicy(host);
   // onZoom is not reliably fired for programmatic camera moves (flyTo,
   // zoom buttons), and the data mode can change after a zoom; recheck both.
   var seenView = "";
