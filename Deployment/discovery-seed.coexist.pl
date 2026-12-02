@@ -15,14 +15,14 @@
 % Where the nodes run, for the Discovery Globe (node_location/3): all of
 % them on one machine in Skarhamn, on the island of Tjorn.  A node that
 % reports its own /node_info `location` overrides its line here.
-seed_location(n0, 57.988, 11.546, 'Skärhamn, Tjörn, Sweden').
-seed_location(n1, 57.988, 11.546, 'Skärhamn, Tjörn, Sweden').
-seed_location(n2, 57.988, 11.546, 'Skärhamn, Tjörn, Sweden').
-seed_location(n3, 57.988, 11.546, 'Skärhamn, Tjörn, Sweden').
-seed_location(n4, 57.988, 11.546, 'Skärhamn, Tjörn, Sweden').
-seed_location(n5, 57.988, 11.546, 'Skärhamn, Tjörn, Sweden').
-seed_location(n6, 57.988, 11.546, 'Skärhamn, Tjörn, Sweden').
-seed_location(n7, 57.988, 11.546, 'Skärhamn, Tjörn, Sweden').
+seed_location(n0, 57.9938, 11.5415, 'Skärhamn, Tjörn, Sweden').
+seed_location(n1, 57.9938, 11.5415, 'Skärhamn, Tjörn, Sweden').
+seed_location(n2, 57.9938, 11.5415, 'Skärhamn, Tjörn, Sweden').
+seed_location(n3, 57.9938, 11.5415, 'Skärhamn, Tjörn, Sweden').
+seed_location(n4, 57.9938, 11.5415, 'Skärhamn, Tjörn, Sweden').
+seed_location(n5, 57.9938, 11.5415, 'Skärhamn, Tjörn, Sweden').
+seed_location(n6, 57.9938, 11.5415, 'Skärhamn, Tjörn, Sweden').
+seed_location(n7, 57.9938, 11.5415, 'Skärhamn, Tjörn, Sweden').
 
 seed_node(n1, 'https://n1.elfenbenstornet.se').
 seed_probe_url(n1, 'http://wp_n1:3051').
