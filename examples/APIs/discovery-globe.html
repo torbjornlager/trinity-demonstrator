@@ -291,7 +291,7 @@ input::placeholder{color:var(--muted);opacity:.8;font-weight:400}
         <span><i class="ln"></i>Link · dashes flow with the messages</span>
       </div>
       <div class="info" id="info" hidden></div>
-      <div class="tile-credit" id="tile-credit" hidden>Map © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors<span id="carto-credit"> © <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a></span></div>
+      <div class="tile-credit" id="tile-credit" hidden>Map © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors<span id="carto-credit"> © <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a></span><span id="esri-credit"> · Powered by <a href="https://www.esri.com" target="_blank" rel="noopener">Esri</a> · Esri and its data providers</span></div>
     </div>
   </section>
 </main>
@@ -315,7 +315,11 @@ var POLL_MS = 10000;
 
 // Where nodes sit on the globe. The hub has no location relation yet: if it ever answers
 // node_location(Id, Lat, Lng), those values win. Otherwise NODE_LOCATIONS, then NODE_HOME.
-// Map tiles for close zoom: put a CARTO basemaps key here to use CARTO's light/dark maps.
+// Map tiles for close zoom. With an ArcGIS Location Platform key (static basemap tiles
+// privilege; restrict it to this site's address) the light/dark grey Esri maps are used,
+// with place names in English where a translation exists. Else, with a CARTO basemaps key,
+// CARTO's light/dark maps; else OpenStreetMap's standard tiles (local-language names).
+var ARCGIS_KEY = "";
 var CARTO_KEY = "";
 
 var NODE_HOME = { lat: 57.9938, lng: 11.5415, place: "Skärhamn, Tjörn, Sweden" };
@@ -349,7 +353,7 @@ var SITES = [
   ["dev", "tuProlog / 2P-Kt", "University of Bologna, Cesena, Italy", 44.1391, 12.2431, "Lightweight Prolog for the JVM and JavaScript.", "https://github.com/tuProlog/2p-kt"],
   ["lp", "ProbLog", "KU Leuven, Belgium", 50.8638, 4.6786, "Probabilistic logic programming.", "https://dtai.cs.kuleuven.be/problog/"],
   ["lp", "s(CASP)", "University of Texas at Dallas, USA", 32.9858, -96.7501, "Goal-directed answer set programming built on Prolog.", "https://github.com/SWI-Prolog/sCASP"],
-  ["dev", "ProB", "Heinrich Heine University Düsseldorf, Germany", 51.1893, 6.7943, "Formal-methods toolset written in Prolog.", "https://prob.hhu.de"],
+  ["lp", "ProB", "Heinrich Heine University Düsseldorf, Germany", 51.1893, 6.7943, "Formal-methods toolset written in Prolog.", "https://prob.hhu.de"],
   ["dev", "Visual Prolog", "Prolog Development Center, Copenhagen, Denmark", 55.6497, 12.4194, "Strongly typed, object-oriented Prolog.", "https://www.visual-prolog.com"],
   ["dev", "B-Prolog", "Kyushu Institute of Technology, Iizuka, Japan", 33.6526, 130.6720, "Constraint logic programming system by Neng-Fa Zhou, begun at Kyutech (1994), later Afany Software and CUNY; Picat's predecessor.", "https://www.picat-lang.org/bprolog/"],
   ["lp", "Mercury", "Melbourne, Australia", -37.8136, 144.9631, "Pure, statically typed logic/functional language from the University of Melbourne, now maintained by YesLogic and Opturion.", "https://mercurylang.org"],
@@ -901,19 +905,25 @@ function themeGlobe() {
     showOutlineMap(m);
   }
   $("tile-credit").hidden = !tilesOn;
-  $("carto-credit").hidden = !CARTO_KEY;
+  $("carto-credit").hidden = !CARTO_KEY || !!ARCGIS_KEY;
+  $("esri-credit").hidden = !ARCGIS_KEY;
   globeKey = ""; updateGlobe();
 }
 
-// Detailed map tiles once the camera is close (where islands like Tjörn appear),
-// the outline map further out. With a CARTO basemaps key (free for non-commercial use,
-// carto.com/basemaps/apikey) the light and dark CARTO maps follow the page theme;
-// without one, OpenStreetMap's standard tiles are used (light use only, per its policy).
+// Detailed map tiles once the camera is close (where islands like Tjörn appear), the
+// outline map further out. The source is chosen by ARCGIS_KEY / CARTO_KEY (see the top);
+// keyed sources follow the page theme. OpenStreetMap's tiles allow light use only.
 function darkTheme() {
   var t = document.documentElement.getAttribute("data-theme");
   return t ? t === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
 }
 function tileUrl(x, y, l) {
+  if (ARCGIS_KEY) {
+    // 512-px tiles on the standard grid; row before column.
+    return "https://static-map-tiles-api.arcgis.com/arcgis/rest/services/static-basemap-tiles-service/v1/arcgis/" +
+      (darkTheme() ? "dark-gray" : "light-gray") + "/static/tile/" + l + "/" + y + "/" + x +
+      "?language=en&token=" + encodeURIComponent(ARCGIS_KEY);
+  }
   if (CARTO_KEY) {
     return "https://basemaps.cartocdn.com/rastertiles/" + (darkTheme() ? "dark_all" : "light_all") + "/" + l + "/" + x + "/" + y + ".png?key=" + encodeURIComponent(CARTO_KEY);
   }
