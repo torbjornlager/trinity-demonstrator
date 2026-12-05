@@ -137,7 +137,7 @@ pid=PID_FROM_SPAWN&amp;format=json</code></pre>
     <div class="note">Compatibility note: older deployed nodes may not yet provide <code>/toplevel_halt</code>. If it returns 404, use <code>/toplevel_abort</code> to end active work; the idle session then remains until the server reclaims it. Current nodes should use Halt for deterministic release.</div>
     <pre id="isotope-loop"><code>?- repeat, fail.</code></pre>
     <div class="actions"><button type="button" data-ask="#isotope-loop">Start bounded loop</button><button class="secondary" type="button" data-protocol-action="abort">Abort computation</button></div>
-    <div class="warning">The node also enforces a timeout, so a short configured timeout may win the race before you press Abort. Both outcomes are valid and visible in the Logger.</div>
+    <div class="warning">Each request waits at most the node's timeout. A <code>timeout</code> event ends only that wait: the goal keeps running, and the portal polls again until you abort it or the session's time limit reports <code>error(resource_error(time), _)</code>. Until then the session refuses another <code>/toplevel_call</code> as busy. Watch both in the Logger.</div>
 
     <h3>Complete endpoint map</h3>
     <table aria-label="ISOTOPE endpoint map"><thead><tr><th>Endpoint</th><th>Role</th></tr></thead><tbody>

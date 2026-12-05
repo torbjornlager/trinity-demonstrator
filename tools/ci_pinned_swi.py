@@ -47,6 +47,7 @@ def plan(native, wasm, swipl):
         ('host-url-regressions', ROOT, ['node', 'tools/test-trinity-host.cjs']),
         ('cross-origin-native-integration', ROOT, ['node', 'tools/test-cdn-remote.cjs']),
         ('portal-runtime-regressions', ROOT, ['node', 'tools/test-portal-runtime.cjs']),
+        ('isotope-timeout-ui-regressions', ROOT, ['node', 'tests/wasm/ui_isotope_timeout.cjs']),
         ('discovery-regressions', ROOT, ['bash', 'tools/test.sh', 'DISCOVERY']),
         ('ci-runner-regressions', ROOT, [sys.executable, 'tests/test_ci_pinned_swi.py']),
         ('packaging-regressions', ROOT, [sys.executable, 'tests/test_swi_extraction_tools.py']),
