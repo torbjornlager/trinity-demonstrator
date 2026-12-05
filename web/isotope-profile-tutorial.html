@@ -123,7 +123,7 @@ prices_total([Price|Prices], Total) :-
     <p>Start a deliberately non-terminating computation, then interrupt it:</p>
     <pre id="isotope-loop"><code>?- repeat, fail.</code></pre>
     <div class="actions"><button type="button" data-ask="#isotope-loop">Call</button><button class="secondary" type="button" data-action="abort">Abort</button></div>
-    <p>The node's request timeout ends only each wait for an event: the goal keeps running and the portal keeps waiting, so Abort stays available. If you do not press it, the session's time limit eventually stops the goal with a resource error. After either outcome, ask for the basket total again to confirm that the session remains usable.</p>
+    <p>The node's request timeout ends only each wait for an event: the goal keeps running and the portal keeps waiting, so Abort stays available. If you do not press it, a node limit ends the goal: the session's time limit with a resource error, or, on public nodes usually first, your CPU allowance, which ends the whole session. After either outcome, ask for the basket total again to confirm that the session remains usable. If the session was ended, the next query starts a new one, so reload the basket program first.</p>
     <div class="note"><strong>Session hygiene.</strong> Private sessions consume server resources. A client should halt an abandoned session when the protocol supports it; otherwise the node eventually reclaims it. See the API tutorial for the complete lifecycle.</div>
   </section>
 
