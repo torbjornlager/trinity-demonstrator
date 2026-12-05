@@ -1,0 +1,87 @@
+{
+  "release": "security-admission-2026-12-05",
+  "date": "2026-12-05",
+  "status": "deployed",
+  "sources": {
+    "swi-prolog-node": "c71a1b2b1370152cbf327f256fdc9c98a74eaefc",
+    "swi-wasm-node": "ed2b0834dd9a26b227dfbc1074d795a7bf0be081",
+    "trinity-demonstrator": "37cb7170ab223e6661eaedd1b311a0830c1b6dcb",
+    "swi_prolog": "11.0.0",
+    "browser_manifest_sha256": "21b28d00d846726ddd5e7f21062f790fc2ef0a53f2921107b1f1d214a3825529"
+  },
+  "security_commits": [
+    "de3951c",
+    "133fc06"
+  ],
+  "services": {
+    "wp_admin": {
+      "predecessor": "sha256:e1f380affa9e0f4a737373e309bac5a16657d2a84d4e8adb4b987ab906ab3fbc",
+      "candidate": "sha256:fbfa7e62626446310f93f30315454331498610191d3bfba20b5ccc581d1d350b",
+      "start": "2026-12-05T12:56:17Z",
+      "verified": "2026-12-05T12:56:20Z",
+      "result": "verified"
+    },
+    "wp_n1": {
+      "predecessor": "sha256:8fc5c543fab8f62a740e87e77d2e2b15f3f5e51182bd6cf929e21b3edaac36b5",
+      "candidate": "sha256:fddb7b88a7b09b68b6a4d0ac75259028ac78ff4e129bcb7c5364f8e8f4850dd5",
+      "start": "2026-12-05T12:57:59Z",
+      "verified": "2026-12-05T12:58:05Z",
+      "result": "verified"
+    },
+    "wp_n2": {
+      "predecessor": "sha256:bb85170bb902070b072ade55062ad1ae1878b352c7d86de301f838b7478d34c1",
+      "candidate": "sha256:bcd7b9f754a63b82f96c8210ad1d6b48ccf624026fa7b5bdb55b78bac6bcfd13",
+      "start": "2026-12-05T12:58:13Z",
+      "verified": "2026-12-05T12:58:18Z",
+      "result": "verified"
+    },
+    "wp_n3": {
+      "predecessor": "sha256:8fc5c543fab8f62a740e87e77d2e2b15f3f5e51182bd6cf929e21b3edaac36b5",
+      "candidate": "sha256:fddb7b88a7b09b68b6a4d0ac75259028ac78ff4e129bcb7c5364f8e8f4850dd5",
+      "start": "2026-12-05T12:56:47Z",
+      "verified": "2026-12-05T12:56:54Z",
+      "result": "verified"
+    },
+    "wp_n4": {
+      "predecessor": "sha256:8fc5c543fab8f62a740e87e77d2e2b15f3f5e51182bd6cf929e21b3edaac36b5",
+      "candidate": "sha256:fddb7b88a7b09b68b6a4d0ac75259028ac78ff4e129bcb7c5364f8e8f4850dd5",
+      "start": "2026-12-05T12:56:28Z",
+      "verified": "2026-12-05T12:56:35Z",
+      "result": "verified"
+    },
+    "n0": {
+      "predecessor": "sha256:15616bc8b03b69b68e8d6eaf2272a6028b1b908c7f120093079cd1077c34ae37",
+      "candidate": "sha256:97f08a7aa9c2702ce91a250546ca60ea74459fc84ee88edc5caaca1f60b1e111",
+      "start": "2026-12-05T12:58:28Z",
+      "verified": "2026-12-05T12:58:39Z",
+      "result": "verified"
+    }
+  },
+  "intended_config_changes": {
+    "n0": {
+      "pids_limit": 512
+    }
+  },
+  "unrelated_preserved": [
+    "deployment-caddy-1",
+    "deployment-wp_n5-1",
+    "deployment-n5_admission-1",
+    "trinity-n6-host-wp_n6-1",
+    "deployment-wp_n7-1"
+  ],
+  "rehearsal": {
+    "result": "rehearsal_pass",
+    "injected_failure_rolled_back": [
+      "wp_admin",
+      "wp_n1",
+      "wp_n2",
+      "wp_n3",
+      "wp_n4",
+      "n0"
+    ]
+  },
+  "operator": {
+    "path": ".trinity/security-release-20261205/swi/deploy_swi.py",
+    "sha256": "431871821bb3a116f90e3a54d6348a5d23b52c09ff7da3405f34bb769b16e90d"
+  }
+}

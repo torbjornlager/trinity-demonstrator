@@ -11,6 +11,53 @@ specification (wire protocol 2 draft), cross-node conformance on separate
 hosts, peer identity for the open internet, implementation work per node, and
 deployment on separate machines.
 
+## SWI sandbox security release — 5 December 2026
+
+N0–N4 and admin run native swi-prolog-node `c71a1b2`. That is the two security
+commits `de3951c` and `133fc06` with the discovery opt-in `f225d20` on top. They
+also run demonstrator `37cb717` (`main` plus pins) and browser `ed2b083`, on
+SWI-Prolog 11.0.0. Public sessions can no longer run goals through
+code-running write options (`~W` with `portray_goal`, `attributes(portray)`,
+`format_predicate/2`). Actors now check code that arrives in a message
+(toplevel `'$call'`, server `'$upgrade'`, `src_text` validation) themselves.
+N5, N6, N7 and Caddy were not touched.
+
+Live selection after the 5 December release:
+
+| Node | Runtime | Image |
+|---|---|---|
+| N0 | native SWI `c71a1b2`, demonstrator `37cb717`, browser `ed2b083`; SWI-Prolog 11.0.0; `WP_DESCRIPTION` set; `pids_limit` 512 | `97f08a7aa9c2` |
+| N1/N3/N4 | native SWI `c71a1b2`, demonstrator `37cb717`, browser `ed2b083`; SWI-Prolog 11.0.0 | `fddb7b88a7b0` |
+| N2 | native SWI `c71a1b2`, demonstrator `37cb717`, browser `ed2b083`; SWI-Prolog 11.0.0 | `bcd7b9f754a6` |
+| admin | native SWI `c71a1b2`, demonstrator `37cb717`, browser `ed2b083`; SWI-Prolog 11.0.0 | `fbfa7e626264` |
+| N5, N6, N7 | unchanged since 25 November | unchanged |
+
+- **N0's predecessor was not the recorded `b728c88d`.** It was `15616bc8`, an
+  unrecorded 3 December `compose.hub-attach.yaml --build` from the working tree.
+  That build had already deployed the self-registration hub and native `f225d20`,
+  and it dropped N0's `pids_limit`. This release restores the limit and puts
+  N0 back on the git-based image lineage. **`15616bc8` contains the git-ignored
+  `Deployment/compose.live.json`**, with service credentials. Do not build N0
+  with `--build` from the working tree again.
+- **The rehearsal and every live switch passed** health, `/node_info`, probes
+  against the captured baseline, the brief's §7 checks (N3/N4 rejections, N2/N3
+  `read/1`, N3 safe `server_upgrade`) and configuration preservation. Each
+  rehearsal also included an injected failure with automatic rollback.
+- **After a restart, `provides` is shorter until imports are first used.**
+  N3 omits `(!)/2`, `self/1` and `spawn/1,2`, and N2 omits `rpc/2`, until those
+  imports are first called. This is pre-existing and harmless: the predicates
+  work.
+- **Record:** [deployment record](docs/verification/security-admission-2026-12-05/REPORT.md).
+- **Private operator:** `.trinity/security-release-20261205/swi/deploy_swi.py`.
+  `--check` shows the selection, and `--rollback <service>` restores that
+  service's predecessor (`e1f380af`, `8fc5c543`, `bb85170b`, `15616bc8`).
+- **Still to do:**
+  - fast-forward swi-prolog-node `main` to `c71a1b2` and demonstrator `main` to
+    `security-admission-20261205`
+  - drop swi-prolog-node `stash@{0}`
+  - audit Trealla and ECLiPSe for the same holes
+  - decide whether to rotate the credentials in `15616bc8`
+
 ## N5 page: green time/1 line restored — 25 November 2026
 
 Since the terminal batching release on 23 November (`95511b1`), N5 showed
