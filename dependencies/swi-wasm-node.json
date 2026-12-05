@@ -1,6 +1,6 @@
 {
   "repository": "https://github.com/torbjornlager/swi-wasm-node.git",
-  "revision": "4a88fa9ecd589ec58163978b9e228e1ce5a2351f",
+  "revision": "ca47dc473f66d6fc0c1263a9f7dfd7ead59767c8",
   "version": "0.1.0",
-  "manifest_sha256": "0050dfb0e961d883fd21d9ad5007e4a510ab80428eaeb5b419f50a2f94d6f4ca"
+  "manifest_sha256": "4dca64c86383c29a02fb36bc5d92cfea09f92917792448c35244961774554a15"
 }
