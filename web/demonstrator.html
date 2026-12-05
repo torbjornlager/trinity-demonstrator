@@ -5553,6 +5553,7 @@
             isotopePid: null,
             isotopeLoadedText: "",
             isotopeGeneration: 0,
+            isotopeRunningNoticeGeneration: null,
             ws: null,
             wsPid: null,
             wsLoadedText: "",
@@ -11482,13 +11483,14 @@
               return;
             }
             if (event.type === "timeout") {
-              var isotopeTimeoutEntry = this.recordSessionEvent("error", "Timeout exceeded", "isotope", event.pid || this.isotopePid);
-              if (isotopeTimeoutEntry) {
-                isotopeTimeoutEntry.logId = this.finishError(term, "Timeout exceeded");
-              } else {
-                this.finishError(term, "Timeout exceeded");
+              // The node's timeout bounds only this HTTP wait. The goal keeps
+              // running until it ends, the session's time limit stops it, or
+              // the user aborts it, so keep the query active and wait again.
+              if (this.isotopeRunningNoticeGeneration !== generation) {
+                this.isotopeRunningNoticeGeneration = generation;
+                this.log("info", "Still running. Press Abort to interrupt it.", "isotope");
               }
-              this.resumeTerm(term);
+              this.pollIsotope(term, generation);
               return;
             }
             if (event.type === "abort") {
