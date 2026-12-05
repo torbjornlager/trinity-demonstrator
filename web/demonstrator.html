@@ -10092,6 +10092,21 @@
               self.resumeTerm(term);
             });
           },
+          forgetIsotopeSession: function(pid) {
+            if (pid && this.isotopePid && String(pid) !== String(this.isotopePid)) {
+              return;
+            }
+            if (this.isotopePid) {
+              this.log("session", "ISOTOPE session ended: " + this.isotopePid, "isotope");
+            }
+            this.isotopePid = null;
+            this.isotopeLoadedText = "";
+            this.editorDirty = true;
+            if (this.transportMode === "isotope") {
+              this.pendingPromptPid = null;
+              this.pendingPromptRef = null;
+            }
+          },
           resetIsotopeTransport: function() {
             if (this.isotopePid) {
               var resetLogId = this.log("session", "ISOTOPE session reset: " + this.isotopePid, "isotope");
@@ -11491,6 +11506,23 @@
                 this.log("info", "Still running. Press Abort to interrupt it.", "isotope");
               }
               this.pollIsotope(term, generation);
+              return;
+            }
+            if (event.type === "down" || (event.type === "error" && event.code === "session_lost")) {
+              // The node ended the session, e.g. at the per-visitor CPU allowance
+              // or the idle limit. Its pid is dead: forget it, so that the next
+              // query spawns a new session with the current program.
+              var isotopeEndedText = event.type === "down"
+                ? "The node ended this session, for example at its resource limit. Its private database is gone; the next query starts a new session."
+                : "The node no longer has this session (it ended or expired). The next query starts a new session.";
+              this.forgetIsotopeSession(event.pid);
+              var isotopeEndedEntry = this.recordSessionEvent(event.type === "down" ? "down" : "error", isotopeEndedText, "isotope", event.pid || null);
+              if (isotopeEndedEntry) {
+                isotopeEndedEntry.logId = this.finishError(term, isotopeEndedText);
+              } else {
+                this.finishError(term, isotopeEndedText);
+              }
+              this.resumeTerm(term);
               return;
             }
             if (event.type === "abort") {
