@@ -11,6 +11,51 @@ specification (wire protocol 2 draft), cross-node conformance on separate
 hosts, peer identity for the open internet, implementation work per node, and
 deployment on separate machines.
 
+## Lineage race and prompt reference fixes — 5 December 2026 (evening)
+
+A sweep of every example and tutorial on all nodes found two pre-existing bugs.
+Both are fixed live.
+
+- **Lineage race (N3/N4):** pages sometimes got "Not authorized to access
+  session" after halting a toplevel and spawning the next one. N0–N4 and admin
+  now run native swi-prolog-node `f688932`: a command keeps its connection's
+  lineage while it runs.
+- **Prompt reference (N2–N5):** every `read/1` prompt answered from the terminal
+  was refused, because the page never echoed `prompt_ref`. Caddy now serves
+  N0–N6 a page with `f5c6f9a` applied, from the new static root
+  `/srv/trinity/prompt-ref-20261205` (8 `root` lines repointed, graceful
+  reload). N7's own shell already sent it.
+
+Live selection after this release:
+
+| Node | Runtime | Image |
+|---|---|---|
+| N0 | native SWI `f688932`, demonstrator `a7c6edf`, browser `4a88fa9`; SWI-Prolog 11.0.0; `pids_limit` 512 | `04f8d801b8fd` |
+| N1/N3/N4 | native SWI `f688932`, demonstrator `a7c6edf`, browser `4a88fa9`; SWI-Prolog 11.0.0 | `4ae123e6169c` |
+| N2 | native SWI `f688932`, demonstrator `a7c6edf`, browser `4a88fa9`; SWI-Prolog 11.0.0 | `4cffa1b76b49` |
+| admin | native SWI `f688932`, demonstrator `a7c6edf`, browser `4a88fa9`; SWI-Prolog 11.0.0 | `ac24a35e226b` |
+| N5, N6, N7 | images unchanged; N5 and N6 pages now from `prompt-ref-20261205` | unchanged |
+
+- **The node image's page is not what browsers get.** Caddy serves
+  `/demonstrator` and the tutorials for N0–N6 from `deployment_edge_assets`. A
+  page change needs an edge release, even when the image carries the same page.
+  This is why the first N4 switch failed its prompt check and rolled back
+  automatically. The rehearsal clones have no Caddy in front of them.
+- **The live pages lag `main`.** N0–N4 and N6 serve `0886105` plus this patch,
+  and N5 serves `a7c6edf`'s page.
+- **Record:** [deployment record](docs/verification/lineage-prompt-2026-12-05/REPORT.md).
+- **Rollback, which can be done separately for each part:**
+  - nodes: `.trinity/lineage-prompt-release-20261205/swi/deploy_swi.py --rollback <service>`
+    restores `fbfa7e62`, `fddb7b88`, `bcd7b9f7` or `97f08a7a`;
+  - pages: see `.trinity/prompt-ref-edge-20261205/RELEASE.md`.
+- **Still to do:**
+  - ISOTOPE over HTTP stays busy after a `timeout` reply. Abort then sends
+    nothing, and the whole ISOTOPE API tutorial times out after the profile
+    tutorial's `repeat, fail` step. This is pre-existing and being investigated
+    separately.
+  - fast-forward swi-prolog-node `main` to `f688932`, swi-wasm-node `main` to
+    `4a88fa9`, and demonstrator `main` to `prompt-ref-forwarding`.
+
 ## SWI sandbox security release — 5 December 2026
 
 N0–N4 and admin run native swi-prolog-node `c71a1b2`. That is the two security
@@ -51,11 +96,9 @@ Live selection after the 5 December release:
 - **Private operator:** `.trinity/security-release-20261205/swi/deploy_swi.py`.
   `--check` shows the selection, and `--rollback <service>` restores that
   service's predecessor (`e1f380af`, `8fc5c543`, `bb85170b`, `15616bc8`).
-- **Still to do:**
-  - fast-forward swi-prolog-node `main` to `c71a1b2` and demonstrator `main` to
-    `security-admission-20261205`
-  - drop swi-prolog-node `stash@{0}`
-  - audit Trealla and ECLiPSe for the same holes
+- **Done since:** the `main` branches were fast-forwarded to this release, and
+  the swi-prolog-node stash for it was dropped.
+- **Still to do:** audit Trealla and ECLiPSe for the same holes.
   - decide whether to rotate the credentials in `15616bc8`
 
 ## N5 page: green time/1 line restored — 25 November 2026

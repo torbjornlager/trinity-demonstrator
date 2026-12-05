@@ -1,0 +1,194 @@
+{
+  "release": "lineage-prompt-2026-12-05",
+  "date": "2026-12-05",
+  "status": "deployed",
+  "sources": {
+    "swi-prolog-node": "f6889327b99a55cf44f3ace08a131bdef28af4e3",
+    "swi-wasm-node": "4a88fa9ecd589ec58163978b9e228e1ce5a2351f",
+    "trinity-demonstrator": "a7c6edf",
+    "swi_prolog": "11.0.0",
+    "browser_manifest_sha256": "0050dfb0e961d883fd21d9ad5007e4a510ab80428eaeb5b419f50a2f94d6f4ca"
+  },
+  "fix_commits": {
+    "swi-prolog-node": "f688932",
+    "trinity-demonstrator": "f5c6f9a"
+  },
+  "services": {
+    "wp_admin": {
+      "predecessor": "sha256:fbfa7e62626446310f93f30315454331498610191d3bfba20b5ccc581d1d350b",
+      "candidate": "sha256:ac24a35e226b2fc6fa630163f57e8a0e65579f3797160858222a924054ad7a31",
+      "start": "2026-12-05T16:35:56Z",
+      "verified": "2026-12-05T16:35:59Z",
+      "result": "verified"
+    },
+    "wp_n4": {
+      "predecessor": "sha256:fddb7b88a7b09b68b6a4d0ac75259028ac78ff4e129bcb7c5364f8e8f4850dd5",
+      "candidate": "sha256:4ae123e6169c90b13c08c27e55b371e7d217e8ea1447504b02380808264dbb47",
+      "start": "2026-12-05T17:40:41Z",
+      "verified": "2026-12-05T17:41:44Z",
+      "result": "verified",
+      "fix_gate": {
+        "race": true
+      },
+      "race_refused": 0,
+      "first_attempt": {
+        "start": "2026-12-05T16:36:06Z",
+        "failed": "2026-12-05T16:37:17Z",
+        "fix_gate": {
+          "prompt": false,
+          "race": true
+        },
+        "result": "predecessor_restored"
+      }
+    },
+    "wp_n3": {
+      "predecessor": "sha256:fddb7b88a7b09b68b6a4d0ac75259028ac78ff4e129bcb7c5364f8e8f4850dd5",
+      "candidate": "sha256:4ae123e6169c90b13c08c27e55b371e7d217e8ea1447504b02380808264dbb47",
+      "start": "2026-12-05T17:41:52Z",
+      "verified": "2026-12-05T17:42:55Z",
+      "result": "verified",
+      "fix_gate": {
+        "race": true
+      },
+      "race_refused": 0
+    },
+    "wp_n1": {
+      "predecessor": "sha256:fddb7b88a7b09b68b6a4d0ac75259028ac78ff4e129bcb7c5364f8e8f4850dd5",
+      "candidate": "sha256:4ae123e6169c90b13c08c27e55b371e7d217e8ea1447504b02380808264dbb47",
+      "start": "2026-12-05T17:43:02Z",
+      "verified": "2026-12-05T17:43:07Z",
+      "result": "verified"
+    },
+    "wp_n2": {
+      "predecessor": "sha256:bcd7b9f754a63b82f96c8210ad1d6b48ccf624026fa7b5bdb55b78bac6bcfd13",
+      "candidate": "sha256:4cffa1b76b49ec388889c9f0bf6701d2ef367fac2a596db446e02e70f6773f21",
+      "start": "2026-12-05T17:43:14Z",
+      "verified": "2026-12-05T17:43:19Z",
+      "result": "verified"
+    },
+    "n0": {
+      "predecessor": "sha256:97f08a7aa9c2702ce91a250546ca60ea74459fc84ee88edc5caaca1f60b1e111",
+      "candidate": "sha256:04f8d801b8fda92de263516a51c8e2795b57f99ee648f7fd327e2a1ea720cd26",
+      "start": "2026-12-05T17:43:25Z",
+      "verified": "2026-12-05T17:43:35Z",
+      "result": "verified"
+    }
+  },
+  "live_fix_gate": {
+    "wp_n3": "race",
+    "wp_n4": "race"
+  },
+  "unrelated_preserved": [
+    "deployment-caddy-1",
+    "deployment-wp_n5-1",
+    "deployment-n5_admission-1",
+    "trinity-n6-host-wp_n6-1",
+    "deployment-wp_n7-1"
+  ],
+  "rehearsal": {
+    "result": "rehearsal_pass",
+    "start": "2026-12-05T15:59:41Z",
+    "end": "2026-12-05T16:08:46Z",
+    "injected_failure_rolled_back": [
+      "wp_admin",
+      "wp_n4",
+      "wp_n3",
+      "wp_n1",
+      "wp_n2",
+      "n0"
+    ],
+    "fix_gate": {
+      "wp_n4:rehearsal-predecessor": {
+        "results": {
+          "prompt": false,
+          "race": false
+        },
+        "race_refused": 2
+      },
+      "wp_n4:rehearsal": {
+        "results": {
+          "prompt": true,
+          "race": true
+        },
+        "race_refused": 0
+      },
+      "wp_n4:rehearsal-injected": {
+        "results": {
+          "prompt": true,
+          "race": true
+        },
+        "race_refused": 0
+      },
+      "wp_n3:rehearsal-predecessor": {
+        "results": {
+          "prompt": false,
+          "race": false
+        },
+        "race_refused": 4
+      },
+      "wp_n3:rehearsal": {
+        "results": {
+          "prompt": true,
+          "race": true
+        },
+        "race_refused": 0
+      },
+      "wp_n3:rehearsal-injected": {
+        "results": {
+          "prompt": true,
+          "race": true
+        },
+        "race_refused": 0
+      },
+      "wp_n2:rehearsal-predecessor": {
+        "results": {
+          "prompt": false
+        },
+        "race_refused": null
+      },
+      "wp_n2:rehearsal": {
+        "results": {
+          "prompt": true
+        },
+        "race_refused": null
+      },
+      "wp_n2:rehearsal-injected": {
+        "results": {
+          "prompt": true
+        },
+        "race_refused": null
+      }
+    }
+  },
+  "edge": {
+    "reloaded": "2026-12-05T17:44:51Z",
+    "root": "/srv/trinity/prompt-ref-20261205",
+    "copied_from": "/srv/trinity/timing-20261125",
+    "files_total": 524,
+    "files_changed": 7,
+    "root_lines_repointed": 8,
+    "caddy_container": "56591dbdf62b",
+    "caddyfile_predecessor_sha256": "ea02b36789c012487a1d2fd34dbf2e89a57d851e6221cddc3da6a338b4282f73",
+    "caddyfile_candidate_sha256": "33907be4262afc020243de773e427c71d5e4b00f52ec740bb443d7ae9e435f5d",
+    "served": {
+      "n0-n4": "f431f99165e8",
+      "n5": "2e7333e8d6a7",
+      "n6": "b9f0b5771a97",
+      "n7": "1385cd06ffef (unchanged)"
+    },
+    "prompt_check": {
+      "n2": true,
+      "n3": true,
+      "n4": true,
+      "n5": true
+    }
+  },
+  "operator": {
+    "path": ".trinity/lineage-prompt-release-20261205/swi/deploy_swi.py",
+    "sha256": "ac213bd263aceb22f43b4b2f20a494db8dc8dcc115b2f974e2e7ec2e77b369a0"
+  },
+  "fix_gate_tool": {
+    "path": ".trinity/lineage-prompt-release-20261205/tools/fix_gate.cjs",
+    "sha256": "e7569c95e111e315a4f5f648b6314634ceaf8c71d0f4818f7e6c25574a3f173b"
+  }
+}
