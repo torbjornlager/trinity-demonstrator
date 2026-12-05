@@ -11,6 +11,51 @@ specification (wire protocol 2 draft), cross-node conformance on separate
 hosts, peer identity for the open internet, implementation work per node, and
 deployment on separate machines.
 
+## ISOTOPE timeout fix — 5 December 2026 (late evening)
+
+After an HTTP `timeout`, ISOTOPE sessions on N2 (and the HTTP sessions of N3
+and N4) are usable again.
+
+- **Node:** N0–N4 and admin run native swi-prolog-node `3b46067`. A
+  `/toplevel_call` sent while the previous goal still runs is refused at once
+  with `permission_error(call, busy_isotope_session, Pid)`. Before, it was
+  queued, and its answer went to a later request.
+- **Page:** Caddy serves N0–N6 a page from the new root
+  `/srv/trinity/isotope-timeout-20261205` (`a1bc707` and `fbf975b` applied as
+  a patch, 8 `root` lines repointed, graceful reload).
+  - After a `timeout` it keeps the query running and Abort works.
+  - When the node ends the session (`down`, usually at the per-visitor CPU
+    allowance of 30 s per minute) or reports it lost, the page forgets it, and
+    the next query starts a fresh one.
+
+Live selection after this release:
+
+| Node | Runtime | Image |
+|---|---|---|
+| N0 | native SWI `3b46067`, demonstrator `fbf975b`, browser `ca47dc4`; SWI-Prolog 11.0.0; `pids_limit` 512 | `6b0fdc3b7e74` |
+| N1/N3/N4 | native SWI `3b46067`, demonstrator `fbf975b`, browser `ca47dc4`; SWI-Prolog 11.0.0 | `df83e4839cad` |
+| N2 | native SWI `3b46067`, demonstrator `fbf975b`, browser `ca47dc4`; SWI-Prolog 11.0.0 | `a6f2b88a6668` |
+| admin | native SWI `3b46067`, demonstrator `fbf975b`, browser `ca47dc4`; SWI-Prolog 11.0.0 | `89bc294582ed` |
+| N5, N6, N7 | images unchanged; N5 and N6 pages now from `isotope-timeout-20261205` | unchanged |
+
+- **The ISOTOPE tutorials come from the node images, not from Caddy.** N2–N4
+  serve them themselves, and N5 proxies them to N3.
+- **Gate the page in a real browser with care.** The page's
+  `vm.terminal.exec()` returns a promise that resolves only when the query ends.
+  Don't wait on it when checking a running query. Test loops also use up the
+  shared CPU allowance, so wait a minute between them.
+- **Record:** [deployment record](docs/verification/isotope-timeout-2026-12-05/REPORT.md).
+- **Rollback, which can be done separately for each part:**
+  - nodes: `.trinity/isotope-timeout-release-20261205/swi/deploy_swi.py --rollback <service>`
+    restores `ac24a35e`, `4ae123e6`, `4cffa1b7` or `04f8d801`;
+  - pages: see `.trinity/isotope-timeout-edge-20261205/RELEASE.md`.
+- **Still to do:**
+  - Trealla (N5) queues a call to a busy session in the same way.
+  - A new call while more answers are pending is still held until Stop.
+  - `/toplevel_next` is not refused while busy.
+  - Fast-forward swi-prolog-node `main` to `3b46067`, swi-wasm-node `main` to
+    `ca47dc4`, and demonstrator `main` to `isotope-timeout-20261205`.
+
 ## Lineage race and prompt reference fixes — 5 December 2026 (evening)
 
 A sweep of every example and tutorial on all nodes found two pre-existing bugs.
@@ -48,13 +93,9 @@ Live selection after this release:
   - nodes: `.trinity/lineage-prompt-release-20261205/swi/deploy_swi.py --rollback <service>`
     restores `fbfa7e62`, `fddb7b88`, `bcd7b9f7` or `97f08a7a`;
   - pages: see `.trinity/prompt-ref-edge-20261205/RELEASE.md`.
-- **Still to do:**
-  - ISOTOPE over HTTP stays busy after a `timeout` reply. Abort then sends
-    nothing, and the whole ISOTOPE API tutorial times out after the profile
-    tutorial's `repeat, fail` step. This is pre-existing and being investigated
-    separately.
-  - fast-forward swi-prolog-node `main` to `f688932`, swi-wasm-node `main` to
-    `4a88fa9`, and demonstrator `main` to `prompt-ref-forwarding`.
+- **Done since:** the ISOTOPE timeout problem found by this release's sweep is
+  fixed (see the entry above). The `main` branches were fast-forwarded to this
+  release.
 
 ## SWI sandbox security release — 5 December 2026
 
@@ -98,7 +139,8 @@ Live selection after the 5 December release:
   service's predecessor (`e1f380af`, `8fc5c543`, `bb85170b`, `15616bc8`).
 - **Done since:** the `main` branches were fast-forwarded to this release, and
   the swi-prolog-node stash for it was dropped.
-- **Still to do:** audit Trealla and ECLiPSe for the same holes.
+- **Still to do:**
+  - audit Trealla and ECLiPSe for the same holes
   - decide whether to rotate the credentials in `15616bc8`
 
 ## N5 page: green time/1 line restored — 25 November 2026

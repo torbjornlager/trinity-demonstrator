@@ -1,0 +1,171 @@
+{
+  "release": "isotope-timeout-2026-12-05",
+  "date": "2026-12-05",
+  "status": "deployed",
+  "sources": {
+    "swi-prolog-node": "3b46067f03689858f20e9de0b2ce28144d8213c8",
+    "swi-wasm-node": "ca47dc473f66d6fc0c1263a9f7dfd7ead59767c8",
+    "trinity-demonstrator": "fbf975bb092adfe3abd7db5314f7d75356752859",
+    "swi_prolog": "11.0.0",
+    "browser_manifest_sha256": "4dca64c86383c29a02fb36bc5d92cfea09f92917792448c35244961774554a15"
+  },
+  "fix_commits": {
+    "swi-prolog-node": [
+      "3b46067"
+    ],
+    "trinity-demonstrator": [
+      "a1bc707",
+      "fbf975b"
+    ]
+  },
+  "services": {
+    "wp_admin": {
+      "predecessor": "sha256:ac24a35e226b2fc6fa630163f57e8a0e65579f3797160858222a924054ad7a31",
+      "candidate": "sha256:89bc294582eddfe4778ff1b805eb5b1b39998a5baa76a72674118fd9d3b98c87",
+      "start": "2026-12-05T19:41:34Z",
+      "verified": "2026-12-05T19:41:37Z",
+      "result": "verified"
+    },
+    "wp_n4": {
+      "predecessor": "sha256:4ae123e6169c90b13c08c27e55b371e7d217e8ea1447504b02380808264dbb47",
+      "candidate": "sha256:df83e4839cad2a730e5a059619ff748e851178a49ac1da88d2f8eaaadcff8651",
+      "start": "2026-12-05T19:41:45Z",
+      "verified": "2026-12-05T19:42:51Z",
+      "result": "verified",
+      "fix_gate": {
+        "http": true,
+        "race": true
+      },
+      "race_refused": 0,
+      "busy_refusal_ms": 13
+    },
+    "wp_n3": {
+      "predecessor": "sha256:4ae123e6169c90b13c08c27e55b371e7d217e8ea1447504b02380808264dbb47",
+      "candidate": "sha256:df83e4839cad2a730e5a059619ff748e851178a49ac1da88d2f8eaaadcff8651",
+      "start": "2026-12-05T19:42:59Z",
+      "verified": "2026-12-05T19:44:04Z",
+      "result": "verified",
+      "fix_gate": {
+        "http": true,
+        "race": true
+      },
+      "race_refused": 0,
+      "busy_refusal_ms": 18
+    },
+    "wp_n1": {
+      "predecessor": "sha256:4ae123e6169c90b13c08c27e55b371e7d217e8ea1447504b02380808264dbb47",
+      "candidate": "sha256:df83e4839cad2a730e5a059619ff748e851178a49ac1da88d2f8eaaadcff8651",
+      "start": "2026-12-05T19:44:14Z",
+      "verified": "2026-12-05T19:44:19Z",
+      "result": "verified"
+    },
+    "wp_n2": {
+      "predecessor": "sha256:4cffa1b76b49ec388889c9f0bf6701d2ef367fac2a596db446e02e70f6773f21",
+      "candidate": "sha256:a6f2b88a66686e5055952ef1db71e32db56faf0fafcc9c98b66f4fb323b97589",
+      "start": "2026-12-05T19:44:27Z",
+      "verified": "2026-12-05T19:44:37Z",
+      "result": "verified",
+      "fix_gate": {
+        "http": true
+      },
+      "race_refused": null,
+      "busy_refusal_ms": 43
+    },
+    "n0": {
+      "predecessor": "sha256:04f8d801b8fda92de263516a51c8e2795b57f99ee648f7fd327e2a1ea720cd26",
+      "candidate": "sha256:6b0fdc3b7e746028c61b18bd529ec7c794075bfd7b806aeb8374eb6af7424954",
+      "start": "2026-12-05T19:44:45Z",
+      "verified": "2026-12-05T19:44:56Z",
+      "result": "verified"
+    }
+  },
+  "unrelated_preserved": [
+    "deployment-caddy-1",
+    "deployment-wp_n5-1",
+    "deployment-n5_admission-1",
+    "trinity-n6-host-wp_n6-1",
+    "deployment-wp_n7-1"
+  ],
+  "rehearsal": {
+    "result": "rehearsal_pass",
+    "start": "2026-12-05T19:31:25Z",
+    "end": "2026-12-05T19:39:39Z",
+    "injected_failure_rolled_back": [
+      "n0",
+      "wp_admin",
+      "wp_n1",
+      "wp_n2",
+      "wp_n3",
+      "wp_n4"
+    ],
+    "fix_gate": {
+      "wp_n4:rehearsal-predecessor": {
+        "http": false,
+        "race": true
+      },
+      "wp_n4:rehearsal": {
+        "http": true,
+        "race": true
+      },
+      "wp_n4:rehearsal-injected": {
+        "http": true,
+        "race": true
+      },
+      "wp_n3:rehearsal-predecessor": {
+        "http": false,
+        "race": true
+      },
+      "wp_n3:rehearsal": {
+        "http": true,
+        "race": true
+      },
+      "wp_n3:rehearsal-injected": {
+        "http": true,
+        "race": true
+      },
+      "wp_n2:rehearsal-predecessor": {
+        "http": false
+      },
+      "wp_n2:rehearsal": {
+        "http": true
+      },
+      "wp_n2:rehearsal-injected": {
+        "http": true
+      }
+    }
+  },
+  "edge": {
+    "reloaded": "2026-12-05T19:40:18Z",
+    "root": "/srv/trinity/isotope-timeout-20261205",
+    "copied_from": "/srv/trinity/prompt-ref-20261205",
+    "files_total": 524,
+    "files_changed": 7,
+    "root_lines_repointed": 8,
+    "caddy_container": "56591dbdf62b",
+    "caddyfile_predecessor_sha256": "33907be4262afc020243de773e427c71d5e4b00f52ec740bb443d7ae9e435f5d",
+    "caddyfile_candidate_sha256": "81c209a2f0c722603586f9749a33f7e5486a7c1646277a067813012ca1033f33",
+    "served": {
+      "n0-n4": "ed6abd46a1dc",
+      "n5": "ad1fcbbc8250",
+      "n6": "e6be116e8309",
+      "n7": "1385cd06ffef (unchanged)"
+    },
+    "gates": {
+      "ui_n2": true,
+      "prompt": {
+        "n2": true,
+        "n3": true,
+        "n4": true,
+        "n5": true
+      }
+    }
+  },
+  "operator": {
+    "path": ".trinity/isotope-timeout-release-20261205/swi/deploy_swi.py",
+    "sha256": "11691500c8765cff6b84e1f0e6dbc09d2201ad59873e74b753a3f98758376360"
+  },
+  "gate_tool": {
+    "path": ".trinity/isotope-timeout-release-20261205/tools/isotope_gate.cjs",
+    "sha256": "0bd1c783cf82585889118b8edced39d5d5f3f714267033303d80b10428e0dba3"
+  }
+}
