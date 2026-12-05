@@ -5548,6 +5548,7 @@
             pendingCompletionKind: null,
             solutionLimit: 1,
             pendingPromptPid: null,
+            pendingPromptRef: null,
             editorDirty: true,
             isotopePid: null,
             isotopeLoadedText: "",
@@ -8932,6 +8933,7 @@
             this.activeOffset = 0;
             this.activeLoadText = "";
             this.pendingPromptPid = null;
+            this.pendingPromptRef = null;
             if (term) {
               if (typeof term.set_command === "function") {
                 term.set_command("");
@@ -9659,12 +9661,15 @@
             }
             term.echo("");
           },
-          showPrompt: function(term, promptText, pid) {
+          showPrompt: function(term, promptText, pid, promptRef) {
             this.finishTerminalOutput(term);
             var logId;
             var prompt = String(promptText);
             this.queryState = "prompt";
             this.pendingPromptPid = pid || this.pendingPromptPid || this.isotopePid || this.wsPid;
+            // Nodes correlate each reply with the prompt it answers; echo the
+            // reference of the prompt being shown in toplevel_respond.
+            this.pendingPromptRef = promptRef === undefined || promptRef === null ? null : String(promptRef);
             if (prompt === "yes_or_no") {
               var self = this;
               var widgetId = "ynw-" + Date.now();
@@ -10099,6 +10104,7 @@
             this.editorDirty = true;
             if (this.transportMode === "isotope") {
               this.pendingPromptPid = null;
+              this.pendingPromptRef = null;
             }
           },
           resetActorTransport: function() {
@@ -10144,6 +10150,7 @@
             this.wsEditorDirty = true;
             if (this.transportMode === "actor") {
               this.pendingPromptPid = null;
+              this.pendingPromptRef = null;
             }
           },
           disconnectRemoteNode: function() {
@@ -10165,6 +10172,7 @@
           cleanupTransportSessions: function() {
             this.terminalBusy = false;
             this.pendingPromptPid = null;
+            this.pendingPromptRef = null;
             this.resetIsotopeTransport();
             this.resetActorTransport();
             this.resetSwiWasmActorWorkers();
@@ -11336,6 +11344,7 @@
               }
               self.isotopePid = event.pid;
               self.pendingPromptPid = null;
+              self.pendingPromptRef = null;
               self.lastBindings = {};
               self.lastDollarVars = [];
               self.isotopeLoadedText = loadText;
@@ -11440,9 +11449,9 @@
             if (event.type === "prompt") {
               var promptEntry = this.recordSessionEvent("prompt", String(event.data), "isotope", event.pid || this.isotopePid);
               if (promptEntry) {
-                promptEntry.logId = this.showPrompt(term, event.data, event.pid || this.isotopePid);
+                promptEntry.logId = this.showPrompt(term, event.data, event.pid || this.isotopePid, event.prompt_ref);
               } else {
-                this.showPrompt(term, event.data, event.pid || this.isotopePid);
+                this.showPrompt(term, event.data, event.pid || this.isotopePid, event.prompt_ref);
               }
               this.resumeTerm(term);
               return;
@@ -11602,14 +11611,18 @@
             var generation = this.currentIsotopeGeneration();
             this.recordSessionEvent("session", "Input sent: " + this.clipText(inputTerm, 80), "isotope", pid);
             this.pauseTerm(term);
+            var params = {
+              pid: pid,
+              input: inputTerm,
+              format: "json"
+            };
+            if (this.pendingPromptRef !== null) {
+              params.prompt_ref = this.pendingPromptRef;
+            }
             this.requestJson("/toplevel_respond", {
               method: "POST",
               logScope: "isotope",
-              params: {
-                pid: pid,
-                input: inputTerm,
-                format: "json"
-              }
+              params: params
             }).then(function(event) {
               if (self.isStaleIsotopeGeneration(generation)) {
                 return;
@@ -11617,6 +11630,9 @@
               self.handleIsotopeEvent(term, event, generation);
             }).catch(function(error) {
               if (self.isStaleIsotopeGeneration(generation)) {
+                return;
+              }
+              if (self.keepPromptAfterRejectedReply(term, error.json, "isotope")) {
                 return;
               }
               self.finishError(term, error.message);
@@ -11861,6 +11877,7 @@
             this.wsLoadedText = "";
             this.wsEditorDirty = true;
             this.pendingPromptPid = null;
+            this.pendingPromptRef = null;
             this.lastBindings = {};
             this.lastDollarVars = [];
             if (resolve) {
@@ -11909,6 +11926,9 @@
               return;
             }
             if (this.handleWsTutorialLoadEvent(event)) {
+              return;
+            }
+            if (this.keepPromptAfterRejectedReply(term, event, "actor")) {
               return;
             }
             this.captureBindingsFromEvent(event);
@@ -11973,9 +11993,9 @@
             if (event.type === "prompt") {
               var wsPromptEntry = this.recordSessionEvent("prompt", String(event.data), "actor", event.pid || this.wsPid);
               if (wsPromptEntry) {
-                wsPromptEntry.logId = this.showPrompt(term, event.data, event.pid || this.wsPid);
+                wsPromptEntry.logId = this.showPrompt(term, event.data, event.pid || this.wsPid, event.prompt_ref);
               } else {
-                this.showPrompt(term, event.data, event.pid || this.wsPid);
+                this.showPrompt(term, event.data, event.pid || this.wsPid, event.prompt_ref);
               }
               this.resumeTerm(term);
               return;
@@ -12132,11 +12152,27 @@
             }
             this.recordSessionEvent("session", "Input sent: " + this.clipText(inputText.trim() === "" ? "''" : inputText.trim(), 80), "actor", pid);
             this.pauseTerm(term);
-            this.wsSend({
+            var reply = {
               command: "toplevel_respond",
               pid: pid,
               input: inputText.trim() === "" ? "''" : inputText.trim()
-            });
+            };
+            if (this.pendingPromptRef !== null) {
+              reply.prompt_ref = this.pendingPromptRef;
+            }
+            this.wsSend(reply);
+          },
+          // A node refuses a reply whose reference is not the current prompt's.
+          // The prompt is still pending there, so keep it open for another try.
+          keepPromptAfterRejectedReply: function(term, event, scope) {
+            if (!event || event.type !== "error" || event.code !== "invalid_prompt_ref") {
+              return false;
+            }
+            this.log("warn", "Input rejected: invalid or missing prompt reference.", scope);
+            if (this.queryState === "prompt") {
+              this.resumeTerm(term);
+            }
+            return true;
           },
           abortWs: function(term) {
             if (!this.wsPid) {
