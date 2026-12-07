@@ -1,49 +1,275 @@
-/* Web Prolog Studio editor pane: document tabs, document tools, the source
-   area, the problems strip and the footer. Phase 3 is the frame only: the
-   tools are disabled, and CodeMirror arrives in phase 4. */
+/* Web Prolog Studio editor pane: CodeMirror in the page, with document
+   actions (New, Open, Save, Save as, rename), recovery of the document after a
+   reload, SXML Studio's find and replace, and the demonstrator's Web Prolog
+   predicate highlighting. Running the program arrives with the terminal. */
 (function(root) {
   'use strict';
+  var docs = root.WPStudio && root.WPStudio.documents;
+
+  function browserEnv() {
+    return {
+      isSecureContext: root.isSecureContext,
+      showSaveFilePicker: root.showSaveFilePicker && root.showSaveFilePicker.bind(root),
+      showOpenFilePicker: root.showOpenFilePicker && root.showOpenFilePicker.bind(root),
+      URL: root.URL, Blob: root.Blob, document: root.document, setTimeout: root.setTimeout.bind(root)
+    };
+  }
+
   root.WPStudio = root.WPStudio || {components: {}};
   root.WPStudio.components.WpEditorPane = {
     name: 'WpEditorPane',
+    props: {
+      codeColoring: {type: String, required: true}
+    },
     data: function() {
       return {
-        filename: 'untitled.pl',
+        name: docs.DEFAULT_NAME,
+        source: '',
+        dirty: false,
+        message: '',
+        cursor: {line: 1, ch: 1},
+        renameValue: '',
+        renameError: '',
+        openAccept: docs.OPEN_ACCEPT,
+        editor: null,
+        handle: null,
+        search: null,
         tools: [
           {group: 'Document actions', items: [
-            {id: 'new', icon: 'file-new', label: 'New document'},
-            {id: 'open', icon: 'folder', label: 'Open'},
-            {id: 'save', icon: 'download', label: 'Save document'}]},
-          {group: 'Search tools', items: [
-            {id: 'source-search', icon: 'search', label: 'Find and replace'}]},
-          {group: 'Run', items: [
-            {id: 'consult', icon: 'play', label: 'Consult in the terminal'}]}
+            {id: 'new', icon: 'file-new', label: 'New document', action: 'newDocument'},
+            {id: 'open', icon: 'folder', label: 'Open document', action: 'openDocument'},
+            {id: 'save', icon: 'download', label: 'Save document', action: 'saveDocument'},
+            {id: 'save-as', icon: 'copy', label: 'Save as', action: 'saveDocumentAs'}]}
         ]
       };
+    },
+    computed: {
+      footText: function() {
+        return this.message || ('Web Prolog · Line ' + this.cursor.line + ', column ' + this.cursor.ch);
+      }
+    },
+    watch: {
+      codeColoring: function() { this.applyCodeColoring(); }
+    },
+    mounted: function() {
+      var self = this;
+      var recovered = docs.restoreRecovery(this.storage('getItem', docs.RECOVERY_KEY));
+      var text = '';
+      var shortcuts = {
+        'Ctrl-F': function() { self.search.open(); }, 'Cmd-F': function() { self.search.open(); },
+        'Ctrl-H': function() { self.search.open(true); }, 'Cmd-Alt-F': function() { self.search.open(true); },
+        'Ctrl-S': function() { self.saveDocument(); }, 'Cmd-S': function() { self.saveDocument(); },
+        'Shift-Ctrl-S': function() { self.saveDocumentAs(); }, 'Shift-Cmd-S': function() { self.saveDocumentAs(); }
+      };
+      if (recovered) {
+        this.name = recovered.name;
+        this.source = recovered.source;
+        text = recovered.draft === null ? recovered.source : recovered.draft;
+      }
+      this.editor = root.Vue.markRaw(root.CodeMirror(this.$refs.host, {
+        value: text,
+        mode: null,
+        lineNumbers: true,
+        lineWrapping: false,
+        indentUnit: 4,
+        placeholder: 'Write Web Prolog here.',
+        extraKeys: shortcuts
+      }));
+      this.search = root.Vue.markRaw(root.SXMLSearch.attach(this.editor));
+      this.applyCodeColoring();
+      this.editor.on('changes', function() { self.changed(); });
+      this.editor.on('cursorActivity', function() {
+        var at = self.editor.getCursor();
+        self.cursor = {line: at.line + 1, ch: at.ch + 1};
+        self.message = '';
+      });
+      this.dirty = docs.isDirty(this.document(), text);
+      if (recovered && recovered.draft !== null) this.say('Recovered unsaved changes to ' + this.name);
+      this.onPageHide = function() { self.saveRecovery(); };
+      this.onBeforeUnload = function(event) {
+        if (!self.saveRecovery() && self.dirty) { event.preventDefault(); event.returnValue = ''; }
+      };
+      root.addEventListener('pagehide', this.onPageHide);
+      root.addEventListener('beforeunload', this.onBeforeUnload);
+      root.setTimeout(function() { self.editor.refresh(); }, 0);
+    },
+    beforeUnmount: function() {
+      root.removeEventListener('pagehide', this.onPageHide);
+      root.removeEventListener('beforeunload', this.onBeforeUnload);
+      root.clearTimeout(this.recoveryTimer);
+    },
+    methods: {
+      // The program text, for the terminal (phase 4).
+      getText: function() { return this.editor.getValue(); },
+      focus: function() { this.editor.focus(); },
+      refresh: function() { if (this.editor) this.editor.refresh(); },
+      document: function() { return {name: this.name, source: this.source}; },
+      storage: function(method, key, value) {
+        try { return root.localStorage[method](key, value); }
+        catch (error) { return null; }
+      },
+      say: function(text) { this.message = text; },
+      run: function(action) { this[action](); },
+      applyCodeColoring: function() {
+        var overlay = root.WPClient.webPrologOverlay.overlay;
+        this.editor.removeOverlay(overlay);
+        if (this.codeColoring === 'prolog') this.editor.addOverlay(overlay);
+      },
+      changed: function() {
+        var self = this;
+        this.dirty = docs.isDirty(this.document(), this.editor.getValue());
+        root.clearTimeout(this.recoveryTimer);
+        this.recoveryTimer = root.setTimeout(function() { self.saveRecovery(); }, 400);
+      },
+      saveRecovery: function() {
+        try {
+          root.localStorage.setItem(docs.RECOVERY_KEY,
+            JSON.stringify(docs.recoveryRecord(this.document(), this.editor.getValue())));
+          return true;
+        } catch (error) {
+          this.say('Automatic recovery unavailable · Save your document before leaving');
+          return false;
+        }
+      },
+      // Replaces the document, after confirming if that would lose changes.
+      replaceDocument: function(name, text, handle) {
+        if (this.dirty && !root.confirm('Discard unsaved changes to “' + this.name + '” and open “' + name + '”?')) {
+          return false;
+        }
+        this.name = name;
+        this.source = docs.normalizeText(text);
+        this.handle = handle ? root.Vue.markRaw(handle) : null;
+        this.editor.setValue(this.source);
+        this.editor.clearHistory();
+        this.dirty = false;
+        this.saveRecovery();
+        this.editor.focus();
+        return true;
+      },
+      newDocument: function() {
+        if (this.replaceDocument(docs.DEFAULT_NAME, '', null)) this.say('New document');
+      },
+      openDocument: function() {
+        var self = this;
+        docs.pickFile(browserEnv()).then(function(picked) {
+          if (picked === undefined) { self.$refs.fileInput.click(); return; }
+          if (picked && self.replaceDocument(picked.name, picked.text, picked.handle)) self.say('Opened ' + picked.name);
+        }).catch(function(error) {
+          self.say('Could not open the document: ' + error.message);
+        });
+      },
+      fileChosen: function(event) {
+        var self = this;
+        var file = event.target.files && event.target.files[0];
+        event.target.value = '';
+        if (!file) return;
+        file.text().then(function(text) {
+          if (self.replaceDocument(file.name, text, null)) self.say('Opened ' + file.name);
+        }).catch(function(error) {
+          self.say('Could not open the document: ' + error.message);
+        });
+      },
+      save: function(handle) {
+        var self = this;
+        var text = this.editor.getValue();
+        return docs.saveFile(browserEnv(), this.name, text, handle).then(function(result) {
+          if (!result) return;
+          self.name = docs.documentName(result.name) || self.name;
+          self.source = docs.normalizeText(text);
+          self.handle = result.handle ? root.Vue.markRaw(result.handle) : null;
+          self.dirty = docs.isDirty(self.document(), self.editor.getValue());
+          self.saveRecovery();
+          self.say(result.downloaded ? 'Download started · ' + result.name : 'Saved ' + result.name);
+        }).catch(function(error) {
+          self.say('Could not save the file: ' + error.message);
+        });
+      },
+      saveDocument: function() { return this.save(this.handle); },
+      saveDocumentAs: function() { return this.save(null); },
+      startRename: function() {
+        var dialog = this.$refs.renameDialog;
+        var input = this.$refs.renameInput;
+        var dot;
+        this.renameValue = this.name;
+        this.renameError = '';
+        dialog.showModal();
+        input.focus();
+        dot = this.name.lastIndexOf('.');
+        input.setSelectionRange(0, dot > 0 ? dot : this.name.length);
+      },
+      // Renaming changes the name used for Save; it never changes the text.
+      // A file opened or saved earlier is not renamed on disk, so the next
+      // Save asks where to save.
+      finishRename: function() {
+        var name = docs.documentName(this.renameValue);
+        var input = this.$refs.renameInput;
+        if (!name) {
+          this.renameError = 'Enter a filename without / \\ : * ? " < > or |.';
+          input.setCustomValidity(this.renameError);
+          input.reportValidity();
+          return;
+        }
+        if (name !== this.name) this.handle = null;
+        this.name = name;
+        this.saveRecovery();
+        this.$refs.renameDialog.close();
+        this.say('Document named ' + name);
+      },
+      clearRenameError: function() {
+        this.renameError = '';
+        this.$refs.renameInput.setCustomValidity('');
+      }
     },
     template: '\
 <section class="editor-pane" aria-label="Program editor">\
   <div class="editor-tabs">\
     <span class="file-icon" title="Web Prolog">PL</span>\
-    <span id="filename">{{ filename }}</span>\
+    <button id="filename" type="button" aria-haspopup="dialog" aria-controls="rename-document" title="Rename document"\
+      @click="startRename">{{ name }}</button>\
+    <span id="dirty" :aria-label="dirty ? \'Unsaved changes\' : null" :title="dirty ? \'Unsaved changes\' : null">{{ dirty ? \'*\' : \'\' }}</span>\
   </div>\
   <div class="editor-content">\
     <div class="source-pane">\
+      <input id="file-input" ref="fileInput" type="file" :accept="openAccept" hidden @change="fileChosen">\
       <div class="source-toolbar" role="toolbar" aria-label="Document tools">\
         <div v-for="tool in tools" :key="tool.group" class="toolbar-group" role="group" :aria-label="tool.group">\
           <button v-for="item in tool.items" :key="item.id" :id="item.id" type="button" class="ui-button icon-only"\
-            :aria-label="item.label" :title="item.label + \' (not yet available)\'" disabled>\
+            :aria-label="item.label" :title="item.label" @click="run(item.action)">\
             <wp-icon :name="item.icon"></wp-icon><span class="ui-button-label">{{ item.label }}</span></button>\
         </div>\
+        <div class="toolbar-group" role="group" aria-label="Search tools">\
+          <button id="source-search" type="button" class="ui-button icon-only" aria-label="Find and replace"\
+            aria-controls="editor-search" aria-expanded="false" title="Find and replace (Ctrl or Command + F)">\
+            <wp-icon name="search"></wp-icon><span class="ui-button-label">Find and replace</span></button>\
+        </div>\
       </div>\
-      <div class="code-wrap"><div class="wps-placeholder" role="note">\
-        <p>The editor arrives in the next phase.</p>\
-        <p>It will be CodeMirror with Web Prolog highlighting, find and replace, recovery after a reload, and a problems strip below.</p>\
-      </div></div>\
+      <div id="editor-search" class="editor-search" hidden role="search" aria-labelledby="editor-search-title">\
+        <div class="editor-search-heading"><h3 id="editor-search-title">Find and replace</h3>\
+          <button id="editor-search-close" type="button" class="ui-button compact-action" aria-label="Close find and replace" title="Close">\
+            <wp-icon name="close"></wp-icon><span class="ui-button-label">Close</span></button></div>\
+        <div class="editor-search-row"><label for="editor-find">Find</label><input id="editor-find" type="text" autocomplete="off" spellcheck="false">\
+          <button id="editor-find-previous" type="button" aria-label="Previous match" title="Previous match (Shift + Return)">Previous</button>\
+          <button id="editor-find-next" type="button" aria-label="Next match" title="Next match (Return)">Next</button></div>\
+        <div class="editor-search-row"><label for="editor-replace">Replace</label><input id="editor-replace" type="text" autocomplete="off" spellcheck="false">\
+          <button id="editor-replace-one" type="button">Replace</button><button id="editor-replace-all" type="button">Replace all</button></div>\
+        <div class="editor-search-options"><label><input id="editor-match-case" type="checkbox">Match case</label>\
+          <span id="editor-search-status" role="status" aria-live="polite"></span></div>\
+      </div>\
+      <div class="code-wrap" ref="host"></div>\
       <div id="problems" class="problems" role="region" aria-label="Problems" hidden></div>\
     </div>\
   </div>\
-  <div class="editor-foot"><span>Web Prolog</span><span>UTF-8 · Browser-local source</span></div>\
+  <div class="editor-foot"><span role="status">{{ footText }}</span><span>UTF-8 · Browser-local source</span></div>\
+  <dialog id="rename-document" ref="renameDialog" aria-labelledby="rename-document-title" @close="focus">\
+    <form id="rename-document-form" @submit.prevent="finishRename">\
+      <h2 id="rename-document-title">Rename document</h2>\
+      <label for="document-name">Filename</label>\
+      <input id="document-name" ref="renameInput" v-model="renameValue" type="text" required maxlength="250"\
+        autocomplete="off" autocapitalize="off" spellcheck="false" @input="clearRenameError">\
+      <div><button id="rename-document-cancel" type="button" @click="$refs.renameDialog.close()">Cancel</button>\
+        <button type="submit" class="primary">Rename</button></div>\
+    </form>\
+  </dialog>\
 </section>'
   };
 }(typeof window !== 'undefined' ? window : this));

@@ -7,6 +7,7 @@
 <link rel="shortcut icon" href="/favicon.ico">
 <!-- SXML Studio's stylesheets, copied unchanged (see /vendor/studio/css/PROVENANCE.json),
      in SXML Studio's cascade order, then Web Prolog Studio's own layout. -->
+<link rel="stylesheet" href="/vendor/codemirror.min.css">
 <link rel="stylesheet" href="/vendor/studio/css/studio-fonts.css">
 <link rel="stylesheet" href="/vendor/studio/css/studio.css">
 <link rel="stylesheet" href="/vendor/studio/css/sxml-studio.css">
@@ -16,7 +17,12 @@
 <link rel="stylesheet" href="/vendor/studio/css/wp-studio.css">
 <script src="/vendor/trinity-host.js"></script>
 <script src="/vendor/vue.global.prod.js"></script>
+<script src="/vendor/codemirror.min.js"></script>
+<script src="/vendor/codemirror-placeholder.min.js"></script>
 <script src="/vendor/wp-client/preferences.js"></script>
+<script src="/vendor/wp-client/web-prolog-overlay.js"></script>
+<script src="/vendor/studio/js/editor-search.js"></script>
+<script src="/vendor/studio/js/documents.js"></script>
 <script src="/vendor/studio/js/components/icons.js"></script>
 <script src="/vendor/studio/js/components/header.js"></script>
 <script src="/vendor/studio/js/components/examples.js"></script>
@@ -45,7 +51,7 @@
     @help="welcomeOpen = true"></wp-studio-header>
   <main class="studio" :class="{'with-examples': examplesVisible}" :style="studioStyle">
     <wp-examples-panel v-if="examplesVisible"></wp-examples-panel>
-    <wp-editor-pane></wp-editor-pane>
+    <wp-editor-pane ref="editor" :code-coloring="codeColoring"></wp-editor-pane>
     <div class="divider" id="right-divider" role="separator" tabindex="0" aria-label="Resize side panel"
       aria-orientation="vertical" aria-controls="side-panel" :aria-valuenow="rightWidth"
       :aria-valuemin="280" :aria-valuemax="maxRightWidth()"
@@ -68,7 +74,8 @@
         <wp-logger></wp-logger>
       </div>
       <div id="settings" class="side-view settings-view" role="tabpanel" aria-labelledby="tab-settings" v-show="sideTab === 'settings'">
-        <wp-settings :font-size="fontSize" :font-weight="fontWeight" @update-ui="setUi" @reset-fonts="resetFonts"
+        <wp-settings :font-size="fontSize" :font-weight="fontWeight" :code-coloring="codeColoring"
+          @update-ui="setUi" @reset-fonts="resetFonts" @update-code-coloring="setCodeColoring"
           @show-welcome="welcomeOpen = true" @reset-all="resetAll"></wp-settings>
       </div>
     </section>
@@ -106,6 +113,7 @@
           theme: stored.theme(),
           fontSize: ui.fontSize,
           fontWeight: ui.fontWeight,
+          codeColoring: stored.codeColoring(),
           examplesVisible: layout.examplesVisible,
           rightWidth: layout.rightWidth,
           sideTab: layout.sideTab,
@@ -158,6 +166,14 @@
           this.fontSize = ui.fontSize;
           this.fontWeight = ui.fontWeight;
           this.applyAppearance();
+          this.refreshEditor();
+        },
+        refreshEditor: function() {
+          var editor = this.$refs.editor;
+          this.$nextTick(function() { if (editor) editor.refresh(); });
+        },
+        setCodeColoring: function(value) {
+          this.codeColoring = stored.setCodeColoring(value);
         },
         resetFonts: function() {
           this.setUi(preferences.UI_DEFAULTS);
@@ -169,6 +185,7 @@
           this.examplesVisible = !this.examplesVisible;
           this.rightWidth = this.clampRightWidth(this.rightWidth);
           this.saveLayout();
+          this.refreshEditor();
         },
         selectTab: function(id) {
           this.sideTab = id;
@@ -203,6 +220,7 @@
           var divider = event.currentTarget;
           function move(e) {
             self.rightWidth = self.clampRightWidth(window.innerWidth - e.clientX - 2);
+            self.refreshEditor();
           }
           function end() {
             divider.removeEventListener("pointermove", move);
@@ -228,6 +246,7 @@
           event.preventDefault();
           this.rightWidth = this.clampRightWidth(width);
           this.saveLayout();
+          this.refreshEditor();
         },
         setWelcomeDismissed: function(dismissed) {
           stored.setWelcomeDismissed(dismissed);
@@ -246,6 +265,7 @@
           this.sideTab = layout.sideTab;
           this.welcomeDismissed = false;
           this.applyAppearance();
+          this.refreshEditor();
         }
       }
     });

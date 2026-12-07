@@ -1,0 +1,128 @@
+'use strict';
+// Web Prolog Studio documents (web/vendor/studio/js/documents.js) and the
+// editor component's document actions, with fake file system APIs and a fake
+// CodeMirror. Phase 4 of docs/EDITOR_UI_PLAN.md.
+//   node tests/wasm/studio_documents.cjs
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const root = path.join(__dirname, '../..');
+const d = require(path.join(root, 'web/vendor/studio/js/documents.js'));
+
+async function main() {
+  // Names: SXML Studio's rule, with .pl as the default extension.
+  assert.equal(d.documentName(' queens '), 'queens.pl');
+  assert.equal(d.documentName('chart.xml'), 'chart.xml');
+  assert.equal(d.documentName('notes', '.txt'), 'notes.txt');
+  for (const bad of ['', '  ', '.', '..', 'a/b', 'a\\b', 'a:b', 'a*b', 'a?b', 'a"b', 'a<b', 'a|b', 'a\tb', null]) {
+    assert.equal(d.documentName(bad), null, JSON.stringify(bad));
+  }
+
+  // Dirty state and recovery compare text with line endings normalised.
+  const doc = {name: 'q.pl', source: 'a.\nb.\n'};
+  assert.equal(d.isDirty(doc, 'a.\r\nb.\r\n'), false);
+  assert.equal(d.isDirty(doc, 'a.\n'), true);
+  assert.deepEqual(d.recoveryRecord(doc, 'a.\nb.\n'), {name: 'q.pl', source: 'a.\nb.\n', draft: null});
+  assert.deepEqual(d.recoveryRecord(doc, 'c.'), {name: 'q.pl', source: 'a.\nb.\n', draft: 'c.'});
+  assert.deepEqual(d.restoreRecovery(JSON.stringify(d.recoveryRecord(doc, 'c.'))), {name: 'q.pl', source: 'a.\nb.\n', draft: 'c.'});
+  for (const bad of [null, '', '{', '[]', '{"name":"a/b","source":"","draft":null}', '{"name":"a.pl","source":1,"draft":null}',
+    '{"name":"a.pl","source":"","draft":2}', '{"name":"a","source":"","draft":null}']) {
+    assert.equal(d.restoreRecovery(bad), null, String(bad));
+  }
+
+  // Saving: download without the API, the picker with it, a known handle without asking.
+  const events = [];
+  const env = (extra) => Object.assign({
+    URL: {createObjectURL: () => 'blob:1', revokeObjectURL: url => events.push(['revoke', url])},
+    Blob: class { constructor(parts, options) { this.text = parts.join(''); this.type = options.type; } },
+    document: {createElement: () => ({click() { events.push(['download', this.download, this.href]); }})},
+    setTimeout: fn => fn()
+  }, extra);
+  const handle = name => ({name, createWritable: async () => ({
+    write: async blob => events.push(['write', name, blob.text, blob.type]),
+    close: async () => events.push(['close', name]),
+    abort: async () => events.push(['abort', name])
+  })});
+
+  assert.deepEqual(await d.saveFile(env({}), 'q.pl', 'x.'), {name: 'q.pl', handle: null, downloaded: true});
+  assert.deepEqual(events.splice(0), [['download', 'q.pl', 'blob:1'], ['revoke', 'blob:1']]);
+
+  const picked = handle('chosen.pl');
+  let pickerOptions;
+  const withPicker = env({isSecureContext: true, showSaveFilePicker: async options => { pickerOptions = options; return picked; }});
+  assert.deepEqual(await d.saveFile(withPicker, 'q.pl', 'x.'), {name: 'chosen.pl', handle: picked, downloaded: false});
+  assert.equal(pickerOptions.suggestedName, 'q.pl');
+  assert.deepEqual(events.splice(0), [['write', 'chosen.pl', 'x.', 'text/plain;charset=utf-8'], ['close', 'chosen.pl']]);
+
+  const known = handle('known.pl');
+  const noPicker = env({isSecureContext: true, showSaveFilePicker: async () => { throw new Error('must not ask'); }});
+  assert.deepEqual(await d.saveFile(noPicker, 'q.pl', 'y.', known), {name: 'known.pl', handle: known, downloaded: false});
+  assert.deepEqual(events.splice(0), [['write', 'known.pl', 'y.', 'text/plain;charset=utf-8'], ['close', 'known.pl']]);
+
+  const abort = env({isSecureContext: true, showSaveFilePicker: async () => { throw Object.assign(new Error('x'), {name: 'AbortError'}); }});
+  assert.equal(await d.saveFile(abort, 'q.pl', 'x.'), null);
+  const insecure = env({isSecureContext: false, showSaveFilePicker: async () => picked});
+  assert.equal((await d.saveFile(insecure, 'q.pl', 'x.')).downloaded, true, 'no picker outside a secure context');
+  const refused = env({isSecureContext: true, showSaveFilePicker: async () => { throw Object.assign(new Error('x'), {name: 'SecurityError'}); }});
+  assert.equal((await d.saveFile(refused, 'q.pl', 'x.')).downloaded, true, 'a refused picker falls back to a download');
+  events.splice(0);
+  const failing = {name: 'bad.pl', createWritable: async () => ({
+    write: async () => { throw new Error('disk full'); }, close: async () => {}, abort: async () => events.push(['abort'])})};
+  await assert.rejects(d.saveFile(env({}), 'q.pl', 'x.', failing), /disk full/);
+  assert.deepEqual(events.splice(0), [['abort']]);
+
+  // Opening: undefined without the API (use the file input), null when cancelled.
+  assert.equal(await d.pickFile({}), undefined);
+  const file = {getFile: async () => ({name: 'w.pl', text: async () => 'p.\r\nq.\r\n'})};
+  assert.deepEqual(await d.pickFile({isSecureContext: true, showOpenFilePicker: async () => [file]}),
+    {name: 'w.pl', text: 'p.\nq.\n', handle: file});
+  assert.equal(await d.pickFile({isSecureContext: true,
+    showOpenFilePicker: async () => { throw Object.assign(new Error('x'), {name: 'AbortError'}); }}), null);
+
+  // The editor component's actions, run against a fake CodeMirror.
+  const storage = new Map();
+  const context = {console, JSON, Promise, Error,
+    localStorage: {getItem: k => storage.has(k) ? storage.get(k) : null, setItem: (k, v) => storage.set(k, String(v))},
+    setTimeout: fn => 0, clearTimeout() {}, confirm: () => answer, Vue: {markRaw: x => x}};
+  let answer = false;
+  context.window = context;
+  vm.createContext(context);
+  vm.runInContext(fs.readFileSync(path.join(root, 'web/vendor/studio/js/documents.js'), 'utf8'), context);
+  vm.runInContext(fs.readFileSync(path.join(root, 'web/vendor/studio/js/components/editor.js'), 'utf8'), context);
+  const component = context.WPStudio.components.WpEditorPane;
+  const editor = {value: 'edited.', history: 1, focused: 0,
+    getValue() { return this.value; }, setValue(v) { this.value = v; }, clearHistory() { this.history = 0; }, focus() { this.focused++; }};
+  const pane = Object.assign(component.data(), {editor, $refs: {}});
+  for (const [name, method] of Object.entries(component.methods)) pane[name] = method.bind(pane);
+  pane.name = 'old.pl'; pane.source = 'saved.'; pane.dirty = true;
+
+  assert.equal(pane.replaceDocument('new.pl', 'n.', null), false, 'declining keeps unsaved changes');
+  assert.equal(editor.value, 'edited.');
+  answer = true;
+  assert.equal(pane.replaceDocument('new.pl', 'n.\r\n', null), true);
+  assert.deepEqual([pane.name, pane.source, pane.dirty, editor.value, editor.history], ['new.pl', 'n.\n', false, 'n.\n', 0]);
+  assert.deepEqual(JSON.parse(storage.get(d.RECOVERY_KEY)), {name: 'new.pl', source: 'n.\n', draft: null});
+  editor.value = 'changed.';
+  pane.changed();
+  assert.equal(pane.dirty, true);
+  assert.equal(pane.saveRecovery(), true);
+  assert.deepEqual(JSON.parse(storage.get(d.RECOVERY_KEY)), {name: 'new.pl', source: 'n.\n', draft: 'changed.'});
+
+  // Renaming validates the name and forgets a file handle when the name changes.
+  const input = {validity: '', setCustomValidity(v) { this.validity = v; }, reportValidity() {}};
+  let closed = 0;
+  pane.$refs = {renameInput: input, renameDialog: {close: () => closed++}};
+  pane.handle = {name: 'new.pl'};
+  pane.renameValue = 'bad/name';
+  pane.finishRename();
+  assert.ok(input.validity && closed === 0 && pane.name === 'new.pl');
+  pane.renameValue = 'queens';
+  pane.finishRename();
+  assert.deepEqual([pane.name, pane.handle, closed], ['queens.pl', null, 1]);
+  assert.equal(JSON.parse(storage.get(d.RECOVERY_KEY)).name, 'queens.pl');
+
+  console.log('Web Prolog Studio documents: naming, recovery, open, save and rename check out');
+}
+
+main().catch(error => { console.error(error); process.exit(1); });

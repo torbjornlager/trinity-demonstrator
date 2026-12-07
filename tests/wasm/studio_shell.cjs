@@ -36,10 +36,29 @@ for (const entry of provenance.files) {
   assert.equal(digest, entry.sha256, entry.file + ' differs from its SXML Studio copy');
   assert.ok(html.includes('href="/vendor/studio/css/' + entry.file + '"'), entry.file + ' is loaded');
 }
+for (const entry of provenance.scripts) {
+  const digest = crypto.createHash('sha256').update(fs.readFileSync(path.join(cssDir, entry.file))).digest('hex');
+  assert.equal(digest, entry.sha256, entry.file + ' differs from its SXML Studio copy');
+  assert.ok(html.includes('src="/vendor/studio/js/' + path.basename(entry.file) + '"'), entry.file + ' is loaded');
+}
 const cssFiles = fs.readdirSync(cssDir).filter(name => name.endsWith('.css')).sort();
 assert.deepEqual(cssFiles, [...listed, 'wp-studio.css'].sort(), 'only listed copies and wp-studio.css');
 assert.ok(html.indexOf('wp-studio.css') > Math.max(...listed.map(name => html.indexOf(name))),
   'wp-studio.css comes after the copies');
+
+// Scripts load after what they use.
+const order = name => {
+  const index = html.indexOf('src="/vendor/' + name + '"');
+  assert.ok(index > 0, name + ' is loaded');
+  return index;
+};
+assert.ok(order('vue.global.prod.js') < order('studio/js/components/icons.js'));
+assert.ok(order('codemirror.min.js') < order('codemirror-placeholder.min.js'));
+for (const dependency of ['codemirror.min.js', 'wp-client/web-prolog-overlay.js', 'studio/js/editor-search.js', 'studio/js/documents.js']) {
+  assert.ok(order(dependency) < order('studio/js/components/editor.js'), dependency + ' before the editor');
+}
+assert.ok(html.indexOf('href="/vendor/codemirror.min.css"') < html.indexOf('href="/vendor/studio/css/studio.css"'),
+  "CodeMirror's stylesheet comes before Studio's, which restyles it");
 
 // Inline scripts parse.
 const inline = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
@@ -51,9 +70,9 @@ const context = {console, URL};
 context.window = context;
 vm.createContext(context);
 vm.runInContext(fs.readFileSync(path.join(root, 'web/vendor/vue.global.prod.js'), 'utf8') + ';window.Vue = Vue;', context);
-const componentScripts = [...html.matchAll(/<script src="(\/vendor\/studio\/js\/components\/[^"]+)"><\/script>/g)].map(m => m[1]);
-assert.ok(componentScripts.length >= 9);
-for (const script of componentScripts) {
+const studioScripts = [...html.matchAll(/<script src="(\/vendor\/studio\/js\/[^"]+)"><\/script>/g)].map(m => m[1]);
+assert.ok(studioScripts.filter(script => script.includes('/components/')).length >= 9);
+for (const script of studioScripts) {
   vm.runInContext(fs.readFileSync(path.join(root, 'web', script), 'utf8'), context, {filename: script});
 }
 const components = context.WPStudio.components;

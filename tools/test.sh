@@ -178,8 +178,16 @@ wasm_checks () {
         echo "!!! Tier WASM shared preferences FAILED"
         FAILED=1
     fi
+    if ! node tests/wasm/wp_client_web_prolog_overlay.cjs; then
+        echo "!!! Tier WASM shared Web Prolog overlay FAILED"
+        FAILED=1
+    fi
     if ! node tests/wasm/studio_shell.cjs; then
         echo "!!! Tier WASM Web Prolog Studio shell FAILED"
+        FAILED=1
+    fi
+    if ! node tests/wasm/studio_documents.cjs; then
+        echo "!!! Tier WASM Web Prolog Studio documents FAILED"
         FAILED=1
     fi
     if ! node tests/wasm/swi_wasm_standalone.js; then

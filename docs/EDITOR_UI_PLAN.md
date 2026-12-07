@@ -8,8 +8,8 @@ and has the features of the current demonstrator
 
 > **Status (7 December 2026).** Work started on branch `studio-20261207`.
 > Phase 0 is recorded, the phase 1 checklist is drafted with proposed marks
-> awaiting agreement, phase 2 has three slices done, and the phase 3 shell is
-> built (see [Progress](#progress)). The decisions under [Decided](#decided) were made on
+> awaiting agreement, phase 2 has three slices done, the phase 3 shell is
+> built, and phase 4 has its editor (see [Progress](#progress)). The decisions under [Decided](#decided) were made on
 > 7 December 2026; the rest are listed under [Open decisions](#open-decisions).
 
 ## Starting points
@@ -178,6 +178,8 @@ roughly one module per area:
   (slice 3, done);
 - pid and answer display: hiding the local node in pids, binding rows and pid
   recognition, with the caller passing which nodes are local (slice 3, done);
+- Web Prolog predicate highlighting for CodeMirror, moved from
+  `web/editor_frame.html` into `web-prolog-overlay.js` (phase 4, done);
 
 - node discovery, profiles and sign-in URLs (uses `web/vendor/trinity-host.js`);
 - the three transports (`actor`, `isotope`, `stateless`), with prompt
@@ -424,6 +426,26 @@ the logger against the browser node only.
 **Done when** the browser node's examples run in the new page with the same
 output as in the demonstrator.
 
+Slices:
+
+1. **Editor (done 7 December 2026).** CodeMirror in the page
+   (`web/vendor/studio/js/components/editor.js`) with New, Open, Save,
+   Save as and rename. Open and Save use the File System Access API where
+   available; Save writes back to a file opened or saved earlier, and
+   otherwise asks, or downloads without the API. The document and unsaved
+   edits are recovered after a reload (`wps.recovery.v1`). Find and replace is
+   SXML Studio's `js/editor-search.js`, copied unchanged and recorded in
+   `PROVENANCE.json`. Naming, recovery and file handling are in
+   `web/vendor/studio/js/documents.js`, free of Vue and CodeMirror. Web Prolog
+   predicate highlighting is shared with the demonstrator's editor frame
+   (`web/vendor/wp-client/web-prolog-overlay.js`, identical on 30,000 random
+   lines), and so is its setting, `wb.webPrologCodeColoring`, which defaults
+   to None as in the demonstrator.
+2. Examples and tutorials in the left panel.
+3. The terminal and browser-node query running, including consulting the
+   editor's program.
+4. The logger.
+
 ### Phase 5: remote nodes
 
 Node picker, sign-in, the three profiles and transports, admin-access probe,
@@ -459,6 +481,7 @@ The SXML diagram, a native console, replacing the demonstrator, and possibly
 | 7 Dec 2026 | 2 | Slice 2: logger formatting moved to `web/vendor/wp-client/log-format.js` |
 | 7 Dec 2026 | 2 | Slice 3: pid and answer display moved to `web/vendor/wp-client/pid-format.js`; transport lines added to `log-format.js` |
 | 7 Dec 2026 | 3 | Page shell built: copied stylesheets, components, shared preferences; viewable in the static build |
+| 7 Dec 2026 | 4 | Slice 1: editor with document actions, recovery, find and replace and shared highlighting |
 
 ## Serving
 
@@ -487,7 +510,8 @@ The SXML diagram, a native console, replacing the demonstrator, and possibly
   behaviour change during phase 2.
 - **Breaking N7 packaging.** See the note in phase 2.
 - **Partial asset deployments.** From slice 1 on, `demonstrator.html` needs
-  `web/vendor/wp-client/*.js`. Full trees (a node's `WP_ASSET_ROOT`, the static
+  `web/vendor/wp-client/*.js`, and from phase 4 `editor_frame.html` needs
+  `web/vendor/wp-client/web-prolog-overlay.js`. Full trees (a node's `WP_ASSET_ROOT`, the static
   build, which copies all of `web/vendor/`) include them. Release tools that
   copy a named list of files, such as eclipse-node's
   `prepare_prompt_rollout_assets.py` and `prepare_n7_prompt_release.py`, would

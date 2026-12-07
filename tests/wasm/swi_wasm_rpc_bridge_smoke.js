@@ -437,20 +437,30 @@ ok(includes('@click="resetSettingsToDefaults"') &&
    includes("this.applyTerminalRuntimeSettings()") &&
    includes('this.log("ui", "Settings restored to defaults.")'),
    "Settings can restore their persisted defaults and update the live interface");
-ok(editorIncludes("WEB_PROLOG_CODEMIRROR_PREDICATE_NAMES") &&
-   editorIncludes("WEB_PROLOG_CODEMIRROR_PREDICATE_INDICATORS") &&
+// The editor frame takes its highlighting overlay from the shared module.
+const webPrologOverlaySource = fs.readFileSync(
+  path.join(__dirname, "..", "..", "web", "vendor", "wp-client", "web-prolog-overlay.js"),
+  "utf8"
+);
+function overlayIncludes(text) {
+  return webPrologOverlaySource.includes(text);
+}
+ok(overlayIncludes("WEB_PROLOG_CODEMIRROR_PREDICATE_NAMES") &&
+   overlayIncludes("WEB_PROLOG_CODEMIRROR_PREDICATE_INDICATORS") &&
    editorIncludes("cm-wp-builtin") &&
    editorIncludes("--editor-wp-predicate: #006400") &&
    editorIncludes("--editor-wp-predicate: #8fd782") &&
-   editorIncludes('"self/1"') &&
-   editorIncludes('"!/2"') &&
-   editorIncludes('"flush/0"') &&
-   editorIncludes("hasWebPrologSendOperatorLeftOperand") &&
-   editorIncludes("hasWebPrologSendOperatorRightOperand") &&
-   editorIncludes('return "monitor(?!\\\\(\\\\s*(?:true|false)\\\\s*\\\\))";') &&
+   overlayIncludes('"self/1"') &&
+   overlayIncludes('"!/2"') &&
+   overlayIncludes('"flush/0"') &&
+   overlayIncludes("hasWebPrologSendOperatorLeftOperand") &&
+   overlayIncludes("hasWebPrologSendOperatorRightOperand") &&
+   overlayIncludes('return "monitor(?!\\\\(\\\\s*(?:true|false)\\\\s*\\\\))";') &&
+   editorIncludes('<script src="/vendor/wp-client/web-prolog-overlay.js"></script>') &&
+   editorIncludes("var webPrologCodeMirrorOverlay = window.WPClient.webPrologOverlay.overlay;") &&
    editorIncludes("editor.addOverlay(webPrologCodeMirrorOverlay)") &&
    editorIncludes("editor.removeOverlay(webPrologCodeMirrorOverlay)") &&
-   !editorIncludes('"flush",'),
+   !overlayIncludes('"flush",'),
    "CodeMirror can apply the same Web Prolog predicate highlighting overlay");
 {
   const tutorialHighlightText = "statechart_spawn(Pid, [monitor(true)]), monitor(Pid, Ref), monitor/2, Pid ! play, append([], [], []), flush. statechart_halt/2-3";

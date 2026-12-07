@@ -19,6 +19,7 @@
 
   var THEME_COOKIE = "wp_theme_mode";
   var THEME_KEY = "wb.themeMode";
+  var CODE_COLORING_KEY = "wb.webPrologCodeColoring";
   var UI_KEY = "wps.ui.v1";
   var LAYOUT_KEY = "wps.layout.v1";
   var WELCOME_KEY = "wps.welcomeDismissed";
@@ -82,6 +83,11 @@
       return preference;
     }
     return systemDark ? "dark" : "light";
+  }
+
+  // As the demonstrator's normalizeCodeColoringValue for Web Prolog code.
+  function normalizeCodeColoring(value) {
+    return value === "prolog" ? "prolog" : "none";
   }
 
   function normalizeUi(value) {
@@ -167,6 +173,13 @@
       onSystemChange: function(listener) {
         if (env.onSystemChange) env.onSystemChange(listener);
       },
+      // Editor colouring for Web Prolog code, shared with the demonstrator.
+      codeColoring: function() { return normalizeCodeColoring(env.storage.getItem(CODE_COLORING_KEY)); },
+      setCodeColoring: function(value) {
+        var next = normalizeCodeColoring(value);
+        env.storage.setItem(CODE_COLORING_KEY, next);
+        return next;
+      },
       ui: function() { return normalizeUi(readJson(UI_KEY)); },
       setUi: function(value) {
         var next = normalizeUi(value);
@@ -184,8 +197,8 @@
         if (dismissed) env.storage.setItem(WELCOME_KEY, "1");
         else env.storage.removeItem(WELCOME_KEY);
       },
-      // Studio's own settings go back to their defaults. The colour mode is
-      // shared with the demonstrator and is left alone.
+      // Studio's own settings go back to their defaults. The colour mode and
+      // code colouring are shared with the demonstrator and are left alone.
       resetStudio: function() {
         [UI_KEY, LAYOUT_KEY, WELCOME_KEY].forEach(function(key) { env.storage.removeItem(key); });
       }
@@ -211,6 +224,7 @@
   return {
     THEME_COOKIE: THEME_COOKIE,
     THEME_KEY: THEME_KEY,
+    CODE_COLORING_KEY: CODE_COLORING_KEY,
     UI_KEY: UI_KEY,
     LAYOUT_KEY: LAYOUT_KEY,
     WELCOME_KEY: WELCOME_KEY,
@@ -223,6 +237,7 @@
     cookieText: cookieText,
     normalizeTheme: normalizeTheme,
     resolvedTheme: resolvedTheme,
+    normalizeCodeColoring: normalizeCodeColoring,
     normalizeUi: normalizeUi,
     normalizeLayout: normalizeLayout,
     create: create,

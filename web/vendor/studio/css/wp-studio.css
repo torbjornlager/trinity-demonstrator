@@ -40,10 +40,12 @@
 #toggle-examples{display:none}
 }
 
+/* Web Prolog predicates in the editor, in the demonstrator's colours. */
+.CodeMirror span.cm-wp-builtin{color:#8fd782;font-weight:700}
+body.light .CodeMirror span.cm-wp-builtin{color:#006400}
+.CodeMirror-placeholder{color:var(--muted)!important}
+
 /* Placeholders for what arrives in later phases. */
-.code-wrap{display:flex}
-.wps-placeholder{margin:auto;max-width:420px;padding:24px;color:var(--muted);text-align:center;font-size:calc(13px * var(--ui-font-scale,1));line-height:1.6}
-.wps-placeholder p:first-child{color:var(--fg);font-weight:600}
 .wps-empty>span{display:inline-flex}
 .wps-empty>span .ui-icon{width:42px;height:42px}
 .wps-empty p{max-width:300px;margin-inline:auto}

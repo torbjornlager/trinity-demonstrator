@@ -107,6 +107,22 @@ assert.equal(prefs.welcomeDismissed(), false);
 assert.deepEqual(prefs.ui(), {fontSize: 100, fontWeight: 500});
 assert.equal(prefs.theme(), 'dark', 'resetting Studio leaves the shared colour mode alone');
 
+// Code colouring uses the demonstrator's key, values and default.
+const colouring = fakeBrowser('localhost', '', {}, false);
+const colouringPrefs = p.create(colouring.env);
+assert.equal(colouringPrefs.codeColoring(), 'none');
+assert.equal(colouringPrefs.setCodeColoring('prolog'), 'prolog');
+assert.equal(colouring.storage.get('wb.webPrologCodeColoring'), 'prolog');
+assert.equal(colouringPrefs.setCodeColoring('xml'), 'none');
+colouring.storage.set('wb.webPrologCodeColoring', 'prolog');
+colouringPrefs.resetStudio();
+assert.equal(colouringPrefs.codeColoring(), 'prolog', 'resetting Studio leaves shared code colouring alone');
+const normalizeCodeColoringValue = Function('return (' +
+  html.match(/^          normalizeCodeColoringValue: (function\(kind, value\) \{[\s\S]*?^          \})/m)[1] + ')')();
+for (const value of ['prolog', 'none', 'xml', null, '', 'Prolog']) {
+  assert.equal(p.normalizeCodeColoring(value), normalizeCodeColoringValue('prolog', value), 'code colouring ' + value);
+}
+
 // apply() sets the demonstrator's attributes and the Studio stylesheets' hooks.
 const props = {};
 const classes = new Set();

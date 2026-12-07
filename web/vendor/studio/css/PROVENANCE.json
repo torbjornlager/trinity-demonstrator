@@ -1,5 +1,5 @@
 {
-  "description": "Stylesheets copied unchanged from SXML Studio for Web Prolog Studio. Do not edit them here: put changes in wp-studio.css, or recopy from a newer commit and update this record. See docs/EDITOR_UI_PLAN.md.",
+  "description": "Files copied unchanged from SXML Studio for Web Prolog Studio. Do not edit them here: put changes in wp-studio.css or in Web Prolog Studio's own scripts, or recopy from a newer commit and update this record. Paths are relative to this file. See docs/EDITOR_UI_PLAN.md.",
   "repository": "https://github.com/torbjornlager/book-project-home.git",
   "commit": "de358c44bed104ac4e922fc728f57e6679eedf3d",
   "copied": "2026-12-07",
@@ -33,6 +33,13 @@
       "file": "studio-tour.css",
       "source": "sxml-studio/studio-tour.css",
       "sha256": "9e22f119b09cfed0cb58a274158f25ce864de5bfe223946f4748c31dc03a18ae"
+    }
+  ],
+  "scripts": [
+    {
+      "file": "../js/editor-search.js",
+      "source": "sxml-studio/js/editor-search.js",
+      "sha256": "0a37bb63877587fc7a7283725a81ed9d237aef490c1725c91ade4485e330e4c3"
     }
   ],
   "derived": [
