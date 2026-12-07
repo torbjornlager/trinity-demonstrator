@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const createHost = require('../web/vendor/trinity-host.js');
 const helpers = require('../web/vendor/swi-wasm-node.js').helpers;
+const nodeInfo = require('../web/vendor/wp-client/node-info.js').create(helpers, require('../web/vendor/wp-client/examples.js'));
 const html = fs.readFileSync(require('node:path').join(__dirname, '../web/demonstrator.html'), 'utf8');
 const location = new URL('http://localhost:3057/demonstrator');
 const remoteNodes = [1,2,3,4,5].map(n => ({url:`https://n${n}.elfenbenstornet.se`,runtime:n<5?'swi':'trealla'}));
@@ -11,11 +12,12 @@ remoteNodes.push({url:'http://localhost:3057',runtime:'gprolog'});
 remoteNodes.push({url:'https://n7.elfenbenstornet.se',runtime:'eclipse'});
 const context = vm.createContext({URL, window:{location},
   normalizeNodeUrl:helpers.normalizeNodeUrl, isLoopbackHost:helpers.isLoopbackHost,
+  // Node labels live in web/vendor/wp-client/node-info.js.
+  loopbackNodeLabel:nodeInfo.loopbackNodeLabel, nodeLabelForUrl:nodeInfo.nodeLabelForUrl,
   browserRuntimeRouteState:()=>({main:false,worker:false}),
   WPExamples:require('../web/vendor/wp-client/examples.js'),
   TrinityHost:createHost({remoteNodes},location)});
-for (const name of ['portalHrefForNodeUrl','loopbackNodeLabel','nodeLabelForUrl',
-                    'derivePortalNodeUrls','profileTutorialForCurrentRuntime']) {
+for (const name of ['portalHrefForNodeUrl','derivePortalNodeUrls','profileTutorialForCurrentRuntime']) {
   const match = html.match(new RegExp('^      function '+name+'\\([^]*?^      \\}', 'm'));
   assert.ok(match, name);
   vm.runInContext(match[0],context);

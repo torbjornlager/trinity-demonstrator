@@ -190,6 +190,14 @@ wasm_checks () {
         echo "!!! Tier WASM shared output format FAILED"
         FAILED=1
     fi
+    if ! node tests/wasm/wp_client_node_info.cjs; then
+        echo "!!! Tier WASM shared node info FAILED"
+        FAILED=1
+    fi
+    if ! node tests/wasm/wp_client_actor_session.cjs; then
+        echo "!!! Tier WASM shared ACTOR session FAILED"
+        FAILED=1
+    fi
     if ! node tests/wasm/studio_shell.cjs; then
         echo "!!! Tier WASM Web Prolog Studio shell FAILED"
         FAILED=1
@@ -212,6 +220,10 @@ wasm_checks () {
     fi
     if ! node tests/wasm/studio_logger.cjs; then
         echo "!!! Tier WASM Web Prolog Studio logger FAILED"
+        FAILED=1
+    fi
+    if ! node tests/wasm/studio_remote_node.cjs; then
+        echo "!!! Tier WASM Web Prolog Studio remote node FAILED"
         FAILED=1
     fi
     if ! node tests/wasm/swi_wasm_standalone.js; then

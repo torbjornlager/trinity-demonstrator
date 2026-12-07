@@ -1,5 +1,5 @@
-/* Web Prolog Studio toplevel: the terminal's query loop against a browser
-   node session. It follows the demonstrator's terminal (handleTerminalCommand,
+/* Web Prolog Studio toplevel: the terminal's query loop against a node
+   session, on the browser node or on a remote ACTOR node. It follows the demonstrator's terminal (handleTerminalCommand,
    startQuery, finishSuccess, finishFailure, finishError, stopPaging and the
    SWI-WASM worker shell messages) with the same texts: queries end with a full
    stop, `;` or space asks for the next answer and Enter stops, `$Var` refers
@@ -10,11 +10,18 @@
 
    screen:  echo(text), command(text), info(text), error(text), timing(text),
             setPrompt(text), getPrompt(), updateLast(text), pause(), resume(),
-            clear(), state(name)
+            clear(), state(name); optionally stream(text) and endStream() to
+            write program output as a character stream, as the demonstrator's
+            echoTerminalStream and endTerminalStream do (without them, whole
+            lines are echoed)
    session: open(source), query(goal), next(), stop(), abort(), input(text),
-            reload(source), quote(text), dispose(); made by createSession(onEvent)
+            reload(source), quote(text), dispose(); made by createSession(onEvent).
+            reload resolves false when there was no session to replace yet.
    program: () => {label, kind, text}, the editor's document
-   log:     (kind, message, scope, direction), the demonstrator's log() */
+   log:     (kind, message, scope, direction), the demonstrator's log()
+   abortGraceMs: how long Abort waits before restarting the node; null never
+            restarts (remote nodes, as in the demonstrator)
+   startError: (message) => text, when the session cannot start */
 (function(root, factory) {
   var api = factory(root);
   if (typeof module === 'object' && module.exports) module.exports = api;
@@ -51,13 +58,14 @@
 
   function create(options) {
     var m = modules(options);
-    var screen = options.screen;
     var program = options.program;
-    var setTimer = options.setTimeout || root.setTimeout;
-    var clearTimer = options.clearTimeout || root.clearTimeout;
+    var setTimer = options.setTimeout || function(fn, ms) { return setTimeout(fn, ms); };
+    var clearTimer = options.clearTimeout || function(timer) { clearTimeout(timer); };
     var isLocal = options.isLocal || function() { return false; };
     var errorDetail = options.errorDetail || function() { return 'short'; };
     var log = options.log || function() {};
+    var abortGraceMs = options.abortGraceMs === undefined ? ABORT_GRACE_MS : options.abortGraceMs;
+    var startError = options.startError || function(message) { return 'Could not start the browser node: ' + message; };
     var session = null;
     var generation = 0;
     var loadedSource = '';
@@ -67,8 +75,48 @@
       bindings: {},
       dollarVars: []
     };
+    // Program output from a remote node is a character stream: write(a),
+    // write(b) is "ab". An open line is ended before anything else is shown.
+    var streamOpen = false;
+    var partialLine = '';
+    var screen = streamingScreen(options.screen);
+
+    function streamingScreen(raw) {
+      var wrapped = {};
+      Object.keys(raw).forEach(function(name) {
+        wrapped[name] = ['echo', 'command', 'info', 'error', 'timing', 'updateLast'].indexOf(name) >= 0
+          ? function(text) { endStream(); return raw[name](text); }
+          : raw[name];
+      });
+      wrapped.stream = function(text) {
+        if (raw.stream) {
+          raw.stream(text);
+          streamOpen = !/\n$/.test(text);
+          return;
+        }
+        var lines = (partialLine + text).split('\n');
+        partialLine = lines.pop();
+        lines.forEach(function(line) { raw.echo(line); });
+        streamOpen = partialLine !== '';
+      };
+      return wrapped;
+    }
+
+    function endStream() {
+      var raw = options.screen;
+      if (!streamOpen) return;
+      streamOpen = false;
+      if (raw.stream) {
+        if (raw.endStream) raw.endStream();
+        else raw.echo('');
+      } else {
+        raw.echo(partialLine);
+        partialLine = '';
+      }
+    }
 
     function setState(name) {
+      if (name !== 'running' && name !== 'starting') endStream();
       self.state = name;
       if (screen.state) screen.state(name);
     }
@@ -114,7 +162,7 @@
       return Promise.resolve(session.open(source)).then(function() {
         if (current(gen)) ready();
       }, function(error) {
-        if (current(gen)) fail('Could not start the browser node: ' + messageOf(error));
+        if (current(gen)) fail(startError(messageOf(error)));
       });
     }
 
@@ -124,7 +172,7 @@
 
     function onEvent(event) {
       if (event.type === 'output') {
-        echoOutput(event.data, event.source);
+        nodeOutput(event);
       } else if (event.type === 'prompt') {
         setState('prompt');
         screen.setPrompt(display(String(event.data || '')) + ' ');
@@ -132,7 +180,26 @@
       } else if (event.type === 'session_replaced') {
         self.bindings = {};
         self.dollarVars = [];
+      } else if (event.type === 'actor_down') {
+        // Another actor ended abnormally, as the demonstrator reports it.
+        var text = 'Actor ' + event.pid + ' exited: ' +
+          m.outputFormat.describeDownReason(event.reason, errorDetail() === 'exception');
+        screen.error(text);
+        log('error', text, 'actor');
       }
+    }
+
+    // As the demonstrator's queueNodeOutput: a remote node's stdout is a
+    // character stream, except a time/1 report, which stays a timing line.
+    function nodeOutput(event) {
+      if (typeof event.stdout !== 'string') {
+        echoOutput(event.data, event.source);
+        return;
+      }
+      var concise = m.outputFormat.conciseSwiWasmOutput(m.outputFormat.renderOutputData(event.stdout));
+      var timing = event.kind === 'timing' || /^%\s+\d+(?:\.\d+)? seconds elapsed\s*$/.test(concise);
+      if (timing) echoOutput(concise.trimEnd(), 'terminal');
+      else screen.stream(display(event.stdout.replace(/\r\n/g, '\n')));
     }
 
     function echoOutput(data, source) {
@@ -260,10 +327,10 @@
       }
       doc = program() || {};
       gen = generation;
-      Promise.resolve(session.reload(source)).then(function() {
+      Promise.resolve(session.reload(source)).then(function(replaced) {
         if (!current(gen)) return;
         loadedSource = source;
-        screen.info('% Spawned new session and loaded ' + (doc.label || '<scratch-buffer>'));
+        if (replaced !== false) screen.info('% Spawned new session and loaded ' + (doc.label || '<scratch-buffer>'));
         track(session.query(goal));
       }, function(error) {
         if (current(gen)) fail(messageOf(error));
@@ -327,20 +394,21 @@
       track(session.next());
     };
 
-    // Abort a running query, restarting the browser node if the runtime does
-    // not answer within ABORT_GRACE_MS. The demonstrator replaces only the
-    // shell Worker there, which the runtime's session API does not offer.
+    // Abort a running query. On the browser node, restart it if the runtime
+    // does not answer within ABORT_GRACE_MS. The demonstrator replaces only
+    // the shell Worker there, which the runtime's session API does not offer.
     self.abort = function() {
       var gen = generation;
       if (self.state !== 'running' && self.state !== 'prompt') return;
       busy();
       Promise.resolve(session.abort()).catch(function() {});
+      if (abortGraceMs === null) return;
       abortTimer = setTimer(function() {
         abortTimer = null;
         if (!current(gen)) return;
         screen.error('Computation aborted. The browser node did not respond, so it was restarted and its actors were stopped.');
         openSession(loadedSource);
-      }, ABORT_GRACE_MS);
+      }, abortGraceMs);
     };
 
     self.restart = function() {
@@ -357,9 +425,15 @@
     return self;
   }
 
-  // Pids on this page's own node are shown without their node, as in the demonstrator.
+  // Pids on this page's own node are shown without their node, as in the
+  // demonstrator: its configured node or origin, and the address it announces
+  // as self_url (window.webPrologNodeSelfUrl, set by the page as there).
   function isLocalNode(url) {
     var host = root.TrinityHost;
+    var nodeInfo = root.WPClient && root.WPClient.nodeInfo;
+    if (nodeInfo) {
+      return nodeInfo.isLocalNode(url, (host && host.nodeBase) || root.location.origin, root.webPrologNodeSelfUrl || '');
+    }
     try {
       return new URL(url).origin === new URL((host && host.nodeBase) || root.location.origin).origin;
     } catch (error) {

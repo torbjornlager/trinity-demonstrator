@@ -29,13 +29,16 @@
 <script src="/vendor/wp-client/preferences.js"></script>
 <script src="/vendor/wp-client/web-prolog-overlay.js"></script>
 <script src="/vendor/wp-client/examples.js"></script>
+<script src="/vendor/wp-client/node-info.js"></script>
 <script src="/vendor/wp-client/query-text.js"></script>
 <script src="/vendor/wp-client/pid-format.js"></script>
 <script src="/vendor/wp-client/log-format.js"></script>
 <script src="/vendor/wp-client/output-format.js"></script>
+<script src="/vendor/wp-client/actor-session.js"></script>
 <script src="/vendor/studio/js/editor-search.js"></script>
 <script src="/vendor/studio/js/documents.js"></script>
 <script src="/vendor/studio/js/toplevel.js"></script>
+<script src="/vendor/studio/js/node.js"></script>
 <script src="/vendor/studio/js/log-store.js"></script>
 <script src="/vendor/studio/js/components/icons.js"></script>
 <script src="/vendor/studio/js/components/header.js"></script>
@@ -84,7 +87,8 @@
           <wp-icon name="settings"></wp-icon></button>
       </div>
       <div id="terminal" class="side-view" role="tabpanel" aria-labelledby="tab-terminal" v-show="sideTab === 'terminal'">
-        <wp-terminal :program="currentProgram" :visible="sideTab === 'terminal'" @status="terminalStatus" @log="log"></wp-terminal>
+        <wp-terminal :program="currentProgram" :visible="sideTab === 'terminal'" :node="terminalNode"
+          @status="terminalStatus" @log="log"></wp-terminal>
       </div>
       <div id="logger" class="side-view" role="tabpanel" aria-labelledby="tab-logger" v-show="sideTab === 'logger'">
         <wp-logger :entries="logEntries" :filters="logFilters" :visible-kinds="logKinds"
@@ -98,7 +102,7 @@
       </div>
     </section>
   </main>
-  <wp-status-bar :runtime="runtime" :node="node" transport="browser node" :session="session"></wp-status-bar>
+  <wp-status-bar :runtime="runtimeLabel" :node="nodeLabel" :transport="transportLabel" :session="session"></wp-status-bar>
   <button type="button" class="drawer-dismiss" aria-label="Close side panel" @click="drawerOpen = false"></button>
   <wp-welcome :open="welcomeOpen" :dismissed="welcomeDismissed" brand-src="/img/spider-agent.png"
     demonstrator-href="/demonstrator" @close="welcomeOpen = false" @set-dismissed="setWelcomeDismissed"></wp-welcome>
@@ -112,25 +116,20 @@
     var components = window.WPStudio.components;
     var TAB_ORDER = ["terminal", "logger", "settings"];
     var logFormat = window.WPClient.logFormat;
-    // The browser node runs the ACTOR profile, so SXML traces have a filter.
-    var LOG_FILTERS = logFormat.loggerFilters("actor");
-    // As the demonstrator: every kind is shown until filters are stored.
-    function storedLogKinds() {
+    var nodeInfo = window.WPClient.nodeInfo;
+    var studioNode = window.WPStudio.node;
+    var host = window.TrinityHost;
+    // As the demonstrator: the filters follow the node's profile (ACTOR nodes,
+    // the browser node among them, have one for SXML traces), and every kind
+    // is shown until filters are stored.
+    function storedLogKinds(filters) {
       var saved = stored.storedLogKinds();
-      var kinds = logFormat.restoreLogKinds(saved.stored, saved.version, LOG_FILTERS.map(function(f) { return f.id; }));
+      var kinds = logFormat.restoreLogKinds(saved.stored, saved.version, filters.map(function(f) { return f.id; }));
       return kinds && kinds.length ? kinds : ["info", "trace", "transport"];
     }
-    var SESSION_LABELS = {starting: "starting", query: "ready", running: "running", more: "more answers", prompt: "waiting for input"};
-
-    function nodeLabel() {
-      try {
-        return window.TrinityHost && window.TrinityHost.nodeBase
-          ? new URL(window.TrinityHost.nodeBase).host
-          : "none (browser node only)";
-      } catch (error) {
-        return "unknown";
-      }
-    }
+    var SESSION_LABELS = {waiting: "waiting for the node", starting: "starting", query: "ready", running: "running",
+      more: "more answers", prompt: "waiting for input", unsupported: "not available yet"};
+    var ACTOR_FILTERS = logFormat.loggerFilters("actor");
 
     var app = Vue.createApp({
       template: "#studio-template",
@@ -145,17 +144,17 @@
           sxmlColoring: stored.sxmlColoring(),
           currentExample: null,
           logEntries: [],
-          logFilters: LOG_FILTERS,
-          logKinds: storedLogKinds(),
+          logFilters: ACTOR_FILTERS,
+          logKinds: storedLogKinds(ACTOR_FILTERS),
           examplesVisible: layout.examplesVisible,
           rightWidth: layout.rightWidth,
           sideTab: layout.sideTab,
           drawerOpen: false,
           welcomeOpen: !stored.welcomeDismissed(),
           welcomeDismissed: stored.welcomeDismissed(),
-          node: nodeLabel(),
-          runtime: "SWI-Prolog · WASM (starting)",
-          session: "starting",
+          // {kind: 'browser'} or the remote node's announced state; null until known.
+          nodeState: null,
+          session: "waiting for the node",
           tabs: [
             {id: "terminal", label: "Terminal", icon: "terminal"},
             {id: "logger", label: "Logger", icon: "logger"}
@@ -165,6 +164,30 @@
       computed: {
         studioStyle: function() {
           return {"--right": this.rightWidth + "px"};
+        },
+        nodeDescription: function() {
+          return this.nodeState ? studioNode.describe(this.nodeState, host, nodeInfo) : null;
+        },
+        terminalNode: function() {
+          var node = this.nodeDescription;
+          return node ? Object.assign({auth: this.nodeState.auth || "open"}, node) : null;
+        },
+        nodeLabel: function() {
+          var node = this.nodeDescription;
+          if (!node) return studioNode.choose(host, window.location.search) === "browser" ? "SWI-WASM" : "…";
+          return node.browser ? "SWI-WASM (browser node)" : node.label + " (" + node.address + ")";
+        },
+        runtimeLabel: function() {
+          var node = this.nodeDescription;
+          if (!node) return "…";
+          if (node.browser) return "SWI-Prolog · WASM" + (this.session === "starting" ? " (starting)" : "");
+          return node.runtimeName + (node.runtimeVersion ? " " + node.runtimeVersion : "");
+        },
+        transportLabel: function() {
+          var node = this.nodeDescription;
+          if (!node) return "…";
+          if (node.browser) return "browser node";
+          return node.transport === "actor" ? "ACTOR over WebSocket" : node.profileLabel;
         }
       },
       watch: {
@@ -178,6 +201,7 @@
           // The list is replaced, not changed in place, so Vue need not watch each entry.
           publish: function(entries) { self.logEntries = Vue.markRaw(entries.slice()); }
         }));
+        this.chooseNode();
       },
       mounted: function() {
         var self = this;
@@ -235,8 +259,23 @@
           this.logStore.clear();
         },
         terminalStatus: function(state) {
-          this.runtime = "SWI-Prolog · WASM" + (state === "starting" ? " (starting)" : "");
           this.session = SESSION_LABELS[state] || state;
+        },
+        // The browser node, or the page's own node once its announcement is read.
+        chooseNode: function() {
+          var self = this;
+          if (studioNode.choose(host, window.location.search) === "browser") {
+            this.nodeState = {kind: "browser"};
+            return;
+          }
+          studioNode.announce({host: host, nodeInfo: nodeInfo}).then(function(result) {
+            result.logs.forEach(function(entry) { self.log(entry[0], entry[1], entry[2]); });
+            // As the demonstrator, which shows pids on this node without the node.
+            if (result.state.selfUrl) window.webPrologNodeSelfUrl = result.state.selfUrl;
+            self.logFilters = logFormat.loggerFilters(result.state.profile);
+            self.logKinds = storedLogKinds(self.logFilters);
+            self.nodeState = result.state;
+          });
         },
         openExample: function(example) {
           var self = this;

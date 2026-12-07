@@ -4,10 +4,13 @@ const fs = require('node:fs');
 const path = require('node:path');
 const TrinityHost = require('../web/vendor/trinity-host.js')({}, new URL('http://localhost:3060/portal'));
 const html = fs.readFileSync(path.join(__dirname, '../web/demonstrator.html'), 'utf8');
+// The runtime name, address and version live in web/vendor/wp-client/node-info.js.
+const WPNodeInfo = require('../web/vendor/wp-client/node-info.js').create(
+  require('../web/vendor/swi-wasm-node.js').helpers, require('../web/vendor/wp-client/examples.js'));
 function method(name, fetcher) {
   const match = html.match(new RegExp('^          '+name+': function\\(([^)]*)\\) \\{([\\s\\S]*?)^          \\},', 'm'));
   assert.ok(match, name);
-  return new Function('fetch','nodeLabelForUrl','TrinityHost', 'return function('+match[1]+'){'+match[2]+'}')(fetcher, ()=>'localhost:3060', TrinityHost);
+  return new Function('fetch','nodeLabelForUrl','TrinityHost','WPNodeInfo', 'return function('+match[1]+'){'+match[2]+'}')(fetcher, ()=>'localhost:3060', TrinityHost, WPNodeInfo);
 }
 function component(fetcher) {
   const obj = {portalVersion:'0.3.0',portalSwiplVersion:'',portalTreallaVersion:'',portalGprologVersion:'',isBrowserSwiWasmMode:false,

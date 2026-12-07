@@ -9,8 +9,8 @@ and has the features of the current demonstrator
 > **Status (7 December 2026).** Work started on branch `studio-20261207`.
 > Phase 0 is recorded, the phase 1 checklist is drafted with proposed marks
 > awaiting agreement, phase 2 has three slices done, the phase 3 shell is
-> built, and phase 4 has all four slices: editor, examples, terminal and
-> logger (see [Progress](#progress)). The decisions under [Decided](#decided) were made on
+> built, phase 4 is complete (editor, examples, terminal and logger), and
+> phase 5 has its first slice, ACTOR nodes (see [Progress](#progress)). The decisions under [Decided](#decided) were made on
 > 7 December 2026; the rest are listed under [Open decisions](#open-decisions).
 
 ## Starting points
@@ -184,16 +184,25 @@ roughly one module per area:
 - example curation, profile availability, the examples index and the
   tutorials for each profile: `examples.js` (phase 4, done);
 
-- node discovery, profiles and sign-in URLs (uses `web/vendor/trinity-host.js`);
+- node announcements, profiles, labels and references: the announced
+  profile, auth and sandbox modes, the transport a profile allows, the node's
+  Prolog system, sign-in hints, node labels and the local-pid rule, in
+  `node-info.js` (phase 5, done); the node catalogue for the picker and
+  sign-in URLs come with the picker (uses `web/vendor/trinity-host.js`);
 - the three transports (`actor`, `isotope`, `stateless`), with prompt
-  correlation, streaming, cancellation and session retirement;
+  correlation, streaming, cancellation and session retirement. ACTOR is
+  `actor-session.js` (phase 5): new code that follows the demonstrator's
+  WebSocket methods command for command and offers Studio's session
+  interface, because those methods are bound to the page's terminal and Vue
+  state; the demonstrator keeps its own until it can switch;
 - browser-node (SWI-WASM) query running and the statechart trace; Studio
   drives the runtime's own session API (`SwiWasmNode.create`) from
   `web/vendor/studio/js/toplevel.js` (phase 4), while the demonstrator keeps
   its adapter methods;
 - output and timing formatting (the timing colour is terminal styling): error
   summaries, output tidying and the statechart trace wording in
-  `output-format.js` (phase 4, done);
+  `output-format.js` (phase 4, done), and node error messages and actor exit
+  reasons (phase 5, done);
 - logger entries: kinds, labels, scopes and filters in `log-format.js`, with
   the visible kinds stored under the demonstrator's `wb.visibleLogKinds`
   keys in `preferences.js`, so both pages share them (phase 4, done);
@@ -520,6 +529,45 @@ Reconnect and Restart.
 **Done when** the v1 checklist items for remote nodes pass against local
 native nodes, and the browser UI tests also run against the new page.
 
+Slices:
+
+1. **ACTOR nodes (done 7 December 2026).** Studio chooses its node as the
+   demonstrator does: `?node=swi-wasm` (or `swi-wasm-2`) is the browser node,
+   and so is a static build without a configured node; otherwise the page
+   runs on its own node (`TrinityHost.nodeBase`). It reads the node's
+   `/node_info` and `/version` and logs what the demonstrator logs
+   (`web/vendor/studio/js/node.js`). The terminal greets with the
+   demonstrator's text for the node and, on an ACTOR or WORKBENCH node, runs
+   the same query loop over the node's `/ws` with
+   `web/vendor/wp-client/actor-session.js`: the toplevel is spawned for the
+   first query with the editor's program, replaced by `toplevel_halt` and a
+   new spawn when the program changes, and answers, paging, `$Var` bindings,
+   input prompts with their references, Abort, the toplevel's exit, other
+   actors' abnormal exits and statechart traces follow the demonstrator.
+   Program output is a character stream, as there. The status bar shows the
+   node, its Prolog system and version, and the transport; the logger filters
+   follow the node's profile. Announcement handling, labels, the node's
+   Prolog system, sign-in hints and the local-pid rule moved unchanged from
+   `demonstrator.html` into `web/vendor/wp-client/node-info.js`, and node
+   error texts into `output-format.js` (identical on 3,031 comparisons). The
+   session is tested with a fake WebSocket and was run by hand against the
+   local N3. Differences for now:
+   - The node is the page's own node. Moving between nodes comes with the
+     picker (slice 4), when the nodes serve `/studio`; until then a remote
+     node is reached by a static build with `--node-url`.
+   - A query waiting when the socket closes ends with "ACTOR socket
+     closed."; the demonstrator leaves it waiting.
+   - Abort waits for the node, as in the demonstrator; it never restarts the
+     session. Restart starts a new session at the next query.
+   - Reconnect, sign-in and the sign-in hints in error texts come with
+     slice 4; ISOTOPE and ISOBASE nodes say they are not run yet.
+2. ISOTOPE nodes: HTTP sessions, query generations, prompt correlation and
+   the 5 December timeout handling.
+3. ISOBASE nodes: stateless `/call` slices.
+4. Node picker (the nodes, their `/studio` pages and the Discovery Hub
+   link), the profile menu, sign-in and sign-out, Reconnect, and the
+   admin-access probe.
+
 ### Phase 6: remaining v1 items
 
 Tutorials, help, welcome and tour, admin (if v1), and anything else marked v1.
@@ -551,6 +599,7 @@ The SXML diagram, a native console, replacing the demonstrator, and possibly
 | 7 Dec 2026 | 4 | Slice 2: examples and tutorials; catalogue moved to `web/vendor/wp-client/examples.js`; SXML source kind |
 | 7 Dec 2026 | 4 | Slice 3: terminal on the browser node; error and output text moved to `web/vendor/wp-client/output-format.js` |
 | 7 Dec 2026 | 4 | Slice 4: logger for the browser node; log kinds and filters moved to `log-format.js`, trace wording to `output-format.js` |
+| 7 Dec 2026 | 5 | Slice 1: ACTOR nodes over `/ws`; announcements and node references moved to `web/vendor/wp-client/node-info.js` |
 
 ## Serving
 
@@ -580,7 +629,8 @@ The SXML diagram, a native console, replacing the demonstrator, and possibly
 - **Breaking N7 packaging.** See the note in phase 2.
 - **Partial asset deployments.** From slice 1 on, `demonstrator.html` needs
   `web/vendor/wp-client/*.js` (`output-format.js` is made from the runtime's
-  helpers, so it loads after `swi-wasm-node.js`), and from phase 4
+  helpers, so it loads after `swi-wasm-node.js`; from phase 5 also
+  `node-info.js`, made from those helpers and `examples.js`), and from phase 4
   `editor_frame.html` needs `web/vendor/wp-client/web-prolog-overlay.js`. Full trees (a node's `WP_ASSET_ROOT`, the static
   build, which copies all of `web/vendor/`) include them. Release tools that
   copy a named list of files, such as eclipse-node's

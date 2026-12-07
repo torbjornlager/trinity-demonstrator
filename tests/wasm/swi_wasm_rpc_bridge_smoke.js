@@ -79,6 +79,14 @@ const examplesModuleSource = fs.readFileSync(
 function examplesIncludes(text) {
   return examplesModuleSource.includes(text);
 }
+// Node error messages and actor exit reasons are in the shared output module.
+const outputFormatModuleSource = fs.readFileSync(
+  path.join(__dirname, "..", "..", "web", "vendor", "wp-client", "output-format.js"),
+  "utf8"
+);
+function outputFormatIncludes(text) {
+  return outputFormatModuleSource.includes(text);
+}
 const editorFrameSource = fs.readFileSync(
   path.join(__dirname, "..", "..", "web", "editor_frame.html"),
   "utf8"
@@ -642,7 +650,7 @@ ok(includes('<div class="settings-option-label">Show exception terms</div>') &&
    !includes('errorMessageDetailOptions') &&
    includes('window.localStorage.getItem("wb.errorMessageDetail")') &&
    includes('window.localStorage.setItem("wb.errorMessageDetail", this.errorMessageDetail)') &&
-   includes('Object.prototype.hasOwnProperty.call(json, "details")') &&
+   outputFormatIncludes('Object.prototype.hasOwnProperty.call(json, "details")') &&
    includes('this.errorMessageDetail === "exception"') &&
    includes('function exceptionDisplayTerm(text)') &&
    includes('/swi_wasm_actor_worker.js?v=20261018-answer-terms-v27'),
@@ -667,7 +675,7 @@ ok(errorDisplayHelpers.sanitizeDownReasonTerm(
    errorDisplayHelpers.humanizePrologErrorTerm(
      "error(existence_error(procedure,actor_8159673805:test/0),context(system:call/1,_15166))"
    ) === "Unknown procedure: test/0" &&
-   includes("return normalizeErrorText(m[1]);") &&
+   outputFormatIncludes("return normalizeErrorText(m[1]);") &&
    includes("var safeReason = sanitizeDownReasonTerm(reasonText || \"true\")"),
    "down reasons are sanitised before display or browser-mailbox delivery");
 ok(errorDisplayHelpers.humanizePrologErrorTerm(

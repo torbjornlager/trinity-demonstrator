@@ -1,6 +1,7 @@
 /* Error and output text: short summaries of Prolog error terms and the
    tidying of terminal output (quoted output data, SWI-WASM warnings and timing
-   lines), and statechart trace terms in the logger's wording. Pure functions with no DOM, shared by the demonstrator, Web Prolog
+   lines), statechart trace terms in the logger's wording, and node error
+   messages and actor exit reasons. Pure functions with no DOM, shared by the demonstrator, Web Prolog
    Studio and Node tests. Moved from web/demonstrator.html with unchanged
    behaviour; see docs/EDITOR_UI_PLAN.md (phase 4). The summaries read terms
    with the browser runtime's helpers, so the module is made from
@@ -19,6 +20,7 @@
   var stripRuntimeErrorScaffolding = helpers.stripRuntimeErrorScaffolding;
   var exceptionDisplayTerm = helpers.exceptionDisplayTerm;
   var splitTopLevelArgs = helpers.splitTopLevelArgs;
+  var sanitizeDownReasonTerm = helpers.sanitizeDownReasonTerm;
 
   function humanizeErrorToken(text) {
     var value = String(text || "").trim();
@@ -279,7 +281,50 @@
       : normalizeErrorText(rawText);
   }
 
+  // A node's JSON error message as text: its data, or with exceptionTerm its
+  // details (the exception term) when it has them.
+  function describeJsonError(json, exceptionTerm) {
+    if (json && typeof json === "object" && json.type === "error") {
+      if (exceptionTerm && Object.prototype.hasOwnProperty.call(json, "details")) {
+        return String(json.details || json.data || "unknown error");
+      }
+      return String(json.data || "unknown error");
+    }
+    return JSON.stringify(json, null, 2);
+  }
+
+  // Why an actor went down, as the terminal reports it.
+  function describeDownReason(reason, exceptionTerm) {
+    var s = sanitizeDownReasonTerm(reason);
+    var m;
+    if (exceptionTerm) {
+      return exceptionDisplayTerm(s);
+    }
+    var xmlErrors = [];
+    var re = /(\d+)-'([^']+)'/g;
+    var xmlMatch;
+    if (s.indexOf("xml_parse_error") >= 0) {
+      while ((xmlMatch = re.exec(s)) !== null) {
+        xmlErrors.push("line " + xmlMatch[1] + ": " + xmlMatch[2]);
+      }
+      if (xmlErrors.length > 0) {
+        return "XML parse error: " + xmlErrors.join("; ");
+      }
+    }
+    var contextMatch = s.match(/context\([^,]*,'([^']+)'\)/);
+    if (contextMatch) {
+      return contextMatch[1];
+    }
+    m = s.match(/^exception\((.+)\)$/);
+    if (m) {
+      return normalizeErrorText(m[1]);
+    }
+    return s;
+  }
+
   return {
+    describeJsonError: describeJsonError,
+    describeDownReason: describeDownReason,
     humanizeErrorToken: humanizeErrorToken,
     prologTermKindDescription: prologTermKindDescription,
     humanizePrologErrorTerm: humanizePrologErrorTerm,

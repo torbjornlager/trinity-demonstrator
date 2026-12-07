@@ -4088,6 +4088,7 @@
     <script src="/vendor/wp-client/log-format.js"></script>
     <script src="/vendor/wp-client/pid-format.js"></script>
     <script src="/vendor/wp-client/examples.js"></script>
+    <script src="/vendor/wp-client/node-info.js"></script>
     <script>
       var DEFAULT_PROLOG = "";
 
@@ -4655,60 +4656,19 @@
       var qualifySwiWasmLocalPid = SwiWasmNode.helpers.qualifySwiWasmLocalPid;
       var localizeSwiWasmPid = SwiWasmNode.helpers.localizeSwiWasmPid;
 
+      // Node announcements, labels and references live in web/vendor/wp-client/node-info.js.
+      var WPNodeInfo = window.WPClient.nodeInfo;
+      var sameNodeReference = WPNodeInfo.sameNodeReference;
+      var samePort = WPNodeInfo.samePort;
+      var loopbackNodeLabel = WPNodeInfo.loopbackNodeLabel;
+      var nodeLabelForUrl = WPNodeInfo.nodeLabelForUrl;
+
       function currentNodeReferenceUrls() {
-        var refs = [];
-        var current = normalizeNodeUrl(TrinityHost.nodeBase || window.location.origin);
-        var canonical = normalizeNodeUrl(window.webPrologNodeSelfUrl || "");
-        if (current) {
-          refs.push(current);
-        }
-        if (canonical && (!current || canonical.href !== current.href)) {
-          refs.push(canonical);
-        }
-        return refs;
-      }
-
-      function sameNodeReference(node, ref) {
-        if (!node || !ref) {
-          return false;
-        }
-        if (node.protocol !== ref.protocol) {
-          return false;
-        }
-        if (!samePort(node, ref)) {
-          return false;
-        }
-        if (node.hostname === ref.hostname) {
-          return true;
-        }
-        if (isLoopbackHost(node.hostname) && isLoopbackHost(ref.hostname)) {
-          return true;
-        }
-        return false;
-      }
-
-      function samePort(a, b) {
-        var pa = a.port || "";
-        var pb = b.port || "";
-        if (pa === pb) {
-          return true;
-        }
-        if (pa === "" && pb === "") {
-          return true;
-        }
-        return false;
+        return WPNodeInfo.currentNodeReferenceUrls(TrinityHost.nodeBase || window.location.origin, window.webPrologNodeSelfUrl || "");
       }
 
       function isLocalNode(nodeUrl) {
-        var node = normalizeNodeUrl(nodeUrl);
-        var refs = currentNodeReferenceUrls();
-        if (!node) {
-          return false;
-        }
-        if (refs.some(function(ref) { return sameNodeReference(node, ref); })) {
-          return true;
-        }
-        return false;
+        return WPNodeInfo.isLocalNode(nodeUrl, TrinityHost.nodeBase || window.location.origin, window.webPrologNodeSelfUrl || "");
       }
 
       function portalHrefForNodeUrl(nodeUrl) {
@@ -4720,57 +4680,6 @@
         normalized.search = "";
         normalized.hash = "";
         return normalized.href;
-      }
-
-      function loopbackNodeLabel(nodeUrl) {
-        var normalized = normalizeNodeUrl(nodeUrl);
-        var port;
-        if (!normalized || !isLoopbackHost(normalized.hostname)) {
-          return null;
-        }
-        port = normalized.port || (normalized.protocol === "https:" ? "443" : "80");
-        if (port === "3051") {
-          return "N1";
-        }
-        if (port === "3052") {
-          return "N2";
-        }
-        if (port === "3053") {
-          return "N3";
-        }
-        if (port === "3054") {
-          return "ADMIN";
-        }
-        if (port === "3055") {
-          return "N4";
-        }
-        if (port === "3056") {
-          return "N5";
-        }
-        if (port === "3057") {
-          return "N6";
-        }
-        return null;
-      }
-
-      function nodeLabelForUrl(nodeUrl) {
-        var normalized = normalizeNodeUrl(nodeUrl);
-        var label;
-        if (!normalized) {
-          return "CURRENT";
-        }
-        label = loopbackNodeLabel(normalized.href);
-        if (label) {
-          return label;
-        }
-        label = normalized.hostname.split(".")[0] || normalized.hostname;
-        if (label === "admin") {
-          return "ADMIN";
-        }
-        if (/^n[0-9]+$/i.test(label)) {
-          return label.toUpperCase();
-        }
-        return normalized.host;
       }
 
       function derivePortalNodeUrls(nodeUrl) {
@@ -4937,44 +4846,6 @@
         return readCookie(PORTAL_INTRO_COOKIE_NAME) === "1";
       }
 
-      function describeJsonError(json, exceptionTerm) {
-        if (json && typeof json === "object" && json.type === "error") {
-          if (exceptionTerm && Object.prototype.hasOwnProperty.call(json, "details")) {
-            return String(json.details || json.data || "unknown error");
-          }
-          return String(json.data || "unknown error");
-        }
-        return JSON.stringify(json, null, 2);
-      }
-
-      function describeDownReason(reason, exceptionTerm) {
-        var s = sanitizeDownReasonTerm(reason);
-        var m;
-        if (exceptionTerm) {
-          return exceptionDisplayTerm(s);
-        }
-        var xmlErrors = [];
-        var re = /(\d+)-'([^']+)'/g;
-        var xmlMatch;
-        if (s.indexOf("xml_parse_error") >= 0) {
-          while ((xmlMatch = re.exec(s)) !== null) {
-            xmlErrors.push("line " + xmlMatch[1] + ": " + xmlMatch[2]);
-          }
-          if (xmlErrors.length > 0) {
-            return "XML parse error: " + xmlErrors.join("; ");
-          }
-        }
-        var contextMatch = s.match(/context\([^,]*,'([^']+)'\)/);
-        if (contextMatch) {
-          return contextMatch[1];
-        }
-        m = s.match(/^exception\((.+)\)$/);
-        if (m) {
-          return normalizeErrorText(m[1]);
-        }
-        return s;
-      }
-
       var splitTopLevelArgs = SwiWasmNode.helpers.splitTopLevelArgs;
 
       var unwrapPrologCompound = SwiWasmNode.helpers.unwrapPrologCompound;
@@ -4996,6 +4867,8 @@
 
       var summarizeStructuredError = WPOutputFormat.summarizeStructuredError;
       var normalizeErrorText = WPOutputFormat.normalizeErrorText;
+      var describeJsonError = WPOutputFormat.describeJsonError;
+      var describeDownReason = WPOutputFormat.describeDownReason;
       var normalizeRuntimeErrorMessage = WPOutputFormat.normalizeRuntimeErrorMessage;
 
       // Query text helpers live in web/vendor/wp-client/query-text.js.
@@ -5362,25 +5235,14 @@
             return PORTAL_BOOK_MANUSCRIPT_URL;
           },
           portalRuntimeName: function() {
-            if (!this.isBrowserSwiWasmMode && nodeLabelForUrl(this.currentPortalNodeUrl) === "N7") return "ECLiPSe Prolog";
-            if (this.isBrowserSwiWasmMode || this.portalSwiplVersion) {
-              return "SWI-Prolog";
-            }
-            if (this.portalGprologVersion) return "GNU Prolog";
-            return this.portalTreallaVersion ? "Trealla Prolog" : "Prolog";
+            return WPNodeInfo.runtimeName({swipl: this.portalSwiplVersion, trealla: this.portalTreallaVersion, gprolog: this.portalGprologVersion},
+              nodeLabelForUrl(this.currentPortalNodeUrl), this.isBrowserSwiWasmMode);
           },
           portalRuntimeUrl: function() {
-            if (this.portalRuntimeName === "ECLiPSe Prolog") return "https://eclipseclp.org/";
-            if (this.portalRuntimeName === "GNU Prolog") return "https://www.gprolog.org/";
-            return this.portalRuntimeName === "Trealla Prolog"
-              ? "https://github.com/trealla-prolog/trealla-prolog"
-              : (this.portalRuntimeName === "SWI-Prolog"
-                  ? "https://www.swi-prolog.org/" : "https://trinity.elfenbenstornet.se/");
+            return WPNodeInfo.runtimeUrl(this.portalRuntimeName);
           },
           portalRuntimeVersion: function() {
-            if (this.portalRuntimeName === "GNU Prolog") return this.portalGprologVersion;
-            return this.portalRuntimeName === "Trealla Prolog"
-              ? this.portalTreallaVersion : this.portalSwiplVersion;
+            return WPNodeInfo.runtimeVersion(this.portalRuntimeName, {swipl: this.portalSwiplVersion, trealla: this.portalTreallaVersion, gprolog: this.portalGprologVersion});
           },
           portalVersionLabel: function() {
             return this.portalVersion ? "v" + this.portalVersion : "";
@@ -5468,44 +5330,18 @@
             });
           },
           transportModeLabel: function() {
-            if (this.transportMode === "actor") {
-              return "ACTOR";
-            }
-            if (this.transportMode === "isotope") {
-              return "ISOTOPE";
-            }
-            return "ISOBASE";
+            return WPNodeInfo.transportModeLabel(this.transportMode);
           },
           nodeProfileLabel: function() {
             if (this.isSwiWasm2Mode) return "SWI-WASM / ACTOR (WORKERS)";
             if (this.isSwiWasmMode) return "SWI-WASM / ACTOR (DOM)";
-            if (this.nodeAnnouncedProfile === "workbench") {
-              return "WORKBENCH";
-            }
-            if (this.nodeAnnouncedProfile === "relation") {
-              return "RELATION";
-            }
-            if (this.nodeAnnouncedProfile === "actor") {
-              return "ACTOR";
-            }
-            if (this.nodeAnnouncedProfile === "isotope") {
-              return "ISOTOPE";
-	            }
-	            return "ISOBASE";
+            return WPNodeInfo.nodeProfileLabel(this.nodeAnnouncedProfile);
 	          },
 	          principalSummaryLabel: function() {
-                var label = this.principalAnnouncedId || "anonymous";
-                if (/^anon:visitor:/.test(label)) label = "anonymous";
-	            return this.principalExecutionAuthorized ? label : (label + " (no execution access)");
+            return WPNodeInfo.principalSummaryLabel(this.principalAnnouncedId, this.principalExecutionAuthorized);
 	          },
           effectiveTransportProfile: function() {
-            if (this.nodeAnnouncedProfile === "workbench") {
-              return "actor";
-            }
-            if (this.nodeAnnouncedProfile === "relation") {
-              return "stateless";
-            }
-            return this.nodeAnnouncedProfile;
+            return WPNodeInfo.effectiveTransportProfile(this.nodeAnnouncedProfile);
           },
           hasWorkspacePane: function() {
             return this.nodeAnnouncedProfile !== "relation";
@@ -5526,13 +5362,7 @@
             return this.hasWorkspacePane && this.effectiveTransportProfile === "actor";
           },
 	          nodeAuthLabel: function() {
-	            if (this.nodeAnnouncedAuthMode === "private") {
-	              return "PRIVATE";
-	            }
-	            if (this.nodeAnnouncedAuthMode === "dev") {
-	              return "DEV";
-	            }
-	            return "OPEN";
+            return WPNodeInfo.nodeAuthLabel(this.nodeAnnouncedAuthMode);
 	          },
           canStopSession: function() {
             return this.queryState === "more";
@@ -6169,52 +5999,22 @@
               .catch(function() { self.nodeIsAdmin = false; });
           },
           normalizeAnnouncedNodeProfile: function(profile) {
-            if (profile === "workbench") {
-              return "workbench";
-            }
-            if (profile === "relation") {
-              return "relation";
-            }
-            if (profile === "isobase" || profile === "stateless") {
-              return "stateless";
-            }
-            if (profile === "isotope" || profile === "session") {
-              return "isotope";
-	            }
-	            return "actor";
+            return WPNodeInfo.normalizeAnnouncedNodeProfile(profile);
 	          },
 	          normalizeAnnouncedNodeAuthMode: function(mode) {
-	            if (mode === "private") {
-	              return "private";
-	            }
-	            if (mode === "dev" || mode === "development") {
-	              return "dev";
-	            }
-	            return "open";
+            return WPNodeInfo.normalizeAnnouncedNodeAuthMode(mode);
 	          },
           normalizeAnnouncedSandboxMode: function(mode) {
-            if (mode === "blacklist") {
-              return "blacklist";
-            }
-            if (mode === "whitelist" || mode === "on" || mode === "demo" || mode === "strict") {
-              return "whitelist";
-            }
-            return "off";
+            return WPNodeInfo.normalizeAnnouncedSandboxMode(mode);
           },
           transportModeRank: function(mode) {
             return WPExamples.transportModeRank(mode);
           },
 	          isTransportModeAllowed: function(mode) {
-	            return this.transportModeRank(mode) <= this.transportModeRank(this.effectiveTransportProfile);
+            return WPNodeInfo.isTransportModeAllowed(mode, this.nodeAnnouncedProfile);
 	          },
           highestAllowedInteractiveTransportMode: function() {
-            if (this.isTransportModeAllowed("actor")) {
-              return "actor";
-            }
-            if (this.isTransportModeAllowed("isotope")) {
-              return "isotope";
-            }
-            return "stateless";
+            return WPNodeInfo.highestAllowedInteractiveTransportMode(this.nodeAnnouncedProfile);
           },
           applyAnnouncedNodeProfile: function(profile) {
             var normalized = this.normalizeAnnouncedNodeProfile(profile);
@@ -6286,12 +6086,10 @@
                 this.tutorialSections.indexOf(section) >= 0;
             },
 	          privateAuthHint: function() {
-                if (TrinityHost.ownerLogin) return "Owner login is required for this local preview.";
-                if (TrinityHost.loginUrl) return "Sign in to the node in the other tab, then choose Reconnect.";
-	            return "Node auth is PRIVATE. Browser requests need proxy-injected identity headers.";
+            return WPNodeInfo.privateAuthHint(TrinityHost.ownerLogin, TrinityHost.loginUrl);
 	          },
 	          devAuthHint: function() {
-	            return "Node auth is DEV. Only localhost browser requests are auto-authenticated.";
+            return WPNodeInfo.devAuthHint();
 	          },
 	          transportRestrictionMessage: function() {
 	            return "Node only announces " + this.nodeProfileLabel + ".";

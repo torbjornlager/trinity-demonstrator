@@ -1,23 +1,34 @@
 /* Web Prolog Studio terminal: jquery.terminal, styled with the Studio look,
-   running queries on the browser node (an ACTOR node in a Web Worker). The
-   query loop is web/vendor/studio/js/toplevel.js; this component supplies its
-   screen (jquery.terminal) and its session (SwiWasmNode.create from the
-   pinned browser runtime). The editor's program is loaded into a new shell
-   before a query when it has changed, as in the demonstrator. */
+   running queries on the browser node (an ACTOR node in a Web Worker) or on
+   the page's remote ACTOR node over its WebSocket. The query loop is
+   web/vendor/studio/js/toplevel.js; this component supplies its screen
+   (jquery.terminal) and its session: SwiWasmNode.create from the pinned
+   browser runtime, or web/vendor/wp-client/actor-session.js. The editor's
+   program is loaded into a new session before a query when it has changed,
+   as in the demonstrator. */
 (function(root) {
   'use strict';
 
-  var GREETING = 'Welcome to [[b;;]Web Prolog], running\n' +
-    'the [[b;;]ACTOR] profile on node [[b;;]SWI-WASM,]\n' +
-    'powered by [[!u;;;;https://www.swi-prolog.org/]SWI-Prolog].\n';
-
   var STATE_LABELS = {
+    waiting: 'Waiting for the node…',
     starting: 'Starting the browser node…',
     query: 'Ready',
     running: 'Running…',
     more: 'More answers: ; or space for the next, Enter to stop',
-    prompt: 'Waiting for input'
+    prompt: 'Waiting for input',
+    unsupported: 'Not available yet'
   };
+
+  function escapeFormatting(text) {
+    return String(text).replace(/[\[\]]/g, function(c) { return c === '[' ? '&#91;' : '&#93;'; });
+  }
+
+  // The demonstrator's greeting (terminalGreetingText) for the node described.
+  function greeting(node) {
+    return 'Welcome to [[b;;]Web Prolog], running\n' +
+      'the [[b;;]' + node.profileLabel + '] profile on node [[b;;]' + escapeFormatting(node.label) + ',]\n' +
+      'powered by [[!u;;;;' + node.runtimeUrl + ']' + escapeFormatting(node.runtimeName) + '].\n';
+  }
 
   // The runtime's session API, with the shell replacement the demonstrator
   // uses to load a changed program without stopping running actors. The
@@ -68,23 +79,67 @@
     };
   }
 
+  // A session on the page's remote ACTOR node, over its /ws WebSocket. Error
+  // texts use the short detail, the demonstrator's default, until Settings
+  // has the error detail setting.
+  function actorNodeSession(onEvent, log, auth) {
+    var host = root.TrinityHost;
+    var client = root.WPClient;
+    var isLocal = root.WPStudio.toplevel.isLocalNode;
+    return client.actorSession.create({
+      url: host.websocket(),
+      WebSocket: root.WebSocket,
+      onEvent: onEvent,
+      log: log,
+      methods: root.SwiWasmNode.methods,
+      logFormat: client.logFormat,
+      outputFormat: client.outputFormat,
+      describeError: function(event) { return client.outputFormat.describeJsonError(event, false); },
+      connectError: function() {
+        if (auth === 'private') return 'WebSocket connection failed. ' + client.nodeInfo.privateAuthHint(host.ownerLogin, host.loginUrl);
+        if (auth === 'dev') return 'WebSocket connection failed. ' + client.nodeInfo.devAuthHint();
+        return 'WebSocket error.';
+      },
+      // As the demonstrator's formatStatechartTraceDisplay.
+      traceText: function(data, pid) {
+        var text = client.pidFormat.formatDisplayText(
+          client.outputFormat.humanizeStatechartTrace(client.outputFormat.renderOutputData(data)), true, isLocal);
+        if (!text) return '';
+        return pid !== undefined && pid !== null && pid !== ''
+          ? client.pidFormat.formatPidDisplay(pid, true, isLocal) + ': ' + text : text;
+      }
+    });
+  }
+
   root.WPStudio = root.WPStudio || {components: {}};
   root.WPStudio.browserNodeSession = browserNodeSession;
+  root.WPStudio.actorNodeSession = actorNodeSession;
+  root.WPStudio.terminalGreeting = greeting;
   root.WPStudio.components.WpTerminal = {
     name: 'WpTerminal',
     props: {
       program: {type: Function, required: true},
-      visible: {type: Boolean, default: true}
+      visible: {type: Boolean, default: true},
+      // From WPStudio.node.describe(), with auth; null until the node is known.
+      node: {type: Object, default: null}
     },
     emits: ['status', 'log'],
     data: function() {
-      return {state: 'starting'};
+      return {state: 'waiting'};
     },
     computed: {
-      stateLabel: function() { return STATE_LABELS[this.state] || ''; },
-      canAbort: function() { return this.state === 'running' || this.state === 'prompt'; }
+      stateLabel: function() {
+        if (this.state === 'starting' && this.node && !this.node.browser) return 'Connecting…';
+        return STATE_LABELS[this.state] || '';
+      },
+      canAbort: function() { return this.state === 'running' || this.state === 'prompt'; },
+      canRestart: function() { return ['waiting', 'starting', 'unsupported'].indexOf(this.state) < 0; },
+      restartTitle: function() {
+        return this.node && !this.node.browser ? 'Start a new session on the node' : 'Restart the browser node';
+      }
     },
     watch: {
+      node: function(node) { if (node && !this.toplevel) this.start(); },
       visible: function(visible) {
         var self = this;
         if (visible) this.$nextTick(function() { self.resize(); self.focus(); });
@@ -101,17 +156,17 @@
         }}, extra || {}));
       };
       var term = $(this.$refs.host).terminal(function(command) {
-        self.toplevel.command(command);
+        if (self.toplevel) self.toplevel.command(command);
       }, {
         name: 'wps-terminal',
-        greetings: GREETING,
+        greetings: false,
         prompt: '',
         echoCommand: false,
         convertLinks: true,
         exit: false,
         completion: false,
         keypress: function(event) {
-          if (self.toplevel.state === 'more' && (event.which === 59 || event.which === 32)) {
+          if (self.toplevel && self.toplevel.state === 'more' && (event.which === 59 || event.which === 32)) {
             self.toplevel.next(false);
             return false;
           }
@@ -121,47 +176,74 @@
         }
       });
       this.term = root.Vue.markRaw(term);
-      var log = function(kind, message, scope, direction) { self.$emit('log', kind, message, scope, direction); };
-      this.log = log;
-      this.toplevel = root.Vue.markRaw(root.WPStudio.toplevel.create({
-        program: function() { return self.program(); },
-        createSession: function(onEvent) { return browserNodeSession(onEvent, log); },
-        isLocal: root.WPStudio.toplevel.isLocalNode,
-        log: log,
-        screen: {
-          echo: function(text) { echo(text); },
-          command: function(text) { echo(text, 'terminal-command', {convertLinks: false}); },
-          info: function(text) { echo(text, 'terminal-system-info', {convertLinks: false}); },
-          error: function(text) { echo(text, 'wps-terminal-error'); },
-          timing: function(text) { echo(text, 'wps-terminal-timing'); },
-          setPrompt: function(text) { prompt = String(text); term.set_prompt(escape(prompt)); },
-          getPrompt: function() { return prompt; },
-          updateLast: function(text) { term.update(-1, escape(text)); },
-          pause: function() { term.pause(); },
-          resume: function() { term.resume(); if (self.visible) term.focus(); },
-          clear: function() { term.clear(); },
-          state: function(name) { self.state = name; self.$emit('status', name); }
-        }
-      }));
-      this.toplevel.start();
+      this.log = function(kind, message, scope, direction) { self.$emit('log', kind, message, scope, direction); };
+      this.screen = {
+        echo: function(text) { echo(text); },
+        command: function(text) { echo(text, 'terminal-command', {convertLinks: false}); },
+        info: function(text) { echo(text, 'terminal-system-info', {convertLinks: false}); },
+        error: function(text) { echo(text, 'wps-terminal-error'); },
+        timing: function(text) { echo(text, 'wps-terminal-timing'); },
+        // Program output as a character stream, as the demonstrator's echoTerminalStream.
+        stream: function(text) { term.echo(escape(text), {newline: false, exec: false}); },
+        endStream: function() { term.echo(''); },
+        setPrompt: function(text) { prompt = String(text); term.set_prompt(escape(prompt)); },
+        getPrompt: function() { return prompt; },
+        updateLast: function(text) { term.update(-1, escape(text)); },
+        pause: function() { term.pause(); },
+        resume: function() { term.resume(); if (self.visible) term.focus(); },
+        clear: function() { term.clear(); },
+        state: function(name) { self.setState(name); }
+      };
+      term.pause();
+      if (this.node) this.start();
     },
     beforeUnmount: function() {
       if (this.toplevel) this.toplevel.dispose();
       if (this.term) this.term.destroy();
     },
     methods: {
+      setState: function(name) { this.state = name; this.$emit('status', name); },
+      // Once the node is known: greet, then run the loop on its session, or
+      // say why this node cannot run queries here yet.
+      start: function() {
+        var self = this;
+        var node = this.node;
+        var log = this.log;
+        this.term.echo(greeting(node));
+        if (!node.supported) {
+          this.screen.info('% This node announces ' + node.nodeProfileLabel + '. Web Prolog Studio runs queries only on ' +
+            'ACTOR nodes so far; the demonstrator runs this node.');
+          this.setState('unsupported');
+          return;
+        }
+        this.toplevel = root.Vue.markRaw(root.WPStudio.toplevel.create({
+          program: function() { return self.program(); },
+          createSession: node.browser
+            ? function(onEvent) { return browserNodeSession(onEvent, log); }
+            : function(onEvent) { return actorNodeSession(onEvent, log, node.auth); },
+          abortGraceMs: node.browser ? undefined : null,
+          startError: node.browser ? undefined : function(message) { return message; },
+          isLocal: root.WPStudio.toplevel.isLocalNode,
+          log: log,
+          screen: this.screen
+        }));
+        this.toplevel.start();
+      },
       focus: function() { if (this.term) this.term.focus(); },
       resize: function() { if (this.term) this.term.resize(); },
-      next: function() { this.toplevel.next(false); this.focus(); },
-      stop: function() { this.toplevel.command(''); this.focus(); },
-      abort: function() { this.toplevel.abort(); },
+      next: function() { if (this.toplevel) this.toplevel.next(false); this.focus(); },
+      stop: function() { if (this.toplevel) this.toplevel.command(''); this.focus(); },
+      abort: function() { if (this.toplevel) this.toplevel.abort(); },
       clear: function() {
         this.term.clear();
         this.log('ui', 'Terminal cleared.');
         this.focus();
       },
       restart: function() {
-        if (!root.confirm('Restart the browser node? Its actors are stopped and its bindings forgotten.')) return;
+        var question = this.node && !this.node.browser
+          ? 'Start a new session on node ' + this.node.label + '? Its bindings are forgotten.'
+          : 'Restart the browser node? Its actors are stopped and its bindings forgotten.';
+        if (!this.toplevel || !root.confirm(question)) return;
         this.toplevel.restart();
       }
     },
@@ -177,7 +259,7 @@
     <span class="wps-terminal-state" role="status">{{ stateLabel }}</span>\
     <button type="button" class="ui-button icon-only" title="Clear the terminal" aria-label="Clear the terminal" @click="clear">\
       <wp-icon name="clear"></wp-icon></button>\
-    <button type="button" class="ui-button icon-only" :disabled="state === \'starting\'" title="Restart the browser node" aria-label="Restart the browser node" @click="restart">\
+    <button type="button" class="ui-button icon-only" :disabled="!canRestart" :title="restartTitle" :aria-label="restartTitle" @click="restart">\
       <wp-icon name="restart"></wp-icon></button>\
   </div>\
   <div ref="host" class="wps-terminal-host"></div>\

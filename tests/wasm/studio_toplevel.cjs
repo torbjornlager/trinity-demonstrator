@@ -15,8 +15,11 @@ const client = {
   queryText: require(path.join(root, 'web/vendor/wp-client/query-text.js')),
   pidFormat: require(path.join(root, 'web/vendor/wp-client/pid-format.js')),
   logFormat: require(path.join(root, 'web/vendor/wp-client/log-format.js')),
-  outputFormat: require(path.join(root, 'web/vendor/wp-client/output-format.js')).create(runtime.helpers)
+  outputFormat: require(path.join(root, 'web/vendor/wp-client/output-format.js')).create(runtime.helpers),
+  nodeInfo: require(path.join(root, 'web/vendor/wp-client/node-info.js'))
+    .create(runtime.helpers, require(path.join(root, 'web/vendor/wp-client/examples.js')))
 };
+const studioNode = require(path.join(root, 'web/vendor/studio/js/node.js'));
 const tick = () => new Promise(resolve => setImmediate(resolve));
 
 function harness(doc, firstReplies) {
@@ -240,14 +243,17 @@ async function main() {
   vm.runInContext(fs.readFileSync(path.join(root, 'web/vendor/studio/js/components/terminal.js'), 'utf8'), context);
   const component = context.WPStudio.components.WpTerminal;
   const emitted = [];
-  const pane = Object.assign(component.data(), {$refs: {host: {}}, visible: true,
+  const browserNode = Object.assign({auth: 'open'}, studioNode.describe({kind: 'browser'}, context.TrinityHost, client.nodeInfo));
+  const pane = Object.assign(component.data(), {$refs: {host: {}}, visible: true, node: browserNode,
     program: () => ({label: 'w.pl', kind: 'prolog', text: 'w(1).'}), $emit: (...a) => emitted.push(a)});
   for (const [name, method] of Object.entries(component.methods)) pane[name] = method.bind(pane);
   component.mounted.call(pane);
   await tick();
   assert.equal(created[0].mode, 'worker');
   assert.equal(created[0].workerUrl, '/r/swi_wasm_actor_worker.js', 'the static build supplies its runtime asset URLs');
-  assert.equal(termOptions.greetings.includes('[[b;;]SWI-WASM,]'), true);
+  assert.equal(termOptions.greetings, false, 'the greeting waits for the node');
+  assert.equal(echoed[0], 'Welcome to [[b;;]Web Prolog], running\nthe [[b;;]ACTOR] profile on node [[b;;]SWI-WASM,]\n' +
+    'powered by [[!u;;;;https://www.swi-prolog.org/]SWI-Prolog].\n', "the demonstrator's greeting");
   const plain = value => JSON.parse(JSON.stringify(value));
   assert.deepEqual(plain(node.calls[0]), ['open', {source: 'w(1).'}]);
   assert.deepEqual(emitted.filter(e => e[0] === 'status').map(e => e[1]), ['starting', 'query']);

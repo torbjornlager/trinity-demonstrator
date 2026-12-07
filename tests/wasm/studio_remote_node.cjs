@@ -1,0 +1,232 @@
+'use strict';
+// Web Prolog Studio on a remote node: choosing the node (web/vendor/studio/js/node.js),
+// reading its announcement with the demonstrator's log lines, the labels the
+// page shows, and the terminal running the toplevel loop on an ACTOR session
+// over a fake WebSocket, or explaining that another profile is not supported
+// yet. Phase 5 of docs/EDITOR_UI_PLAN.md.
+//   node tests/wasm/studio_remote_node.cjs
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const root = path.join(__dirname, '../..');
+const runtime = require(path.join(root, 'web/vendor/swi-wasm-node.js'));
+const examples = require(path.join(root, 'web/vendor/wp-client/examples.js'));
+const studioNode = require(path.join(root, 'web/vendor/studio/js/node.js'));
+const client = {
+  queryText: require(path.join(root, 'web/vendor/wp-client/query-text.js')),
+  pidFormat: require(path.join(root, 'web/vendor/wp-client/pid-format.js')),
+  logFormat: require(path.join(root, 'web/vendor/wp-client/log-format.js')),
+  outputFormat: require(path.join(root, 'web/vendor/wp-client/output-format.js')).create(runtime.helpers),
+  nodeInfo: require(path.join(root, 'web/vendor/wp-client/node-info.js')).create(runtime.helpers, examples),
+  actorSession: require(path.join(root, 'web/vendor/wp-client/actor-session.js'))
+};
+const TrinityHost = require(path.join(root, 'web/vendor/trinity-host.js'));
+const tick = () => new Promise(resolve => setImmediate(resolve));
+const plain = value => JSON.parse(JSON.stringify(value));
+
+function hostFor(config, href = 'https://studio.test/studio') {
+  return TrinityHost(config, new URL(href));
+}
+function fakeFetch(replies) {
+  const calls = [];
+  const f = (url, options) => {
+    calls.push([url, options]);
+    const reply = replies[new URL(url).pathname];
+    if (reply instanceof Error) return Promise.reject(reply);
+    const [status, body] = reply || [404, {}];
+    return Promise.resolve({ok: status === 200, status, statusText: status === 401 ? 'Unauthorized' : 'Status', json: () => Promise.resolve(body)});
+  };
+  f.calls = calls;
+  return f;
+}
+
+async function main() {
+  // Which node: as the demonstrator, ?node=swi-wasm picks the browser node; so
+  // does a static build without a node; otherwise the page's own node.
+  const served = hostFor({}, 'http://localhost:3053/studio');
+  const statik = hostFor({mode: 'static'});
+  const configured = hostFor({mode: 'static', nodeUrl: 'https://n3.elfenbenstornet.se', credentials: 'include', loginPath: '/oauth2/sign_in'});
+  assert.equal(studioNode.choose(served, ''), 'remote');
+  assert.equal(studioNode.choose(served, '?node=swi-wasm'), 'browser');
+  assert.equal(studioNode.choose(served, '?node=swi-wasm-2'), 'browser');
+  assert.equal(studioNode.choose(statik, ''), 'browser');
+  assert.equal(studioNode.choose(configured, ''), 'remote');
+  assert.equal(studioNode.choose(configured, '?node=swi-wasm'), 'browser');
+
+  // The announcement, with the demonstrator's defaults and log lines.
+  let fetch = fakeFetch({
+    '/node_info': [200, {self_url: 'https://n3.elfenbenstornet.se', profile: 'actor', auth: 'open', sandbox: 'blacklist',
+      principal_id: 'anon:visitor:abc', principal_execution: true}],
+    '/version': [200, {swipl: '11.0.0'}]});
+  let result = await studioNode.announce({host: served, nodeInfo: client.nodeInfo, fetch});
+  assert.deepEqual(fetch.calls.map(c => [c[0], c[1].credentials, c[1].headers.Accept]),
+    [['http://localhost:3053/node_info', 'same-origin', 'application/json'], ['http://localhost:3053/version', 'same-origin', 'application/json']]);
+  assert.deepEqual(plain(result.state), {kind: 'remote', available: true, selfUrl: 'https://n3.elfenbenstornet.se', profile: 'actor',
+    auth: 'open', sandbox: 'blacklist', principalId: 'anon:visitor:abc', principalExecution: true,
+    versions: {swipl: '11.0.0', trealla: '', gprolog: ''}});
+  assert.deepEqual(result.logs, [['ui', 'Principal: anonymous.', 'transport']]);
+  let described = studioNode.describe(result.state, served, client.nodeInfo);
+  assert.deepEqual(plain(described), {browser: false, label: 'N3', address: 'https://n3.elfenbenstornet.se', transport: 'actor',
+    profileLabel: 'ACTOR', nodeProfileLabel: 'ACTOR', runtimeName: 'SWI-Prolog', runtimeUrl: 'https://www.swi-prolog.org/',
+    runtimeVersion: '11.0.0', supported: true});
+
+  // A private node, a principal without execution access and a workbench node.
+  fetch = fakeFetch({
+    '/node_info': [200, {profile: 'workbench', auth: 'private', principal_id: 'alice', principal_execution: false}],
+    '/version': [200, {trealla: '2.9'}]});
+  result = await studioNode.announce({host: configured, nodeInfo: client.nodeInfo, fetch});
+  assert.deepEqual(fetch.calls[0][1].credentials, 'include');
+  assert.deepEqual(result.logs.map(e => e.slice(0, 2)), [
+    ['ui', 'Node announces WORKBENCH.'],
+    ['ui', 'Node auth: PRIVATE.'],
+    ['warn', 'Sign in to the node in the other tab, then choose Reconnect.'],
+    ['ui', 'Principal: alice (no execution access).'],
+    ['warn', 'Current principal is not authorized for node execution.']]);
+  described = studioNode.describe(result.state, configured, client.nodeInfo);
+  assert.deepEqual([described.label, described.transport, described.profileLabel, described.runtimeName, described.supported],
+    ['N3', 'actor', 'ACTOR', 'Trealla Prolog', true], 'a workbench node runs ACTOR, and the node falls back to the configured address');
+
+  // A static page whose node refuses it: marked private, as the demonstrator does, with its warning.
+  fetch = fakeFetch({'/node_info': [401, {}], '/version': new Error('offline')});
+  result = await studioNode.announce({host: configured, nodeInfo: client.nodeInfo, fetch});
+  assert.equal(result.state.available, false);
+  assert.equal(result.state.auth, 'private');
+  assert.equal(result.state.principalExecution, false);
+  assert.deepEqual(result.logs, [['warn', 'Node connection unavailable: 401 Unauthorized. Sign in if required, then Reconnect.', 'transport']]);
+  // Served by the node itself, a failure is silent, as in the demonstrator.
+  result = await studioNode.announce({host: served, nodeInfo: client.nodeInfo, fetch: fakeFetch({})});
+  assert.deepEqual(result.logs, []);
+  assert.equal(result.state.profile, 'actor', 'the default profile');
+
+  // ISOTOPE and ISOBASE nodes are described, but not run yet.
+  for (const [profile, label, nodeLabel] of [['isotope', 'ISOTOPE', 'ISOTOPE'], ['isobase', 'ISOBASE', 'ISOBASE'], ['relation', 'ISOBASE', 'RELATION']]) {
+    const state = Object.assign({}, result.state, {profile: client.nodeInfo.normalizeAnnouncedNodeProfile(profile)});
+    described = studioNode.describe(state, served, client.nodeInfo);
+    assert.deepEqual([described.profileLabel, described.nodeProfileLabel, described.supported], [label, nodeLabel, false]);
+  }
+  assert.deepEqual(plain(studioNode.describe({kind: 'browser'}, served, client.nodeInfo)).label, 'SWI-WASM');
+
+  // The terminal component on a remote ACTOR node, over a fake WebSocket.
+  const sockets = [];
+  class FakeSocket {
+    constructor(url) { this.url = url; this.readyState = 0; this.sent = []; sockets.push(this); setImmediate(() => { this.readyState = 1; this.onopen(); }); }
+    send(text) { this.sent.push(JSON.parse(text)); }
+    close() { this.readyState = 3; }
+    reply(event) { this.onmessage({data: JSON.stringify(event)}); }
+  }
+  const echoed = [];
+  let interpreter, termOptions;
+  const term = {echo: (t, o) => echoed.push([t, o]), set_prompt() {}, pause() {}, resume() {}, focus() {}, update() {},
+    clear() {}, destroy() {}, resize() {}};
+  const jq = () => ({terminal: (fn, options) => { interpreter = fn; termOptions = options; return term; }});
+  jq.terminal = {escape_brackets: t => t.replace(/\[/g, '&#91;').replace(/\]/g, '&#93;')};
+  const context = {console, URL, Promise, setTimeout, clearTimeout, setImmediate, location: new URL('http://localhost:3053/studio'),
+    jQuery: jq, Vue: {markRaw: x => x}, confirm: () => true, WebSocket: FakeSocket, TrinityHost: served,
+    SwiWasmNode: {methods: runtime.methods, create: () => { throw new Error('no browser node here'); }},
+    WPClient: client, webPrologNodeSelfUrl: 'https://n3.elfenbenstornet.se'};
+  context.window = context;
+  vm.createContext(context);
+  for (const file of ['toplevel.js', 'components/terminal.js']) {
+    vm.runInContext(fs.readFileSync(path.join(root, 'web/vendor/studio/js', file), 'utf8'), context);
+  }
+  const component = context.WPStudio.components.WpTerminal;
+  const emitted = [];
+  const pane = Object.assign(component.data(), {$refs: {host: {}}, visible: true, node: null,
+    program: () => ({label: 'facts.pl', kind: 'prolog', text: 'p(1).'}), $emit: (...a) => emitted.push(a)});
+  for (const [name, method] of Object.entries(component.methods)) pane[name] = method.bind(pane);
+  for (const [name, fn] of Object.entries(component.computed)) Object.defineProperty(pane, name, {get: fn.bind(pane)});
+  component.mounted.call(pane);
+  assert.equal(termOptions.greetings, false);
+  assert.equal(pane.state, 'waiting');
+  assert.equal(pane.stateLabel, 'Waiting for the node…');
+  assert.equal(pane.canRestart, false);
+  assert.deepEqual(echoed, [], 'nothing is shown until the node is known');
+
+  // The node becomes known: the demonstrator's greeting, then queries over /ws.
+  pane.node = Object.assign({auth: 'open'}, studioNode.describe({kind: 'remote', selfUrl: 'https://n3.elfenbenstornet.se', profile: 'actor',
+    versions: {swipl: '11.0.0', trealla: '', gprolog: ''}}, served, client.nodeInfo));
+  component.watch.node.call(pane, pane.node);
+  await tick();
+  assert.equal(echoed[0][0], 'Welcome to [[b;;]Web Prolog], running\nthe [[b;;]ACTOR] profile on node [[b;;]N3,]\n' +
+    'powered by [[!u;;;;https://www.swi-prolog.org/]SWI-Prolog].\n');
+  assert.equal(pane.state, 'query');
+  assert.equal(sockets.length, 0, 'the toplevel is spawned for the first query');
+  assert.equal(pane.restartTitle, 'Start a new session on the node');
+  interpreter('spawn(worker, P), p(X).');
+  await tick(); await tick();
+  const ws = sockets[0];
+  assert.equal(ws.url, 'ws://localhost:3053/ws');
+  assert.deepEqual(ws.sent[0], {command: 'toplevel_spawn', options: "[session(true),src_text('p(1).')]"});
+  ws.reply({type: 'spawned', pid: '7@https://n3.elfenbenstornet.se'});
+  await tick();
+  assert.equal(ws.sent[1].goal, 'spawn(worker, P), p(X)');
+  ws.reply({type: 'success', pid: '7@https://n3.elfenbenstornet.se', data: [{P: '9@https://n3.elfenbenstornet.se', X: '1'}], more: false});
+  await tick();
+  assert.equal(echoed.at(-1)[0], 'P = 9,\nX = 1.', "pids on the page's own node are shown without it");
+  // Program output is a character stream (N3 sends stdout as written); the
+  // open line is ended before the answer, as in the demonstrator.
+  echoed.length = 0;
+  interpreter('write(a), nl, nl, writeln(b), write(c).');
+  await tick();
+  for (const stdout of ['a', '\n', '\n', 'b\n', 'c']) ws.reply({type: 'output', pid: '7@https://n3.elfenbenstornet.se', data: stdout.trim(), stdout});
+  ws.reply({type: 'output', pid: '7@https://n3.elfenbenstornet.se', data: '% 0.002 seconds elapsed', stdout: '% 0.002 seconds elapsed\n', kind: 'timing'});
+  ws.reply({type: 'success', pid: '7@https://n3.elfenbenstornet.se', data: [], more: false});
+  await tick();
+  assert.deepEqual(plain(echoed.slice(1).map(([text, o]) => [text, (o || {}).newline === false ? 'stream' : 'line'])), [
+    ['a', 'stream'], ['\n', 'stream'], ['\n', 'stream'], ['b\n', 'stream'], ['c', 'stream'], ['', 'line'],
+    ['% 0.002 seconds elapsed', 'line'], ['true.', 'line']]);
+
+  // Another actor going down is shown and logged, as the demonstrator does.
+  ws.reply({type: 'down', pid: '9@https://n3.elfenbenstornet.se', reason: 'exception(error(type_error(integer,a),_))'});
+  assert.equal(echoed.at(-1)[0], 'Actor 9@https://n3.elfenbenstornet.se exited: Type error: integer expected, found a (an atom)');
+  // Abort waits for the node; it does not restart anything.
+  interpreter('repeat, fail.');
+  await tick();
+  pane.abort();
+  assert.deepEqual(ws.sent.at(-1), {command: 'toplevel_abort', pid: '7@https://n3.elfenbenstornet.se'});
+  ws.reply({type: 'abort', pid: '7@https://n3.elfenbenstornet.se'});
+  await tick();
+  assert.equal(echoed.at(-1)[0], 'Computation aborted.');
+  assert.equal(sockets.length, 1);
+  // A statechart trace and the wire traffic reach the logger.
+  ws.reply({type: 'statechart_trace', pid: '12@https://n3.elfenbenstornet.se', data: 'configuration([idle])'});
+  const logged = emitted.filter(e => e[0] === 'log').map(e => e.slice(1));
+  assert.ok(logged.some(e => e[0] === 'trace' && e[1] === '12: In: [idle]' && e[2] === 'statechart'));
+  assert.ok(logged.some(e => e[0] === 'transport' && e[2] === 'ws' && e[3] === 'request' && /"command": "toplevel_call"/.test(e[1])));
+  assert.ok(logged.some(e => e[0] === 'session' && e[1] === 'ACTOR socket connected.'));
+  component.beforeUnmount.call(pane);
+  assert.equal(ws.readyState, 3, 'the socket is closed with the terminal');
+
+  // A node whose profile Studio does not run yet.
+  echoed.length = 0;
+  const other = Object.assign(component.data(), {$refs: {host: {}}, visible: true, program: () => null, $emit: () => {},
+    node: Object.assign({auth: 'open'}, studioNode.describe({kind: 'remote', selfUrl: 'https://n2.elfenbenstornet.se', profile: 'isotope',
+      versions: {swipl: '11.0.0', trealla: '', gprolog: ''}}, served, client.nodeInfo))});
+  for (const [name, method] of Object.entries(component.methods)) other[name] = method.bind(other);
+  component.mounted.call(other);
+  assert.match(echoed[0][0], /the \[\[b;;\]ISOTOPE\] profile on node \[\[b;;\]N2,\]/);
+  assert.equal(echoed[1][0], '% This node announces ISOTOPE. Web Prolog Studio runs queries only on ACTOR nodes so far; the demonstrator runs this node.');
+  assert.equal(other.state, 'unsupported');
+  assert.equal(other.toplevel, undefined);
+  other.next(); other.stop(); other.abort(); other.restart();
+
+  // A screen without stream() gets whole lines; a partial line is shown before the next output.
+  const lines = [];
+  let onEvent;
+  const loop = context.WPStudio.toplevel.create({
+    program: () => null, client,
+    createSession: e => { onEvent = e; return {open: () => Promise.resolve(), query: () => new Promise(() => {}), dispose() {}}; },
+    screen: {echo: x => lines.push(x), command() {}, info: x => lines.push('info: ' + x), error: x => lines.push('error: ' + x),
+      timing: x => lines.push('timing: ' + x), setPrompt() {}, getPrompt: () => '', updateLast() {}, pause() {}, resume() {}, clear() {}}
+  });
+  await loop.start();
+  loop.command('go.');
+  for (const stdout of ['a', 'b\nc', '\n\nd']) onEvent({type: 'output', data: stdout, stdout});
+  onEvent({type: 'prompt', data: '|:'});
+  assert.deepEqual(lines, ['ab', 'c', '', 'd']);
+
+  console.log('Web Prolog Studio remote node: choice, announcement, labels and the terminal on an ACTOR node check out');
+}
+
+main().catch(error => { console.error(error); process.exit(1); });
