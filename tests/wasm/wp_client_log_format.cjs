@@ -37,6 +37,19 @@ assert.equal(f.formatQueryParams('goal=member(X%2C%5Ba%5D)&src_text=p.%0Aq.%0Ar_
 assert.equal(f.formatQueryParams('bad=%E0%A4'), '  bad=%E0%A4');
 assert.equal(f.formatQueryParams('k=' + 'v'.repeat(300)), '  k=' + 'v'.repeat(198) + '…');
 
+// Transport lines: query or form parameters one per line, JSON bodies pretty
+// printed, other requests URL-decoded; display() gets the final text.
+assert.equal(f.formatTransportMessage('GET /pengine/ask?goal=p(X%2CY)&format=json'),
+  'GET /pengine/ask?\n  goal=p(X,Y)\n  format=json');
+assert.equal(f.formatTransportMessage('POST /send body={"pid":1,"command":"call"}'),
+  'POST /send\n{\n  "command": "call",\n  "pid": 1\n}');
+assert.equal(f.formatTransportMessage('POST /send body=a=1&b=%5B%5D'), 'POST /send\n  a=1\n  b=[]');
+assert.equal(f.formatTransportMessage('GET /a+b%20c'), 'GET /a b c');
+assert.equal(f.formatTransportMessage('GET /bad%E0'), 'GET /bad%E0');
+assert.equal(f.formatTransportMessage('{"data":1,"type":"success"}', t => '<' + t + '>'),
+  '<{\n  "type": "success",\n  "data": 1\n}>');
+assert.equal(f.formatTransportMessage(null, t => '<' + t + '>'), '<>');
+
 // Worker traffic renders as a JavaScript object literal.
 assert.equal(f.formatJavaScriptObject({type: 'output', 'a-b': NaN, n: 10n, u: undefined, e: [], o: {}}),
   '{\n  type: "output",\n  "a-b": NaN,\n  n: 10n,\n  u: undefined,\n  e: [],\n  o: {}\n}');

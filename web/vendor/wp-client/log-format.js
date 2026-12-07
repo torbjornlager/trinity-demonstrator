@@ -1,5 +1,5 @@
 /* Protocol logger formatting: field order, cropping, pretty JSON, query
-   parameters and JavaScript object literals. Pure functions with no DOM,
+   parameters, transport lines and JavaScript object literals. Pure functions with no DOM,
    shared by the demonstrator, Web Prolog Studio and Node tests. Moved from
    web/demonstrator.html with unchanged behaviour; see docs/EDITOR_UI_PLAN.md
    (phase 2). */
@@ -167,7 +167,48 @@
     return rendered;
   }
 
+  // A transport log line: an HTTP request has its query parameters or body
+  // laid out one per line, and JSON is pretty printed. display(text) makes
+  // the final text presentable (the page hides local nodes in pids with it).
+  function formatTransportMessage(message, display) {
+    var text = String(message === undefined || message === null ? "" : message);
+    var pretty;
+    var bodyIndex;
+    var show = typeof display === "function" ? display : function(value) { return value; };
+
+    if (/^(GET|POST|PUT|DELETE|PATCH|HEAD|OPTIONS) /.test(text)) {
+      var spaceIdx = text.indexOf(" ");
+      var method = text.slice(0, spaceIdx);
+      var rest = text.slice(spaceIdx + 1);
+      var qIdx = rest.indexOf("?");
+      if (qIdx >= 0) {
+        var path = rest.slice(0, qIdx);
+        text = method + " " + path + "?\n" + formatQueryParams(rest.slice(qIdx + 1));
+      } else {
+        bodyIndex = rest.indexOf(" body=");
+        if (bodyIndex >= 0) {
+          var bodyText = rest.slice(bodyIndex + 6);
+          pretty = prettyJsonText(bodyText);
+          if (pretty) {
+            text = method + " " + rest.slice(0, bodyIndex) + "\n" + pretty;
+          } else if (bodyText.indexOf("=") >= 0) {
+            text = method + " " + rest.slice(0, bodyIndex) + "\n" + formatQueryParams(bodyText);
+          }
+        } else {
+          try { text = method + " " + decodeURIComponent(rest.replace(/\+/g, " ")); } catch(e) {}
+        }
+      }
+    }
+
+    pretty = prettyJsonText(text);
+    if (pretty) {
+      return show(pretty);
+    }
+    return show(text);
+  }
+
   return {
+    formatTransportMessage: formatTransportMessage,
     protocolLogFieldOrder: protocolLogFieldOrder,
     sortProtocolLogValue: sortProtocolLogValue,
     cropProtocolLogValue: cropProtocolLogValue,

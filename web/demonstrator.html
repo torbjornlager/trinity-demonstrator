@@ -4085,6 +4085,7 @@
     <script src="/vendor/swi-wasm-node.js"></script>
     <script src="/vendor/wp-client/query-text.js"></script>
     <script src="/vendor/wp-client/log-format.js"></script>
+    <script src="/vendor/wp-client/pid-format.js"></script>
     <script>
       var DEFAULT_PROLOG = "";
 
@@ -4967,60 +4968,6 @@
         return readCookie(PORTAL_INTRO_COOKIE_NAME) === "1";
       }
 
-      function shortenPidToken(text, enabled) {
-        var m;
-        if (!enabled) {
-          return String(text);
-        }
-        m = String(text).match(/^([0-9]+|main)\s*@\s*'?localhost'?$/);
-        if (m) {
-          return m[1];
-        }
-        m = String(text).match(/^([0-9]+)@'?(https?:\/\/[^'\s]+)'?$/);
-        if (!m) {
-          return String(text);
-        }
-        if (isLocalNode(m[2])) {
-          return m[1];
-        }
-        return String(text);
-      }
-
-      function shortenLocalPidsInText(text, enabled) {
-        if (!enabled) {
-          return String(text);
-        }
-        return String(text)
-          .replace(/main\s*@\s*'?localhost'?(?=$|[\s,;\.\]\)\}])/g, "main")
-          .replace(/([0-9]+)\s*@\s*'?localhost'?(?=$|[\s,;\.\]\)\}])/g, "$1")
-          .replace(/([0-9]+)@'?(https?:\/\/[^'"\s,\]\)\}]+)'?/g, function(match, id, node) {
-            if (isLocalNode(node)) {
-              return id;
-            }
-            return match;
-          });
-      }
-
-      function formatBindingsRow(row) {
-        if (!row || typeof row !== "object") {
-          return "true ";
-        }
-        var parts = [];
-        Object.keys(row).forEach(function(key) {
-          if (key.charAt(0) === "_") {
-            return;
-          }
-          if (String(row[key]) === key) {
-            return;
-          }
-          parts.push(key + " = " + row[key]);
-        });
-        if (parts.length === 0) {
-          return "true ";
-        }
-        return parts.join(",\n") + " ";
-      }
-
       function describeJsonError(json, exceptionTerm) {
         if (json && typeof json === "object" && json.type === "error") {
           if (exceptionTerm && Object.prototype.hasOwnProperty.call(json, "details")) {
@@ -5238,6 +5185,9 @@
       var rewriteEditorLoadTextAware = WPQueryText.rewriteEditorLoadTextAware;
       // Protocol logger formatting lives in web/vendor/wp-client/log-format.js.
       var WPLogFormat = window.WPClient.logFormat;
+      // Pid and answer display lives in web/vendor/wp-client/pid-format.js.
+      var WPPidFormat = window.WPClient.pidFormat;
+      var formatBindingsRow = WPPidFormat.formatBindingsRow;
 
       var TERMINAL_OUTPUT_FLUSH_MS = 50;
       var TERMINAL_OUTPUT_BATCH = 500;
@@ -7721,14 +7671,10 @@
             return this.wsPid || this.isotopePid || "pending-session";
           },
           formatPidDisplay: function(pid) {
-            if (pid === null || pid === undefined) {
-              return String(pid);
-            }
-            return shortenPidToken(String(pid), this.hideLocalNodeInPid);
+            return WPPidFormat.formatPidDisplay(pid, this.hideLocalNodeInPid, isLocalNode);
           },
           formatDisplayText: function(text) {
-            var value = text === undefined || text === null ? "" : String(text);
-            return shortenLocalPidsInText(value, this.hideLocalNodeInPid);
+            return WPPidFormat.formatDisplayText(text, this.hideLocalNodeInPid, isLocalNode);
           },
           formatBindingsDisplay: function(row) {
             return this.formatDisplayText(formatBindingsRow(row));
@@ -7919,39 +7865,7 @@
             return WPLogFormat.formatQueryParams(query);
           },
           formatTransportMessage: function(message) {
-            var text = String(message === undefined || message === null ? "" : message);
-            var pretty;
-            var bodyIndex;
-
-            if (/^(GET|POST|PUT|DELETE|PATCH|HEAD|OPTIONS) /.test(text)) {
-              var spaceIdx = text.indexOf(" ");
-              var method = text.slice(0, spaceIdx);
-              var rest = text.slice(spaceIdx + 1);
-              var qIdx = rest.indexOf("?");
-              if (qIdx >= 0) {
-                var path = rest.slice(0, qIdx);
-                text = method + " " + path + "?\n" + this.formatQueryParams(rest.slice(qIdx + 1));
-              } else {
-                bodyIndex = rest.indexOf(" body=");
-                if (bodyIndex >= 0) {
-                  var bodyText = rest.slice(bodyIndex + 6);
-                  pretty = this.prettyJsonText(bodyText);
-                  if (pretty) {
-                    text = method + " " + rest.slice(0, bodyIndex) + "\n" + pretty;
-                  } else if (bodyText.indexOf("=") >= 0) {
-                    text = method + " " + rest.slice(0, bodyIndex) + "\n" + this.formatQueryParams(bodyText);
-                  }
-                } else {
-                  try { text = method + " " + decodeURIComponent(rest.replace(/\+/g, " ")); } catch(e) {}
-                }
-              }
-            }
-
-            pretty = this.prettyJsonText(text);
-            if (pretty) {
-              return this.formatDisplayText(pretty);
-            }
-            return this.formatDisplayText(text);
+            return WPLogFormat.formatTransportMessage(message, this.formatDisplayText.bind(this));
           },
           formatLoggerMessage: function(entry) {
             if (entry && entry.kind === "transport") {
@@ -7963,8 +7877,7 @@
             return this.formatDisplayText(entry ? entry.message : "");
           },
           isPidLike: function(value) {
-            return typeof value === "string" &&
-              /^[0-9]+(?:@'?(?:https?:\/\/[^'\s]+)'?)?$/.test(value);
+            return WPPidFormat.isPidLike(value);
           },
           markPidDead: function(pid) {
             if (!pid) {

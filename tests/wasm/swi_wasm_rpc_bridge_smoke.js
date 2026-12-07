@@ -207,14 +207,18 @@ const swiWasmLocalPidHelpers = Function(
   qualifiedServiceParserSource +
   "\nreturn { qualify: qualifySwiWasmLocalPid, localize: localizeSwiWasmPid };"
 )();
-const pidDisplayHelpersSource = source.slice(
-  source.indexOf("function shortenPidToken"),
-  source.indexOf("function formatBindingsRow")
-);
-const pidDisplayHelpers = Function(
-  pidDisplayHelpersSource +
-  "\nreturn { token: shortenPidToken, text: shortenLocalPidsInText };"
-)();
+// The page takes its pid display from the shared module, passing isLocalNode.
+const pidFormat = require("../../web/vendor/wp-client/pid-format.js");
+const pidDisplayHelpers = {
+  token: (text, enabled) => pidFormat.shortenPidToken(text, enabled),
+  text: (text, enabled) => pidFormat.shortenLocalPidsInText(text, enabled)
+};
+ok(includes('<script src="/vendor/wp-client/pid-format.js"></script>') &&
+   includes("var WPPidFormat = window.WPClient.pidFormat;") &&
+   includes("return WPPidFormat.formatDisplayText(text, this.hideLocalNodeInPid, isLocalNode);") &&
+   includes("return WPPidFormat.formatPidDisplay(pid, this.hideLocalNodeInPid, isLocalNode);") &&
+   includes("return WPLogFormat.formatTransportMessage(message, this.formatDisplayText.bind(this));"),
+   "the page loads the shared pid display");
 const makeBrowserPromiseRef = embeddedWorkbenchMethod(
   "makeBrowserPromiseRef", "isSwiWasmUnboundVariable"
 );

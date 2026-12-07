@@ -8,7 +8,7 @@ and has the features of the current demonstrator
 
 > **Status (7 December 2026).** Work started on branch `studio-20261207`.
 > Phase 0 is recorded, the phase 1 checklist is drafted with proposed marks
-> awaiting agreement, and phase 2 has two slices done (see
+> awaiting agreement, and phase 2 has three slices done (see
 > [Progress](#progress)). The decisions under [Decided](#decided) were made on
 > 7 December 2026; the rest are listed under [Open decisions](#open-decisions).
 
@@ -174,13 +174,16 @@ roughly one module per area:
 - query text: `$Var` handling, `src_text(<editor>)` expansion, comment
   stripping and negation escaping (slice 1, done);
 - protocol logger formatting: field order, cropping, pretty JSON, query
-  parameters and object literals (slice 2, done);
+  parameters and object literals (slice 2, done), and transport lines
+  (slice 3, done);
+- pid and answer display: hiding the local node in pids, binding rows and pid
+  recognition, with the caller passing which nodes are local (slice 3, done);
 
 - node discovery, profiles and sign-in URLs (uses `web/vendor/trinity-host.js`);
 - the three transports (`actor`, `isotope`, `stateless`), with prompt
   correlation, streaming, cancellation and session retirement;
 - browser-node (SWI-WASM) query running and the statechart trace;
-- answer, binding, pid and timing formatting;
+- output and timing formatting (the timing colour is terminal styling);
 - the admin API client;
 - preference storage.
 
@@ -424,6 +427,7 @@ The SXML diagram, a native console, replacing the demonstrator, and possibly
 | 7 Dec 2026 | 1 | Checklist drafted with proposed marks |
 | 7 Dec 2026 | 2 | Slice 1: query text moved to `web/vendor/wp-client/query-text.js` |
 | 7 Dec 2026 | 2 | Slice 2: logger formatting moved to `web/vendor/wp-client/log-format.js` |
+| 7 Dec 2026 | 2 | Slice 3: pid and answer display moved to `web/vendor/wp-client/pid-format.js`; transport lines added to `log-format.js` |
 
 ## Serving
 

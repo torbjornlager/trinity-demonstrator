@@ -170,6 +170,10 @@ wasm_checks () {
         echo "!!! Tier WASM shared log format FAILED"
         FAILED=1
     fi
+    if ! node tests/wasm/wp_client_pid_format.cjs; then
+        echo "!!! Tier WASM shared pid format FAILED"
+        FAILED=1
+    fi
     if ! node tests/wasm/swi_wasm_standalone.js; then
         echo "!!! Tier WASM standalone host FAILED"
         FAILED=1
