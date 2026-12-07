@@ -8,6 +8,7 @@
 <!-- SXML Studio's stylesheets, copied unchanged (see /vendor/studio/css/PROVENANCE.json),
      in SXML Studio's cascade order, then Web Prolog Studio's own layout. -->
 <link rel="stylesheet" href="/vendor/codemirror.min.css">
+<link rel="stylesheet" href="/vendor/jquery.terminal.min.css">
 <link rel="stylesheet" href="/vendor/studio/css/studio-fonts.css">
 <link rel="stylesheet" href="/vendor/studio/css/studio.css">
 <link rel="stylesheet" href="/vendor/studio/css/sxml-studio.css">
@@ -17,14 +18,23 @@
 <link rel="stylesheet" href="/vendor/studio/css/wp-studio.css">
 <script src="/vendor/trinity-host.js"></script>
 <script src="/vendor/vue.global.prod.js"></script>
+<script src="/vendor/jquery.min.js"></script>
+<script src="/vendor/jquery.terminal.min.js"></script>
 <script src="/vendor/codemirror.min.js"></script>
 <script src="/vendor/codemirror-placeholder.min.js"></script>
 <script src="/vendor/codemirror-xml.min.js"></script>
+<!-- The browser node: the pinned runtime's promise registry, then its session API. -->
+<script src="/swi_wasm_actor_worker.js"></script>
+<script src="/vendor/swi-wasm-node.js"></script>
 <script src="/vendor/wp-client/preferences.js"></script>
 <script src="/vendor/wp-client/web-prolog-overlay.js"></script>
 <script src="/vendor/wp-client/examples.js"></script>
+<script src="/vendor/wp-client/query-text.js"></script>
+<script src="/vendor/wp-client/pid-format.js"></script>
+<script src="/vendor/wp-client/output-format.js"></script>
 <script src="/vendor/studio/js/editor-search.js"></script>
 <script src="/vendor/studio/js/documents.js"></script>
+<script src="/vendor/studio/js/toplevel.js"></script>
 <script src="/vendor/studio/js/components/icons.js"></script>
 <script src="/vendor/studio/js/components/header.js"></script>
 <script src="/vendor/studio/js/components/examples.js"></script>
@@ -72,7 +82,7 @@
           <wp-icon name="settings"></wp-icon></button>
       </div>
       <div id="terminal" class="side-view" role="tabpanel" aria-labelledby="tab-terminal" v-show="sideTab === 'terminal'">
-        <wp-terminal></wp-terminal>
+        <wp-terminal :program="currentProgram" :visible="sideTab === 'terminal'" @status="terminalStatus"></wp-terminal>
       </div>
       <div id="logger" class="side-view" role="tabpanel" aria-labelledby="tab-logger" v-show="sideTab === 'logger'">
         <wp-logger></wp-logger>
@@ -85,7 +95,7 @@
       </div>
     </section>
   </main>
-  <wp-status-bar :runtime="runtime" :node="node" transport="none" session="none"></wp-status-bar>
+  <wp-status-bar :runtime="runtime" :node="node" transport="browser node" :session="session"></wp-status-bar>
   <button type="button" class="drawer-dismiss" aria-label="Close side panel" @click="drawerOpen = false"></button>
   <wp-welcome :open="welcomeOpen" :dismissed="welcomeDismissed" brand-src="/img/spider-agent.png"
     demonstrator-href="/demonstrator" @close="welcomeOpen = false" @set-dismissed="setWelcomeDismissed"></wp-welcome>
@@ -98,6 +108,7 @@
     var stored = preferences.create();
     var components = window.WPStudio.components;
     var TAB_ORDER = ["terminal", "logger", "settings"];
+    var SESSION_LABELS = {starting: "starting", query: "ready", running: "running", more: "more answers", prompt: "waiting for input"};
 
     function nodeLabel() {
       try {
@@ -128,7 +139,8 @@
           welcomeOpen: !stored.welcomeDismissed(),
           welcomeDismissed: stored.welcomeDismissed(),
           node: nodeLabel(),
-          runtime: "SWI-Prolog · WASM (not started)",
+          runtime: "SWI-Prolog · WASM (starting)",
+          session: "starting",
           tabs: [
             {id: "terminal", label: "Terminal", icon: "terminal"},
             {id: "logger", label: "Logger", icon: "logger"}
@@ -184,6 +196,15 @@
         },
         setSxmlColoring: function(value) {
           this.sxmlColoring = stored.setSxmlColoring(value);
+        },
+        // The editor's document, for the terminal to load before a query.
+        currentProgram: function() {
+          var editor = this.$refs.editor;
+          return editor ? {label: editor.name, kind: editor.kind, text: editor.getText()} : null;
+        },
+        terminalStatus: function(state) {
+          this.runtime = "SWI-Prolog · WASM" + (state === "starting" ? " (starting)" : "");
+          this.session = SESSION_LABELS[state] || state;
         },
         openExample: function(example) {
           var self = this;

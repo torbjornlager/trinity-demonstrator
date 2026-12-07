@@ -186,6 +186,10 @@ wasm_checks () {
         echo "!!! Tier WASM shared examples FAILED"
         FAILED=1
     fi
+    if ! node tests/wasm/wp_client_output_format.cjs; then
+        echo "!!! Tier WASM shared output format FAILED"
+        FAILED=1
+    fi
     if ! node tests/wasm/studio_shell.cjs; then
         echo "!!! Tier WASM Web Prolog Studio shell FAILED"
         FAILED=1
@@ -196,6 +200,14 @@ wasm_checks () {
     fi
     if ! node tests/wasm/studio_examples.cjs; then
         echo "!!! Tier WASM Web Prolog Studio examples FAILED"
+        FAILED=1
+    fi
+    if ! node tests/wasm/studio_toplevel.cjs; then
+        echo "!!! Tier WASM Web Prolog Studio terminal FAILED"
+        FAILED=1
+    fi
+    if ! node tests/wasm/studio_toplevel_runtime.cjs; then
+        echo "!!! Tier WASM Web Prolog Studio terminal on the runtime FAILED"
         FAILED=1
     fi
     if ! node tests/wasm/swi_wasm_standalone.js; then

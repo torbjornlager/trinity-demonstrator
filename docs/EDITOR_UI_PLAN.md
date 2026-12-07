@@ -9,7 +9,7 @@ and has the features of the current demonstrator
 > **Status (7 December 2026).** Work started on branch `studio-20261207`.
 > Phase 0 is recorded, the phase 1 checklist is drafted with proposed marks
 > awaiting agreement, phase 2 has three slices done, the phase 3 shell is
-> built, and phase 4 has its editor and examples (see [Progress](#progress)). The decisions under [Decided](#decided) were made on
+> built, and phase 4 has its editor, examples and terminal (see [Progress](#progress)). The decisions under [Decided](#decided) were made on
 > 7 December 2026; the rest are listed under [Open decisions](#open-decisions).
 
 ## Starting points
@@ -186,8 +186,12 @@ roughly one module per area:
 - node discovery, profiles and sign-in URLs (uses `web/vendor/trinity-host.js`);
 - the three transports (`actor`, `isotope`, `stateless`), with prompt
   correlation, streaming, cancellation and session retirement;
-- browser-node (SWI-WASM) query running and the statechart trace;
-- output and timing formatting (the timing colour is terminal styling);
+- browser-node (SWI-WASM) query running and the statechart trace; Studio
+  drives the runtime's own session API (`SwiWasmNode.create`) from
+  `web/vendor/studio/js/toplevel.js` (phase 4), while the demonstrator keeps
+  its adapter methods;
+- output and timing formatting (the timing colour is terminal styling): error
+  summaries and output tidying in `output-format.js` (phase 4, done);
 - the admin API client;
 - preference storage: `web/vendor/wp-client/preferences.js` (phase 3, used by
   Studio; the demonstrator still has its own copy of the theme functions,
@@ -456,8 +460,32 @@ Slices:
    `wb.sxmlCodeColoring` setting (None or XML). Tutorials open in a new tab
    until Studio has a tutorial frame, because a tutorial page on its own has
    no Load and Call bridge.
-3. The terminal and browser-node query running, including consulting the
-   editor's program.
+3. **Terminal (done 7 December 2026).** jquery.terminal in the Studio look,
+   with Next, Stop, Abort, Clear and Restart, running queries on the browser
+   node through the pinned runtime's session API in a Worker. The query loop
+   is `web/vendor/studio/js/toplevel.js`, free of DOM, jQuery and Vue, and
+   follows the demonstrator's terminal with its texts: the full-stop rule,
+   `;` or space for the next answer and Enter to stop, `$Var` bindings,
+   `src_text(<editor>)` for SXML documents, input prompts answered in the
+   terminal, and the editor's Web Prolog program loaded into a new shell
+   before a query when it has changed ("% Spawned new session and loaded …"),
+   which leaves running actors alive. Error summaries and output tidying moved
+   unchanged from `demonstrator.html` into
+   `web/vendor/wp-client/output-format.js` (identical on 28,116 comparisons).
+   The loop is tested with fakes and against real WASM engines in worker
+   threads (`tests/wasm/studio_toplevel_runtime.cjs`). Differences for now:
+   - Abort uses the runtime's Abort, which also stops loops without I/O. If
+     it gets no answer within two seconds, Studio restarts the browser node,
+     which stops its actors; the demonstrator instead replaces only the shell
+     Worker. A shell replacement for Abort in the runtime's session API
+     belongs upstream in `swi-wasm-node`.
+   - Program loading uses the runtime's `replaceSwiWasm2Shell` adapter method,
+     as the demonstrator does; the session API documents only `open` for one
+     program per session.
+   - Terminal settings (pid display, greeting, error detail, links, extra
+     line), the history and examples menus, predicate highlighting in the
+     terminal and the statechart trace come with Settings and later slices;
+     the defaults are the demonstrator's.
 4. The logger.
 
 ### Phase 5: remote nodes
@@ -497,6 +525,7 @@ The SXML diagram, a native console, replacing the demonstrator, and possibly
 | 7 Dec 2026 | 3 | Page shell built: copied stylesheets, components, shared preferences; viewable in the static build |
 | 7 Dec 2026 | 4 | Slice 1: editor with document actions, recovery, find and replace and shared highlighting |
 | 7 Dec 2026 | 4 | Slice 2: examples and tutorials; catalogue moved to `web/vendor/wp-client/examples.js`; SXML source kind |
+| 7 Dec 2026 | 4 | Slice 3: terminal on the browser node; error and output text moved to `web/vendor/wp-client/output-format.js` |
 
 ## Serving
 
@@ -525,8 +554,9 @@ The SXML diagram, a native console, replacing the demonstrator, and possibly
   behaviour change during phase 2.
 - **Breaking N7 packaging.** See the note in phase 2.
 - **Partial asset deployments.** From slice 1 on, `demonstrator.html` needs
-  `web/vendor/wp-client/*.js`, and from phase 4 `editor_frame.html` needs
-  `web/vendor/wp-client/web-prolog-overlay.js`. Full trees (a node's `WP_ASSET_ROOT`, the static
+  `web/vendor/wp-client/*.js` (`output-format.js` is made from the runtime's
+  helpers, so it loads after `swi-wasm-node.js`), and from phase 4
+  `editor_frame.html` needs `web/vendor/wp-client/web-prolog-overlay.js`. Full trees (a node's `WP_ASSET_ROOT`, the static
   build, which copies all of `web/vendor/`) include them. Release tools that
   copy a named list of files, such as eclipse-node's
   `prepare_prompt_rollout_assets.py` and `prepare_n7_prompt_release.py`, would

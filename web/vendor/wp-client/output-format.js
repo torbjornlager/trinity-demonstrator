@@ -1,0 +1,246 @@
+/* Error and output text: short summaries of Prolog error terms and the
+   tidying of terminal output (quoted output data, SWI-WASM warnings and timing
+   lines). Pure functions with no DOM, shared by the demonstrator, Web Prolog
+   Studio and Node tests. Moved from web/demonstrator.html with unchanged
+   behaviour; see docs/EDITOR_UI_PLAN.md (phase 4). The summaries read terms
+   with the browser runtime's helpers, so the module is made from
+   SwiWasmNode.helpers: in a browser on load, from the runtime loaded before
+   it; under Node with create(helpers). */
+(function(root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = {create: factory};
+  else {
+    root.WPClient = root.WPClient || {};
+    root.WPClient.outputFormat = factory(root.SwiWasmNode.helpers);
+  }
+}(typeof window !== 'undefined' ? window : this, function(helpers) {
+  'use strict';
+
+  var unwrapPrologCompound = helpers.unwrapPrologCompound;
+  var stripRuntimeErrorScaffolding = helpers.stripRuntimeErrorScaffolding;
+  var exceptionDisplayTerm = helpers.exceptionDisplayTerm;
+
+  function humanizeErrorToken(text) {
+    var value = String(text || "").trim();
+    if (/^[a-z][a-z0-9_]*$/.test(value)) {
+      return value.replace(/_/g, " ");
+    }
+    return value;
+  }
+
+  function prologTermKindDescription(text) {
+    var value = String(text || "").trim();
+    if (/^(?:_|[A-Z])[A-Za-z0-9_]*$/.test(value)) {
+      return "a variable";
+    }
+    if (value === "[]" ||
+        /^[a-z][A-Za-z0-9_]*$/.test(value) ||
+        /^'(?:[^'\\]|\\.)*'$/.test(value)) {
+      return "an atom";
+    }
+    if (/^[+-]?[0-9]+$/.test(value)) {
+      return "an integer";
+    }
+    if (/^[+-]?(?:(?:[0-9]+\.[0-9]*)|(?:[0-9]*\.[0-9]+))(?:[eE][+-]?[0-9]+)?$/.test(value) ||
+        /^[+-]?[0-9]+[eE][+-]?[0-9]+$/.test(value)) {
+      return "a float";
+    }
+    if (/^[+-]?[0-9]+r[0-9]+$/.test(value)) {
+      return "a number";
+    }
+    if (/^"(?:[^"\\]|\\.)*"$/.test(value)) {
+      return "a string";
+    }
+    if (/^\[/.test(value)) {
+      return "a list";
+    }
+    if (/^(?:_|[a-z][A-Za-z0-9_]*)\s*\{/.test(value)) {
+      return "a dict";
+    }
+    if (/^(?:[a-z][A-Za-z0-9_]*|'(?:[^'\\]|\\.)*')\s*\(/.test(value)) {
+      return "a compound term";
+    }
+    return "a term";
+  }
+
+  function humanizePrologErrorTerm(text) {
+    var value = stripRuntimeErrorScaffolding(text);
+    var args = unwrapPrologCompound(value, "exception");
+    if (args && args.length >= 1) {
+      return humanizePrologErrorTerm(args[0]);
+    }
+    args = unwrapPrologCompound(value, "error");
+    if (args && args.length >= 1) {
+      return humanizePrologErrorTerm(args[0]);
+    }
+    args = unwrapPrologCompound(value, "statechart_startup_error");
+    if (args && args.length >= 1) {
+      var startupMessage = args[0];
+      if (/^"(?:[^"\\]|\\.)*"$/.test(startupMessage)) {
+        try { startupMessage = JSON.parse(startupMessage); } catch (_error) {}
+      }
+      startupMessage = String(startupMessage)
+        .replace(/^Error:\s*/, "")
+        .replace(/^sxml_schema:load_sxml_structure\/2:\s*/, "")
+        .replace(/\s+\(the document does not conform to the SXML 0\.2 grammar\)$/, "");
+      if (/^SXML validation failed\b/.test(startupMessage)) {
+        return startupMessage;
+      }
+      return "Statechart startup error: " + startupMessage;
+    }
+    if (/^Unknown procedure:\s*/.test(value)) {
+      return value;
+    }
+    args = unwrapPrologCompound(value, "existence_error");
+    if (args && args.length >= 2) {
+      if (args[0] === "procedure") {
+        return "Unknown procedure: " + stripPrivateActorModuleIndicator(args[1]);
+      }
+      return "Existence error: " + humanizeErrorToken(args[0]) + " " + args[1];
+    }
+    args = unwrapPrologCompound(value, "permission_error");
+    if (args && args.length >= 3) {
+      return "Permission error: cannot " +
+        humanizeErrorToken(args[0]) + " " +
+        humanizeErrorToken(args[1]) + " " +
+        args[2];
+    }
+    args = unwrapPrologCompound(value, "type_error");
+    if (args && args.length >= 2) {
+      return "Type error: " +
+        humanizeErrorToken(args[0]) + " expected, found " + args[1] +
+        " (" + prologTermKindDescription(args[1]) + ")";
+    }
+    args = unwrapPrologCompound(value, "domain_error");
+    if (args && args.length >= 2) {
+      return "Domain error: expected " +
+        humanizeErrorToken(args[0]) + ", found " + args[1];
+    }
+    args = unwrapPrologCompound(value, "representation_error");
+    if (args && args.length >= 1) {
+      return "Representation error: " + humanizeErrorToken(args[0]);
+    }
+    args = unwrapPrologCompound(value, "evaluation_error");
+    if (args && args.length >= 1) {
+      return "Evaluation error: " + humanizeErrorToken(args[0]);
+    }
+    args = unwrapPrologCompound(value, "resource_error");
+    if (args && args.length >= 1) {
+      return "Resource error: " + humanizeErrorToken(args[0]);
+    }
+    args = unwrapPrologCompound(value, "syntax_error");
+    if (args && args.length >= 1) {
+      return "Syntax error: " + args[0];
+    }
+    args = unwrapPrologCompound(value, "instantiation_error");
+    if (value === "instantiation_error" || (args && args.length <= 1)) {
+      return "Arguments are not sufficiently instantiated";
+    }
+    args = unwrapPrologCompound(value, "system_error");
+    if (value === "system_error") {
+      return "System error";
+    }
+    if (args && args.length >= 1) {
+      return "System error: " + args[0];
+    }
+    return value;
+  }
+
+  function stripPrivateActorModuleIndicator(text) {
+    return String(text || "").replace(/^actor_[A-Za-z0-9_]+:/, "");
+  }
+
+  function summarizeStructuredError(text) {
+    var value = String(text || "").trim();
+    var labelMatch = value.match(/^([A-Za-z][A-Za-z ]*(?:error|failure):\s*)(.+)$/i);
+    var summarized;
+    if (labelMatch) {
+      summarized = humanizePrologErrorTerm(labelMatch[2]);
+      return labelMatch[1] + summarized;
+    }
+    return humanizePrologErrorTerm(value);
+  }
+
+  function normalizeErrorText(text) {
+    var value = text === undefined || text === null ? "unknown error" : String(text).trim();
+    if (!value) {
+      value = "unknown error";
+    }
+    value = value.replace(/^error:\s*/i, "");
+    value = summarizeStructuredError(value);
+    if (!value) {
+      value = "unknown error";
+    }
+    return value.charAt(0).toUpperCase() + value.slice(1);
+  }
+
+  function normalizeRuntimeErrorMessage(text) {
+    var value = text === undefined || text === null ? "unknown error" : String(text).trim();
+    var match = value.match(/^([A-Za-z][A-Za-z ]*(?:error|failure):\s*)(.+)$/i);
+    if (match) {
+      return match[1] + normalizeErrorText(match[2]);
+    }
+    return normalizeErrorText(value);
+  }
+
+  function renderOutputData(data) {
+    var text = String(data);
+    if (text.length >= 2 && text.charAt(0) === '"' && text.charAt(text.length - 1) === '"') {
+      try {
+        var parsed = JSON.parse(text);
+        if (typeof parsed === "string") {
+          return parsed;
+        }
+      } catch (error) {
+      }
+    }
+    return text;
+  }
+
+  function conciseSwiWasmOutput(text) {
+    return String(text === undefined || text === null ? "" : text)
+      .replace(/\r/g, "")
+      .split("\n")
+      .filter(function(line) {
+        return !/^Warning:\s+\/(?:worker_)?user_code\.pl:\d+:\s*$/.test(line);
+      })
+      .map(function(line) {
+        var wall = /^%\s+(\S+) seconds wall, \S+ seconds CPU, [0-9][0-9,]* inferences\s*$/.exec(line);
+        if (wall) return "% " + Number(wall[1]).toFixed(3) + " seconds elapsed";
+        var elapsed = /^%\s+[0-9][0-9,]* inferences in (\S+) seconds\s*$/.exec(line);
+        if (elapsed) return "% " + Number(elapsed[1]).toFixed(3) + " seconds elapsed";
+        var timing = /^%\s+([0-9][0-9,]*)\s+inferences,\s+\S+\s+CPU\s+in\s+(\S+)\s+seconds(?:\s+\([^)]*\))?\s*$/.exec(line);
+        if (timing) {
+          return "% " + Number(timing[2]).toFixed(3) + " seconds elapsed";
+        }
+        var match = /^Warning:\s+Local definition of user:([^\s]+)\s+overrides weak import from swi_wasm_actor_bridge\s*$/.exec(line);
+        return match
+          ? "Warning: " + match[1] + " replaces the built-in definition."
+          : line;
+      })
+      .join("\n");
+  }
+
+  // The error text the terminal shows for a node's error message: the
+  // exception term itself, or the short summary (the demonstrator's default).
+  // This is the first step of the demonstrator's formatErrorDisplay, after its
+  // pid shortening; its sign-in hints for remote nodes are not included.
+  function errorText(text, detail) {
+    var rawText = String(text === undefined || text === null ? "" : text).trim();
+    return detail === "exception"
+      ? exceptionDisplayTerm(rawText || "unknown error")
+      : normalizeErrorText(rawText);
+  }
+
+  return {
+    humanizeErrorToken: humanizeErrorToken,
+    prologTermKindDescription: prologTermKindDescription,
+    humanizePrologErrorTerm: humanizePrologErrorTerm,
+    stripPrivateActorModuleIndicator: stripPrivateActorModuleIndicator,
+    summarizeStructuredError: summarizeStructuredError,
+    normalizeErrorText: normalizeErrorText,
+    normalizeRuntimeErrorMessage: normalizeRuntimeErrorMessage,
+    renderOutputData: renderOutputData,
+    conciseSwiWasmOutput: conciseSwiWasmOutput,
+    errorText: errorText
+  };
+}));

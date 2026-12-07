@@ -18,13 +18,16 @@ assert.ok(assets.length > 15, 'the page names its assets');
 for (const asset of assets) {
   const stem = asset.split(/[?#]/)[0];
   if (stem === '/favicon.ico' || stem === '/demonstrator') continue;
-  const file = stem.startsWith('/vendor/') ? path.join(root, 'web', stem)
+  const file = stem.startsWith('/vendor/') || stem === '/swi_wasm_actor_worker.js' ? path.join(root, 'web', stem)
     : stem.startsWith('/img/') ? path.join(root, stem) : null;
   assert.ok(file, 'unexpected asset path ' + asset);
   assert.ok(fs.existsSync(file), 'missing asset ' + asset);
 }
-// The runtime is not loaded yet, and never from a copy.
-assert.ok(!/swi-wasm-node|swipl-bundle|swi_wasm_actor_worker/.test(html), 'no runtime in the phase 3 shell');
+// The browser runtime comes from the tracked links into the pinned package, never a copy.
+for (const link of ['web/swi_wasm_actor_worker.js', 'web/vendor/swi-wasm-node.js']) {
+  assert.ok(fs.lstatSync(path.join(root, link)).isSymbolicLink(), link + ' is the tracked runtime link');
+}
+assert.ok(!/swipl-bundle/.test(html), 'the engine is loaded by the runtime, not the page');
 
 // Copied stylesheets are unchanged; Studio's own layout is in wp-studio.css.
 const cssDir = path.join(root, 'web/vendor/studio/css');
@@ -57,11 +60,21 @@ assert.ok(order('codemirror.min.js') < order('codemirror-placeholder.min.js'));
 assert.ok(order('codemirror.min.js') < order('codemirror-xml.min.js'));
 assert.ok(order('codemirror-xml.min.js') < order('studio/js/components/editor.js'));
 assert.ok(order('wp-client/examples.js') < order('studio/js/components/examples.js'), 'the catalogue before the panel');
+assert.ok(html.indexOf('src="/swi_wasm_actor_worker.js"') > 0 &&
+  html.indexOf('src="/swi_wasm_actor_worker.js"') < order('swi-wasm-node.js'), 'the promise registry before the runtime');
+assert.ok(order('swi-wasm-node.js') < order('wp-client/output-format.js'), 'the runtime before the module made from it');
+assert.ok(order('jquery.min.js') < order('jquery.terminal.min.js'));
+for (const dependency of ['jquery.terminal.min.js', 'swi-wasm-node.js', 'wp-client/query-text.js', 'wp-client/pid-format.js',
+  'wp-client/output-format.js', 'studio/js/toplevel.js']) {
+  assert.ok(order(dependency) < order('studio/js/components/terminal.js'), dependency + ' before the terminal');
+}
 for (const dependency of ['codemirror.min.js', 'wp-client/web-prolog-overlay.js', 'studio/js/editor-search.js', 'studio/js/documents.js']) {
   assert.ok(order(dependency) < order('studio/js/components/editor.js'), dependency + ' before the editor');
 }
 assert.ok(html.indexOf('href="/vendor/codemirror.min.css"') < html.indexOf('href="/vendor/studio/css/studio.css"'),
   "CodeMirror's stylesheet comes before Studio's, which restyles it");
+assert.ok(html.indexOf('href="/vendor/jquery.terminal.min.css"') < html.indexOf('href="/vendor/studio/css/wp-studio.css"'),
+  "jquery.terminal's stylesheet comes before Studio's, which restyles it");
 
 // Inline scripts parse.
 const inline = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);

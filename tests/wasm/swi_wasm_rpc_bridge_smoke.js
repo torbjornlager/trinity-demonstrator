@@ -172,12 +172,23 @@ try {
 } catch (_) {}
 ok(ioOrder[0].status === "error", "render failure replies with an I/O error");
 
-const errorDisplayHelpers = Function("SwiWasmNode",
-  source.slice(
-    source.indexOf("var splitTopLevelArgs ="),
-    source.indexOf("function summarizeStructuredError")
-  ) + "\nreturn { exceptionDisplayTerm, sanitizeDownReasonTerm, humanizePrologErrorTerm, prologTermKindDescription };"
-)(runtime);
+// Error and output text live in the shared module, made from the runtime's
+// term helpers as the page makes it.
+const outputFormat = require("../../web/vendor/wp-client/output-format.js").create(runtime.helpers);
+const errorDisplayHelpers = {
+  exceptionDisplayTerm: runtime.helpers.exceptionDisplayTerm,
+  sanitizeDownReasonTerm: runtime.helpers.sanitizeDownReasonTerm,
+  humanizePrologErrorTerm: outputFormat.humanizePrologErrorTerm,
+  prologTermKindDescription: outputFormat.prologTermKindDescription
+};
+ok(includes('<script src="/vendor/swi-wasm-node.js"></script>\n    <script src="/vendor/wp-client/output-format.js"></script>') &&
+   includes("var WPOutputFormat = window.WPClient.outputFormat;") &&
+   includes("var normalizeErrorText = WPOutputFormat.normalizeErrorText;") &&
+   includes("var humanizePrologErrorTerm = WPOutputFormat.humanizePrologErrorTerm;") &&
+   includes("var renderOutputData = WPOutputFormat.renderOutputData;") &&
+   includes("var exceptionDisplayTerm = SwiWasmNode.helpers.exceptionDisplayTerm;") &&
+   includes("return WPOutputFormat.conciseSwiWasmOutput(text);"),
+   "the page loads the shared error and output text after the runtime");
 const exceptionDisplayTerm = errorDisplayHelpers.exceptionDisplayTerm;
 const humanizePrologErrorTerm = errorDisplayHelpers.humanizePrologErrorTerm;
 
@@ -262,9 +273,7 @@ ok(includes('<script src="/vendor/wp-client/log-format.js"></script>') &&
 const wsSend = embeddedWorkbenchMethod(
   "wsSend", "closeWs"
 );
-const conciseSwiWasmOutput = embeddedWorkbenchMethod(
-  "conciseSwiWasmOutput", "echoSwiWasmOutput"
-);
+const conciseSwiWasmOutput = outputFormat.conciseSwiWasmOutput;
 const replaceIsotopeSession = embeddedWorkbenchMethod(
   "replaceIsotopeSession", "abortIsotopeComputation"
 );

@@ -60,3 +60,24 @@ body.light .CodeMirror span.cm-wp-builtin{color:#006400}
 #side-panel #settings{padding:10px 14px 16px}
 /* On narrow screens the side panel is SXML Studio's drawer:
    body[data-drawer=inspector] in studio-chrome.css. */
+
+/* The terminal: jquery.terminal in the Studio look, with the demonstrator's
+   Next, Stop and Abort controls above it. */
+#side-panel #terminal{display:flex;flex-direction:column;overflow:hidden}
+.wps-terminal{display:flex;flex-direction:column;flex:1;min-height:0}
+.wps-terminal-toolbar{display:flex;align-items:center;gap:6px;padding:6px 10px;border-bottom:1px solid var(--line);background:var(--panel);flex-wrap:wrap}
+.wps-terminal-toolbar .ui-button{display:inline-flex;align-items:center;gap:4px}
+.wps-terminal-toolbar .ui-button:disabled{opacity:.45;cursor:default}
+.wps-terminal-toolbar .icon-only{padding:6px}
+.wps-terminal-state{flex:1;min-width:0;color:var(--muted);font-size:calc(12px * var(--ui-font-scale,1));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wps-terminal-host.terminal{flex:1;min-height:0;padding:10px 12px;
+  --background:var(--editor);--color:var(--fg);--link-color:var(--accent);--size:calc(13 / 12 * var(--ui-font-scale,1));
+  background:var(--editor)!important;color:var(--fg)}
+.wps-terminal-host.terminal,.wps-terminal-host.terminal *{font-family:var(--font-mono)!important}
+.wps-terminal-host .terminal-output .terminal-command{color:var(--fg)}
+.wps-terminal-host .terminal-output .terminal-system-info,.wps-terminal-host .terminal-output .terminal-system-info *{color:var(--muted)!important}
+.wps-terminal-host .terminal-output .wps-terminal-error,.wps-terminal-host .terminal-output .wps-terminal-error *{color:var(--error)!important}
+.wps-terminal-host .terminal-output .wps-terminal-timing,.wps-terminal-host .terminal-output .wps-terminal-timing *{color:#7ae2a1!important}
+body.light .wps-terminal-host .terminal-output .wps-terminal-timing,body.light .wps-terminal-host .terminal-output .wps-terminal-timing *{color:#15803d!important}
+.wps-terminal-host .cmd .cmd-cursor,.wps-terminal-host .cmd .cmd-cursor.cmd-blink{background-color:var(--fg);color:var(--editor)}
+.wps-terminal-host:not(:focus-within) .cmd .cmd-cursor{background-color:transparent!important;color:var(--fg)!important}

@@ -42,7 +42,10 @@
     'panel-left': 'M3 4h18v16H3z M9 4v16',
     'panel-right': 'M3 4h18v16H3z M15 4v16',
     'open-external': 'M14 4h6v6 M20 4l-9 9 M18 14v6H4V6h6',
-    node: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18 M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18'
+    node: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18 M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18',
+    next: 'M5 5l7 7-7 7 M13 5l7 7-7 7',
+    abort: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18 M8.5 8.5l7 7 M15.5 8.5l-7 7',
+    clear: 'M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13'
   };
   var arrowheads = {'flow-right': 'M10 12.5L16 16.5L10 20.5Z', 'flow-down': 'M13.5 10L17.5 16L21.5 10Z'};
 

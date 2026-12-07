@@ -4083,6 +4083,7 @@
             crossorigin="anonymous"></script>
     <script src="/swi_wasm_actor_worker.js?v=20261018-answer-terms-v27"></script>
     <script src="/vendor/swi-wasm-node.js"></script>
+    <script src="/vendor/wp-client/output-format.js"></script>
     <script src="/vendor/wp-client/query-text.js"></script>
     <script src="/vendor/wp-client/log-format.js"></script>
     <script src="/vendor/wp-client/pid-format.js"></script>
@@ -4978,174 +4979,24 @@
 
       var unwrapPrologCompound = SwiWasmNode.helpers.unwrapPrologCompound;
 
-      function humanizeErrorToken(text) {
-        var value = String(text || "").trim();
-        if (/^[a-z][a-z0-9_]*$/.test(value)) {
-          return value.replace(/_/g, " ");
-        }
-        return value;
-      }
-
-      function prologTermKindDescription(text) {
-        var value = String(text || "").trim();
-        if (/^(?:_|[A-Z])[A-Za-z0-9_]*$/.test(value)) {
-          return "a variable";
-        }
-        if (value === "[]" ||
-            /^[a-z][A-Za-z0-9_]*$/.test(value) ||
-            /^'(?:[^'\\]|\\.)*'$/.test(value)) {
-          return "an atom";
-        }
-        if (/^[+-]?[0-9]+$/.test(value)) {
-          return "an integer";
-        }
-        if (/^[+-]?(?:(?:[0-9]+\.[0-9]*)|(?:[0-9]*\.[0-9]+))(?:[eE][+-]?[0-9]+)?$/.test(value) ||
-            /^[+-]?[0-9]+[eE][+-]?[0-9]+$/.test(value)) {
-          return "a float";
-        }
-        if (/^[+-]?[0-9]+r[0-9]+$/.test(value)) {
-          return "a number";
-        }
-        if (/^"(?:[^"\\]|\\.)*"$/.test(value)) {
-          return "a string";
-        }
-        if (/^\[/.test(value)) {
-          return "a list";
-        }
-        if (/^(?:_|[a-z][A-Za-z0-9_]*)\s*\{/.test(value)) {
-          return "a dict";
-        }
-        if (/^(?:[a-z][A-Za-z0-9_]*|'(?:[^'\\]|\\.)*')\s*\(/.test(value)) {
-          return "a compound term";
-        }
-        return "a term";
-      }
+      // Error and output text live in web/vendor/wp-client/output-format.js.
+      var WPOutputFormat = window.WPClient.outputFormat;
+      var humanizeErrorToken = WPOutputFormat.humanizeErrorToken;
+      var prologTermKindDescription = WPOutputFormat.prologTermKindDescription;
 
       var stripRuntimeErrorScaffolding = SwiWasmNode.helpers.stripRuntimeErrorScaffolding;
 
-      function humanizePrologErrorTerm(text) {
-        var value = stripRuntimeErrorScaffolding(text);
-        var args = unwrapPrologCompound(value, "exception");
-        if (args && args.length >= 1) {
-          return humanizePrologErrorTerm(args[0]);
-        }
-        args = unwrapPrologCompound(value, "error");
-        if (args && args.length >= 1) {
-          return humanizePrologErrorTerm(args[0]);
-        }
-        args = unwrapPrologCompound(value, "statechart_startup_error");
-        if (args && args.length >= 1) {
-          var startupMessage = args[0];
-          if (/^"(?:[^"\\]|\\.)*"$/.test(startupMessage)) {
-            try { startupMessage = JSON.parse(startupMessage); } catch (_error) {}
-          }
-          startupMessage = String(startupMessage)
-            .replace(/^Error:\s*/, "")
-            .replace(/^sxml_schema:load_sxml_structure\/2:\s*/, "")
-            .replace(/\s+\(the document does not conform to the SXML 0\.2 grammar\)$/, "");
-          if (/^SXML validation failed\b/.test(startupMessage)) {
-            return startupMessage;
-          }
-          return "Statechart startup error: " + startupMessage;
-        }
-        if (/^Unknown procedure:\s*/.test(value)) {
-          return value;
-        }
-        args = unwrapPrologCompound(value, "existence_error");
-        if (args && args.length >= 2) {
-          if (args[0] === "procedure") {
-            return "Unknown procedure: " + stripPrivateActorModuleIndicator(args[1]);
-          }
-          return "Existence error: " + humanizeErrorToken(args[0]) + " " + args[1];
-        }
-        args = unwrapPrologCompound(value, "permission_error");
-        if (args && args.length >= 3) {
-          return "Permission error: cannot " +
-            humanizeErrorToken(args[0]) + " " +
-            humanizeErrorToken(args[1]) + " " +
-            args[2];
-        }
-        args = unwrapPrologCompound(value, "type_error");
-        if (args && args.length >= 2) {
-          return "Type error: " +
-            humanizeErrorToken(args[0]) + " expected, found " + args[1] +
-            " (" + prologTermKindDescription(args[1]) + ")";
-        }
-        args = unwrapPrologCompound(value, "domain_error");
-        if (args && args.length >= 2) {
-          return "Domain error: expected " +
-            humanizeErrorToken(args[0]) + ", found " + args[1];
-        }
-        args = unwrapPrologCompound(value, "representation_error");
-        if (args && args.length >= 1) {
-          return "Representation error: " + humanizeErrorToken(args[0]);
-        }
-        args = unwrapPrologCompound(value, "evaluation_error");
-        if (args && args.length >= 1) {
-          return "Evaluation error: " + humanizeErrorToken(args[0]);
-        }
-        args = unwrapPrologCompound(value, "resource_error");
-        if (args && args.length >= 1) {
-          return "Resource error: " + humanizeErrorToken(args[0]);
-        }
-        args = unwrapPrologCompound(value, "syntax_error");
-        if (args && args.length >= 1) {
-          return "Syntax error: " + args[0];
-        }
-        args = unwrapPrologCompound(value, "instantiation_error");
-        if (value === "instantiation_error" || (args && args.length <= 1)) {
-          return "Arguments are not sufficiently instantiated";
-        }
-        args = unwrapPrologCompound(value, "system_error");
-        if (value === "system_error") {
-          return "System error";
-        }
-        if (args && args.length >= 1) {
-          return "System error: " + args[0];
-        }
-        return value;
-      }
+      var humanizePrologErrorTerm = WPOutputFormat.humanizePrologErrorTerm;
 
       var exceptionDisplayTerm = SwiWasmNode.helpers.exceptionDisplayTerm;
 
-      function stripPrivateActorModuleIndicator(text) {
-        return String(text || "").replace(/^actor_[A-Za-z0-9_]+:/, "");
-      }
+      var stripPrivateActorModuleIndicator = WPOutputFormat.stripPrivateActorModuleIndicator;
 
       var sanitizeDownReasonTerm = SwiWasmNode.helpers.sanitizeDownReasonTerm;
 
-      function summarizeStructuredError(text) {
-        var value = String(text || "").trim();
-        var labelMatch = value.match(/^([A-Za-z][A-Za-z ]*(?:error|failure):\s*)(.+)$/i);
-        var summarized;
-        if (labelMatch) {
-          summarized = humanizePrologErrorTerm(labelMatch[2]);
-          return labelMatch[1] + summarized;
-        }
-        return humanizePrologErrorTerm(value);
-      }
-
-      function normalizeErrorText(text) {
-        var value = text === undefined || text === null ? "unknown error" : String(text).trim();
-        if (!value) {
-          value = "unknown error";
-        }
-        value = value.replace(/^error:\s*/i, "");
-        value = summarizeStructuredError(value);
-        if (!value) {
-          value = "unknown error";
-        }
-        return value.charAt(0).toUpperCase() + value.slice(1);
-      }
-
-      function normalizeRuntimeErrorMessage(text) {
-        var value = text === undefined || text === null ? "unknown error" : String(text).trim();
-        var match = value.match(/^([A-Za-z][A-Za-z ]*(?:error|failure):\s*)(.+)$/i);
-        if (match) {
-          return match[1] + normalizeErrorText(match[2]);
-        }
-        return normalizeErrorText(value);
-      }
+      var summarizeStructuredError = WPOutputFormat.summarizeStructuredError;
+      var normalizeErrorText = WPOutputFormat.normalizeErrorText;
+      var normalizeRuntimeErrorMessage = WPOutputFormat.normalizeRuntimeErrorMessage;
 
       // Query text helpers live in web/vendor/wp-client/query-text.js.
       var WPQueryText = window.WPClient.queryText;
@@ -5161,19 +5012,7 @@
       var TERMINAL_OUTPUT_BATCH = 500;
       var LOGGER_MAX_ENTRIES = 1000;
 
-      function renderOutputData(data) {
-        var text = String(data);
-        if (text.length >= 2 && text.charAt(0) === '"' && text.charAt(text.length - 1) === '"') {
-          try {
-            var parsed = JSON.parse(text);
-            if (typeof parsed === "string") {
-              return parsed;
-            }
-          } catch (error) {
-          }
-        }
-        return text;
-      }
+      var renderOutputData = WPOutputFormat.renderOutputData;
 
       function parseTraceTerm(text) {
         var match = String(text).match(/^([a-z_][A-Za-z0-9_]*)\((.*)\)$/);
@@ -7593,27 +7432,7 @@
             return text;
           },
           conciseSwiWasmOutput: function(text) {
-            return String(text === undefined || text === null ? "" : text)
-              .replace(/\r/g, "")
-              .split("\n")
-              .filter(function(line) {
-                return !/^Warning:\s+\/(?:worker_)?user_code\.pl:\d+:\s*$/.test(line);
-              })
-              .map(function(line) {
-                var wall = /^%\s+(\S+) seconds wall, \S+ seconds CPU, [0-9][0-9,]* inferences\s*$/.exec(line);
-                if (wall) return "% " + Number(wall[1]).toFixed(3) + " seconds elapsed";
-                var elapsed = /^%\s+[0-9][0-9,]* inferences in (\S+) seconds\s*$/.exec(line);
-                if (elapsed) return "% " + Number(elapsed[1]).toFixed(3) + " seconds elapsed";
-                var timing = /^%\s+([0-9][0-9,]*)\s+inferences,\s+\S+\s+CPU\s+in\s+(\S+)\s+seconds(?:\s+\([^)]*\))?\s*$/.exec(line);
-                if (timing) {
-                  return "% " + Number(timing[2]).toFixed(3) + " seconds elapsed";
-                }
-                var match = /^Warning:\s+Local definition of user:([^\s]+)\s+overrides weak import from swi_wasm_actor_bridge\s*$/.exec(line);
-                return match
-                  ? "Warning: " + match[1] + " replaces the built-in definition."
-                  : line;
-              })
-              .join("\n");
+            return WPOutputFormat.conciseSwiWasmOutput(text);
           },
           echoSwiWasmOutput: function(term, data) {
             var text = this.formatDisplayText(
