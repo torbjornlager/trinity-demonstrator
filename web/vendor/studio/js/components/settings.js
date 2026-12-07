@@ -10,9 +10,10 @@
     props: {
       fontSize: {type: Number, required: true},
       fontWeight: {type: Number, required: true},
-      codeColoring: {type: String, required: true}
+      codeColoring: {type: String, required: true},
+      sxmlColoring: {type: String, required: true}
     },
-    emits: ['update-ui', 'reset-fonts', 'update-code-coloring', 'show-welcome', 'reset-all'],
+    emits: ['update-ui', 'reset-fonts', 'update-code-coloring', 'update-sxml-coloring', 'show-welcome', 'reset-all'],
     data: function() {
       return {weights: [
         {value: 300, label: 'Light'}, {value: 400, label: 'Regular'}, {value: 500, label: 'Medium'},
@@ -34,7 +35,10 @@
   <div class="ui-weight-control"><label for="code-coloring">Web Prolog code colouring</label>\
     <select id="code-coloring" :value="codeColoring" @change="$emit(\'update-code-coloring\', $event.target.value)">\
       <option value="none">None</option><option value="prolog">Built-in</option></select></div>\
-  <p class="hint">Built-in highlights Web Prolog\'s own predicates, as in the demonstrator, which shares this setting.</p>\
+  <div class="ui-weight-control"><label for="sxml-coloring">SXML code colouring</label>\
+    <select id="sxml-coloring" :value="sxmlColoring" @change="$emit(\'update-sxml-coloring\', $event.target.value)">\
+      <option value="none">None</option><option value="xml">XML</option></select></div>\
+  <p class="hint">Built-in highlights Web Prolog\'s own predicates. Both settings are shared with the demonstrator.</p>\
   <h3>Terminal</h3>\
   <p class="hint">Terminal font, output and pid display settings arrive with the terminal. They will be shared with the demonstrator.</p>\
   <h3>Welcome</h3>\

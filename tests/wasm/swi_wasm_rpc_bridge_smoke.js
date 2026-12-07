@@ -71,6 +71,14 @@ const statechartWasmRuntimeSource = fs.readFileSync(
   path.join(process.env.WP_WASM_SOURCE_DIR, "statechart_wasm_runtime.pl"),
   "utf8"
 );
+// The tutorial table and example curation are in the shared catalogue module.
+const examplesModuleSource = fs.readFileSync(
+  path.join(__dirname, "..", "..", "web", "vendor", "wp-client", "examples.js"),
+  "utf8"
+);
+function examplesIncludes(text) {
+  return examplesModuleSource.includes(text);
+}
 const editorFrameSource = fs.readFileSync(
   path.join(__dirname, "..", "..", "web", "editor_frame.html"),
   "utf8"
@@ -547,11 +555,11 @@ ok(includes('<div class="project-title">Web Prolog code</div>') &&
    includes('<div class="project-title">SXML code</div>') &&
    includes('showPrologExamples: function() {\n            return this.hasWorkspacePane;') &&
    includes('showStatechartExamples: function() {\n            return this.hasWorkspacePane && this.effectiveTransportProfile === "actor";') &&
-   includes('if (example.kind === "statechart") {\n              return "actor";') &&
+   examplesIncludes('if (example.kind === "statechart") {\n      return "actor";') &&
    includes(':class="{ \'is-profile-incompatible\': isExampleUnavailable(example) }"'),
    "the Examples drawer reserves its SXML menu for ACTOR profiles");
-ok(includes('"02 grammar.pl": "stateless"') &&
-   includes('"19 promise-and-yield.pl": "stateless"') &&
+ok(examplesIncludes('"02 grammar.pl": "stateless"') &&
+   examplesIncludes('"19 promise-and-yield.pl": "stateless"') &&
    !actorExample("19 promise-and-yield.pl").includes("writeln(") &&
    actorExample("19 promise-and-yield.pl").includes("sleep(0.5)") &&
    actorExample("19 promise-and-yield.pl").includes("timeout(0.1)") &&
@@ -587,25 +595,31 @@ ok(includes('setRequestSource: function(source, id)') &&
    includes('% Loaded the tutorial program.') &&
    !isobaseProfileTutorialSource.includes('data-load="#isobase-basket-source"'),
    "the ISOBASE profile queues temporary request source without consulting a session");
+ok(includes('<script src="/vendor/wp-client/examples.js"></script>') &&
+   includes("var WPExamples = window.WPClient.examples;") &&
+   includes("return WPExamples.isExampleUnavailable(example, this.effectiveTransportProfile);") &&
+   includes("var examples = WPExamples.examplesFromIndex(json, self.isBrowserSwiWasmMode);"),
+   "the page loads the shared example catalogue");
 ok(includes(':href="profileTutorial.path"') &&
    includes('{{ profileTutorial.label }}') &&
-   includes('path: "/isobase-profile-tutorial"') &&
-   includes('label: "The ISOBASE profile"') &&
-   includes('path: "/isotope-profile-tutorial"') &&
-   includes('label: "The ISOTOPE profile"') &&
-   includes('path: "/actor-profile-tutorial"') &&
-   includes('label: "The ACTOR profile"') &&
+   examplesIncludes('path: "/isobase-profile-tutorial"') &&
+   examplesIncludes('label: "The ISOBASE profile"') &&
+   examplesIncludes('path: "/isotope-profile-tutorial"') &&
+   examplesIncludes('label: "The ISOTOPE profile"') &&
+   examplesIncludes('path: "/actor-profile-tutorial"') &&
+   examplesIncludes('label: "The ACTOR profile"') &&
    includes(':href="profileTutorial.apiPath"') &&
    includes('{{ profileTutorial.apiLabel }}') &&
-   includes('apiPath: "/isobase-api-tutorial"') &&
-   includes('apiLabel: "The stateless HTTP API"') &&
-   includes('apiPath: "/isotope-api-tutorial"') &&
-   includes('apiLabel: "The semi-stateful HTTP API"') &&
-   includes('apiPath: "/actor-api-tutorial"') &&
-   includes('apiLabel: "The stateful WebSocket API"') &&
+   examplesIncludes('apiPath: "/isobase-api-tutorial"') &&
+   examplesIncludes('apiLabel: "The stateless HTTP API"') &&
+   examplesIncludes('apiPath: "/isotope-api-tutorial"') &&
+   examplesIncludes('apiLabel: "The semi-stateful HTTP API"') &&
+   examplesIncludes('apiPath: "/actor-api-tutorial"') &&
+   examplesIncludes('apiLabel: "The stateful WebSocket API"') &&
    includes(':href="profileTutorial.behaviourPath"') &&
    includes('{{ profileTutorial.behaviourLabel }}') &&
-   !includes('behaviourPath: "/statechart-behaviour-tutorial"') &&
+   !examplesIncludes('behaviourPath: "/statechart-behaviour-tutorial"') &&
+   includes("return WPExamples.tutorialsForProfile(profile);") &&
    !includes('href="/wp-tutorial"') &&
    !includes('>Web Prolog Tutorial</a>'),
    "the Tutorials drawer exposes profile and API tutorials for each profile");

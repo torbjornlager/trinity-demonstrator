@@ -121,7 +121,11 @@ const normalizeCodeColoringValue = Function('return (' +
   html.match(/^          normalizeCodeColoringValue: (function\(kind, value\) \{[\s\S]*?^          \})/m)[1] + ')')();
 for (const value of ['prolog', 'none', 'xml', null, '', 'Prolog']) {
   assert.equal(p.normalizeCodeColoring(value), normalizeCodeColoringValue('prolog', value), 'code colouring ' + value);
+  assert.equal(p.normalizeSxmlColoring(value), normalizeCodeColoringValue('statechart', value), 'SXML colouring ' + value);
 }
+assert.equal(colouringPrefs.sxmlColoring(), 'none');
+assert.equal(colouringPrefs.setSxmlColoring('xml'), 'xml');
+assert.equal(colouring.storage.get('wb.sxmlCodeColoring'), 'xml');
 
 // apply() sets the demonstrator's attributes and the Studio stylesheets' hooks.
 const props = {};

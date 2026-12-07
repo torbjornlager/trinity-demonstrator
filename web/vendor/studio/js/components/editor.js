@@ -1,7 +1,9 @@
 /* Web Prolog Studio editor pane: CodeMirror in the page, with document
-   actions (New, Open, Save, Save as, rename), recovery of the document after a
-   reload, SXML Studio's find and replace, and the demonstrator's Web Prolog
-   predicate highlighting. Running the program arrives with the terminal. */
+   actions (New, Open, Save, Save as, rename), opening examples, recovery of
+   the document after a reload, SXML Studio's find and replace, and the
+   demonstrator's code colouring: Web Prolog predicates, or XML for SXML
+   documents (source only; the diagram comes later). Running the program
+   arrives with the terminal. */
 (function(root) {
   'use strict';
   var docs = root.WPStudio && root.WPStudio.documents;
@@ -19,8 +21,10 @@
   root.WPStudio.components.WpEditorPane = {
     name: 'WpEditorPane',
     props: {
-      codeColoring: {type: String, required: true}
+      codeColoring: {type: String, required: true},
+      sxmlColoring: {type: String, required: true}
     },
+    emits: ['document-changed'],
     data: function() {
       return {
         name: docs.DEFAULT_NAME,
@@ -44,12 +48,18 @@
       };
     },
     computed: {
+      kind: function() { return docs.kindForName(this.name); },
+      kindLabel: function() { return this.kind === 'statechart' ? 'SXML' : 'Web Prolog'; },
+      kindBadge: function() { return this.kind === 'statechart' ? 'SXML' : 'PL'; },
       footText: function() {
-        return this.message || ('Web Prolog · Line ' + this.cursor.line + ', column ' + this.cursor.ch);
+        return this.message || (this.kindLabel + ' · Line ' + this.cursor.line + ', column ' + this.cursor.ch);
       }
     },
     watch: {
-      codeColoring: function() { this.applyCodeColoring(); }
+      codeColoring: function() { this.applyCodeColoring(); },
+      sxmlColoring: function() { this.applyCodeColoring(); },
+      kind: function() { this.applyCodeColoring(); },
+      name: function(name) { this.$emit('document-changed', name); }
     },
     mounted: function() {
       var self = this;
@@ -110,10 +120,14 @@
       },
       say: function(text) { this.message = text; },
       run: function(action) { this[action](); },
+      // As the demonstrator's editor frame: XML mode for SXML with XML
+      // colouring, the predicate overlay for Web Prolog with Built-in.
       applyCodeColoring: function() {
         var overlay = root.WPClient.webPrologOverlay.overlay;
+        var statechart = this.kind === 'statechart';
         this.editor.removeOverlay(overlay);
-        if (this.codeColoring === 'prolog') this.editor.addOverlay(overlay);
+        this.editor.setOption('mode', statechart && this.sxmlColoring === 'xml' ? 'xml' : null);
+        if (!statechart && this.codeColoring === 'prolog') this.editor.addOverlay(overlay);
       },
       changed: function() {
         var self = this;
@@ -145,6 +159,22 @@
         this.saveRecovery();
         this.editor.focus();
         return true;
+      },
+      // Opens an example from the examples index, as a new document.
+      openExample: function(example) {
+        var self = this;
+        this.say('Loading ' + example.name + '…');
+        return root.fetch(example.url, {cache: 'no-store', headers: {Accept: 'text/plain'}}).then(function(response) {
+          if (!response.ok) throw new Error(response.status + ' ' + response.statusText);
+          return response.text();
+        }).then(function(text) {
+          var opened = self.replaceDocument(example.name, text, null);
+          self.say(opened ? 'Opened example ' + example.name : '');
+          return opened;
+        }).catch(function(error) {
+          self.say('Could not load ' + example.name + ': ' + error.message);
+          return false;
+        });
       },
       newDocument: function() {
         if (this.replaceDocument(docs.DEFAULT_NAME, '', null)) this.say('New document');
@@ -221,9 +251,9 @@
       }
     },
     template: '\
-<section class="editor-pane" aria-label="Program editor">\
+<section class="editor-pane" :aria-label="kindLabel + \' editor\'">\
   <div class="editor-tabs">\
-    <span class="file-icon" title="Web Prolog">PL</span>\
+    <span class="file-icon" :title="kindLabel">{{ kindBadge }}</span>\
     <button id="filename" type="button" aria-haspopup="dialog" aria-controls="rename-document" title="Rename document"\
       @click="startRename">{{ name }}</button>\
     <span id="dirty" :aria-label="dirty ? \'Unsaved changes\' : null" :title="dirty ? \'Unsaved changes\' : null">{{ dirty ? \'*\' : \'\' }}</span>\

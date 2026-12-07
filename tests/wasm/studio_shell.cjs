@@ -54,6 +54,9 @@ const order = name => {
 };
 assert.ok(order('vue.global.prod.js') < order('studio/js/components/icons.js'));
 assert.ok(order('codemirror.min.js') < order('codemirror-placeholder.min.js'));
+assert.ok(order('codemirror.min.js') < order('codemirror-xml.min.js'));
+assert.ok(order('codemirror-xml.min.js') < order('studio/js/components/editor.js'));
+assert.ok(order('wp-client/examples.js') < order('studio/js/components/examples.js'), 'the catalogue before the panel');
 for (const dependency of ['codemirror.min.js', 'wp-client/web-prolog-overlay.js', 'studio/js/editor-search.js', 'studio/js/documents.js']) {
   assert.ok(order(dependency) < order('studio/js/components/editor.js'), dependency + ' before the editor');
 }

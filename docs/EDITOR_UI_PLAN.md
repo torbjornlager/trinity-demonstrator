@@ -9,7 +9,7 @@ and has the features of the current demonstrator
 > **Status (7 December 2026).** Work started on branch `studio-20261207`.
 > Phase 0 is recorded, the phase 1 checklist is drafted with proposed marks
 > awaiting agreement, phase 2 has three slices done, the phase 3 shell is
-> built, and phase 4 has its editor (see [Progress](#progress)). The decisions under [Decided](#decided) were made on
+> built, and phase 4 has its editor and examples (see [Progress](#progress)). The decisions under [Decided](#decided) were made on
 > 7 December 2026; the rest are listed under [Open decisions](#open-decisions).
 
 ## Starting points
@@ -180,6 +180,8 @@ roughly one module per area:
   recognition, with the caller passing which nodes are local (slice 3, done);
 - Web Prolog predicate highlighting for CodeMirror, moved from
   `web/editor_frame.html` into `web-prolog-overlay.js` (phase 4, done);
+- example curation, profile availability, the examples index and the
+  tutorials for each profile: `examples.js` (phase 4, done);
 
 - node discovery, profiles and sign-in URLs (uses `web/vendor/trinity-host.js`);
 - the three transports (`actor`, `isotope`, `stateless`), with prompt
@@ -441,7 +443,19 @@ Slices:
    (`web/vendor/wp-client/web-prolog-overlay.js`, identical on 30,000 random
    lines), and so is its setting, `wb.webPrologCodeColoring`, which defaults
    to None as in the demonstrator.
-2. Examples and tutorials in the left panel.
+2. **Examples and tutorials (done 7 December 2026).** The left panel lists
+   the demonstrator's curated Web Prolog and SXML examples from the node's
+   examples index (or the static build's `examples_index.json`), and the
+   tutorials for the ACTOR profile, since Studio runs against the browser
+   node. Curation, profile availability, index parsing and the tutorial tables
+   moved unchanged from `demonstrator.html` into
+   `web/vendor/wp-client/examples.js` (identical on 1,206 comparisons);
+   `tools/test_open_exercises.py` now reads the curation there. Opening an
+   example asks before replacing unsaved edits. The editor takes its kind from
+   the extension: `.xml` and `.sxml` are SXML, source only, with the shared
+   `wb.sxmlCodeColoring` setting (None or XML). Tutorials open in a new tab
+   until Studio has a tutorial frame, because a tutorial page on its own has
+   no Load and Call bridge.
 3. The terminal and browser-node query running, including consulting the
    editor's program.
 4. The logger.
@@ -482,6 +496,7 @@ The SXML diagram, a native console, replacing the demonstrator, and possibly
 | 7 Dec 2026 | 2 | Slice 3: pid and answer display moved to `web/vendor/wp-client/pid-format.js`; transport lines added to `log-format.js` |
 | 7 Dec 2026 | 3 | Page shell built: copied stylesheets, components, shared preferences; viewable in the static build |
 | 7 Dec 2026 | 4 | Slice 1: editor with document actions, recovery, find and replace and shared highlighting |
+| 7 Dec 2026 | 4 | Slice 2: examples and tutorials; catalogue moved to `web/vendor/wp-client/examples.js`; SXML source kind |
 
 ## Serving
 

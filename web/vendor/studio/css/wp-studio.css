@@ -9,18 +9,22 @@
 /* Examples on the left, as in the demonstrator. */
 #examples-panel{background:var(--panel);border-right:1px solid var(--line);overflow:auto;min-width:0}
 #examples-title{font-size:calc(14px * var(--ui-font-scale,1));padding:0 12px;margin:0;height:52px;display:flex;align-items:center;border-bottom:1px solid var(--line)}
-.wps-example-group{padding:8px 12px 4px}
-.wps-example-group h3{font-size:calc(12px * var(--ui-font-scale,1));font-weight:600;margin:4px 0}
-.wps-example-group .hint{margin:2px 0 8px}
+.wps-example-group{padding:8px 8px 4px}
+.wps-example-group h3{font-size:calc(12px * var(--ui-font-scale,1));font-weight:600;margin:4px 4px 6px}
+.wps-example-group .hint,.wps-examples-status{margin:2px 4px 8px}
+.wps-examples-status{padding:8px}
+.wps-example-list{list-style:none;margin:0;padding:0;display:grid;gap:1px}
+.wps-example-list a{display:flex;align-items:center;gap:6px;padding:5px 8px;border-radius:6px;color:var(--muted);font-size:calc(13px * var(--ui-font-scale,1));line-height:1.35;text-decoration:none;overflow-wrap:anywhere}
+.wps-example-list a:hover,.wps-example-list a[aria-current=true]{background:var(--accent-bg);color:var(--accent);text-decoration:none}
+.wps-example-list .ui-icon{width:13px;height:13px;margin-left:auto;opacity:.7}
+.wps-link-button{border:0;background:transparent;padding:0;color:var(--accent);text-decoration:underline}
 @media(min-width:861px){
-.studio.with-examples{grid-template-columns:clamp(155px,15vw,220px) minmax(260px,1fr) 5px var(--right)}
+.studio.with-examples{grid-template-columns:clamp(180px,17vw,260px) minmax(260px,1fr) 5px var(--right)}
 }
 @media(max-width:860px){
 .studio.with-examples{grid-template-rows:auto minmax(0,1fr)}
-#examples-panel{display:flex;align-items:center;gap:12px;border-right:0;border-bottom:1px solid var(--line);overflow-x:auto}
-#examples-title{height:auto;border:0}
-.wps-example-group{display:flex;align-items:center;gap:8px;padding:6px 0;white-space:nowrap}
-.wps-example-group .hint{display:none}
+#examples-panel{max-height:32vh;border-right:0;border-bottom:1px solid var(--line)}
+#examples-title{height:auto;padding:10px 12px 0;border:0}
 }
 
 /* Header: a quiet preview badge, the demonstrator link and panel toggles. */

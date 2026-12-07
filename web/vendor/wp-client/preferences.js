@@ -20,6 +20,7 @@
   var THEME_COOKIE = "wp_theme_mode";
   var THEME_KEY = "wb.themeMode";
   var CODE_COLORING_KEY = "wb.webPrologCodeColoring";
+  var SXML_COLORING_KEY = "wb.sxmlCodeColoring";
   var UI_KEY = "wps.ui.v1";
   var LAYOUT_KEY = "wps.layout.v1";
   var WELCOME_KEY = "wps.welcomeDismissed";
@@ -88,6 +89,11 @@
   // As the demonstrator's normalizeCodeColoringValue for Web Prolog code.
   function normalizeCodeColoring(value) {
     return value === "prolog" ? "prolog" : "none";
+  }
+
+  // As the demonstrator's normalizeCodeColoringValue for SXML code.
+  function normalizeSxmlColoring(value) {
+    return value === "xml" ? "xml" : "none";
   }
 
   function normalizeUi(value) {
@@ -180,6 +186,13 @@
         env.storage.setItem(CODE_COLORING_KEY, next);
         return next;
       },
+      // Editor colouring for SXML code, shared with the demonstrator.
+      sxmlColoring: function() { return normalizeSxmlColoring(env.storage.getItem(SXML_COLORING_KEY)); },
+      setSxmlColoring: function(value) {
+        var next = normalizeSxmlColoring(value);
+        env.storage.setItem(SXML_COLORING_KEY, next);
+        return next;
+      },
       ui: function() { return normalizeUi(readJson(UI_KEY)); },
       setUi: function(value) {
         var next = normalizeUi(value);
@@ -225,6 +238,7 @@
     THEME_COOKIE: THEME_COOKIE,
     THEME_KEY: THEME_KEY,
     CODE_COLORING_KEY: CODE_COLORING_KEY,
+    SXML_COLORING_KEY: SXML_COLORING_KEY,
     UI_KEY: UI_KEY,
     LAYOUT_KEY: LAYOUT_KEY,
     WELCOME_KEY: WELCOME_KEY,
@@ -238,6 +252,7 @@
     normalizeTheme: normalizeTheme,
     resolvedTheme: resolvedTheme,
     normalizeCodeColoring: normalizeCodeColoring,
+    normalizeSxmlColoring: normalizeSxmlColoring,
     normalizeUi: normalizeUi,
     normalizeLayout: normalizeLayout,
     create: create,

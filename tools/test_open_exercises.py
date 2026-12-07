@@ -168,7 +168,8 @@ def main():
                     assert info['auth'] == 'open', info
                     with urlopen(url+'/examples_index', timeout=5) as response:
                         index = json.load(response)
-                    html = (ROOT/'web/demonstrator.html').read_text()
+                    # The drawer curation is shared with Web Prolog Studio.
+                    html = (ROOT/'web/vendor/wp-client/examples.js').read_text()
                     mode = re.search(r'var HIDE_EXPERIMENTAL_EXAMPLES\s*=\s*(true|false)\s*;', html)
                     visibility = re.search(r'var hidden = example.kind === "statechart"\s*\?\s*(\[[0-9, ]+\])\s*:\s*(\[[0-9, ]+\])', html)
                     if not mode or not visibility:

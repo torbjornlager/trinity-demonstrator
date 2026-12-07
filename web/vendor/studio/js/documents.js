@@ -15,8 +15,8 @@
   var DEFAULT_NAME = 'untitled.pl';
   var RECOVERY_KEY = 'wps.recovery.v1';
   var TEXT_TYPE = 'text/plain;charset=utf-8';
-  var OPEN_ACCEPT = '.pl,.pro,.prolog,.txt';
-  var FILE_TYPES = [{description: 'Prolog source', accept: {'text/plain': ['.pl', '.pro', '.prolog', '.txt']}}];
+  var OPEN_ACCEPT = '.pl,.pro,.prolog,.txt,.xml,.sxml';
+  var FILE_TYPES = [{description: 'Prolog or SXML source', accept: {'text/plain': ['.pl', '.pro', '.prolog', '.txt', '.xml', '.sxml']}}];
 
   // A usable filename, with .pl added when there is no extension; null when
   // the name is empty or has characters that file systems reject.
@@ -24,6 +24,11 @@
     var name = String(value === undefined || value === null ? '' : value).trim();
     if (!name || name === '.' || name === '..' || /[\/\\:*?"<>|\x00-\x1f]/.test(name)) return null;
     return /\.[^.]+$/.test(name) ? name : name + (extension || '.pl');
+  }
+
+  // The editor kind for a filename: SXML statecharts, or Web Prolog.
+  function kindForName(name) {
+    return /\.(?:xml|sxml|statechart)$/i.test(String(name || '')) ? 'statechart' : 'prolog';
   }
 
   function normalizeText(text) {
@@ -130,6 +135,7 @@
     RECOVERY_KEY: RECOVERY_KEY,
     OPEN_ACCEPT: OPEN_ACCEPT,
     documentName: documentName,
+    kindForName: kindForName,
     normalizeText: normalizeText,
     isDirty: isDirty,
     recoveryRecord: recoveryRecord,

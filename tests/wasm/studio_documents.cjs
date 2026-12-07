@@ -19,6 +19,12 @@ async function main() {
     assert.equal(d.documentName(bad), null, JSON.stringify(bad));
   }
 
+  // Kinds follow the extension.
+  assert.equal(d.kindForName('02 spaghetti.xml'), 'statechart');
+  assert.equal(d.kindForName('chart.SXML'), 'statechart');
+  assert.equal(d.kindForName('01 queens.pl'), 'prolog');
+  assert.equal(d.kindForName('notes.txt'), 'prolog');
+
   // Dirty state and recovery compare text with line endings normalised.
   const doc = {name: 'q.pl', source: 'a.\nb.\n'};
   assert.equal(d.isDirty(doc, 'a.\r\nb.\r\n'), false);

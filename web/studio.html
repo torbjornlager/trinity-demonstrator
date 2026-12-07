@@ -19,8 +19,10 @@
 <script src="/vendor/vue.global.prod.js"></script>
 <script src="/vendor/codemirror.min.js"></script>
 <script src="/vendor/codemirror-placeholder.min.js"></script>
+<script src="/vendor/codemirror-xml.min.js"></script>
 <script src="/vendor/wp-client/preferences.js"></script>
 <script src="/vendor/wp-client/web-prolog-overlay.js"></script>
+<script src="/vendor/wp-client/examples.js"></script>
 <script src="/vendor/studio/js/editor-search.js"></script>
 <script src="/vendor/studio/js/documents.js"></script>
 <script src="/vendor/studio/js/components/icons.js"></script>
@@ -50,8 +52,10 @@
     @set-theme="setTheme" @toggle-examples="toggleExamples" @toggle-drawer="drawerOpen = !drawerOpen"
     @help="welcomeOpen = true"></wp-studio-header>
   <main class="studio" :class="{'with-examples': examplesVisible}" :style="studioStyle">
-    <wp-examples-panel v-if="examplesVisible"></wp-examples-panel>
-    <wp-editor-pane ref="editor" :code-coloring="codeColoring"></wp-editor-pane>
+    <wp-examples-panel v-if="examplesVisible" :current-url="currentExample ? currentExample.url : ''"
+      @open-example="openExample"></wp-examples-panel>
+    <wp-editor-pane ref="editor" :code-coloring="codeColoring" :sxml-coloring="sxmlColoring"
+      @document-changed="documentChanged"></wp-editor-pane>
     <div class="divider" id="right-divider" role="separator" tabindex="0" aria-label="Resize side panel"
       aria-orientation="vertical" aria-controls="side-panel" :aria-valuenow="rightWidth"
       :aria-valuemin="280" :aria-valuemax="maxRightWidth()"
@@ -75,7 +79,8 @@
       </div>
       <div id="settings" class="side-view settings-view" role="tabpanel" aria-labelledby="tab-settings" v-show="sideTab === 'settings'">
         <wp-settings :font-size="fontSize" :font-weight="fontWeight" :code-coloring="codeColoring"
-          @update-ui="setUi" @reset-fonts="resetFonts" @update-code-coloring="setCodeColoring"
+          :sxml-coloring="sxmlColoring" @update-ui="setUi" @reset-fonts="resetFonts"
+          @update-code-coloring="setCodeColoring" @update-sxml-coloring="setSxmlColoring"
           @show-welcome="welcomeOpen = true" @reset-all="resetAll"></wp-settings>
       </div>
     </section>
@@ -114,6 +119,8 @@
           fontSize: ui.fontSize,
           fontWeight: ui.fontWeight,
           codeColoring: stored.codeColoring(),
+          sxmlColoring: stored.sxmlColoring(),
+          currentExample: null,
           examplesVisible: layout.examplesVisible,
           rightWidth: layout.rightWidth,
           sideTab: layout.sideTab,
@@ -174,6 +181,19 @@
         },
         setCodeColoring: function(value) {
           this.codeColoring = stored.setCodeColoring(value);
+        },
+        setSxmlColoring: function(value) {
+          this.sxmlColoring = stored.setSxmlColoring(value);
+        },
+        openExample: function(example) {
+          var self = this;
+          this.$refs.editor.openExample(example).then(function(opened) {
+            if (opened) self.currentExample = example;
+          });
+        },
+        // The example stays marked while its document is open under its name.
+        documentChanged: function(name) {
+          if (this.currentExample && this.currentExample.name !== name) this.currentExample = null;
         },
         resetFonts: function() {
           this.setUi(preferences.UI_DEFAULTS);

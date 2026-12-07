@@ -12,6 +12,7 @@ remoteNodes.push({url:'https://n7.elfenbenstornet.se',runtime:'eclipse'});
 const context = vm.createContext({URL, window:{location},
   normalizeNodeUrl:helpers.normalizeNodeUrl, isLoopbackHost:helpers.isLoopbackHost,
   browserRuntimeRouteState:()=>({main:false,worker:false}),
+  WPExamples:require('../web/vendor/wp-client/examples.js'),
   TrinityHost:createHost({remoteNodes},location)});
 for (const name of ['portalHrefForNodeUrl','loopbackNodeLabel','nodeLabelForUrl',
                     'derivePortalNodeUrls','profileTutorialForCurrentRuntime']) {
