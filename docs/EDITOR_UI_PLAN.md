@@ -438,7 +438,8 @@ Built on 7 December 2026:
 
 A local node cannot serve `/studio` until the native node has a `studio`
 route (see [Serving](#serving)). Until then the shell is seen in the static
-build, which already includes it.
+build, which already includes it, or with `tools/serve-studio.cjs` (from
+phase 5).
 
 ### Phase 4: browser node
 
@@ -628,6 +629,14 @@ The SXML diagram, a native console, replacing the demonstrator, and possibly
   at pin `3b46067` the general prefix routes are `/img/`, `/vendor/`,
   `/examples/`, `/statecharts/` and `/wasm/`, and `/vendor/` serves any file
   under `web/vendor/` (JavaScript, CSS and fonts with proper types).
+- **Until then, for development.** `node tools/serve-studio.cjs NODE-URL PORT`
+  (for example `http://localhost:3052 3062`, then open
+  `http://localhost:3062/studio`) serves this checkout's `web/` files on the
+  same origin as a running local node and passes every other request,
+  WebSocket upgrades included, to the node. The page takes that node as its
+  own, with the node's cookies and without CORS, which the local nodes do not
+  send. It listens on 127.0.0.1 only and proxies plain `http://` nodes;
+  `tools/test-serve-studio.cjs` checks it against a fake node.
 - **Static build.** `tools/package_demonstrator.py` already picks up every
   `web/*.html` except `admin.html` and `discovery-hub.html`, so `studio.html`
   gets a `studio` route there automatically, and its asset rewriting already
