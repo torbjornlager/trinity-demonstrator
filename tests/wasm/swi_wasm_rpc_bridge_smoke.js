@@ -235,21 +235,18 @@ const swiWasmValueRenderer = {
     "formatSwiWasmAtom", "reconnectActiveTransport"
   )
 };
-const formatJavaScriptObject = embeddedWorkbenchMethod(
-  "formatJavaScriptObject", "logSwiWasmWorkerTraffic"
-);
-const protocolLogFieldOrder = embeddedWorkbenchMethod(
-  "protocolLogFieldOrder", "sortProtocolLogValue"
-);
-const sortProtocolLogValue = embeddedWorkbenchMethod(
-  "sortProtocolLogValue", "cropProtocolLogValue"
-);
-const cropProtocolLogValue = embeddedWorkbenchMethod(
-  "cropProtocolLogValue", "prettyJsonText"
-);
-const prettyJsonText = embeddedWorkbenchMethod(
-  "prettyJsonText", "formatQueryParams"
-);
+// The page takes its protocol logger formatting from the shared module.
+const logFormat = require("../../web/vendor/wp-client/log-format.js");
+const formatJavaScriptObject = logFormat.formatJavaScriptObject;
+const protocolLogFieldOrder = logFormat.protocolLogFieldOrder;
+const sortProtocolLogValue = logFormat.sortProtocolLogValue;
+const cropProtocolLogValue = logFormat.cropProtocolLogValue;
+const prettyJsonText = logFormat.prettyJsonText;
+ok(includes('<script src="/vendor/wp-client/log-format.js"></script>') &&
+   includes("var WPLogFormat = window.WPClient.logFormat;") &&
+   includes("return WPLogFormat.prettyJsonText(text);") &&
+   includes("return WPLogFormat.formatJavaScriptObject(value, level, ancestors);"),
+   "the page loads the shared protocol logger formatting");
 const wsSend = embeddedWorkbenchMethod(
   "wsSend", "closeWs"
 );

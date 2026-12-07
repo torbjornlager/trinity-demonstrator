@@ -8,7 +8,7 @@ and has the features of the current demonstrator
 
 > **Status (7 December 2026).** Work started on branch `studio-20261207`.
 > Phase 0 is recorded, the phase 1 checklist is drafted with proposed marks
-> awaiting agreement, and phase 2 has its first slice (see
+> awaiting agreement, and phase 2 has two slices done (see
 > [Progress](#progress)). The decisions under [Decided](#decided) were made on
 > 7 December 2026; the rest are listed under [Open decisions](#open-decisions).
 
@@ -172,7 +172,9 @@ The demonstrator's non-presentation logic moves into `web/vendor/wp-client/`,
 roughly one module per area:
 
 - query text: `$Var` handling, `src_text(<editor>)` expansion, comment
-  stripping and negation escaping (first slice, done);
+  stripping and negation escaping (slice 1, done);
+- protocol logger formatting: field order, cropping, pretty JSON, query
+  parameters and object literals (slice 2, done);
 
 - node discovery, profiles and sign-in URLs (uses `web/vendor/trinity-host.js`);
 - the three transports (`actor`, `isotope`, `stateless`), with prompt
@@ -421,6 +423,7 @@ The SXML diagram, a native console, replacing the demonstrator, and possibly
 | 7 Dec 2026 | 0 | Started on branch `studio-20261207`; scheduling recorded |
 | 7 Dec 2026 | 1 | Checklist drafted with proposed marks |
 | 7 Dec 2026 | 2 | Slice 1: query text moved to `web/vendor/wp-client/query-text.js` |
+| 7 Dec 2026 | 2 | Slice 2: logger formatting moved to `web/vendor/wp-client/log-format.js` |
 
 ## Serving
 
