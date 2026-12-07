@@ -1,0 +1,46 @@
+{
+  "description": "Stylesheets copied unchanged from SXML Studio for Web Prolog Studio. Do not edit them here: put changes in wp-studio.css, or recopy from a newer commit and update this record. See docs/EDITOR_UI_PLAN.md.",
+  "repository": "https://github.com/torbjornlager/book-project-home.git",
+  "commit": "de358c44bed104ac4e922fc728f57e6679eedf3d",
+  "copied": "2026-12-07",
+  "files": [
+    {
+      "file": "studio-fonts.css",
+      "source": "sxml-studio/studio-fonts.css",
+      "sha256": "11c5afbd0080e54d1d3941fd42dbafc3dfac47cf9323154a753d5a95ca85d179"
+    },
+    {
+      "file": "studio.css",
+      "source": "sxml-studio/studio.css",
+      "sha256": "3076333b2a49e683cdcff2501e7914d22735525b0729f69027d162ad9001ff14"
+    },
+    {
+      "file": "sxml-studio.css",
+      "source": "sxml-studio/sxml-studio.css",
+      "sha256": "3e93fb0282a7ed56f27416f42df4ddf07070914c739ca3dfcdf506dcb2cb56a7"
+    },
+    {
+      "file": "studio-chrome.css",
+      "source": "sxml-studio/studio-chrome.css",
+      "sha256": "8d7ef73ba4fcf461f09117bfab974905ef52cd8c5c297d70aec852f09d79ad03"
+    },
+    {
+      "file": "studio-welcome.css",
+      "source": "sxml-studio/studio-welcome.css",
+      "sha256": "f35edfed1b11a09824a8161d950eaaacc860dbb8e5ea6ef170e54fa06848e284"
+    },
+    {
+      "file": "studio-tour.css",
+      "source": "sxml-studio/studio-tour.css",
+      "sha256": "9e22f119b09cfed0cb58a274158f25ce864de5bfe223946f4748c31dc03a18ae"
+    }
+  ],
+  "derived": [
+    {
+      "file": "../js/components/icons.js",
+      "source": "sxml-studio/js/studio-chrome.js",
+      "source_sha256": "e0a99787944cc06f937c29e8b5b9efc0411781f9cd8cb8d4b09dcac6941fb48c",
+      "note": "The SVG icon paths only, used in a Vue component."
+    }
+  ]
+}

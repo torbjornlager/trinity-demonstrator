@@ -1,0 +1,5 @@
+/* Shared families for the interface, code, diagram measurement and exports. */
+:root{
+  --font-ui:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --font-mono:ui-monospace,"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
+}

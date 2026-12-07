@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Web Prolog Studio</title>
+<link rel="shortcut icon" href="/favicon.ico">
+<!-- SXML Studio's stylesheets, copied unchanged (see /vendor/studio/css/PROVENANCE.json),
+     in SXML Studio's cascade order, then Web Prolog Studio's own layout. -->
+<link rel="stylesheet" href="/vendor/studio/css/studio-fonts.css">
+<link rel="stylesheet" href="/vendor/studio/css/studio.css">
+<link rel="stylesheet" href="/vendor/studio/css/sxml-studio.css">
+<link rel="stylesheet" href="/vendor/studio/css/studio-chrome.css">
+<link rel="stylesheet" href="/vendor/studio/css/studio-tour.css">
+<link rel="stylesheet" href="/vendor/studio/css/studio-welcome.css">
+<link rel="stylesheet" href="/vendor/studio/css/wp-studio.css">
+<script src="/vendor/trinity-host.js"></script>
+<script src="/vendor/vue.global.prod.js"></script>
+<script src="/vendor/wp-client/preferences.js"></script>
+<script src="/vendor/studio/js/components/icons.js"></script>
+<script src="/vendor/studio/js/components/header.js"></script>
+<script src="/vendor/studio/js/components/examples.js"></script>
+<script src="/vendor/studio/js/components/editor.js"></script>
+<script src="/vendor/studio/js/components/terminal.js"></script>
+<script src="/vendor/studio/js/components/logger.js"></script>
+<script src="/vendor/studio/js/components/settings.js"></script>
+<script src="/vendor/studio/js/components/statusbar.js"></script>
+<script src="/vendor/studio/js/components/welcome.js"></script>
+</head>
+<body data-view="source">
+<script>
+  // Apply the colour mode and typography before the interface is drawn.
+  (function() {
+    var preferences = window.WPClient.preferences;
+    var stored = preferences.create();
+    preferences.apply(document, stored.resolvedTheme(), stored.ui());
+  })();
+</script>
+<div id="app"></div>
+
+<script type="text/x-template" id="studio-template">
+  <wp-studio-header :theme="theme" brand-src="/img/spider-agent.png" demonstrator-href="/demonstrator"
+    :examples-visible="examplesVisible" :drawer-open="drawerOpen"
+    @set-theme="setTheme" @toggle-examples="toggleExamples" @toggle-drawer="drawerOpen = !drawerOpen"
+    @help="welcomeOpen = true"></wp-studio-header>
+  <main class="studio" :class="{'with-examples': examplesVisible}" :style="studioStyle">
+    <wp-examples-panel v-if="examplesVisible"></wp-examples-panel>
+    <wp-editor-pane></wp-editor-pane>
+    <div class="divider" id="right-divider" role="separator" tabindex="0" aria-label="Resize side panel"
+      aria-orientation="vertical" aria-controls="side-panel" :aria-valuenow="rightWidth"
+      :aria-valuemin="280" :aria-valuemax="maxRightWidth()"
+      @pointerdown="startResize" @keydown="resizeByKey"></div>
+    <section id="side-panel" class="query-pane" aria-label="Terminal, logger and settings">
+      <div class="result-tabs side-tabs" role="tablist" aria-label="Side panel" @keydown="moveTab">
+        <button v-for="tab in tabs" :key="tab.id" :ref="'tab-' + tab.id" role="tab" type="button"
+          class="ui-button" :id="'tab-' + tab.id" :aria-selected="String(sideTab === tab.id)"
+          :aria-controls="tab.id" :tabindex="sideTab === tab.id ? 0 : -1" @click="selectTab(tab.id)">
+          <wp-icon :name="tab.icon"></wp-icon><span class="ui-button-label">{{ tab.label }}</span></button>
+        <button ref="tab-settings" role="tab" type="button" id="tab-settings" class="ui-button"
+          aria-label="Settings" title="Settings" :aria-selected="String(sideTab === 'settings')"
+          aria-controls="settings" :tabindex="sideTab === 'settings' ? 0 : -1" @click="selectTab('settings')">
+          <wp-icon name="settings"></wp-icon></button>
+      </div>
+      <div id="terminal" class="side-view" role="tabpanel" aria-labelledby="tab-terminal" v-show="sideTab === 'terminal'">
+        <wp-terminal></wp-terminal>
+      </div>
+      <div id="logger" class="side-view" role="tabpanel" aria-labelledby="tab-logger" v-show="sideTab === 'logger'">
+        <wp-logger></wp-logger>
+      </div>
+      <div id="settings" class="side-view settings-view" role="tabpanel" aria-labelledby="tab-settings" v-show="sideTab === 'settings'">
+        <wp-settings :font-size="fontSize" :font-weight="fontWeight" @update-ui="setUi" @reset-fonts="resetFonts"
+          @show-welcome="welcomeOpen = true" @reset-all="resetAll"></wp-settings>
+      </div>
+    </section>
+  </main>
+  <wp-status-bar :runtime="runtime" :node="node" transport="none" session="none"></wp-status-bar>
+  <button type="button" class="drawer-dismiss" aria-label="Close side panel" @click="drawerOpen = false"></button>
+  <wp-welcome :open="welcomeOpen" :dismissed="welcomeDismissed" brand-src="/img/spider-agent.png"
+    demonstrator-href="/demonstrator" @close="welcomeOpen = false" @set-dismissed="setWelcomeDismissed"></wp-welcome>
+</script>
+
+<script>
+  (function() {
+    "use strict";
+    var preferences = window.WPClient.preferences;
+    var stored = preferences.create();
+    var components = window.WPStudio.components;
+    var TAB_ORDER = ["terminal", "logger", "settings"];
+
+    function nodeLabel() {
+      try {
+        return window.TrinityHost && window.TrinityHost.nodeBase
+          ? new URL(window.TrinityHost.nodeBase).host
+          : "none (browser node only)";
+      } catch (error) {
+        return "unknown";
+      }
+    }
+
+    var app = Vue.createApp({
+      template: "#studio-template",
+      data: function() {
+        var ui = stored.ui();
+        var layout = stored.layout();
+        return {
+          theme: stored.theme(),
+          fontSize: ui.fontSize,
+          fontWeight: ui.fontWeight,
+          examplesVisible: layout.examplesVisible,
+          rightWidth: layout.rightWidth,
+          sideTab: layout.sideTab,
+          drawerOpen: false,
+          welcomeOpen: !stored.welcomeDismissed(),
+          welcomeDismissed: stored.welcomeDismissed(),
+          node: nodeLabel(),
+          runtime: "SWI-Prolog · WASM (not started)",
+          tabs: [
+            {id: "terminal", label: "Terminal", icon: "terminal"},
+            {id: "logger", label: "Logger", icon: "logger"}
+          ]
+        };
+      },
+      computed: {
+        studioStyle: function() {
+          return {"--right": this.rightWidth + "px"};
+        }
+      },
+      watch: {
+        drawerOpen: function(open) {
+          document.body.dataset.drawer = open ? "inspector" : "";
+        }
+      },
+      mounted: function() {
+        var self = this;
+        stored.onSystemChange(function() {
+          if (self.theme === "system") self.applyAppearance();
+        });
+        document.addEventListener("keydown", function(event) {
+          if (event.key === "Escape") self.drawerOpen = false;
+        });
+        window.addEventListener("resize", function() {
+          self.rightWidth = self.clampRightWidth(self.rightWidth);
+        });
+        this.rightWidth = this.clampRightWidth(this.rightWidth);
+        this.applyAppearance();
+      },
+      methods: {
+        applyAppearance: function() {
+          preferences.apply(document, stored.resolvedTheme(this.theme),
+            {fontSize: this.fontSize, fontWeight: this.fontWeight});
+        },
+        setTheme: function(theme) {
+          this.theme = stored.setTheme(theme);
+          this.applyAppearance();
+        },
+        setUi: function(value) {
+          var ui = stored.setUi(value);
+          this.fontSize = ui.fontSize;
+          this.fontWeight = ui.fontWeight;
+          this.applyAppearance();
+        },
+        resetFonts: function() {
+          this.setUi(preferences.UI_DEFAULTS);
+        },
+        saveLayout: function() {
+          stored.setLayout({examplesVisible: this.examplesVisible, rightWidth: this.rightWidth, sideTab: this.sideTab});
+        },
+        toggleExamples: function() {
+          this.examplesVisible = !this.examplesVisible;
+          this.rightWidth = this.clampRightWidth(this.rightWidth);
+          this.saveLayout();
+        },
+        selectTab: function(id) {
+          this.sideTab = id;
+          this.saveLayout();
+        },
+        moveTab: function(event) {
+          var step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
+          var next;
+          var button;
+          if (event.key === "Home" || event.key === "End") {
+            next = event.key === "Home" ? TAB_ORDER[0] : TAB_ORDER[TAB_ORDER.length - 1];
+          } else if (step) {
+            next = TAB_ORDER[(TAB_ORDER.indexOf(this.sideTab) + step + TAB_ORDER.length) % TAB_ORDER.length];
+          } else {
+            return;
+          }
+          event.preventDefault();
+          this.selectTab(next);
+          button = this.$refs["tab-" + next];
+          button = Array.isArray(button) ? button[0] : button;
+          if (button) button.focus();
+        },
+        maxRightWidth: function() {
+          var examples = this.examplesVisible ? 220 : 0;
+          return Math.max(280, window.innerWidth - examples - 300);
+        },
+        clampRightWidth: function(width) {
+          return Math.round(Math.min(Math.max(width, 280), this.maxRightWidth()));
+        },
+        startResize: function(event) {
+          var self = this;
+          var divider = event.currentTarget;
+          function move(e) {
+            self.rightWidth = self.clampRightWidth(window.innerWidth - e.clientX - 2);
+          }
+          function end() {
+            divider.removeEventListener("pointermove", move);
+            divider.removeEventListener("pointerup", end);
+            divider.removeEventListener("pointercancel", end);
+            self.saveLayout();
+          }
+          if (event.button !== 0) return;
+          event.preventDefault();
+          divider.setPointerCapture(event.pointerId);
+          divider.addEventListener("pointermove", move);
+          divider.addEventListener("pointerup", end);
+          divider.addEventListener("pointercancel", end);
+        },
+        resizeByKey: function(event) {
+          var step = event.shiftKey ? 64 : 16;
+          var width = this.rightWidth;
+          if (event.key === "ArrowLeft") width += step;
+          else if (event.key === "ArrowRight") width -= step;
+          else if (event.key === "Home") width = 280;
+          else if (event.key === "End") width = this.maxRightWidth();
+          else return;
+          event.preventDefault();
+          this.rightWidth = this.clampRightWidth(width);
+          this.saveLayout();
+        },
+        setWelcomeDismissed: function(dismissed) {
+          stored.setWelcomeDismissed(dismissed);
+          this.welcomeDismissed = dismissed;
+        },
+        resetAll: function() {
+          var ui;
+          var layout;
+          stored.resetStudio();
+          ui = stored.ui();
+          layout = stored.layout();
+          this.fontSize = ui.fontSize;
+          this.fontWeight = ui.fontWeight;
+          this.examplesVisible = layout.examplesVisible;
+          this.rightWidth = this.clampRightWidth(layout.rightWidth);
+          this.sideTab = layout.sideTab;
+          this.welcomeDismissed = false;
+          this.applyAppearance();
+        }
+      }
+    });
+    Object.keys(components).forEach(function(name) {
+      app.component(name, components[name]);
+    });
+    window.webPrologStudio = app.mount("#app");
+  })();
+</script>
+</body>
+</html>

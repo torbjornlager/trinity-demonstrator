@@ -174,6 +174,14 @@ wasm_checks () {
         echo "!!! Tier WASM shared pid format FAILED"
         FAILED=1
     fi
+    if ! node tests/wasm/wp_client_preferences.cjs; then
+        echo "!!! Tier WASM shared preferences FAILED"
+        FAILED=1
+    fi
+    if ! node tests/wasm/studio_shell.cjs; then
+        echo "!!! Tier WASM Web Prolog Studio shell FAILED"
+        FAILED=1
+    fi
     if ! node tests/wasm/swi_wasm_standalone.js; then
         echo "!!! Tier WASM standalone host FAILED"
         FAILED=1

@@ -8,8 +8,8 @@ and has the features of the current demonstrator
 
 > **Status (7 December 2026).** Work started on branch `studio-20261207`.
 > Phase 0 is recorded, the phase 1 checklist is drafted with proposed marks
-> awaiting agreement, and phase 2 has three slices done (see
-> [Progress](#progress)). The decisions under [Decided](#decided) were made on
+> awaiting agreement, phase 2 has three slices done, and the phase 3 shell is
+> built (see [Progress](#progress)). The decisions under [Decided](#decided) were made on
 > 7 December 2026; the rest are listed under [Open decisions](#open-decisions).
 
 ## Starting points
@@ -185,7 +185,9 @@ roughly one module per area:
 - browser-node (SWI-WASM) query running and the statechart trace;
 - output and timing formatting (the timing colour is terminal styling);
 - the admin API client;
-- preference storage.
+- preference storage: `web/vendor/wp-client/preferences.js` (phase 3, used by
+  Studio; the demonstrator still has its own copy of the theme functions,
+  which a later slice can switch to the module).
 
 Each module exposes plain functions and events, with no DOM and no Vue, so both
 pages and Node-based tests can use them.
@@ -386,6 +388,34 @@ status bar. No execution yet.
 
 **Done when** the shell renders on a local node in all three modes.
 
+Built on 7 December 2026:
+
+- `web/vendor/studio/css/`: SXML Studio's `studio-fonts.css`, `studio.css`,
+  `sxml-studio.css`, `studio-chrome.css`, `studio-tour.css` and
+  `studio-welcome.css`, copied unchanged from `de358c4`, with hashes in
+  `PROVENANCE.json`. `sxml-studio.css` is included for its side panel,
+  settings and dialog rules, and for a later SXML merge. Web Prolog Studio's
+  own layout is in `wp-studio.css`, loaded last; the copies are not edited.
+- `web/vendor/studio/js/components/`: icons (a selection of SXML Studio's SVG
+  paths), header, examples, editor, terminal, logger, settings, status bar and
+  welcome. The editor, terminal, logger and examples are placeholders.
+- `web/vendor/wp-client/preferences.js`: the colour mode is read and written
+  exactly as the demonstrator does (cookie `wp_theme_mode`, then
+  `wb.themeMode`), so it carries over between the pages. Typography, panel
+  layout and the welcome screen use new `wps.*` keys.
+- `web/studio.html`: the layout (examples, editor, resizable side panel with
+  Terminal, Logger and Settings tabs, status bar), the colour mode switch, UI
+  typography, the welcome dialog, and the side panel as a drawer on narrow
+  screens.
+- Tests in the WASM tier: `tests/wasm/wp_client_preferences.cjs` (1,600 theme
+  cases against the demonstrator's own functions) and
+  `tests/wasm/studio_shell.cjs` (assets, provenance, component registration,
+  template compilation and nesting).
+
+A local node cannot serve `/studio` until the native node has a `studio`
+route (see [Serving](#serving)). Until then the shell is seen in the static
+build, which already includes it.
+
 ### Phase 4: browser node
 
 Editor (document actions, recovery, find and replace), terminal, examples and
@@ -428,6 +458,7 @@ The SXML diagram, a native console, replacing the demonstrator, and possibly
 | 7 Dec 2026 | 2 | Slice 1: query text moved to `web/vendor/wp-client/query-text.js` |
 | 7 Dec 2026 | 2 | Slice 2: logger formatting moved to `web/vendor/wp-client/log-format.js` |
 | 7 Dec 2026 | 2 | Slice 3: pid and answer display moved to `web/vendor/wp-client/pid-format.js`; transport lines added to `log-format.js` |
+| 7 Dec 2026 | 3 | Page shell built: copied stylesheets, components, shared preferences; viewable in the static build |
 
 ## Serving
 

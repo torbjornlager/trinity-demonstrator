@@ -1,0 +1,56 @@
+/* Web Prolog Studio's own layout, after the copied SXML Studio stylesheets.
+   The copies stay unchanged (see PROVENANCE.json); differences go here. */
+
+/* The demonstrator's terminal needs more room than SXML Studio's Inspector. */
+:root{--right:480px}
+/* Vue mounts into #app; the body's flex column lays out its children. */
+#app{display:contents}
+
+/* Examples on the left, as in the demonstrator. */
+#examples-panel{background:var(--panel);border-right:1px solid var(--line);overflow:auto;min-width:0}
+#examples-title{font-size:calc(14px * var(--ui-font-scale,1));padding:0 12px;margin:0;height:52px;display:flex;align-items:center;border-bottom:1px solid var(--line)}
+.wps-example-group{padding:8px 12px 4px}
+.wps-example-group h3{font-size:calc(12px * var(--ui-font-scale,1));font-weight:600;margin:4px 0}
+.wps-example-group .hint{margin:2px 0 8px}
+@media(min-width:861px){
+.studio.with-examples{grid-template-columns:clamp(155px,15vw,220px) minmax(260px,1fr) 5px var(--right)}
+}
+@media(max-width:860px){
+.studio.with-examples{grid-template-rows:auto minmax(0,1fr)}
+#examples-panel{display:flex;align-items:center;gap:12px;border-right:0;border-bottom:1px solid var(--line);overflow-x:auto}
+#examples-title{height:auto;border:0}
+.wps-example-group{display:flex;align-items:center;gap:8px;padding:6px 0;white-space:nowrap}
+.wps-example-group .hint{display:none}
+}
+
+/* Header: a quiet preview badge, the demonstrator link and panel toggles. */
+.wps-preview{font-size:calc(10px * var(--ui-font-scale,1));letter-spacing:.6px;text-transform:uppercase;border:1px solid var(--line);border-radius:4px;color:var(--muted);padding:2px 6px}
+.top-actions>.ui-button,.top-actions>.wps-header-link{box-sizing:border-box;height:var(--header-control-height);border:1px solid var(--line);border-radius:8px;background:var(--raised);color:var(--muted);font-size:calc(12px * var(--ui-font-scale,1))}
+.top-actions>.icon-only{width:var(--header-control-height);min-width:var(--header-control-height);padding:7px!important}
+.top-actions>.wps-header-link{padding:7px 10px;text-decoration:none}
+.top-actions>.wps-header-link:hover{color:var(--fg);text-decoration:none}
+.top-actions>#studio-help{padding:7px 10px}
+.top-actions>button[aria-pressed=true]{background:var(--accent-bg);color:var(--accent)}
+#toggle-drawer{display:none}
+@media(max-width:860px){
+#toggle-drawer{display:inline-flex}
+.wps-preview,.wps-header-link>.ui-button-label,#studio-help>.ui-button-label{display:none}
+}
+@media(max-width:600px){
+#toggle-examples{display:none}
+}
+
+/* Placeholders for what arrives in later phases. */
+.code-wrap{display:flex}
+.wps-placeholder{margin:auto;max-width:420px;padding:24px;color:var(--muted);text-align:center;font-size:calc(13px * var(--ui-font-scale,1));line-height:1.6}
+.wps-placeholder p:first-child{color:var(--fg);font-weight:600}
+.wps-empty>span{display:inline-flex}
+.wps-empty>span .ui-icon{width:42px;height:42px}
+.wps-empty p{max-width:300px;margin-inline:auto}
+
+/* Side panel tabs carry icons, as in SXML Studio. */
+#side-panel .side-tabs button{display:inline-flex;align-items:center}
+#side-panel .side-view{padding:0}
+#side-panel #settings{padding:10px 14px 16px}
+/* On narrow screens the side panel is SXML Studio's drawer:
+   body[data-drawer=inspector] in studio-chrome.css. */
