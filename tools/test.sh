@@ -162,6 +162,10 @@ wasm_checks () {
         echo "!!! Tier WASM RPC bridge smoke FAILED"
         FAILED=1
     fi
+    if ! node tests/wasm/wp_client_query_text.cjs; then
+        echo "!!! Tier WASM shared query text FAILED"
+        FAILED=1
+    fi
     if ! node tests/wasm/swi_wasm_standalone.js; then
         echo "!!! Tier WASM standalone host FAILED"
         FAILED=1

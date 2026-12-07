@@ -127,7 +127,7 @@ module.exports.cases=function({CLIENT,NATIVE_ROOT,PID,QPID,ROOT,WASM_DIR,abort,a
     const engine=await require(path.join(ROOT,"web/swipl-bundle.js"))({arguments:["-q","--nosignals"]});
     // Use the terminal's actual query runner and display formatter. Only UI
     // rendering and paging input are substituted; Prolog executes normally.
-    const helpers=Function("SwiWasmNode",html.slice(html.indexOf("var splitTopLevelArgs ="),html.indexOf("function isDollarVarStartChar"))+
+    const helpers=Function("SwiWasmNode",html.slice(html.indexOf("var splitTopLevelArgs ="),html.indexOf("var WPQueryText ="))+
       "\nreturn {exceptionDisplayTerm, normalizeErrorText, normalizeRuntimeErrorMessage};")(runtime);
     Object.assign(global,helpers);
     const displayed=[],solutions=[],dets=[];

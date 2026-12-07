@@ -173,13 +173,12 @@ const errorDisplayHelpers = Function("SwiWasmNode",
 const exceptionDisplayTerm = errorDisplayHelpers.exceptionDisplayTerm;
 const humanizePrologErrorTerm = errorDisplayHelpers.humanizePrologErrorTerm;
 
-const editorRewriteSource = source.slice(
-  source.indexOf("function scanQuotedText"),
-  source.indexOf("function renderOutputData")
-);
-const rewriteEditorLoadTextAware = Function(
-  editorRewriteSource + "\nreturn rewriteEditorLoadTextAware;"
-)();
+// The page takes its query text helpers from the shared module.
+const queryText = require("../../web/vendor/wp-client/query-text.js");
+const rewriteEditorLoadTextAware = queryText.rewriteEditorLoadTextAware;
+ok(includes('<script src="/vendor/wp-client/query-text.js"></script>') &&
+   includes("var rewriteEditorLoadTextAware = WPQueryText.rewriteEditorLoadTextAware;"),
+   "the page loads the shared query text helpers");
 const rpcUriHelpersSource = source.slice(
   source.indexOf("function normalizeNodeUrl"),
   source.indexOf("var methods = {",source.indexOf("function normalizeNodeUrl"))

@@ -1,0 +1,483 @@
+# Web Prolog Studio Plan
+
+A plan for a new browser editor UI for Web Prolog. It takes its look
+from [Trinity SXML Studio](https://trinity.elfenbenstornet.se/sxml-studio/)
+and has the features of the current demonstrator
+([`web/demonstrator.html`](../web/demonstrator.html)). The page is called
+**Web Prolog Studio** and is served at `/studio`.
+
+> **Status (7 December 2026).** Work started on branch `studio-20261207`.
+> Phase 0 is recorded, the phase 1 checklist is drafted with proposed marks
+> awaiting agreement, and phase 2 has its first slice (see
+> [Progress](#progress)). The decisions under [Decided](#decided) were made on
+> 7 December 2026; the rest are listed under [Open decisions](#open-decisions).
+
+## Starting points
+
+| | Demonstrator | SXML Studio |
+|---|---|---|
+| Source | `web/demonstrator.html` in this repo (at `a1968eb`) | `sxml-studio/` in `book-project-home` (`~/trinity_homepage`, at `de358c4`) |
+| Size | one file, about 12,500 lines, about 420 Vue methods | about 13 classic scripts; `js/app.js` is about 2,300 lines |
+| Framework | Vue 3 global build, no bundler; jQuery for jquery.terminal | none: `getElementById`, a local `h()` element helper, manual re-rendering |
+| Editor | CodeMirror 5 in an iframe (`/editor_frame`) with a bridge | CodeMirror 5 in the page |
+| Runtime | tracked symlinks into the pinned `swi-wasm-node` (`ca47dc4`) | copied files from `swi-wasm-node` `a225840` |
+| Served by | each node's `/demonstrator` route, or the static build | GitHub Pages, fully static |
+| Talks to | the browser node and remote nodes, with sign-in | the browser node only |
+
+The Studio look is in its CSS (`studio-fonts.css`, `studio.css`,
+`studio-chrome.css`, `studio-tools.css`, `studio-welcome.css`,
+`studio-tour.css`), its icon handling in `js/studio-chrome.js`, and its
+preference handling in `js/ui-preferences.js`. None of that depends on a
+framework, so it carries over to a Vue page.
+
+## Decided
+
+1. **Vue 3**, using the global build already in `web/vendor/vue.global.prod.js`.
+   No bundler and no build step, as in the demonstrator.
+2. **The page lives in this repo**, beside `demonstrator.html`. It has to reach
+   real nodes, use their sign-in and run the pinned runtime. A page on GitHub
+   Pages would face cross-origin and OAuth cookie problems, and its runtime
+   copies would drift from the pin.
+3. **The two pages coexist.** The demonstrator stays the default and keeps
+   working until the new page reaches the parity agreed in phase 1. Replacing
+   it is a separate later decision.
+4. **Copy Studio's look, not its page logic.** Stylesheets, icons and
+   preference handling are copied into this repo with a provenance record.
+   Studio's application code is not ported, except for self-contained pieces
+   named below.
+5. **The runtime comes from the existing symlinks** (`web/vendor/swi-wasm-node.js`,
+   `web/swi_wasm_actor_worker.js`, `web/swipl-bundle.js`), never from copies.
+6. **Name and path:** Web Prolog Studio, at `/studio`, from `web/studio.html`.
+7. **No change to language semantics.** Behaviour belongs to the runtimes and
+   nodes. Any observable difference between the two UIs that is intentional is
+   recorded in [DEVIATIONS.md](../DEVIATIONS.md).
+8. **SXML Studio stays plain JavaScript for now.** It is not ported to Vue
+   ahead of time. Web Prolog Studio is built so that SXML Studio can later be
+   merged into it; see [Merging SXML Studio later](#merging-sxml-studio-later).
+
+## Demonstrator feature inventory
+
+Taken from the demonstrator's template and methods. Phase 1 turns this into a
+checked list with a v1 or later mark for each line.
+
+**Nodes and sign-in**
+- Node picker in the header: the browser node, remote SWI nodes and remote
+  non-SWI nodes; the current node's address, runtime and version.
+- Intro splash with node cards; Discovery Hub link.
+- Sign in and sign out per node; admin access probe; Reconnect and Restart.
+- Node profile and sandbox mode read from the node's announcement, which caps
+  the allowed transport.
+
+**Profiles and transports**
+- `actor` over WebSocket sessions, `isotope` over HTTP sessions (with query
+  generations, prompt correlation and the 5 December timeout handling) and
+  `stateless` over `/call` slices.
+- Profile menu; the highest allowed interactive transport per node.
+
+**Editor and workspace**
+- Two editor kinds: Web Prolog and SXML (statechart).
+- Scratch buffer; Prolog, actor and statechart examples, each marked
+  unavailable where the node's profile does not allow it; dirty state.
+- Load the buffer into the current session (consult), editor autoload, and
+  `src_text(<editor>)` placeholders.
+- Web Prolog predicate highlighting and code colouring.
+
+**Tutorials**
+- Tutorials shown in a frame, with a bridge for ask, paste, consult, request
+  source and external examples; deep links; theme sync.
+
+**Terminal**
+- Queries with `$Var` bindings carried between queries; Next, Stop and Abort;
+  input prompts answered from the terminal.
+- Streaming output, timing lines, answer formatting, pid display with dead pids
+  marked, links, predicate highlighting, error detail setting.
+- History menu, an examples menu built from the buffer's example queries,
+  greeting and system information.
+- Statechart trace display for the browser node.
+
+**Logger**
+- Protocol logger with per-kind filters, cropping and pretty JSON.
+
+**Help**
+- Help panel, the manual, and the intro.
+
+**Settings**
+- Theme (System, Light, Dark), typography, code colouring, terminal startup,
+  links, predicate highlighting, error detail, pid display, browser runtime
+  model, reset to defaults.
+
+**Admin** (also available separately as `web/admin.html`)
+- Runtime configuration and limits, live sessions and actors (terminate,
+  reclaim), principals, rate-limit reset.
+
+**Layout and other**
+- Resizable split, collapsible examples and logger panels, all remembered.
+- Interaction reporting (`reportInteraction`: device, time zone, language).
+
+## Studio features to adopt
+
+- Header with brand and the System, Light and Dark mode switch; status bar
+  showing engine and node.
+- Examples panel on the left; editor in the centre; tabbed side panel on the
+  right; resizable dividers.
+- Document actions: New, Open (file picker), Save and Save As (the File System
+  Access API where available, otherwise a download), rename, unsaved marker.
+- Recovery of the working document after a reload.
+- Find and replace (`js/editor-search.js`, self-contained) and the problems
+  strip under the editor.
+- Settings for UI font size and weight.
+- Welcome dialog and guided tour.
+- The input dialog for prompts, as an alternative to answering in the terminal.
+- Later: the live SXML diagram (`js/sxml-diagram.js` with ELK) for the SXML
+  editor kind, wrapped as a Vue component.
+
+## Design
+
+### Layout
+
+- **Header:** brand, node picker, sign-in state, mode switch, Help, Tour.
+- **Left:** Examples and Tutorials, collapsible.
+- **Centre:** the editor with document toolbar, Web Prolog / SXML kind, find and
+  replace, and a problems strip. For SXML, a Source / Diagram / Split switch
+  once the diagram is adopted.
+- **Right:** tabs for Terminal, Logger, Settings and Admin (Admin shown only with
+  admin access).
+- **Status bar:** node, runtime, transport and session state.
+
+### Code structure
+
+```
+web/studio.html                    page shell and Vue mount point
+web/vendor/studio/css/             Studio stylesheets, copied, with PROVENANCE.json
+web/vendor/studio/js/components/   Vue components (header, editor, terminal, logger, settings, admin)
+web/vendor/wp-client/              shared modules used by both pages (phase 2)
+```
+
+Everything except the page itself sits under `web/vendor/`, because `/vendor/`
+is the only general asset prefix the nodes serve (see [Serving](#serving)).
+Putting new files there needs no upstream route.
+
+Components are classic scripts that register on a global, as Studio's scripts
+do. Templates are strings in those scripts. The Vue global build includes the
+template compiler, which the demonstrator already relies on for its in-page
+template.
+
+Shared modules follow the pattern of `web/vendor/trinity-host.js`: one file,
+`module.exports` under Node and a property of the `WPClient` global in the
+browser, so the same file serves both pages and Node tests.
+
+### Shared client core
+
+The demonstrator's non-presentation logic moves into `web/vendor/wp-client/`,
+roughly one module per area:
+
+- query text: `$Var` handling, `src_text(<editor>)` expansion, comment
+  stripping and negation escaping (first slice, done);
+
+- node discovery, profiles and sign-in URLs (uses `web/vendor/trinity-host.js`);
+- the three transports (`actor`, `isotope`, `stateless`), with prompt
+  correlation, streaming, cancellation and session retirement;
+- browser-node (SWI-WASM) query running and the statechart trace;
+- answer, binding, pid and timing formatting;
+- the admin API client;
+- preference storage.
+
+Each module exposes plain functions and events, with no DOM and no Vue, so both
+pages and Node-based tests can use them.
+
+### Editor
+
+CodeMirror 5 in the page, as Studio does it, with the Web Prolog mode and
+predicate highlighting taken from `web/editor_frame.html`. The tutorial bridge
+currently targets the editor frame. It must work against the new editor or be
+adapted.
+
+### Terminal
+
+Keep jquery.terminal for v1, styled with Studio's CSS. Output formatting,
+history and prompts are built around it, and replacing it is not needed for
+parity. A native console component can come later.
+
+### Preferences
+
+Read and write the demonstrator's existing keys (the `wp_theme_mode` cookie,
+`wb.themeMode`, `wb.fontSizeMode` and the terminal settings), so the theme and
+settings carry over between the two pages. Use new keys only for what is new
+(recovery, panel layout, tour). Studio's `trinity-sxml-studio.*` keys are not
+shared: that site runs on a different origin.
+
+## Merging SXML Studio later
+
+The two studios may become one app. That is not decided. This section keeps
+the option cheap without porting SXML Studio first.
+
+### What a merge would keep and replace
+
+Most of SXML Studio's code is independent of its page. Measured at
+`de358c4`:
+
+| Keep unchanged, mounted in Vue components | Lines | Global |
+|---|---|---|
+| `js/sxml-model.js`: SXML parsing and document model | 824 | `SXML` |
+| `js/sxml-diagram.js`: SVG diagram with ELK layout | 1,179 | `SXMLDiagram` |
+| `js/editor-search.js`: find and replace | 94 | `SXMLSearch` |
+| `js/editor-format.js`: source formatting | 91 | `SXMLFormat` |
+| `js/diagram-image.js`: SVG and PNG export | 35 | `SXMLImage` |
+
+Neither the model nor the diagram module looks up page elements; each exposes
+one global. That is about 2,200 lines a Vue component can host as it is.
+
+What a merge replaces is the page shell: `js/app.js` (2,313 lines: documents,
+inspector, runner) and the smaller `studio-chrome.js`, `studio-tools.js`,
+`studio-tour.js`, `studio-welcome.js`, `studio-workspace.js` and
+`ui-preferences.js`. These become Vue components in `/studio`, written once.
+Porting the shell to Vue now would mean writing it twice: a standalone Vue
+shell, then a merge of that shell into Web Prolog Studio.
+
+### Rules that keep the merge cheap
+
+1. **The `/studio` editor area hosts document kinds.** Web Prolog and SXML are
+   the first two. The editor, toolbar, problems strip and side-panel tabs are
+   chosen by kind, so SXML can arrive as one more kind with its own Source,
+   Diagram and Split views.
+2. **The SXML runner fits the shared client core.** Running a chart on the
+   browser node uses the same browser-node module (phase 2) as the terminal,
+   not a second worker setup.
+3. **SXML Studio's core modules stay free of page code.** When SXML Studio is
+   changed before a merge, new logic goes into those modules, or new ones like
+   them, rather than into `app.js`.
+4. **One runtime.** SXML Studio runs on copies from `swi-wasm-node` `a225840`;
+   this repo pins `ca47dc4`. A merged app uses only the pinned runtime through
+   the symlinks.
+5. **One look.** The copied CSS starts the same as SXML Studio's. If a merge
+   becomes likely, the styles move to one shared source (open decision 5)
+   before they drift apart.
+
+### Reconsider porting first if
+
+SXML Studio is going to grow a lot before a merge. Every feature added to its
+shell by hand is code to rewrite later, so heavy development there makes an
+earlier port to Vue worthwhile.
+
+### A merge would add
+
+- the SXML kind in the `/studio` editor, with the model and diagram mounted;
+- SXML Studio's Inspector and Runner as side-panel tabs for that kind;
+- its 17 examples beside the Web Prolog examples;
+- its tests in `sxml-studio/tests/` (42 browser `.cjs` tests plus 3 others),
+  adapted to the merged page;
+- a decision about the book site: keep a standalone SXML Studio there, or link
+  to `/studio` on a node.
+
+## Phases
+
+Each phase ends with `tools/test.sh` passing and the demonstrator unchanged in
+behaviour.
+
+### Phase 0: decisions
+
+Settle the [open decisions](#open-decisions) needed to start: the
+scheduling against the distribution agenda and the v1 scope. The name and
+path are decided.
+
+**Recorded 7 December 2026.** Work started that day at the user's request, so
+it runs alongside the distribution work rather than after it. The v1 scope is
+proposed in the phase 1 checklist and still needs agreement.
+
+**Done when** they are recorded in this document.
+
+### Phase 1: parity checklist
+
+Turn the inventory above into a checklist with v1 or later marks and a note on
+how each item will be verified: a test, or a manual check by the user.
+
+**Done when** the checklist is in this document and agreed.
+
+#### Draft checklist (proposed 7 December 2026, not yet agreed)
+
+Verification: *unit* is a Node test of a shared module; *browser* is a
+Playwright test like `tests/wasm/terminal_output_browser.cjs`, pointed at the
+new page; *manual* is a visual check by the user.
+
+| Area | Item | Proposed | Verified by |
+|---|---|---|---|
+| Nodes | Browser node | v1 | browser |
+| Nodes | Remote SWI nodes | v1 | browser |
+| Nodes | Remote non-SWI nodes (N5, N6, N7) | v1 | browser |
+| Nodes | Node address, runtime and version in header and status bar | v1 | unit, manual |
+| Nodes | Discovery Hub link | v1 | manual |
+| Nodes | Intro splash with node cards | replaced by Studio's welcome dialog | manual |
+| Nodes | Sign in and sign out | v1 | manual |
+| Nodes | Admin-access probe | with Admin | unit |
+| Nodes | Reconnect and Restart | v1 | browser |
+| Nodes | Transport capped by announced profile and sandbox mode | v1 | unit |
+| Profiles | `actor` (WebSocket) | v1 | browser |
+| Profiles | `isotope` (HTTP sessions, generations, timeouts) | v1 | unit, browser |
+| Profiles | `stateless` (`/call` slices) | v1 | browser |
+| Profiles | Profile menu | v1 | manual |
+| Editor | Web Prolog kind | v1 | manual |
+| Editor | SXML kind, source only | v1 | manual |
+| Editor | SXML diagram | later (merge path) | — |
+| Editor | Scratch buffer and dirty state | v1 | manual |
+| Editor | Examples with profile availability | v1 | unit, manual |
+| Editor | Consult into session, autoload | v1 | browser |
+| Editor | `src_text(<editor>)` placeholders | v1 | unit |
+| Editor | Predicate highlighting and code colouring | v1 | manual |
+| Editor | Studio document actions, recovery, find and replace | v1 | manual |
+| Tutorials | Tutorial frame and bridge | later; v1 links to the tutorial pages | — |
+| Terminal | Queries, `$Var` bindings, Next, Stop, Abort | v1 | unit, browser |
+| Terminal | Input prompts (terminal and dialog) | v1 | unit, browser |
+| Terminal | Streaming output, timing, answer and pid formatting | v1 | unit, browser |
+| Terminal | Links, predicate highlighting, error detail | v1 | manual |
+| Terminal | History menu, examples menu, greeting | v1 | manual |
+| Terminal | Statechart trace for the browser node | v1 | browser |
+| Logger | Protocol logger with filters | v1 | unit, manual |
+| Help | Help panel and manual link | v1 | manual |
+| Help | Guided tour | later | — |
+| Settings | Theme, typography, code colouring | v1 | manual |
+| Settings | Terminal settings, pid display, runtime model, reset | v1 | manual |
+| Admin | Admin panel | later; `web/admin.html` remains | — |
+| Layout | Resizable panels, remembered | v1 | manual |
+| Other | Interaction reporting | depends on open decision 4 | — |
+
+### Phase 2: extract the shared client core
+
+Move the logic listed under [Shared client core](#shared-client-core) out of
+`demonstrator.html` into `web/vendor/wp-client/`, one area at a time, with no
+behaviour change. The demonstrator uses the modules after each step.
+
+- Keep each Vue method's name and signature line, with a body that calls the
+  module. Several tests and the N7 tool find methods by their
+  `name: function(...) {` line at ten spaces of indentation, and
+  `tests/wasm/swi_wasm_rpc_bridge_smoke.js` checks many source strings.
+- Some tests cut top-level helpers out of the page between named markers (for
+  example `function scanQuotedText` to `function renderOutputData`). When a
+  helper moves, change such a test to load the module.
+- Only some UI checks run in `tools/test.sh`: the WASM tier runs
+  `swi_wasm_rpc_bridge_smoke.js`. These run by hand (Node 22), and are rerun
+  after every slice: `tests/wasm/ui_isotope_timeout.cjs`,
+  `tests/wasm/ui_prompt_reference.cjs`, `tests/wasm/swi_wasm_host_cases.cjs`,
+  `tools/test-portal-runtime.cjs`, `tools/test-node-catalog.cjs`,
+  `tools/test-trinity-host.cjs`, and the new module tests.
+
+- Watch for the N7 owner shell: eclipse-node's `tools/n7_ui_assets.py` finds
+  `formatOutputDisplay` and `conciseSwiWasmOutput` in `demonstrator.html` by
+  name and indentation. Leave those methods in place as thin wrappers, or
+  update that tool in step.
+- The existing browser UI tests (`tests/wasm/ui_isotope_timeout.cjs`,
+  `tests/wasm/ui_prompt_reference.cjs`, `tests/wasm/terminal_output_browser.cjs`
+  and others) guard this phase. Add Node-level tests for the modules as they
+  appear.
+
+**Done when** the transports, formatting and node handling live in modules and
+all existing tests pass.
+
+### Phase 3: Studio look and page shell
+
+Copy the Studio stylesheets and icon handling into `web/vendor/studio/` with a
+`PROVENANCE.json` recording the `book-project-home` commit and file hashes.
+Build `web/studio.html` with the layout, mode switch, settings, panels and
+status bar. No execution yet.
+
+**Done when** the shell renders on a local node in all three modes.
+
+### Phase 4: browser node
+
+Editor (document actions, recovery, find and replace), terminal, examples and
+the logger against the browser node only.
+
+**Done when** the browser node's examples run in the new page with the same
+output as in the demonstrator.
+
+### Phase 5: remote nodes
+
+Node picker, sign-in, the three profiles and transports, admin-access probe,
+Reconnect and Restart.
+
+**Done when** the v1 checklist items for remote nodes pass against local
+native nodes, and the browser UI tests also run against the new page.
+
+### Phase 6: remaining v1 items
+
+Tutorials, help, welcome and tour, admin (if v1), and anything else marked v1.
+
+**Done when** the v1 checklist is complete.
+
+### Phase 7: serving and deployment
+
+See [Serving](#serving). Deploy one node first, then the rest.
+
+**Done when** the page is reachable on the agreed nodes and the static build.
+
+### Later
+
+The SXML diagram, a native console, replacing the demonstrator, and possibly
+[merging SXML Studio](#merging-sxml-studio-later).
+
+## Progress
+
+| Date | Phase | Step |
+|---|---|---|
+| 7 Dec 2026 | 0 | Started on branch `studio-20261207`; scheduling recorded |
+| 7 Dec 2026 | 1 | Checklist drafted with proposed marks |
+| 7 Dec 2026 | 2 | Slice 1: query text moved to `web/vendor/wp-client/query-text.js` |
+
+## Serving
+
+- **Native SWI node.** Pages have explicit routes in `swi-prolog-node`
+  (`prolog/web_prolog/node.pl`: `demonstrator`, `discovery-hub`,
+  `editor_frame`), served from `WP_ASSET_ROOT`. The new page needs a `studio` route
+  there, followed by a deliberate pin update here. Assets need nothing new:
+  at pin `3b46067` the general prefix routes are `/img/`, `/vendor/`,
+  `/examples/`, `/statecharts/` and `/wasm/`, and `/vendor/` serves any file
+  under `web/vendor/` (JavaScript, CSS and fonts with proper types).
+- **Static build.** `tools/package_demonstrator.py` already picks up every
+  `web/*.html` except `admin.html` and `discovery-hub.html`, so `studio.html`
+  gets a `studio` route there automatically, and its asset rewriting already
+  covers `/vendor/`.
+- **N5 (Trealla), N6 (GNU Prolog adapter) and N7 (ECLiPSe adapter)** each serve
+  the demonstrator through their own servers and need their own route.
+- **N7 owner shell.** N7's live page is built by patching `demonstrator.html`
+  (`n7_ui_assets.py` in eclipse-node). Decide separately whether and how N7
+  gets the new page.
+
+## Risks
+
+- **Extraction breaking the demonstrator.** The single-file page has many
+  interacting states (prompt correlation, ISOTOPE generations, output
+  streaming). Mitigation: small steps, existing browser tests, and no
+  behaviour change during phase 2.
+- **Breaking N7 packaging.** See the note in phase 2.
+- **Partial asset deployments.** From slice 1 on, `demonstrator.html` needs
+  `web/vendor/wp-client/*.js`. Full trees (a node's `WP_ASSET_ROOT`, the static
+  build, which copies all of `web/vendor/`) include them. Release tools that
+  copy a named list of files, such as eclipse-node's
+  `prepare_prompt_rollout_assets.py` and `prepare_n7_prompt_release.py`, would
+  ship a page whose script fails to load. Any such list must add the
+  `wp-client` files. N7's live page is unaffected for now, because it is built
+  from a retained copy of the page.
+- **Two UIs to maintain.** Coexistence doubles UI work until the demonstrator
+  is retired. The shared client core limits this to presentation.
+- **Style drift from SXML Studio.** The copied CSS will diverge. If both
+  studios should keep one look, or a merge becomes likely, a shared style
+  package comes first; the provenance record makes the copy traceable
+  meanwhile.
+- **SXML Studio logic growing in its shell.** New features written into
+  `app.js` raise the cost of a later merge. See the rules under
+  [Merging SXML Studio later](#merging-sxml-studio-later).
+
+## Open decisions
+
+1. **Scheduling.** Settled 7 December 2026: alongside the distribution work
+   ([DISTRIBUTION_AGENDA.md](DISTRIBUTION_AGENDA.md)). How to split time
+   between them is still open.
+2. **v1 scope.** Proposed in the phase 1 checklist (admin and the tutorial
+   frame later); needs agreement.
+3. **Which nodes get the page first**, and whether N7 is included.
+4. **Interaction reporting.** Keep `reportInteraction` as it is, or review it
+   before carrying it over.
+5. **A shared style package** with SXML Studio, now or later. It becomes
+   necessary if the two studios are to be merged.
+6. **Whether to merge SXML Studio into `/studio`**, and when. Until this is
+   decided, the rules under [Merging SXML Studio later](#merging-sxml-studio-later)
+   apply.
