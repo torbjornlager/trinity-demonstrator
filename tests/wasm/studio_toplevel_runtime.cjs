@@ -51,17 +51,21 @@ const runtime = require(path.join(web, 'vendor/swi-wasm-node.js'));
 const client = {
   queryText: require(path.join(web, 'vendor/wp-client/query-text.js')),
   pidFormat: require(path.join(web, 'vendor/wp-client/pid-format.js')),
+  logFormat: require(path.join(web, 'vendor/wp-client/log-format.js')),
   outputFormat: require(path.join(web, 'vendor/wp-client/output-format.js')).create(runtime.helpers)
 };
 const toplevel = require(path.join(web, 'vendor/studio/js/toplevel.js'));
 
 // The terminal component's own session factory, with the static build's asset URLs.
-const context = {console, URL, location: global.window.location, SwiWasmNode: runtime,
+const context = {console, URL, location: global.window.location, SwiWasmNode: runtime, WPClient: client,
   TrinityHost: {runtimeAssets: () => ({workerUrl: BASE + 'swi_wasm_actor_worker.js', engineUrl: BASE + 'swipl-bundle.js',
     prologBaseUrl: BASE + 'wasm/', sharedDatabaseUrl: null})}};
 context.window = context;
 vm.createContext(context);
+vm.runInContext(fs.readFileSync(path.join(web, 'vendor/studio/js/toplevel.js'), 'utf8'), context);
 vm.runInContext(fs.readFileSync(path.join(web, 'vendor/studio/js/components/terminal.js'), 'utf8'), context);
+const logged = [];
+const record = (...entry) => logged.push(entry);
 
 const doc = {label: 'facts.pl', kind: 'prolog', text: '% two facts\np(1).\np(2).\n'};
 const out = [];
@@ -71,7 +75,8 @@ let state = '';
 let settled = null;
 const t = toplevel.create({
   client, program: () => doc,
-  createSession: onEvent => { const s = context.WPStudio.browserNodeSession(onEvent); sessions.push(s); return s; },
+  createSession: onEvent => { const s = context.WPStudio.browserNodeSession(onEvent, record); sessions.push(s); return s; },
+  log: record,
   screen: {
     echo: x => out.push(['echo', x]), command: x => out.push(['command', x]), info: x => out.push(['info', x]),
     error: x => out.push(['error', x]), timing: x => out.push(['timing', x]),
@@ -141,6 +146,16 @@ async function type(line, expect = ['query']) {
     await aborted;
     assert.deepEqual(out.filter(entry => entry[0] !== 'command'), [['error', 'Computation aborted.']]);
     assert.deepEqual(await type('X = after.'), [['echo', 'X = after.']]);
+
+    // The logger gets the shell commands, the replies, the runtime's lines and statechart traces.
+    logged.length = 0;
+    await type('statechart_spawn(P, [trace(true), src_text(\'<statechart version="0.2" initial="s"><state id="s"/></statechart>\')]), sleep(0.3).');
+    await new Promise(resolve => setTimeout(resolve, 200));
+    const requests = logged.filter(e => e[0] === 'transport' && e[3] === 'request').map(e => e[1]);
+    assert.ok(requests.some(text => /command: "toplevel_call"/.test(text) && /statechart_spawn/.test(text)), 'the call is logged');
+    assert.ok(logged.some(e => e[0] === 'transport' && e[3] === 'response' && /type: "success"/.test(e[1])), 'the answer is logged');
+    assert.ok(logged.some(e => e[0] === 'trace' && /^swi-wasm: In: /.test(e[1]) && e[2] === 'statechart'), 'traces are logged');
+    assert.ok(logged.some(e => e[0] === 'success' && e[2] === 'query'), 'the answer line is logged');
 
     // The Worker's engine sees Abort even in a goal with no I/O, so the
     // restart after toplevel.ABORT_GRACE_MS stays a safety net.

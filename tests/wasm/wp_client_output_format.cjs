@@ -38,6 +38,15 @@ assert.equal(f.conciseSwiWasmOutput('% 1,234 inferences, 0.000 CPU in 0.250 seco
 assert.equal(f.conciseSwiWasmOutput('Warning: Local definition of user:append/3 overrides weak import from swi_wasm_actor_bridge'),
   'Warning: append/3 replaces the built-in definition.');
 
+// Statechart trace terms in the logger's wording.
+assert.equal(f.humanizeStatechartTrace('transition(idle,busy,[go],0)'), 'To: idle -> busy');
+assert.equal(f.humanizeStatechartTrace('configuration([a,b])'), 'In: [a,b]');
+assert.equal(f.humanizeStatechartTrace('external_event(go)'), 'On: go');
+assert.equal(f.humanizeStatechartTrace('microstep(a,b)'), '');
+assert.equal(f.humanizeStatechartTrace('log("hi, there")'), '       Log: "hi, there"');
+assert.equal(f.humanizeStatechartTrace('plain'), 'plain');
+assert.deepEqual(f.parseTraceTerm('f(a,g(b,c))'), {name: 'f', args: ['a', 'g(b,c)']});
+
 // In a browser the module is made from the runtime loaded before it, without replacing WPClient.
 const window = {WPClient: {other: true}, SwiWasmNode: runtime};
 vm.runInNewContext(fs.readFileSync(file, 'utf8'), {window});

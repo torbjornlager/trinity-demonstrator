@@ -57,6 +57,24 @@ const loop = {type: 'success'};
 loop.data = [loop];
 assert.equal(f.formatJavaScriptObject(loop), '{\n  type: "success",\n  data: [\n    [Circular]\n  ]\n}');
 
+// Logger entries: kinds outside the named ones count as Info; labels and scopes.
+assert.deepEqual(['warn', 'timing', 'error', 'trace', 'transport', 'success', 'ui', undefined].map(f.normalizeLogKind),
+  ['warn', 'timing', 'error', 'trace', 'transport', 'info', 'info', 'info']);
+assert.equal(f.logKindLabel({kind: 'transport'}), 'API');
+assert.equal(f.logKindLabel({kind: 'warn'}), 'WARN');
+assert.equal(f.logScopeLabel({kind: 'transport', scope: 'ws'}), 'STATEFUL WEBSOCKET');
+assert.equal(f.logScopeLabel({kind: 'info', scope: 'ws'}), 'WS');
+assert.equal(f.logScopeLabel({kind: 'info'}), '');
+assert.deepEqual(f.loggerFilters('actor').map(x => x.id), ['info', 'trace', 'transport']);
+assert.deepEqual(f.loggerFilters('isotope').map(x => x.label), ['Info', 'API traffic']);
+assert.deepEqual(['trace', 'transport', 'error', 'warn'].map(kind => f.logFilterKind({kind})), ['trace', 'transport', 'info', 'info']);
+// Stored filters: known kinds once each; before version 2 Info was always shown.
+const known = ['info', 'trace', 'transport'];
+assert.deepEqual(f.restoreLogKinds('["transport","transport","bogus",3]', '2', known), ['transport']);
+assert.deepEqual(f.restoreLogKinds('["transport"]', null, known), ['info', 'transport']);
+assert.deepEqual(f.restoreLogKinds('[]', '2', known), []);
+for (const bad of [null, '', '[', '"info"', '{}']) assert.equal(f.restoreLogKinds(bad, '2', known), null);
+
 // In a browser the module registers on the WPClient global without replacing it.
 const window = {WPClient: {other: true}};
 vm.runInNewContext(fs.readFileSync(file, 'utf8'), {window});

@@ -20,32 +20,52 @@
   };
 
   // The runtime's session API, with the shell replacement the demonstrator
-  // uses to load a changed program without stopping running actors.
-  function browserNodeSession(onEvent) {
+  // uses to load a changed program without stopping running actors. The
+  // logger gets what the demonstrator logs on the Worker boundary: the shell
+  // commands and its replies, as JavaScript objects, the runtime's own log
+  // lines and traffic, and statechart traces in the demonstrator's wording.
+  function browserNodeSession(onEvent, log) {
     var host = root.TrinityHost;
     var assets = host && typeof host.runtimeAssets === 'function' ? host.runtimeAssets() : null;
-    var node = root.SwiWasmNode.create(Object.assign({mode: 'worker', onEvent: onEvent}, assets || {}));
+    var client = root.WPClient;
+    var record = log || function() {};
+    var node;
+    function traffic(message, direction) {
+      record('transport', client.logFormat.formatJavaScriptObject(message || {}), 'wasm-worker', direction);
+    }
+    function display(text) {
+      return client.pidFormat.formatDisplayText(text, true, root.WPStudio.toplevel.isLocalNode);
+    }
+    function command(name, fields) {
+      traffic(Object.assign({command: name, pid: Number(node.swiWasm2ShellPid)}, fields || {}), 'request');
+    }
+    function event(e) {
+      if (e.type === 'answer') traffic(e.message, 'response');
+      else if (e.type === 'traffic') traffic(e.message, e.direction);
+      else if (e.type === 'log') record(e.level, e.text, e.scope, e.direction);
+      else if (e.type === 'prompt') traffic({type: 'prompt', data: e.data}, 'response');
+      else if (e.type === 'output' && e.source === undefined) traffic({type: 'output', data: e.data}, 'response');
+      else if (e.type === 'statechart_trace') {
+        var trace = display(client.outputFormat.humanizeStatechartTrace(client.outputFormat.renderOutputData(e.data)));
+        if (trace) record('trace', client.pidFormat.formatPidDisplay('swi-wasm', true, root.WPStudio.toplevel.isLocalNode) + ': ' + trace, 'statechart');
+      }
+      onEvent(e);
+    }
+    node = root.SwiWasmNode.create(Object.assign({mode: 'worker', onEvent: event}, assets || {}));
     return {
       open: function(source) { return node.open({source: source}); },
-      query: function(goal) { return node.query(goal, {limit: 1}); },
-      next: function() { return node.next(); },
-      stop: function() { return node.stop(); },
-      abort: function() { return node.abort(); },
-      input: function(text) { node.input(text); },
+      query: function(goal) {
+        command('toplevel_call', {goal: goal, options: node.toplevelCallOptionsText({limit: 1})});
+        return node.query(goal, {limit: 1});
+      },
+      next: function() { command('toplevel_next'); return node.next(); },
+      stop: function() { command('toplevel_stop'); return node.stop(); },
+      abort: function() { command('toplevel_abort'); return node.abort(); },
+      input: function(text) { command('toplevel_respond', {input: String(text)}); node.input(text); },
       reload: function(source) { return node.replaceSwiWasm2Shell(source); },
       quote: function(text) { return node.prologQuotedText(text); },
       dispose: function() { node.dispose(); }
     };
-  }
-
-  // Pids on this page's own node are shown without their node, as in the demonstrator.
-  function isLocalNode(url) {
-    var host = root.TrinityHost;
-    try {
-      return new URL(url).origin === new URL((host && host.nodeBase) || root.location.origin).origin;
-    } catch (error) {
-      return false;
-    }
   }
 
   root.WPStudio = root.WPStudio || {components: {}};
@@ -56,7 +76,7 @@
       program: {type: Function, required: true},
       visible: {type: Boolean, default: true}
     },
-    emits: ['status'],
+    emits: ['status', 'log'],
     data: function() {
       return {state: 'starting'};
     },
@@ -101,10 +121,13 @@
         }
       });
       this.term = root.Vue.markRaw(term);
+      var log = function(kind, message, scope, direction) { self.$emit('log', kind, message, scope, direction); };
+      this.log = log;
       this.toplevel = root.Vue.markRaw(root.WPStudio.toplevel.create({
         program: function() { return self.program(); },
-        createSession: browserNodeSession,
-        isLocal: isLocalNode,
+        createSession: function(onEvent) { return browserNodeSession(onEvent, log); },
+        isLocal: root.WPStudio.toplevel.isLocalNode,
+        log: log,
         screen: {
           echo: function(text) { echo(text); },
           command: function(text) { echo(text, 'terminal-command', {convertLinks: false}); },
@@ -134,6 +157,7 @@
       abort: function() { this.toplevel.abort(); },
       clear: function() {
         this.term.clear();
+        this.log('ui', 'Terminal cleared.');
         this.focus();
       },
       restart: function() {

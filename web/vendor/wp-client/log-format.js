@@ -1,5 +1,6 @@
 /* Protocol logger formatting: field order, cropping, pretty JSON, query
-   parameters, transport lines and JavaScript object literals. Pure functions with no DOM,
+   parameters, transport lines and JavaScript object literals, and the
+   logger's entry kinds, labels and filters. Pure functions with no DOM,
    shared by the demonstrator, Web Prolog Studio and Node tests. Moved from
    web/demonstrator.html with unchanged behaviour; see docs/EDITOR_UI_PLAN.md
    (phase 2). */
@@ -207,6 +208,78 @@
     return show(text);
   }
 
+  // Logger entries: kinds, labels and filters.
+  function normalizeLogKind(kind) {
+    if (kind === "warn" ||
+        kind === "timing" ||
+        kind === "error" ||
+        kind === "trace" ||
+        kind === "transport") {
+      return kind;
+    }
+    return "info";
+  }
+
+  function logKindLabel(entry) {
+    return entry.kind === "transport" ? "API" : entry.kind.toUpperCase();
+  }
+
+  function logScopeLabel(entry) {
+    if (entry.kind === "transport") {
+      if (entry.scope === "http")     return "STATELESS HTTP";
+      if (entry.scope === "isotope")  return "SEMI-STATEFUL HTTP";
+      if (entry.scope === "ws")       return "STATEFUL WEBSOCKET";
+      if (entry.scope === "wasm-worker") return "STATEFUL WORKER · JS OBJECT";
+    }
+    return (entry.scope || "").toUpperCase();
+  }
+
+  // The logger's filters: SXML traces only for nodes that run statecharts.
+  function loggerFilters(announcedProfile) {
+    var filters = [
+      { id: "info", label: "Info" },
+      { id: "transport", label: "API traffic" }
+    ];
+    if (announcedProfile === "actor" || announcedProfile === "workbench") {
+      filters.splice(1, 0, { id: "trace", label: "SXML trace" });
+    }
+    return filters;
+  }
+
+  // The filter an entry is shown under: traces and API traffic, or Info.
+  function logFilterKind(entry) {
+    return entry.kind === "trace" || entry.kind === "transport"
+      ? entry.kind
+      : "info";
+  }
+
+  // Stored logger filters (wb.visibleLogKinds, version wb.visibleLogKindsVersion)
+  // as a list of known kinds without repeats; null when there are none to read.
+  // Before version 2, Info was always shown.
+  function restoreLogKinds(stored, storedVersion, knownKinds) {
+    var parsed;
+    if (!stored) {
+      return null;
+    }
+    try {
+      parsed = JSON.parse(stored);
+    } catch (_error) {
+      return null;
+    }
+    if (!Array.isArray(parsed)) {
+      return null;
+    }
+    parsed = parsed.filter(function(kind, index, array) {
+      return typeof kind === "string" &&
+        knownKinds.indexOf(kind) >= 0 &&
+        array.indexOf(kind) === index;
+    });
+    if (storedVersion !== "2" && parsed.indexOf("info") < 0) {
+      parsed.unshift("info");
+    }
+    return parsed;
+  }
+
   return {
     formatTransportMessage: formatTransportMessage,
     protocolLogFieldOrder: protocolLogFieldOrder,
@@ -214,6 +287,12 @@
     cropProtocolLogValue: cropProtocolLogValue,
     prettyJsonText: prettyJsonText,
     formatQueryParams: formatQueryParams,
-    formatJavaScriptObject: formatJavaScriptObject
+    formatJavaScriptObject: formatJavaScriptObject,
+    normalizeLogKind: normalizeLogKind,
+    logKindLabel: logKindLabel,
+    logScopeLabel: logScopeLabel,
+    loggerFilters: loggerFilters,
+    logFilterKind: logFilterKind,
+    restoreLogKinds: restoreLogKinds
   };
 }));

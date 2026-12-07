@@ -21,6 +21,8 @@
   var THEME_KEY = "wb.themeMode";
   var CODE_COLORING_KEY = "wb.webPrologCodeColoring";
   var SXML_COLORING_KEY = "wb.sxmlCodeColoring";
+  var LOG_KINDS_KEY = "wb.visibleLogKinds";
+  var LOG_KINDS_VERSION_KEY = "wb.visibleLogKindsVersion";
   var UI_KEY = "wps.ui.v1";
   var LAYOUT_KEY = "wps.layout.v1";
   var WELCOME_KEY = "wps.welcomeDismissed";
@@ -193,6 +195,16 @@
         env.storage.setItem(SXML_COLORING_KEY, next);
         return next;
       },
+      // The logger's visible kinds, shared with the demonstrator: the stored
+      // text and its version, for log-format's restoreLogKinds, and the
+      // demonstrator's persistLoggerFilters.
+      storedLogKinds: function() {
+        return {stored: env.storage.getItem(LOG_KINDS_KEY), version: env.storage.getItem(LOG_KINDS_VERSION_KEY)};
+      },
+      setLogKinds: function(kinds) {
+        env.storage.setItem(LOG_KINDS_KEY, JSON.stringify(kinds));
+        env.storage.setItem(LOG_KINDS_VERSION_KEY, "2");
+      },
       ui: function() { return normalizeUi(readJson(UI_KEY)); },
       setUi: function(value) {
         var next = normalizeUi(value);
@@ -239,6 +251,8 @@
     THEME_KEY: THEME_KEY,
     CODE_COLORING_KEY: CODE_COLORING_KEY,
     SXML_COLORING_KEY: SXML_COLORING_KEY,
+    LOG_KINDS_KEY: LOG_KINDS_KEY,
+    LOG_KINDS_VERSION_KEY: LOG_KINDS_VERSION_KEY,
     UI_KEY: UI_KEY,
     LAYOUT_KEY: LAYOUT_KEY,
     WELCOME_KEY: WELCOME_KEY,

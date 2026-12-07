@@ -5014,51 +5014,8 @@
 
       var renderOutputData = WPOutputFormat.renderOutputData;
 
-      function parseTraceTerm(text) {
-        var match = String(text).match(/^([a-z_][A-Za-z0-9_]*)\((.*)\)$/);
-        if (!match) {
-          return null;
-        }
-        return {
-          name: match[1],
-          args: splitTopLevelArgs(match[2])
-        };
-      }
-
-      function humanizeStatechartTrace(text) {
-        var parsed = parseTraceTerm(text);
-        if (!parsed) {
-          return String(text);
-        }
-        if (parsed.name === "transition" && parsed.args.length === 4) {
-          return "To: " + parsed.args[0] + " -> " + parsed.args[1];
-        }
-        if (parsed.name === "microstep" && parsed.args.length === 2) {
-          return "";
-        }
-        if (parsed.name === "configuration" && parsed.args.length === 1) {
-          return "In: " + parsed.args[0];
-        }
-        if (parsed.name === "execution" && parsed.args.length === 1) {
-          return "Do: " + parsed.args[0];
-        }
-        if (parsed.name === "external_event" && parsed.args.length === 1) {
-          return "On: " + parsed.args[0];
-        }
-        if (parsed.name === "internal_event" && parsed.args.length === 1) {
-          return "On: " + parsed.args[0];
-        }
-        if (parsed.name === "unmatched" && parsed.args.length === 1) {
-          return "NoMatch: " + parsed.args[0];
-        }
-        if (parsed.name === "invoked" && parsed.args.length === 3) {
-          return "   Invoked: " + parsed.args[0] + " " + parsed.args[1] + " at " + parsed.args[2];
-        }
-        if (parsed.name === "log" && parsed.args.length === 1) {
-          return "       Log: " + parsed.args[0];
-        }
-        return String(text);
-      }
+      var parseTraceTerm = WPOutputFormat.parseTraceTerm;
+      var humanizeStatechartTrace = WPOutputFormat.humanizeStatechartTrace;
 
       function storedBrowserRuntimeModel() {
         // The Worker-resident shell is the primary model. Only an explicit
@@ -5481,14 +5438,7 @@
               : this.currentEditorSourceLabel();
           },
           loggerFilters: function() {
-            var filters = [
-              { id: "info", label: "Info" },
-              { id: "transport", label: "API traffic" }
-            ];
-            if (this.nodeAnnouncedProfile === "actor" || this.nodeAnnouncedProfile === "workbench") {
-              filters.splice(1, 0, { id: "trace", label: "SXML trace" });
-            }
-            return filters;
+            return WPLogFormat.loggerFilters(this.nodeAnnouncedProfile);
           },
           activeDockLabel: function() {
             if (this.dockTab === "help") {
@@ -5514,10 +5464,7 @@
           filteredLogs: function() {
             var self = this;
             return this.logEntries.filter(function(entry) {
-              var filterKind = entry.kind === "trace" || entry.kind === "transport"
-                ? entry.kind
-                : "info";
-              return self.visibleLogKinds.indexOf(filterKind) >= 0;
+              return self.visibleLogKinds.indexOf(WPLogFormat.logFilterKind(entry)) >= 0;
             });
           },
           transportModeLabel: function() {
@@ -6425,27 +6372,8 @@
             var knownKinds = this.loggerFilters.map(function(filter) {
               return filter.id;
             });
-            var parsed;
-            if (!stored) {
-              return;
-            }
-            try {
-              parsed = JSON.parse(stored);
-            } catch (_error) {
-              return;
-            }
-            if (!Array.isArray(parsed)) {
-              return;
-            }
-            parsed = parsed.filter(function(kind, index, array) {
-              return typeof kind === "string" &&
-                knownKinds.indexOf(kind) >= 0 &&
-                array.indexOf(kind) === index;
-            });
-            if (storedVersion !== "2" && parsed.indexOf("info") < 0) {
-              parsed.unshift("info");
-            }
-            if (parsed.length) {
+            var parsed = WPLogFormat.restoreLogKinds(stored, storedVersion, knownKinds);
+            if (parsed && parsed.length) {
               this.visibleLogKinds = parsed;
               this.persistLoggerFilters();
             }
@@ -11465,7 +11393,7 @@
             this.focusTerminalIfAppropriate();
           },
           logKindLabel: function(entry) {
-            return entry.kind === "transport" ? "API" : entry.kind.toUpperCase();
+            return WPLogFormat.logKindLabel(entry);
           },
           protocolLoggerContext: function() {
             var scope = this.transportMode === "actor"
@@ -11518,23 +11446,10 @@
               Number(logId) >= Number(this.protocolLogHighlightFromId);
           },
           logScopeLabel: function(entry) {
-            if (entry.kind === "transport") {
-              if (entry.scope === "http")     return "STATELESS HTTP";
-              if (entry.scope === "isotope")  return "SEMI-STATEFUL HTTP";
-              if (entry.scope === "ws")       return "STATEFUL WEBSOCKET";
-              if (entry.scope === "wasm-worker") return "STATEFUL WORKER · JS OBJECT";
-            }
-            return (entry.scope || "").toUpperCase();
+            return WPLogFormat.logScopeLabel(entry);
           },
           normalizeLogKind: function(kind) {
-            if (kind === "warn" ||
-                kind === "timing" ||
-                kind === "error" ||
-                kind === "trace" ||
-                kind === "transport") {
-              return kind;
-            }
-            return "info";
+            return WPLogFormat.normalizeLogKind(kind);
           },
           log: function(kind, message, scope, direction) {
             var resolvedKind = this.normalizeLogKind(kind || "info");

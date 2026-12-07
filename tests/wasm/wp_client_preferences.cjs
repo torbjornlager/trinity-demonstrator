@@ -127,6 +127,15 @@ assert.equal(colouringPrefs.sxmlColoring(), 'none');
 assert.equal(colouringPrefs.setSxmlColoring('xml'), 'xml');
 assert.equal(colouring.storage.get('wb.sxmlCodeColoring'), 'xml');
 
+// The logger's visible kinds use the demonstrator's keys, written as its persistLoggerFilters does.
+assert.deepEqual(colouringPrefs.storedLogKinds(), {stored: null, version: null});
+colouringPrefs.setLogKinds(['info', 'transport']);
+assert.deepEqual(colouringPrefs.storedLogKinds(), {stored: '["info","transport"]', version: '2'});
+assert.ok(html.includes('window.localStorage.setItem("wb.visibleLogKinds", JSON.stringify(this.visibleLogKinds));') &&
+  html.includes('window.localStorage.setItem("wb.visibleLogKindsVersion", "2");'), 'the demonstrator writes the same keys');
+colouringPrefs.resetStudio();
+assert.equal(colouring.storage.get(p.LOG_KINDS_KEY), '["info","transport"]', 'resetting Studio leaves the shared filters alone');
+
 // apply() sets the demonstrator's attributes and the Studio stylesheets' hooks.
 const props = {};
 const classes = new Set();

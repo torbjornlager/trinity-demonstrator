@@ -13,7 +13,8 @@
             clear(), state(name)
    session: open(source), query(goal), next(), stop(), abort(), input(text),
             reload(source), quote(text), dispose(); made by createSession(onEvent)
-   program: () => {label, kind, text}, the editor's document */
+   program: () => {label, kind, text}, the editor's document
+   log:     (kind, message, scope, direction), the demonstrator's log() */
 (function(root, factory) {
   var api = factory(root);
   if (typeof module === 'object' && module.exports) module.exports = api;
@@ -56,6 +57,7 @@
     var clearTimer = options.clearTimeout || root.clearTimeout;
     var isLocal = options.isLocal || function() { return false; };
     var errorDetail = options.errorDetail || function() { return 'short'; };
+    var log = options.log || function() {};
     var session = null;
     var generation = 0;
     var loadedSource = '';
@@ -92,7 +94,9 @@
     }
 
     function fail(message) {
-      screen.error(m.outputFormat.errorText(display(message), errorDetail()));
+      var text = m.outputFormat.errorText(display(message), errorDetail());
+      screen.error(text);
+      log('error', text, 'query');
       ready();
     }
 
@@ -174,13 +178,16 @@
         if (message.more === true) {
           setState('more');
           screen.setPrompt(display(answerText(message.data)));
+          log('success', answerText(message.data).trim(), 'query');
           screen.resume();
           return;
         }
         screen.echo(display(answerText(message.data)).trim() + '.');
+        log('success', answerText(message.data).trim() + '.', 'query');
         ready();
       } else if (message.type === 'failure') {
         screen.echo('false.');
+        log('failure', 'false.', 'query');
         ready();
       } else if (message.type === 'abort') {
         fail('Computation aborted.');
@@ -195,7 +202,9 @@
       if (!current(gen)) return;
       if (abortTimer) { clearTimer(abortTimer); abortTimer = null; }
       // A Worker shell that rejects a query (a syntax error ends it) is replaced.
-      screen.error(m.outputFormat.errorText(display(messageOf(error)), errorDetail()));
+      var text = m.outputFormat.errorText(display(messageOf(error)), errorDetail());
+      screen.error(text);
+      log('error', text, 'query');
       openSession(loadedSource);
     }
 
@@ -235,9 +244,11 @@
       self.dollarVars = m.queryText.extractDollarVars(goal);
       missing = m.queryText.unresolvedDollarVars(self.dollarVars, self.bindings);
       if (missing.length > 0) {
-        screen.error(missing.length === 1
+        var text = missing.length === 1
           ? 'No previous binding for $' + missing[0] + '.'
-          : 'No previous bindings for ' + missing.map(function(name) { return '$' + name; }).join(', ') + '.');
+          : 'No previous bindings for ' + missing.map(function(name) { return '$' + name; }).join(', ') + '.';
+        screen.error(text);
+        log('warn', text);
         return;
       }
       goal = m.queryText.expandDollarVars(goal, self.bindings);
@@ -292,6 +303,7 @@
       if (!trimmed) return;
       if (trimmed === ':help') {
         screen.echo(HELP_TEXT);
+        log('ui', 'Terminal help requested.');
         return;
       }
       if (trimmed === ':clear') {
@@ -301,6 +313,7 @@
       }
       if (!trimmed.endsWith('.')) {
         screen.error('Queries must end with a full stop in the terminal.');
+        log('warn', 'Rejected terminal input without trailing full stop.');
         return;
       }
       startQuery(text);
@@ -344,7 +357,18 @@
     return self;
   }
 
+  // Pids on this page's own node are shown without their node, as in the demonstrator.
+  function isLocalNode(url) {
+    var host = root.TrinityHost;
+    try {
+      return new URL(url).origin === new URL((host && host.nodeBase) || root.location.origin).origin;
+    } catch (error) {
+      return false;
+    }
+  }
+
   return {
+    isLocalNode: isLocalNode,
     BASE_PROMPT: BASE_PROMPT,
     HELP_TEXT: HELP_TEXT,
     ABORT_GRACE_MS: ABORT_GRACE_MS,

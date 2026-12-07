@@ -14,6 +14,7 @@ const toplevel = require(path.join(root, 'web/vendor/studio/js/toplevel.js'));
 const client = {
   queryText: require(path.join(root, 'web/vendor/wp-client/query-text.js')),
   pidFormat: require(path.join(root, 'web/vendor/wp-client/pid-format.js')),
+  logFormat: require(path.join(root, 'web/vendor/wp-client/log-format.js')),
   outputFormat: require(path.join(root, 'web/vendor/wp-client/output-format.js')).create(runtime.helpers)
 };
 const tick = () => new Promise(resolve => setImmediate(resolve));
@@ -42,10 +43,11 @@ function harness(doc, firstReplies) {
     sessions.push(s);
     return s;
   }
-  const t = toplevel.create({screen, client, createSession, program: () => doc,
+  const logs = [];
+  const t = toplevel.create({screen, client, createSession, program: () => doc, log: (...entry) => logs.push(entry),
     setTimeout: (fn, ms) => { timers.push({fn, ms}); return timers.length; }, clearTimeout: id => { timers[id - 1] = null; },
     isLocal: url => url === 'http://localhost:3060'});
-  return {t, out, sessions, timers, doc, prompt: () => prompt, session: () => sessions[sessions.length - 1]};
+  return {t, out, sessions, timers, doc, logs, prompt: () => prompt, session: () => sessions[sessions.length - 1]};
 }
 
 async function run(h, line, ...replies) {
@@ -97,6 +99,14 @@ async function main() {
     ['error', 'Unknown procedure: foo/0']);
   assert.deepEqual((await run(h, 'true.', {type: 'success', data: [{}], more: false})).pop(), ['echo', 'true.']);
   assert.deepEqual((await run(h, 'self(S).', {type: 'success', data: [{S: '42@localhost'}], more: false})).pop(), ['echo', 'S = 42.']);
+
+  // The demonstrator's log lines for answers, failures, errors and rejected input.
+  assert.deepEqual(h.logs.filter(e => e[2] === 'query').slice(0, 3), [
+    ['success', 'X = 1.', 'query'], ['success', 'X = 1', 'query'], ['success', 'X = 2', 'query']]);
+  assert.ok(h.logs.some(e => e[0] === 'failure' && e[1] === 'false.'));
+  assert.ok(h.logs.some(e => e[0] === 'error' && e[1] === 'Unknown procedure: foo/0' && e[2] === 'query'));
+  assert.deepEqual(h.logs.find(e => e[0] === 'warn'), ['warn', 'Rejected terminal input without trailing full stop.']);
+  assert.deepEqual(h.logs.find(e => e[0] === 'ui'), ['ui', 'Terminal help requested.']);
 
   // $Var refers to the latest binding; a missing one is reported, not sent.
   await run(h, 'X = 5.', {type: 'success', data: [{X: '5'}], more: false});
@@ -208,7 +218,7 @@ async function main() {
   // The component: jquery.terminal for the screen, SwiWasmNode.create for the session.
   const created = [];
   const node = {
-    calls: [], open(o) { this.calls.push(['open', o]); return Promise.resolve(); },
+    calls: [], swiWasm2ShellPid: '3', toplevelCallOptionsText: runtime.methods.toplevelCallOptionsText, open(o) { this.calls.push(['open', o]); return Promise.resolve(); },
     query(g, o) { this.calls.push(['query', g, o]); return Promise.resolve({type: 'success', data: [{X: '[[b;;]x]'}], more: false}); },
     replaceSwiWasm2Shell(s) { this.calls.push(['reload', s]); return Promise.resolve('8'); },
     prologQuotedText: runtime.methods.prologQuotedText, dispose() { this.calls.push(['dispose']); }
@@ -240,11 +250,16 @@ async function main() {
   assert.equal(termOptions.greetings.includes('[[b;;]SWI-WASM,]'), true);
   const plain = value => JSON.parse(JSON.stringify(value));
   assert.deepEqual(plain(node.calls[0]), ['open', {source: 'w(1).'}]);
-  assert.deepEqual(emitted.map(e => e[1]), ['starting', 'query']);
+  assert.deepEqual(emitted.filter(e => e[0] === 'status').map(e => e[1]), ['starting', 'query']);
   interpreter('X = 1.');
   await tick(); await tick();
   assert.deepEqual(plain(node.calls[1]), ['query', 'X = 1', {limit: 1}]);
   assert.equal(echoed.at(-1), 'X = &#91;&#91;b;;&#93;x&#93;.', 'answers are escaped from jquery.terminal formatting');
+  const logged = emitted.filter(e => e[0] === 'log').map(e => e.slice(1));
+  assert.deepEqual(plain(logged.map(e => [e[0], e[2], e[3] || null])), [['transport', 'wasm-worker', 'request'], ['success', 'query', null]],
+    'the shell command and the answer reach the logger');
+  pane.clear();
+  assert.deepEqual(plain(emitted.at(-1).slice(0, 3)), ['log', 'ui', 'Terminal cleared.']);
   pane.program = () => ({label: 'w.pl', kind: 'prolog', text: 'w(2).'});
   interpreter('w(X).');
   await tick(); await tick();

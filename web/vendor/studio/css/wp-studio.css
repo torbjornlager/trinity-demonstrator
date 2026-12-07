@@ -81,3 +81,21 @@ body.light .CodeMirror span.cm-wp-builtin{color:#006400}
 body.light .wps-terminal-host .terminal-output .wps-terminal-timing,body.light .wps-terminal-host .terminal-output .wps-terminal-timing *{color:#15803d!important}
 .wps-terminal-host .cmd .cmd-cursor,.wps-terminal-host .cmd .cmd-cursor.cmd-blink{background-color:var(--fg);color:var(--editor)}
 .wps-terminal-host:not(:focus-within) .cmd .cmd-cursor{background-color:transparent!important;color:var(--fg)!important}
+
+/* The logger: the demonstrator's entries and filters in the Studio look. */
+#side-panel #logger{display:flex;flex-direction:column;overflow:hidden}
+.wps-logger{display:flex;flex-direction:column;flex:1;min-height:0}
+.wps-logger-toolbar{display:flex;align-items:center;gap:6px 12px;padding:6px 10px;border-bottom:1px solid var(--line);background:var(--panel);flex-wrap:wrap}
+.wps-logger-chip{display:inline-flex;align-items:center;gap:5px;color:var(--muted);font-size:calc(12px * var(--ui-font-scale,1))}
+.wps-logger-clear{margin-left:auto;display:inline-flex;align-items:center;gap:4px}
+.wps-logger-empty{padding:14px}
+.wps-logger-list{list-style:none;margin:0;padding:8px 10px;overflow:auto;flex:1;min-height:0;display:grid;gap:6px;align-content:start;background:var(--editor)}
+.wps-logger-item{border:1px solid var(--line);border-left:3px solid var(--line);border-radius:6px;padding:6px 8px;background:var(--raised)}
+.wps-logger-item.transport.request{border-left-color:var(--blue)}
+.wps-logger-item.transport.response{border-left-color:var(--accent)}
+.wps-logger-item.error{border-left-color:var(--error)}
+.wps-logger-item.warn{border-left-color:#d9b06a}
+.wps-logger-item.trace{border-left-color:#8fbe8b}
+.wps-logger-meta{display:flex;gap:5px;flex-wrap:wrap;color:var(--muted);font-size:calc(11px * var(--ui-font-scale,1));margin-bottom:3px}
+.wps-logger-message{font-family:var(--font-mono);font-size:var(--prolog-size);white-space:pre-wrap;overflow-wrap:anywhere}
+.wps-logger-item.error .wps-logger-message{color:var(--error)}

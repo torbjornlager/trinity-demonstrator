@@ -762,9 +762,14 @@ ok(includes('class="terminal-action clear logger-filters-clear"') &&
    includes("min-height: 46px;\n        box-sizing: border-box;\n        padding: 8px 12px;") &&
    !includes(".logger-toolbar .terminal-action"),
    "Logger Clear sits at the right of the bottom panel at standard Clear size");
+// The logger's kinds, filters and labels are in the shared log-format module.
 ok(includes('visibleLogKinds: ["info", "trace", "transport"]') &&
-   includes('{ id: "info", label: "Info" }') &&
-   includes('var filterKind = entry.kind === "trace" || entry.kind === "transport"') &&
+   includes("return WPLogFormat.loggerFilters(this.nodeAnnouncedProfile);") &&
+   includes("return self.visibleLogKinds.indexOf(WPLogFormat.logFilterKind(entry)) >= 0;") &&
+   includes("var parsed = WPLogFormat.restoreLogKinds(stored, storedVersion, knownKinds);") &&
+   logFormat.loggerFilters("actor").map(filter => filter.id).join() === "info,trace,transport" &&
+   ["warn", "error", "timing", "ui", "success"].every(kind => logFormat.logFilterKind({kind: logFormat.normalizeLogKind(kind)}) === "info") &&
+   logFormat.restoreLogKinds('["transport"]', null, ["info", "trace", "transport"]).join() === "info,transport" &&
    includes('window.localStorage.setItem("wb.visibleLogKindsVersion", "2")'),
    "Logger groups lifecycle, warning, error, timing, and UI events under Info");
 ok(includes(':class="[entry.kind, entry.direction, { active: isProtocolLogHighlighted(entry.id) }]"') &&
@@ -785,7 +790,8 @@ ok(includes('options: this.toplevelSpawnOptionsText(loadText, true)') &&
 ok(prologQuotedText("first.\nsecond('quoted').\r\nthird\tvalue.") ===
      "'first.\\nsecond(''quoted'').\\r\\nthird\\tvalue.'",
    "session source serializer escapes multiline layout for portable Prolog term parsing");
-ok(includes('if (entry.scope === "wasm-worker") return "STATEFUL WORKER · JS OBJECT";') &&
+ok(logFormat.logScopeLabel({kind: "transport", scope: "wasm-worker"}) === "STATEFUL WORKER · JS OBJECT" &&
+   includes("return WPLogFormat.logScopeLabel(entry);") &&
    includes('logSwiWasmWorkerTraffic: function(envelope, direction)') &&
    includes('this.formatJavaScriptObject(envelope || {})') &&
    includes('command: "toplevel_spawn"') &&

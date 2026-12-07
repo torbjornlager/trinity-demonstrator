@@ -31,10 +31,12 @@
 <script src="/vendor/wp-client/examples.js"></script>
 <script src="/vendor/wp-client/query-text.js"></script>
 <script src="/vendor/wp-client/pid-format.js"></script>
+<script src="/vendor/wp-client/log-format.js"></script>
 <script src="/vendor/wp-client/output-format.js"></script>
 <script src="/vendor/studio/js/editor-search.js"></script>
 <script src="/vendor/studio/js/documents.js"></script>
 <script src="/vendor/studio/js/toplevel.js"></script>
+<script src="/vendor/studio/js/log-store.js"></script>
 <script src="/vendor/studio/js/components/icons.js"></script>
 <script src="/vendor/studio/js/components/header.js"></script>
 <script src="/vendor/studio/js/components/examples.js"></script>
@@ -82,10 +84,11 @@
           <wp-icon name="settings"></wp-icon></button>
       </div>
       <div id="terminal" class="side-view" role="tabpanel" aria-labelledby="tab-terminal" v-show="sideTab === 'terminal'">
-        <wp-terminal :program="currentProgram" :visible="sideTab === 'terminal'" @status="terminalStatus"></wp-terminal>
+        <wp-terminal :program="currentProgram" :visible="sideTab === 'terminal'" @status="terminalStatus" @log="log"></wp-terminal>
       </div>
       <div id="logger" class="side-view" role="tabpanel" aria-labelledby="tab-logger" v-show="sideTab === 'logger'">
-        <wp-logger></wp-logger>
+        <wp-logger :entries="logEntries" :filters="logFilters" :visible-kinds="logKinds"
+          @update-kinds="setLogKinds" @clear="clearLog"></wp-logger>
       </div>
       <div id="settings" class="side-view settings-view" role="tabpanel" aria-labelledby="tab-settings" v-show="sideTab === 'settings'">
         <wp-settings :font-size="fontSize" :font-weight="fontWeight" :code-coloring="codeColoring"
@@ -108,6 +111,15 @@
     var stored = preferences.create();
     var components = window.WPStudio.components;
     var TAB_ORDER = ["terminal", "logger", "settings"];
+    var logFormat = window.WPClient.logFormat;
+    // The browser node runs the ACTOR profile, so SXML traces have a filter.
+    var LOG_FILTERS = logFormat.loggerFilters("actor");
+    // As the demonstrator: every kind is shown until filters are stored.
+    function storedLogKinds() {
+      var saved = stored.storedLogKinds();
+      var kinds = logFormat.restoreLogKinds(saved.stored, saved.version, LOG_FILTERS.map(function(f) { return f.id; }));
+      return kinds && kinds.length ? kinds : ["info", "trace", "transport"];
+    }
     var SESSION_LABELS = {starting: "starting", query: "ready", running: "running", more: "more answers", prompt: "waiting for input"};
 
     function nodeLabel() {
@@ -132,6 +144,9 @@
           codeColoring: stored.codeColoring(),
           sxmlColoring: stored.sxmlColoring(),
           currentExample: null,
+          logEntries: [],
+          logFilters: LOG_FILTERS,
+          logKinds: storedLogKinds(),
           examplesVisible: layout.examplesVisible,
           rightWidth: layout.rightWidth,
           sideTab: layout.sideTab,
@@ -156,6 +171,13 @@
         drawerOpen: function(open) {
           document.body.dataset.drawer = open ? "inspector" : "";
         }
+      },
+      created: function() {
+        var self = this;
+        this.logStore = Vue.markRaw(window.WPStudio.logStore.create({
+          // The list is replaced, not changed in place, so Vue need not watch each entry.
+          publish: function(entries) { self.logEntries = Vue.markRaw(entries.slice()); }
+        }));
       },
       mounted: function() {
         var self = this;
@@ -201,6 +223,16 @@
         currentProgram: function() {
           var editor = this.$refs.editor;
           return editor ? {label: editor.name, kind: editor.kind, text: editor.getText()} : null;
+        },
+        log: function(kind, message, scope, direction) {
+          this.logStore.add(kind, message, scope, direction);
+        },
+        setLogKinds: function(kinds) {
+          this.logKinds = kinds;
+          stored.setLogKinds(kinds);
+        },
+        clearLog: function() {
+          this.logStore.clear();
         },
         terminalStatus: function(state) {
           this.runtime = "SWI-Prolog · WASM" + (state === "starting" ? " (starting)" : "");

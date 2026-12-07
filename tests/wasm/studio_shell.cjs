@@ -68,6 +68,11 @@ for (const dependency of ['jquery.terminal.min.js', 'swi-wasm-node.js', 'wp-clie
   'wp-client/output-format.js', 'studio/js/toplevel.js']) {
   assert.ok(order(dependency) < order('studio/js/components/terminal.js'), dependency + ' before the terminal');
 }
+for (const dependency of ['wp-client/log-format.js', 'wp-client/pid-format.js', 'wp-client/output-format.js',
+  'studio/js/toplevel.js', 'studio/js/log-store.js']) {
+  assert.ok(order(dependency) < order('studio/js/components/logger.js'), dependency + ' before the logger');
+}
+assert.ok(order('wp-client/log-format.js') < order('studio/js/log-store.js'), 'the log kinds before the store');
 for (const dependency of ['codemirror.min.js', 'wp-client/web-prolog-overlay.js', 'studio/js/editor-search.js', 'studio/js/documents.js']) {
   assert.ok(order(dependency) < order('studio/js/components/editor.js'), dependency + ' before the editor');
 }

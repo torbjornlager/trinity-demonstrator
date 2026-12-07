@@ -1,6 +1,6 @@
 /* Error and output text: short summaries of Prolog error terms and the
    tidying of terminal output (quoted output data, SWI-WASM warnings and timing
-   lines). Pure functions with no DOM, shared by the demonstrator, Web Prolog
+   lines), and statechart trace terms in the logger's wording. Pure functions with no DOM, shared by the demonstrator, Web Prolog
    Studio and Node tests. Moved from web/demonstrator.html with unchanged
    behaviour; see docs/EDITOR_UI_PLAN.md (phase 4). The summaries read terms
    with the browser runtime's helpers, so the module is made from
@@ -18,6 +18,7 @@
   var unwrapPrologCompound = helpers.unwrapPrologCompound;
   var stripRuntimeErrorScaffolding = helpers.stripRuntimeErrorScaffolding;
   var exceptionDisplayTerm = helpers.exceptionDisplayTerm;
+  var splitTopLevelArgs = helpers.splitTopLevelArgs;
 
   function humanizeErrorToken(text) {
     var value = String(text || "").trim();
@@ -220,6 +221,53 @@
       .join("\n");
   }
 
+  // Statechart trace terms in the logger's wording.
+  function parseTraceTerm(text) {
+    var match = String(text).match(/^([a-z_][A-Za-z0-9_]*)\((.*)\)$/);
+    if (!match) {
+      return null;
+    }
+    return {
+      name: match[1],
+      args: splitTopLevelArgs(match[2])
+    };
+  }
+
+  function humanizeStatechartTrace(text) {
+    var parsed = parseTraceTerm(text);
+    if (!parsed) {
+      return String(text);
+    }
+    if (parsed.name === "transition" && parsed.args.length === 4) {
+      return "To: " + parsed.args[0] + " -> " + parsed.args[1];
+    }
+    if (parsed.name === "microstep" && parsed.args.length === 2) {
+      return "";
+    }
+    if (parsed.name === "configuration" && parsed.args.length === 1) {
+      return "In: " + parsed.args[0];
+    }
+    if (parsed.name === "execution" && parsed.args.length === 1) {
+      return "Do: " + parsed.args[0];
+    }
+    if (parsed.name === "external_event" && parsed.args.length === 1) {
+      return "On: " + parsed.args[0];
+    }
+    if (parsed.name === "internal_event" && parsed.args.length === 1) {
+      return "On: " + parsed.args[0];
+    }
+    if (parsed.name === "unmatched" && parsed.args.length === 1) {
+      return "NoMatch: " + parsed.args[0];
+    }
+    if (parsed.name === "invoked" && parsed.args.length === 3) {
+      return "   Invoked: " + parsed.args[0] + " " + parsed.args[1] + " at " + parsed.args[2];
+    }
+    if (parsed.name === "log" && parsed.args.length === 1) {
+      return "       Log: " + parsed.args[0];
+    }
+    return String(text);
+  }
+
   // The error text the terminal shows for a node's error message: the
   // exception term itself, or the short summary (the demonstrator's default).
   // This is the first step of the demonstrator's formatErrorDisplay, after its
@@ -241,6 +289,8 @@
     normalizeRuntimeErrorMessage: normalizeRuntimeErrorMessage,
     renderOutputData: renderOutputData,
     conciseSwiWasmOutput: conciseSwiWasmOutput,
+    parseTraceTerm: parseTraceTerm,
+    humanizeStatechartTrace: humanizeStatechartTrace,
     errorText: errorText
   };
 }));

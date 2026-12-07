@@ -9,7 +9,8 @@ and has the features of the current demonstrator
 > **Status (7 December 2026).** Work started on branch `studio-20261207`.
 > Phase 0 is recorded, the phase 1 checklist is drafted with proposed marks
 > awaiting agreement, phase 2 has three slices done, the phase 3 shell is
-> built, and phase 4 has its editor, examples and terminal (see [Progress](#progress)). The decisions under [Decided](#decided) were made on
+> built, and phase 4 has all four slices: editor, examples, terminal and
+> logger (see [Progress](#progress)). The decisions under [Decided](#decided) were made on
 > 7 December 2026; the rest are listed under [Open decisions](#open-decisions).
 
 ## Starting points
@@ -191,7 +192,11 @@ roughly one module per area:
   `web/vendor/studio/js/toplevel.js` (phase 4), while the demonstrator keeps
   its adapter methods;
 - output and timing formatting (the timing colour is terminal styling): error
-  summaries and output tidying in `output-format.js` (phase 4, done);
+  summaries, output tidying and the statechart trace wording in
+  `output-format.js` (phase 4, done);
+- logger entries: kinds, labels, scopes and filters in `log-format.js`, with
+  the visible kinds stored under the demonstrator's `wb.visibleLogKinds`
+  keys in `preferences.js`, so both pages share them (phase 4, done);
 - the admin API client;
 - preference storage: `web/vendor/wp-client/preferences.js` (phase 3, used by
   Studio; the demonstrator still has its own copy of the theme functions,
@@ -484,9 +489,28 @@ Slices:
      program per session.
    - Terminal settings (pid display, greeting, error detail, links, extra
      line), the history and examples menus, predicate highlighting in the
-     terminal and the statechart trace come with Settings and later slices;
-     the defaults are the demonstrator's.
-4. The logger.
+     terminal come with Settings and later slices; the defaults are the
+     demonstrator's.
+4. **Logger (done 7 December 2026).** The Logger tab lists the messages
+   between the page and the browser node, newest first: the shell commands
+   the terminal sends and the runtime's replies as JavaScript objects (scope
+   STATEFUL WORKER · JS OBJECT), the runtime's own log and traffic lines,
+   input prompts and output, statechart traces in the demonstrator's wording
+   (`swi-wasm: In: …`), and the terminal's answer, failure, error and warning
+   lines. Entries are kept as the demonstrator keeps them, at most 1,000 and
+   published in 50 ms batches (`web/vendor/studio/js/log-store.js`). Kinds,
+   labels, scopes, the filters (Info, SXML trace, API traffic) and restoring
+   stored filters moved unchanged from `demonstrator.html` into
+   `log-format.js`, the trace wording into `output-format.js`, and the stored
+   filters into `preferences.js` (identical on 327 comparisons); messages use
+   the shared cropping and pretty JSON. Differences for now:
+   - Error entries use the short error detail, the demonstrator's default,
+     until Settings has the error detail setting.
+   - The tutorials' highlighting of protocol steps in the logger is not
+     included, since Studio has no tutorial frame yet.
+
+All four slices are done. The done-when comparison of the browser node's
+examples against the demonstrator is a manual check in the browser.
 
 ### Phase 5: remote nodes
 
@@ -526,6 +550,7 @@ The SXML diagram, a native console, replacing the demonstrator, and possibly
 | 7 Dec 2026 | 4 | Slice 1: editor with document actions, recovery, find and replace and shared highlighting |
 | 7 Dec 2026 | 4 | Slice 2: examples and tutorials; catalogue moved to `web/vendor/wp-client/examples.js`; SXML source kind |
 | 7 Dec 2026 | 4 | Slice 3: terminal on the browser node; error and output text moved to `web/vendor/wp-client/output-format.js` |
+| 7 Dec 2026 | 4 | Slice 4: logger for the browser node; log kinds and filters moved to `log-format.js`, trace wording to `output-format.js` |
 
 ## Serving
 
