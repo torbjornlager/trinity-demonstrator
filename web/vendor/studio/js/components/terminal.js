@@ -1,9 +1,10 @@
 /* Web Prolog Studio terminal: jquery.terminal, styled with the Studio look,
    running queries on the browser node (an ACTOR node in a Web Worker) or on
-   the page's remote ACTOR node over its WebSocket. The query loop is
-   web/vendor/studio/js/toplevel.js; this component supplies its screen
-   (jquery.terminal) and its session: SwiWasmNode.create from the pinned
-   browser runtime, or web/vendor/wp-client/actor-session.js. The editor's
+   the page's remote node: an ACTOR node over its WebSocket, or an ISOTOPE
+   node over HTTP. The query loop is web/vendor/studio/js/toplevel.js; this
+   component supplies its screen (jquery.terminal) and its session:
+   SwiWasmNode.create from the pinned browser runtime, or
+   web/vendor/wp-client/actor-session.js or isotope-session.js. The editor's
    program is loaded into a new session before a query when it has changed,
    as in the demonstrator. */
 (function(root) {
@@ -85,7 +86,6 @@
   function actorNodeSession(onEvent, log, auth) {
     var host = root.TrinityHost;
     var client = root.WPClient;
-    var isLocal = root.WPStudio.toplevel.isLocalNode;
     return client.actorSession.create({
       url: host.websocket(),
       WebSocket: root.WebSocket,
@@ -100,20 +100,46 @@
         if (auth === 'dev') return 'WebSocket connection failed. ' + client.nodeInfo.devAuthHint();
         return 'WebSocket error.';
       },
-      // As the demonstrator's formatStatechartTraceDisplay.
-      traceText: function(data, pid) {
-        var text = client.pidFormat.formatDisplayText(
-          client.outputFormat.humanizeStatechartTrace(client.outputFormat.renderOutputData(data)), true, isLocal);
-        if (!text) return '';
-        return pid !== undefined && pid !== null && pid !== ''
-          ? client.pidFormat.formatPidDisplay(pid, true, isLocal) + ': ' + text : text;
-      }
+      traceText: traceText
+    });
+  }
+
+  // As the demonstrator's formatStatechartTraceDisplay.
+  function traceText(data, pid) {
+    var client = root.WPClient;
+    var isLocal = root.WPStudio.toplevel.isLocalNode;
+    var text = client.pidFormat.formatDisplayText(
+      client.outputFormat.humanizeStatechartTrace(client.outputFormat.renderOutputData(data)), true, isLocal);
+    if (!text) return '';
+    return pid !== undefined && pid !== null && pid !== ''
+      ? client.pidFormat.formatPidDisplay(pid, true, isLocal) + ': ' + text : text;
+  }
+
+  // A session on the page's remote ISOTOPE node, over its HTTP API.
+  function isotopeNodeSession(onEvent, log) {
+    var host = root.TrinityHost;
+    var client = root.WPClient;
+    return client.isotopeSession.create({
+      request: function(path, options) {
+        return client.httpRequest.requestJson(path, options, {
+          host: host,
+          fetch: function(url, init) { return root.fetch(url, init); },
+          log: log
+        });
+      },
+      onEvent: onEvent,
+      log: log,
+      methods: root.SwiWasmNode.methods,
+      outputFormat: client.outputFormat,
+      describeError: function(event) { return client.outputFormat.describeJsonError(event, false); },
+      traceText: traceText
     });
   }
 
   root.WPStudio = root.WPStudio || {components: {}};
   root.WPStudio.browserNodeSession = browserNodeSession;
   root.WPStudio.actorNodeSession = actorNodeSession;
+  root.WPStudio.isotopeNodeSession = isotopeNodeSession;
   root.WPStudio.terminalGreeting = greeting;
   root.WPStudio.components.WpTerminal = {
     name: 'WpTerminal',
@@ -212,7 +238,7 @@
         this.term.echo(greeting(node));
         if (!node.supported) {
           this.screen.info('% This node announces ' + node.nodeProfileLabel + '. Web Prolog Studio runs queries only on ' +
-            'ACTOR nodes so far; the demonstrator runs this node.');
+            'ACTOR and ISOTOPE nodes so far; the demonstrator runs this node.');
           this.setState('unsupported');
           return;
         }
@@ -220,7 +246,9 @@
           program: function() { return self.program(); },
           createSession: node.browser
             ? function(onEvent) { return browserNodeSession(onEvent, log); }
-            : function(onEvent) { return actorNodeSession(onEvent, log, node.auth); },
+            : node.transport === 'isotope'
+              ? function(onEvent) { return isotopeNodeSession(onEvent, log); }
+              : function(onEvent) { return actorNodeSession(onEvent, log, node.auth); },
           abortGraceMs: node.browser ? undefined : null,
           startError: node.browser ? undefined : function(message) { return message; },
           isLocal: root.WPStudio.toplevel.isLocalNode,

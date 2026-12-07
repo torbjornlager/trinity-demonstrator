@@ -4089,6 +4089,7 @@
     <script src="/vendor/wp-client/pid-format.js"></script>
     <script src="/vendor/wp-client/examples.js"></script>
     <script src="/vendor/wp-client/node-info.js"></script>
+    <script src="/vendor/wp-client/http-request.js"></script>
     <script>
       var DEFAULT_PROLOG = "";
 
@@ -4658,6 +4659,8 @@
 
       // Node announcements, labels and references live in web/vendor/wp-client/node-info.js.
       var WPNodeInfo = window.WPClient.nodeInfo;
+      // JSON requests to the node's HTTP API live in web/vendor/wp-client/http-request.js.
+      var WPHttpRequest = window.WPClient.httpRequest;
       var sameNodeReference = WPNodeInfo.sameNodeReference;
       var samePort = WPNodeInfo.samePort;
       var loopbackNodeLabel = WPNodeInfo.loopbackNodeLabel;
@@ -8083,48 +8086,12 @@
             return this.workspaceTab !== "tutorial";
           },
           requestJson: function(path, options) {
-            var requestOptions = options || {};
-            var method = requestOptions.method || "GET";
-            var params = requestOptions.params || null;
-            var jsonBody = requestOptions.jsonBody;
-            var logScope = requestOptions.logScope || "http";
-            var url = TrinityHost.endpoint(path);
-            var headers = { Accept: "application/json" };
-            var fetchOptions = { method: method, headers: headers, credentials: TrinityHost.credentials };
-
-            if (method === "GET" && params) {
-              url += "?" + new URLSearchParams(params).toString();
-            } else if (jsonBody !== undefined) {
-              headers["Content-Type"] = "application/json; charset=UTF-8";
-              fetchOptions.body = JSON.stringify(jsonBody);
-            } else if (params) {
-              headers["Content-Type"] = "application/x-www-form-urlencoded; charset=UTF-8";
-              fetchOptions.body = new URLSearchParams(params).toString();
-            }
-
-            this.log("transport", method + " " + url + (method !== "GET" && params ? " body=" + new URLSearchParams(params).toString() : jsonBody !== undefined ? " body=" + JSON.stringify(jsonBody) : ""), logScope, "request");
-
             var self = this;
-            return fetch(url, fetchOptions).then(function(response) {
-              if (response.status === 401 && TrinityHost.isStatic) self.disconnectRemoteNode();
-              return response.text().then(function(text) {
-                var parsed;
-                var requestError;
-                try {
-                  parsed = text === "" ? {} : JSON.parse(text);
-                } catch (error) {
-                  requestError = new Error(text || (response.status + " " + response.statusText));
-                  requestError.status = response.status;
-                  throw requestError;
-                }
-                if (!response.ok) {
-                  requestError = new Error(parsed.data || parsed.message || text || (response.status + " " + response.statusText));
-                  requestError.status = response.status;
-                  requestError.json = parsed;
-                  throw requestError;
-                }
-                return parsed;
-              });
+            return WPHttpRequest.requestJson(path, options, {
+              host: TrinityHost,
+              fetch: fetch,
+              log: function(kind, message, scope, direction) { return self.log(kind, message, scope, direction); },
+              onUnauthorized: function() { self.disconnectRemoteNode(); }
             });
           },
           setAdminStatus: function(kind, message) {

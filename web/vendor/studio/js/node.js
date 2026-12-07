@@ -124,8 +124,8 @@
       runtimeName: name,
       runtimeUrl: nodeInfo.runtimeUrl(name),
       runtimeVersion: version,
-      // Studio runs queries on ACTOR nodes for now; ISOTOPE and ISOBASE come next.
-      supported: transport === 'actor'
+      // Studio runs queries on ACTOR and ISOTOPE nodes for now; ISOBASE comes next.
+      supported: transport === 'actor' || transport === 'isotope'
     };
   }
 

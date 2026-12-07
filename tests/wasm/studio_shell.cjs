@@ -70,7 +70,7 @@ for (const dependency of ['jquery.terminal.min.js', 'swi-wasm-node.js', 'wp-clie
 }
 assert.ok(order('swi-wasm-node.js') < order('wp-client/node-info.js') && order('wp-client/examples.js') < order('wp-client/node-info.js'),
   'node-info.js is made from the runtime helpers and the examples');
-for (const dependency of ['wp-client/node-info.js', 'wp-client/actor-session.js']) {
+for (const dependency of ['wp-client/node-info.js', 'wp-client/actor-session.js', 'wp-client/http-request.js', 'wp-client/isotope-session.js']) {
   assert.ok(order(dependency) < order('studio/js/components/terminal.js'), dependency + ' before the terminal');
 }
 assert.ok(order('studio/js/node.js') > 0, 'the node choice is loaded');

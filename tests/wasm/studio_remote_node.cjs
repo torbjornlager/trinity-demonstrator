@@ -2,7 +2,8 @@
 // Web Prolog Studio on a remote node: choosing the node (web/vendor/studio/js/node.js),
 // reading its announcement with the demonstrator's log lines, the labels the
 // page shows, and the terminal running the toplevel loop on an ACTOR session
-// over a fake WebSocket, or explaining that another profile is not supported
+// over a fake WebSocket, or an ISOTOPE session over a fake fetch, or explaining
+// that another profile is not supported
 // yet. Phase 5 of docs/EDITOR_UI_PLAN.md.
 //   node tests/wasm/studio_remote_node.cjs
 const assert = require('node:assert/strict');
@@ -19,7 +20,9 @@ const client = {
   logFormat: require(path.join(root, 'web/vendor/wp-client/log-format.js')),
   outputFormat: require(path.join(root, 'web/vendor/wp-client/output-format.js')).create(runtime.helpers),
   nodeInfo: require(path.join(root, 'web/vendor/wp-client/node-info.js')).create(runtime.helpers, examples),
-  actorSession: require(path.join(root, 'web/vendor/wp-client/actor-session.js'))
+  actorSession: require(path.join(root, 'web/vendor/wp-client/actor-session.js')),
+  isotopeSession: require(path.join(root, 'web/vendor/wp-client/isotope-session.js')),
+  httpRequest: require(path.join(root, 'web/vendor/wp-client/http-request.js'))
 };
 const TrinityHost = require(path.join(root, 'web/vendor/trinity-host.js'));
 const tick = () => new Promise(resolve => setImmediate(resolve));
@@ -99,11 +102,12 @@ async function main() {
   assert.deepEqual(result.logs, []);
   assert.equal(result.state.profile, 'actor', 'the default profile');
 
-  // ISOTOPE and ISOBASE nodes are described, but not run yet.
-  for (const [profile, label, nodeLabel] of [['isotope', 'ISOTOPE', 'ISOTOPE'], ['isobase', 'ISOBASE', 'ISOBASE'], ['relation', 'ISOBASE', 'RELATION']]) {
+  // ISOTOPE nodes are run; ISOBASE and RELATION nodes are described, but not run yet.
+  for (const [profile, label, nodeLabel, supported] of [['isotope', 'ISOTOPE', 'ISOTOPE', true], ['session', 'ISOTOPE', 'ISOTOPE', true],
+    ['isobase', 'ISOBASE', 'ISOBASE', false], ['relation', 'ISOBASE', 'RELATION', false]]) {
     const state = Object.assign({}, result.state, {profile: client.nodeInfo.normalizeAnnouncedNodeProfile(profile)});
     described = studioNode.describe(state, served, client.nodeInfo);
-    assert.deepEqual([described.profileLabel, described.nodeProfileLabel, described.supported], [label, nodeLabel, false]);
+    assert.deepEqual([described.profileLabel, described.nodeProfileLabel, described.supported], [label, nodeLabel, supported]);
   }
   assert.deepEqual(plain(studioNode.describe({kind: 'browser'}, served, client.nodeInfo)).label, 'SWI-WASM');
 
@@ -201,15 +205,47 @@ async function main() {
   // A node whose profile Studio does not run yet.
   echoed.length = 0;
   const other = Object.assign(component.data(), {$refs: {host: {}}, visible: true, program: () => null, $emit: () => {},
-    node: Object.assign({auth: 'open'}, studioNode.describe({kind: 'remote', selfUrl: 'https://n2.elfenbenstornet.se', profile: 'isotope',
+    node: Object.assign({auth: 'open'}, studioNode.describe({kind: 'remote', selfUrl: 'https://n1.elfenbenstornet.se', profile: 'stateless',
       versions: {swipl: '11.0.0', trealla: '', gprolog: ''}}, served, client.nodeInfo))});
   for (const [name, method] of Object.entries(component.methods)) other[name] = method.bind(other);
   component.mounted.call(other);
-  assert.match(echoed[0][0], /the \[\[b;;\]ISOTOPE\] profile on node \[\[b;;\]N2,\]/);
-  assert.equal(echoed[1][0], '% This node announces ISOTOPE. Web Prolog Studio runs queries only on ACTOR nodes so far; the demonstrator runs this node.');
+  assert.match(echoed[0][0], /the \[\[b;;\]ISOBASE\] profile on node \[\[b;;\]N1,\]/);
+  assert.equal(echoed[1][0], '% This node announces ISOBASE. Web Prolog Studio runs queries only on ACTOR and ISOTOPE nodes so far; the demonstrator runs this node.');
   assert.equal(other.state, 'unsupported');
   assert.equal(other.toplevel, undefined);
   other.next(); other.stop(); other.abort(); other.restart();
+
+  // The terminal on an ISOTOPE node: queries over HTTP through the shared request function.
+  echoed.length = 0;
+  const posted = [];
+  const isotopeReplies = [];
+  context.fetch = async (url, init) => {
+    posted.push([url, init]);
+    const reply = isotopeReplies.shift() || {type: 'failure'};
+    return {status: 200, ok: true, statusText: 'OK', text: async () => JSON.stringify(reply)};
+  };
+  const n2 = Object.assign(component.data(), {$refs: {host: {}}, visible: true, $emit: (...a) => emitted.push(a),
+    program: () => ({label: 'facts.pl', kind: 'prolog', text: 'p(1).'}),
+    node: Object.assign({auth: 'open'}, studioNode.describe({kind: 'remote', selfUrl: 'https://n2.elfenbenstornet.se', profile: 'isotope',
+      versions: {swipl: '11.0.0', trealla: '', gprolog: ''}}, served, client.nodeInfo))});
+  for (const [name, method] of Object.entries(component.methods)) n2[name] = method.bind(n2);
+  component.mounted.call(n2);
+  await tick();
+  assert.match(echoed[0][0], /the \[\[b;;\]ISOTOPE\] profile on node \[\[b;;\]N2,\]/);
+  assert.equal(n2.state, 'query');
+  isotopeReplies.push({type: 'spawned', pid: '21'}, {type: 'output', data: 'hi', stdout: 'hi\n'}, {type: 'success', data: [{X: '1'}], more: false});
+  emitted.length = 0;
+  interpreter('writeln(hi), p(X).');
+  for (let i = 0; i < 12; i++) await tick();
+  assert.deepEqual(posted.map(([url, init]) => [new URL(url).pathname, init.body]), [
+    ['/toplevel_spawn', '{"options":"[session(true),src_text(\'p(1).\')]"}'],
+    ['/toplevel_call', 'pid=21&goal=writeln%28hi%29%2C+p%28X%29&limit=1&format=json'],
+    ['/toplevel_poll', 'pid=21&format=json']]);
+  assert.deepEqual(plain(echoed.slice(2).map(([text]) => text)), ['hi\n', 'X = 1.']);
+  assert.ok(emitted.some(e => e[0] === 'log' && e[1] === 'transport' && e[2] === 'POST http://localhost:3053/toplevel_call body=pid=21&goal=writeln%28hi%29%2C+p%28X%29&limit=1&format=json'),
+    "requests are logged as the demonstrator's requestJson logs them");
+  component.beforeUnmount.call(n2);
+  assert.equal(new URL(posted.at(-1)[0]).pathname, '/toplevel_halt', 'the session is halted with the terminal');
 
   // A screen without stream() gets whole lines; a partial line is shown before the next output.
   const lines = [];

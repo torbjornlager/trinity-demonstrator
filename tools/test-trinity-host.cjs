@@ -39,10 +39,12 @@ console.log('Host configuration: legacy defaults, static assets, endpoint separa
 // Exercise actual presenter methods with a distinct service and asset origin.
 const fs=require('node:fs');
 const html=fs.readFileSync(require('node:path').join(__dirname,'../web/demonstrator.html'),'utf8');
+// The page's requestJson calls web/vendor/wp-client/http-request.js.
+const WPHttpRequest=require('../web/vendor/wp-client/http-request.js');
 function presenter(name,fetcher) {
  const m=html.match(new RegExp('^          '+name+': function\\(([^)]*)\\) \\{([\\s\\S]*?)^          \\},','m'));
  assert.ok(m,name);
- return new Function('TrinityHost','fetch','return function('+m[1]+'){'+m[2]+'}')(configured,fetcher);
+ return new Function('TrinityHost','fetch','WPHttpRequest','return function('+m[1]+'){'+m[2]+'}')(configured,fetcher,WPHttpRequest);
 }
 (async()=>{
  let called;

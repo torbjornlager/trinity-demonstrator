@@ -10,7 +10,7 @@ and has the features of the current demonstrator
 > Phase 0 is recorded, the phase 1 checklist is drafted with proposed marks
 > awaiting agreement, phase 2 has three slices done, the phase 3 shell is
 > built, phase 4 is complete (editor, examples, terminal and logger), and
-> phase 5 has its first slice, ACTOR nodes (see [Progress](#progress)). The decisions under [Decided](#decided) were made on
+> phase 5 has its first two slices, ACTOR and ISOTOPE nodes (see [Progress](#progress)). The decisions under [Decided](#decided) were made on
 > 7 December 2026; the rest are listed under [Open decisions](#open-decisions).
 
 ## Starting points
@@ -191,10 +191,12 @@ roughly one module per area:
   sign-in URLs come with the picker (uses `web/vendor/trinity-host.js`);
 - the three transports (`actor`, `isotope`, `stateless`), with prompt
   correlation, streaming, cancellation and session retirement. ACTOR is
-  `actor-session.js` (phase 5): new code that follows the demonstrator's
-  WebSocket methods command for command and offers Studio's session
-  interface, because those methods are bound to the page's terminal and Vue
-  state; the demonstrator keeps its own until it can switch;
+  `actor-session.js` and ISOTOPE `isotope-session.js` (phase 5): new code
+  that follows the demonstrator's WebSocket and ISOTOPE methods request for
+  request and offers Studio's session interface, because those methods are
+  bound to the page's terminal and Vue state; the demonstrator keeps its own
+  until it can switch. Their HTTP requests go through the demonstrator's
+  `requestJson`, moved unchanged into `http-request.js` (phase 5, done);
 - browser-node (SWI-WASM) query running and the statechart trace; Studio
   drives the runtime's own session API (`SwiWasmNode.create`) from
   `web/vendor/studio/js/toplevel.js` (phase 4), while the demonstrator keeps
@@ -560,9 +562,24 @@ Slices:
    - Abort waits for the node, as in the demonstrator; it never restarts the
      session. Restart starts a new session at the next query.
    - Reconnect, sign-in and the sign-in hints in error texts come with
-     slice 4; ISOTOPE and ISOBASE nodes say they are not run yet.
-2. ISOTOPE nodes: HTTP sessions, query generations, prompt correlation and
-   the 5 December timeout handling.
+     slice 4; ISOBASE nodes say they are not run yet.
+2. **ISOTOPE nodes (done 7 December 2026).** On an ISOTOPE node the
+   terminal runs the same loop over the node's HTTP API with
+   `web/vendor/wp-client/isotope-session.js`, which follows the
+   demonstrator's ISOTOPE methods: the session is spawned for the first query
+   with the editor's program; a changed program spawns the replacement first
+   and then halts the old session, warning only if the node cannot confirm
+   it; `responded` and output are followed by a poll; a node `timeout` ends
+   only one HTTP wait, so the query keeps running with one "Still running"
+   note and Abort available; Abort starts a new query generation, so the
+   waiting call's late reply is ignored; `down` and `session_lost` forget the
+   session so that the next query starts a new one; prompt replies carry the
+   prompt's reference, and a refused reply keeps the prompt open. Restart
+   halts the session. The demonstrator's `requestJson` moved unchanged into
+   `web/vendor/wp-client/http-request.js` (identical on 80 requests), so both
+   pages make and log requests the same way. Tested with a fake node and run
+   by hand against the local N2. Not yet: a static page's 401 handling
+   (sign-in, slice 4).
 3. ISOBASE nodes: stateless `/call` slices.
 4. Node picker (the nodes, their `/studio` pages and the Discovery Hub
    link), the profile menu, sign-in and sign-out, Reconnect, and the
@@ -600,6 +617,7 @@ The SXML diagram, a native console, replacing the demonstrator, and possibly
 | 7 Dec 2026 | 4 | Slice 3: terminal on the browser node; error and output text moved to `web/vendor/wp-client/output-format.js` |
 | 7 Dec 2026 | 4 | Slice 4: logger for the browser node; log kinds and filters moved to `log-format.js`, trace wording to `output-format.js` |
 | 7 Dec 2026 | 5 | Slice 1: ACTOR nodes over `/ws`; announcements and node references moved to `web/vendor/wp-client/node-info.js` |
+| 7 Dec 2026 | 5 | Slice 2: ISOTOPE nodes over HTTP; `requestJson` moved to `web/vendor/wp-client/http-request.js` |
 
 ## Serving
 
@@ -630,7 +648,8 @@ The SXML diagram, a native console, replacing the demonstrator, and possibly
 - **Partial asset deployments.** From slice 1 on, `demonstrator.html` needs
   `web/vendor/wp-client/*.js` (`output-format.js` is made from the runtime's
   helpers, so it loads after `swi-wasm-node.js`; from phase 5 also
-  `node-info.js`, made from those helpers and `examples.js`), and from phase 4
+  `node-info.js`, made from those helpers and `examples.js`, and
+  `http-request.js`), and from phase 4
   `editor_frame.html` needs `web/vendor/wp-client/web-prolog-overlay.js`. Full trees (a node's `WP_ASSET_ROOT`, the static
   build, which copies all of `web/vendor/`) include them. Release tools that
   copy a named list of files, such as eclipse-node's

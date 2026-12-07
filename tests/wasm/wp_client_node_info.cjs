@@ -74,6 +74,8 @@ assert.equal(output.describeDownReason('killed', false), 'killed');
 const html = fs.readFileSync(path.join(root, 'web/demonstrator.html'), 'utf8');
 const order = name => html.indexOf('<script src="/vendor/' + name);
 assert.ok(order('swi-wasm-node.js') < order('wp-client/node-info.js') && order('wp-client/examples.js') < order('wp-client/node-info.js'));
+assert.ok(order('wp-client/http-request.js') > 0, 'the page loads the shared request function');
+assert.ok(html.includes('return WPHttpRequest.requestJson(path, options, {'), 'requestJson calls the module');
 for (const call of [
   'return WPNodeInfo.normalizeAnnouncedNodeProfile(profile);',
   'return WPNodeInfo.isTransportModeAllowed(mode, this.nodeAnnouncedProfile);',
