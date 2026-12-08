@@ -720,6 +720,7 @@ The SXML diagram, a native console, replacing the demonstrator, and possibly
 | 8 Dec 2026 | 5 | Browser UI tests against Studio on N1 to N4 and the browser node; terminal output batching; `serve-studio.cjs` rewrites `Origin` |
 | 8 Dec 2026 | 5 | Terminal moved into the editor pane, in the place of SXML Studio's diagram, with Source, Split and Terminal views |
 | 8 Dec 2026 | 5 | Terminal toolbar made of grouped icon buttons, centred and lined up like the editor's (Next, Stop, Abort; Clear, Restart); the terminal's state moved to the status bar, in place of "Session" |
+| 8 Dec 2026 | 5 | Terminal text begins level with the editor's; editor and terminal share one scrollbar style (jquery.terminal's could not be made native) |
 
 ## Serving
 

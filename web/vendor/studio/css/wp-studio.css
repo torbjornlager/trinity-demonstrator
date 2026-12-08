@@ -102,9 +102,19 @@ body[data-view=terminal] .source-pane,body[data-view=terminal] .hdivider{display
 .wps-terminal-toolbar .wps-profile .ui-button{display:inline-flex;align-items:center;gap:5px;height:27px;min-height:27px;padding:4px 8px!important;font-size:calc(11px * var(--ui-font-scale,1))}
 .wps-terminal-toolbar .wps-profile .ui-icon{width:15px;height:15px}
 .statusbar .wps-terminal-state{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.wps-terminal-host.terminal{flex:1;min-height:0;padding:10px 12px;
-  --background:var(--editor);--color:var(--fg);--link-color:var(--accent);--size:var(--ui-font-scale,1);
+/* Its first line sits level with the editor's: jquery.terminal's own
+   padding (--padding) matches .CodeMirror-lines, and the host adds none. */
+.wps-terminal-host.terminal{flex:1;min-height:0;padding:0;
+  --background:var(--editor);--color:var(--fg);--link-color:var(--accent);--size:var(--ui-font-scale,1);--padding:8;
   background:var(--editor)!important;color:var(--fg)}
+.wps-terminal-host .terminal-scroller{padding-left:20px}
+/* The editor and the terminal share one scrollbar: of normal width, which
+   CodeMirror measures, and muted. jquery.terminal styles its scroller's
+   ::-webkit-scrollbar, and Chrome gives a styled element no native
+   scrollbar back; a scrollbar-color here overrides that styling. */
+.wps-terminal-host .terminal-scroller,.CodeMirror-vscrollbar,.CodeMirror-hscrollbar{
+  scrollbar-width:auto;scrollbar-color:color-mix(in srgb,var(--muted) 55%,transparent) transparent}
+.CodeMirror-scrollbar-filler,.CodeMirror-gutter-filler{background:var(--editor)}
 .wps-terminal-host.terminal,.wps-terminal-host.terminal *{font-family:var(--font-mono)!important}
 .wps-terminal-host .terminal-output .terminal-command{color:var(--fg)}
 .wps-terminal-host .terminal-output .terminal-system-info,.wps-terminal-host .terminal-output .terminal-system-info *{color:var(--muted)!important}
