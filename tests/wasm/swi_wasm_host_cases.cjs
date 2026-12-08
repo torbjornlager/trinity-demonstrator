@@ -129,6 +129,8 @@ module.exports.cases=function({CLIENT,NATIVE_ROOT,PID,QPID,ROOT,WASM_DIR,abort,a
     // rendering and paging input are substituted; Prolog executes normally.
     // The page's error text is the shared module, made from the runtime under test.
     const outputFormat=require(path.join(__dirname,"../../web/vendor/wp-client/output-format.js")).create(runtime.helpers);
+    // The sign-in hint for "Authentication required" is node-info.js's.
+    const nodeInfo=require(path.join(__dirname,"../../web/vendor/wp-client/node-info.js")).create(runtime.helpers,require(path.join(__dirname,"../../web/vendor/wp-client/examples.js")));
     const helpers={exceptionDisplayTerm:runtime.helpers.exceptionDisplayTerm,
       normalizeErrorText:outputFormat.normalizeErrorText,normalizeRuntimeErrorMessage:outputFormat.normalizeRuntimeErrorMessage};
     Object.assign(global,helpers);
@@ -143,7 +145,7 @@ module.exports.cases=function({CLIENT,NATIVE_ROOT,PID,QPID,ROOT,WASM_DIR,abort,a
       pauseTerm:noop,recordSessionEvent:noop,clipText:x=>x,log:noop,
       startSwiWasmOutputStreaming:noop,stopSwiWasmOutputStreaming:noop,drainSwiWasmStatechartEventQueue:noop,
       echoSwiWasmOutput:(_,text)=>displayed.push(text),terminal:{},
-      formatDisplayText:x=>x,formatErrorDisplay:Function("return (function(message) {"+html.split("formatErrorDisplay: function(message) {")[1].split("protocolLogFieldOrder:")[0].replace(/},\s*$/, "")+"})")(),
+      formatDisplayText:x=>x,formatErrorDisplay:Function("WPNodeInfo","TrinityHost","return (function(message) {"+html.split("formatErrorDisplay: function(message) {")[1].split("protocolLogFieldOrder:")[0].replace(/},\s*$/, "")+"})")(nodeInfo,{ownerLogin:false,loginUrl:null}),
       presentSwiWasmSolution:(_,answer,det)=>{solutions.push(answer);dets.push(det);if(det){host.swiWasmFinalized=true;completed();}},
       finishError:(_,text)=>displayed.push(host.formatErrorDisplay(text)),
       finishFailure:()=>displayed.push("false"),resumeTerm:()=>completed(),

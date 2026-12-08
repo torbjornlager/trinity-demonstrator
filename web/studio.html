@@ -45,6 +45,7 @@
 <script src="/vendor/studio/js/log-store.js"></script>
 <script src="/vendor/studio/js/components/icons.js"></script>
 <script src="/vendor/studio/js/components/header.js"></script>
+<script src="/vendor/studio/js/components/node-menu.js"></script>
 <script src="/vendor/studio/js/components/examples.js"></script>
 <script src="/vendor/studio/js/components/editor.js"></script>
 <script src="/vendor/studio/js/components/terminal.js"></script>
@@ -68,7 +69,12 @@
   <wp-studio-header :theme="theme" brand-src="/img/spider-agent.png" demonstrator-href="/demonstrator"
     :examples-visible="examplesVisible" :drawer-open="drawerOpen"
     @set-theme="setTheme" @toggle-examples="toggleExamples" @toggle-drawer="drawerOpen = !drawerOpen"
-    @help="welcomeOpen = true"></wp-studio-header>
+    @help="welcomeOpen = true">
+    <template #node>
+      <wp-node-menu :label="nodeMenuLabel" :links="nodeLinks" :notes="nodeNotes" :admin="nodeIsAdmin"
+        @sign-out="signOut" @reconnect="reconnect"></wp-node-menu>
+    </template>
+  </wp-studio-header>
   <main class="studio" :class="{'with-examples': examplesVisible}" :style="studioStyle">
     <wp-examples-panel v-if="examplesVisible" :current-url="currentExample ? currentExample.url : ''"
       @open-example="openExample"></wp-examples-panel>
@@ -90,8 +96,8 @@
           <wp-icon name="settings"></wp-icon></button>
       </div>
       <div id="terminal" class="side-view" role="tabpanel" aria-labelledby="tab-terminal" v-show="sideTab === 'terminal'">
-        <wp-terminal :program="currentProgram" :visible="sideTab === 'terminal'" :node="terminalNode"
-          @status="terminalStatus" @log="log"></wp-terminal>
+        <wp-terminal ref="terminal" :program="currentProgram" :visible="sideTab === 'terminal'" :node="terminalNode"
+          @status="terminalStatus" @log="log" @choose-transport="chooseTransport" @unauthorized="unauthorized"></wp-terminal>
       </div>
       <div id="logger" class="side-view" role="tabpanel" aria-labelledby="tab-logger" v-show="sideTab === 'logger'">
         <wp-logger :entries="logEntries" :filters="logFilters" :visible-kinds="logKinds"
@@ -131,7 +137,7 @@
       return kinds && kinds.length ? kinds : ["info", "trace", "transport"];
     }
     var SESSION_LABELS = {waiting: "waiting for the node", starting: "starting", query: "ready", running: "running",
-      more: "more answers", prompt: "waiting for input", unsupported: "not available yet"};
+      more: "more answers", prompt: "waiting for input", unsupported: "not available yet", disconnected: "disconnected"};
     var ACTOR_FILTERS = logFormat.loggerFilters("actor");
 
     var app = Vue.createApp({
@@ -157,6 +163,10 @@
           welcomeDismissed: stored.welcomeDismissed(),
           // {kind: 'browser'} or the remote node's announced state; null until known.
           nodeState: null,
+          // The transport chosen in the Profile menu of a WORKBENCH node; null for the node's own.
+          transportChoice: null,
+          // Whether /admin would let this visitor in (the demonstrator's probe).
+          nodeIsAdmin: false,
           session: "waiting for the node",
           tabs: [
             {id: "terminal", label: "Terminal", icon: "terminal"},
@@ -172,8 +182,18 @@
           return this.nodeState ? studioNode.describe(this.nodeState, host, nodeInfo) : null;
         },
         terminalNode: function() {
+          return studioNode.forTerminal(this.nodeDescription, this.nodeState, this.transportChoice, nodeInfo);
+        },
+        nodeLinks: function() {
+          return this.nodeState ? studioNode.links(this.nodeState, host, nodeInfo, window.location.origin) : null;
+        },
+        nodeMenuLabel: function() {
           var node = this.nodeDescription;
-          return node ? Object.assign({auth: this.nodeState.auth || "open"}, node) : null;
+          if (!node) return studioNode.choose(host, window.location.search) === "browser" ? "SWI-WASM" : "Node";
+          return node.label;
+        },
+        nodeNotes: function() {
+          return studioNode.notes(this.nodeState, nodeInfo);
         },
         nodeLabel: function() {
           var node = this.nodeDescription;
@@ -187,7 +207,7 @@
           return node.runtimeName + (node.runtimeVersion ? " " + node.runtimeVersion : "");
         },
         transportLabel: function() {
-          var node = this.nodeDescription;
+          var node = this.terminalNode;
           if (!node) return "…";
           if (node.browser) return "browser node";
           if (node.transport === "actor") return "ACTOR over WebSocket";
@@ -273,7 +293,12 @@
             this.nodeState = {kind: "browser"};
             return;
           }
-          studioNode.announce({host: host, nodeInfo: nodeInfo}).then(function(result) {
+          this.announceNode();
+        },
+        announceNode: function() {
+          var self = this;
+          studioNode.probeAdmin(host).then(function(admin) { self.nodeIsAdmin = admin; });
+          return studioNode.announce({host: host, nodeInfo: nodeInfo}).then(function(result) {
             result.logs.forEach(function(entry) { self.log(entry[0], entry[1], entry[2]); });
             // As the demonstrator, which shows pids on this node without the node.
             if (result.state.selfUrl) window.webPrologNodeSelfUrl = result.state.selfUrl;
@@ -281,6 +306,33 @@
             self.logKinds = storedLogKinds(self.logFilters);
             self.nodeState = result.state;
           });
+        },
+        // As the demonstrator's disconnectRemoteNode: sessions end, the
+        // visitor is anonymous and no admin, until Reconnect.
+        disconnect: function(message) {
+          if (!this.nodeState || this.nodeState.kind === "browser") return;
+          this.$refs.terminal.disconnect(message);
+          this.nodeState = Object.assign({}, this.nodeState, {principalId: "anonymous", principalExecution: false});
+          this.nodeIsAdmin = false;
+        },
+        signOut: function() {
+          this.log("ui", "Signed out of the node.");
+          this.disconnect("Signed out. Choose Reconnect in the node menu after signing in again.");
+        },
+        unauthorized: function() {
+          this.log("warn", "The node asked for sign-in.", "transport");
+          this.disconnect("The node asked for sign-in. " + nodeInfo.privateAuthHint(host.ownerLogin, host.loginUrl));
+        },
+        // As the demonstrator's refreshRemoteNode: disconnect, then read the node's announcement again.
+        reconnect: function() {
+          var self = this;
+          if (!this.nodeState || this.nodeState.kind === "browser") return;
+          this.disconnect();
+          this.nodeState = null;
+          this.announceNode().then(function() { self.log("ui", "Reconnected to the node."); });
+        },
+        chooseTransport: function(mode) {
+          this.transportChoice = mode;
         },
         openExample: function(example) {
           var self = this;

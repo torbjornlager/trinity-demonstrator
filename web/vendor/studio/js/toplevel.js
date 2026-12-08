@@ -21,7 +21,9 @@
    log:     (kind, message, scope, direction), the demonstrator's log()
    abortGraceMs: how long Abort waits before restarting the node; null never
             restarts (remote nodes, as in the demonstrator)
-   startError: (message) => text, when the session cannot start */
+   startError: (message) => text, when the session cannot start
+   authHint: (text) => text, an error text with the node's sign-in hint, as
+            the demonstrator's formatErrorDisplay adds it */
 (function(root, factory) {
   var api = factory(root);
   if (typeof module === 'object' && module.exports) module.exports = api;
@@ -66,6 +68,7 @@
     var log = options.log || function() {};
     var abortGraceMs = options.abortGraceMs === undefined ? ABORT_GRACE_MS : options.abortGraceMs;
     var startError = options.startError || function(message) { return 'Could not start the browser node: ' + message; };
+    var authHint = options.authHint || function(text) { return text; };
     var session = null;
     var generation = 0;
     var loadedSource = '';
@@ -142,7 +145,7 @@
     }
 
     function fail(message) {
-      var text = m.outputFormat.errorText(display(message), errorDetail());
+      var text = authHint(m.outputFormat.errorText(display(message), errorDetail()));
       screen.error(text);
       log('error', text, 'query');
       ready();
@@ -269,7 +272,7 @@
       if (!current(gen)) return;
       if (abortTimer) { clearTimer(abortTimer); abortTimer = null; }
       // A Worker shell that rejects a query (a syntax error ends it) is replaced.
-      var text = m.outputFormat.errorText(display(messageOf(error)), errorDetail());
+      var text = authHint(m.outputFormat.errorText(display(messageOf(error)), errorDetail()));
       screen.error(text);
       log('error', text, 'query');
       openSession(loadedSource);

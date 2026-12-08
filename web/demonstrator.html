@@ -4675,77 +4675,11 @@
       }
 
       function portalHrefForNodeUrl(nodeUrl) {
-        var normalized = normalizeNodeUrl(nodeUrl);
-        if (!normalized) {
-          return "/demonstrator";
-        }
-        normalized.pathname = "/demonstrator";
-        normalized.search = "";
-        normalized.hash = "";
-        return normalized.href;
+        return WPNodeInfo.portalHrefForNodeUrl(nodeUrl);
       }
 
       function derivePortalNodeUrls(nodeUrl) {
-        var normalized = normalizeNodeUrl(nodeUrl || window.location.origin);
-        var nodes = [];
-        var seen = {};
-        var domainMatch;
-
-        function push(url, runtime) {
-          var parsed = normalizeNodeUrl(url);
-          if (!parsed || seen[parsed.href]) {
-            return;
-          }
-          seen[parsed.href] = true;
-          var node = {
-            id: parsed.href,
-            url: parsed.href,
-            href: portalHrefForNodeUrl(parsed.href),
-            runtime: runtime,
-            label: nodeLabelForUrl(parsed.href)
-          };
-          if (parsed.origin === "https://n7.elfenbenstornet.se") {
-            node.href = parsed.origin + "/demonstrator";
-            node.runtime = "eclipse";
-            node.runtimeName = "ECLiPSe Prolog";
-            node.ownerOnly = false;
-          }
-          nodes.push(node);
-        }
-
-        if (!normalized) {
-          return nodes;
-        }
-
-        if (TrinityHost.remoteNodes && TrinityHost.remoteNodes.length) {
-          TrinityHost.remoteNodes.forEach(function(node) { push(node.url, node.runtime); });
-          if (normalized.hostname.endsWith(".elfenbenstornet.se")) push("https://n7.elfenbenstornet.se", "eclipse");
-          return nodes;
-        }
-
-        domainMatch = normalized.hostname.match(/^(admin|n[0-9]+)\.(.+)$/i);
-        if (domainMatch) {
-          (domainMatch[1].toLowerCase() === "admin" ? ["admin", "n1", "n2", "n3", "n4", "n5", "n6"] : ["n1", "n2", "n3", "n4", "n5", "n6"]).forEach(function(host) {
-            push(normalized.protocol + "//" + host + "." + domainMatch[2]);
-          });
-          if (domainMatch[2].toLowerCase() === "elfenbenstornet.se") push("https://n7.elfenbenstornet.se", "eclipse");
-          return nodes;
-        }
-
-        if (isLoopbackHost(normalized.hostname)) {
-          var port = normalized.port || (normalized.protocol === "https:" ? "443" : "80");
-          if (["3051", "3052", "3053", "3054", "3055", "3056"].indexOf(port) >= 0) {
-            (port === "3054"
-              ? ["3054", "3051", "3052", "3053", "3055", "3056"]
-              : ["3051", "3052", "3053", "3055", "3056"]).forEach(function(itemPort) {
-                push(normalized.protocol + "//" + normalized.hostname + ":" + itemPort);
-              });
-            return nodes;
-          }
-        }
-
-        push(normalized.href);
-        return nodes;
+        return WPNodeInfo.derivePortalNodeUrls(nodeUrl, TrinityHost.remoteNodes, window.location.origin);
       }
 
       function readCookie(name) {
@@ -7281,19 +7215,7 @@
 	            var text = this.errorMessageDetail === "exception"
 	              ? exceptionDisplayTerm(rawText || "unknown error")
 	              : normalizeErrorText(rawText);
-	            var authHint;
-	            if (text.indexOf("Authentication required") === -1) {
-	              return text;
-	            }
-	            if (this.nodeAnnouncedAuthMode === "private") {
-	              authHint = this.privateAuthHint();
-	              return text.indexOf(authHint) === -1 ? text + " " + authHint : text;
-	            }
-	            if (this.nodeAnnouncedAuthMode === "dev") {
-	              authHint = this.devAuthHint();
-	              return text.indexOf(authHint) === -1 ? text + " " + authHint : text;
-	            }
-	            return text;
+	            return WPNodeInfo.withAuthHint(text, this.nodeAnnouncedAuthMode, TrinityHost.ownerLogin, TrinityHost.loginUrl);
 	          },
           protocolLogFieldOrder: function(value) {
             return WPLogFormat.protocolLogFieldOrder(value);

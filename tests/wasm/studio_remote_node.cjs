@@ -32,6 +32,7 @@ const plain = value => JSON.parse(JSON.stringify(value));
 function hostFor(config, href = 'https://studio.test/studio') {
   return TrinityHost(config, new URL(href));
 }
+function fetchFail() { return () => { throw new Error('no request expected'); }; }
 function fakeFetch(replies) {
   const calls = [];
   const f = (url, options) => {
@@ -282,6 +283,167 @@ async function main() {
     component.beforeUnmount.call(n1);
   }
 
+  // The node menu's links, as the demonstrator's header: N1 to N4 as their
+  // /studio pages, the Discovery Hub, the shared database; sign-in only on a static page.
+  let menu = studioNode.links({kind: 'remote', selfUrl: 'https://n3.elfenbenstornet.se'}, served, client.nodeInfo, 'http://localhost:3053');
+  assert.deepEqual(plain(menu), {
+    browser: {label: 'SWI-WASM', href: '?node=swi-wasm', active: false},
+    discoveryHub: 'https://n0.elfenbenstornet.se/discovery-hub',
+    nodes: ['N1', 'N2', 'N3', 'N4'].map(label => ({label, href: 'https://' + label.toLowerCase() + '.elfenbenstornet.se/studio', active: label === 'N3'})),
+    sharedDb: 'https://n3.elfenbenstornet.se', signIn: '', signOut: '', admin: 'http://localhost:3053/admin'});
+  menu = studioNode.links({kind: 'remote', selfUrl: ''}, served, client.nodeInfo, 'http://localhost:3053');
+  assert.deepEqual(menu.nodes.map(n => n.href), ['http://localhost:3051/studio', 'http://localhost:3052/studio',
+    'http://localhost:3053/studio', 'http://localhost:3055/studio'], 'the local deployment without self_url');
+  assert.equal(menu.sharedDb, 'http://localhost:3053');
+  menu = studioNode.links({kind: 'browser'}, served, client.nodeInfo, 'http://localhost:3053');
+  assert.deepEqual([menu.browser.active, menu.nodes.some(n => n.active), menu.sharedDb, menu.admin],
+    [true, false, 'http://localhost:3053/wasm/shared_db.pl', '']);
+  const signed = hostFor({mode: 'static', nodeUrl: 'https://n2.elfenbenstornet.se', credentials: 'include',
+    loginPath: '/oauth2/sign_in', logoutPath: '/oauth2/sign_out', discoveryHubUrl: 'https://hub.example.org/'}, 'https://pages.example.org/studio');
+  menu = studioNode.links({kind: 'remote', selfUrl: 'https://n2.elfenbenstornet.se'}, signed, client.nodeInfo, 'https://pages.example.org');
+  assert.deepEqual([menu.signIn, menu.signOut, menu.discoveryHub, menu.nodes.find(n => n.active).label],
+    ['https://n2.elfenbenstornet.se/oauth2/sign_in', 'https://n2.elfenbenstornet.se/oauth2/sign_out', 'https://hub.example.org', 'N2']);
+  assert.equal(studioNode.links({kind: 'browser'}, signed, client.nodeInfo, 'https://pages.example.org').signIn, '', 'not for the browser node');
+
+  // The node menu's notes, and the node as the terminal runs it.
+  const wbState = {kind: 'remote', selfUrl: 'https://n4.elfenbenstornet.se', profile: 'workbench', auth: 'dev',
+    principalId: 'alice', principalExecution: false, versions: {swipl: '11.0.0', trealla: '', gprolog: ''}};
+  assert.deepEqual(studioNode.notes(wbState, client.nodeInfo), ['Node: WORKBENCH', 'Principal: alice (no execution access)', 'Auth: DEV']);
+  assert.deepEqual(studioNode.notes({kind: 'browser'}, client.nodeInfo), ['Runtime: ACTOR']);
+  assert.deepEqual(studioNode.notes(null, client.nodeInfo), []);
+  const wbDescription = studioNode.describe(wbState, served, client.nodeInfo);
+  assert.deepEqual([wbDescription.profile, wbDescription.transport, wbDescription.profileLabel], ['workbench', 'actor', 'ACTOR']);
+  let forTerminal = studioNode.forTerminal(wbDescription, wbState, 'isotope', client.nodeInfo);
+  assert.deepEqual([forTerminal.auth, forTerminal.transport, forTerminal.profileLabel], ['dev', 'isotope', 'ISOTOPE']);
+  forTerminal = studioNode.forTerminal(studioNode.describe(Object.assign({}, wbState, {profile: 'isotope'}), served, client.nodeInfo),
+    wbState, 'actor', client.nodeInfo);
+  assert.deepEqual([forTerminal.transport, forTerminal.profileLabel], ['isotope', 'ISOTOPE'], 'only a WORKBENCH node chooses');
+  assert.equal(studioNode.forTerminal(null, null, null, client.nodeInfo), null);
+  assert.equal(studioNode.forTerminal(studioNode.describe({kind: 'browser'}, served, client.nodeInfo), {kind: 'browser'}, null,
+    client.nodeInfo).auth, 'open');
+
+  // The admin probe: a GET of /admin/config, 200 for an admin.
+  for (const [reply, admin] of [[[200, {}], true], [[403, {}], false], [new Error('down'), false]]) {
+    fetch = fakeFetch({'/admin/config': reply});
+    assert.equal(await studioNode.probeAdmin(served, fetch), admin);
+  }
+  assert.deepEqual([fetch.calls[0][0], fetch.calls[0][1].credentials], ['http://localhost:3053/admin/config', 'same-origin']);
+  assert.equal(await studioNode.probeAdmin(statik, fetchFail()), false, 'no node, no probe');
+
+  // A WORKBENCH node: the Profile menu chooses the transport, as the demonstrator's.
+  echoed.length = 0;
+  posted.length = 0;
+  const workbenchNode = Object.assign({auth: 'open'}, studioNode.describe({kind: 'remote', selfUrl: 'https://n4.elfenbenstornet.se',
+    profile: 'workbench', versions: {swipl: '11.0.0', trealla: '', gprolog: ''}}, served, client.nodeInfo));
+  const wbEmitted = [];
+  const wb = Object.assign(component.data(), {$refs: {host: {}}, visible: true, $emit: (...a) => wbEmitted.push(a),
+    program: () => ({label: 'facts.pl', kind: 'prolog', text: 'p(1).'}), node: workbenchNode});
+  for (const [name, method] of Object.entries(component.methods)) wb[name] = method.bind(wb);
+  for (const [name, fn] of Object.entries(component.computed)) Object.defineProperty(wb, name, {get: fn.bind(wb)});
+  component.mounted.call(wb);
+  await tick();
+  assert.equal(wb.state, 'query');
+  assert.deepEqual(plain(wb.profileChoices), [{mode: 'actor', label: 'ACTOR', allowed: true},
+    {mode: 'isotope', label: 'ISOTOPE', allowed: true}, {mode: 'stateless', label: 'ISOBASE', allowed: true}]);
+  wb.chooseProfile(wb.profileChoices[0]);
+  assert.equal(wbEmitted.filter(e => e[0] === 'choose-transport').length, 0, 'the current transport is no change');
+  wb.chooseProfile(wb.profileChoices[2]);
+  assert.deepEqual(wbEmitted.find(e => e[0] === 'choose-transport'), ['choose-transport', 'stateless']);
+  // The page passes the chosen transport down; the session ends and the next one uses it.
+  const before = wb.node;
+  wb.node = Object.assign({}, workbenchNode, {transport: 'stateless', profileLabel: 'ISOBASE'});
+  component.watch.node.call(wb, wb.node, before);
+  await tick();
+  assert.ok(wbEmitted.some(e => e[0] === 'log' && e[1] === 'ui' && e[2] === 'Profile set to ISOBASE.'));
+  assert.equal(echoed.at(-1)[0], '% Profile: ISOBASE');
+  assert.deepEqual([wb.state, wb.canAbort, wb.canRestart], ['query', false, false]);
+  isotopeReplies.push({type: 'success', data: [{X: '1'}], more: false});
+  interpreter('p(X).');
+  for (let i = 0; i < 6; i++) await tick();
+  assert.equal(new URL(posted.at(-1)[0]).pathname, '/call', 'the query went over /call');
+  assert.equal(studioNode.describe({kind: 'remote', profile: 'actor', versions: {}}, served, client.nodeInfo).profile, 'actor');
+
+  // Disconnected (Sign out, or a 401): the session ends until Reconnect;
+  // a changed node does not start it again, and typed queries are not run.
+  wb.disconnect('Signed out. Choose Reconnect in the node menu after signing in again.');
+  assert.equal(echoed.at(-1)[0], '% Signed out. Choose Reconnect in the node menu after signing in again.');
+  assert.deepEqual([wb.state, wb.stateLabel, wb.canRestart, wb.toplevel], ['disconnected', 'Disconnected: choose Reconnect in the node menu', false, null]);
+  const sentBefore = posted.length;
+  component.watch.node.call(wb, Object.assign({}, wb.node), wb.node);
+  assert.equal(wb.toplevel, null, 'a new principal does not reconnect');
+  interpreter('p(X).');
+  await tick();
+  assert.equal(posted.length, sentBefore);
+  // Reconnect: the node is read again (null), then known; no second greeting.
+  const greetings = echoed.filter(([text]) => /^Welcome to/.test(text)).length;
+  component.watch.node.call(wb, null, wb.node);
+  assert.equal(wb.state, 'waiting');
+  wb.node = Object.assign({}, workbenchNode);
+  component.watch.node.call(wb, wb.node, null);
+  await tick();
+  assert.equal(wb.state, 'query');
+  assert.equal(echoed.filter(([text]) => /^Welcome to/.test(text)).length, greetings, 'greeted once');
+  component.beforeUnmount.call(wb);
+
+  // A static page's node that answers 401: the terminal reports it, and the
+  // error carries the sign-in hint of a PRIVATE node.
+  echoed.length = 0;
+  const privateEmitted = [];
+  context.TrinityHost = signed;
+  context.fetch = async (url, init) => {
+    posted.push([url, init]);
+    return {status: 401, ok: false, statusText: 'Unauthorized', text: async () => JSON.stringify({type: 'error', data: 'Authentication required'})};
+  };
+  const n2private = Object.assign(component.data(), {$refs: {host: {}}, visible: true, $emit: (...a) => privateEmitted.push(a),
+    program: () => null, node: Object.assign({}, studioNode.describe({kind: 'remote', selfUrl: 'https://n2.elfenbenstornet.se', profile: 'isotope',
+      versions: {swipl: '11.0.0', trealla: '', gprolog: ''}}, signed, client.nodeInfo), {auth: 'private'})});
+  for (const [name, method] of Object.entries(component.methods)) n2private[name] = method.bind(n2private);
+  component.mounted.call(n2private);
+  await tick();
+  interpreter('true.');
+  for (let i = 0; i < 8; i++) await tick();
+  assert.ok(privateEmitted.some(e => e[0] === 'unauthorized'), 'the 401 is reported to the page');
+  assert.ok(echoed.some(([text]) => text === 'Authentication required Sign in to the node in the other tab, then choose Reconnect.'),
+    'the sign-in hint: ' + JSON.stringify(echoed.map(e => e[0])));
+  component.beforeUnmount.call(n2private);
+  context.TrinityHost = served;
+
+  // The node menu component: opens with its links, closes on Escape or a
+  // click elsewhere, and reports Sign out and Reconnect.
+  const listeners = {};
+  context.document = {addEventListener: (type, fn) => { listeners[type] = fn; }, removeEventListener: (type) => { delete listeners[type]; }};
+  vm.runInContext(fs.readFileSync(path.join(root, 'web/vendor/studio/js/components/node-menu.js'), 'utf8'), context);
+  const NodeMenu = context.WPStudio.components.WpNodeMenu;
+  const menuEmitted = [];
+  const inside = {};
+  const nm = Object.assign(NodeMenu.data(), {label: 'N2', links: menu, notes: [], admin: false,
+    $el: {contains: target => target === inside}, $emit: (...a) => menuEmitted.push(a)});
+  for (const [name, method] of Object.entries(NodeMenu.methods)) nm[name] = method.bind(nm);
+  for (const [name, fn] of Object.entries(NodeMenu.computed)) Object.defineProperty(nm, name, {get: fn.bind(nm)});
+  NodeMenu.mounted.call(nm);
+  assert.deepEqual([nm.menuOpen, nm.sessionControls, nm.adminLink], [false, true, '']);
+  nm.toggle();
+  assert.equal(nm.menuOpen, true);
+  listeners.pointerdown({type: 'pointerdown', target: inside});
+  assert.equal(nm.open, true, 'a click in the menu keeps it open');
+  listeners.keydown({type: 'keydown', key: 'a'});
+  assert.equal(nm.open, true);
+  listeners.keydown({type: 'keydown', key: 'Escape'});
+  assert.equal(nm.open, false);
+  nm.toggle();
+  listeners.pointerdown({type: 'pointerdown', target: {}});
+  assert.equal(nm.open, false, 'a click elsewhere closes it');
+  nm.toggle(); nm.signOut();
+  nm.toggle(); nm.reconnect();
+  assert.deepEqual([menuEmitted, nm.open], [[['sign-out'], ['reconnect']], false]);
+  nm.admin = true;
+  assert.equal(nm.adminLink, 'https://n2.elfenbenstornet.se/admin', 'for an admin, on the configured node');
+  nm.links = studioNode.links({kind: 'remote', selfUrl: 'https://n3.elfenbenstornet.se'}, served, client.nodeInfo, 'http://localhost:3053');
+  assert.deepEqual([nm.adminLink, nm.sessionControls], ['http://localhost:3053/admin', false]);
+  NodeMenu.beforeUnmount.call(nm);
+  assert.deepEqual(Object.keys(listeners), []);
+  delete context.document;
+
   // A screen without stream() gets whole lines; a partial line is shown before the next output.
   const lines = [];
   let onEvent;
@@ -297,7 +459,8 @@ async function main() {
   onEvent({type: 'prompt', data: '|:'});
   assert.deepEqual(lines, ['ab', 'c', '', 'd']);
 
-  console.log('Web Prolog Studio remote node: choice, announcement, labels and the terminal on ACTOR, ISOTOPE and ISOBASE nodes check out');
+  console.log('Web Prolog Studio remote node: choice, announcement, labels, node menu, admin probe, profiles, ' +
+    'disconnect and the terminal on ACTOR, ISOTOPE and ISOBASE nodes check out');
 }
 
 main().catch(error => { console.error(error); process.exit(1); });

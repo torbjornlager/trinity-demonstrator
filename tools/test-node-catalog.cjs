@@ -14,6 +14,8 @@ const context = vm.createContext({URL, window:{location},
   normalizeNodeUrl:helpers.normalizeNodeUrl, isLoopbackHost:helpers.isLoopbackHost,
   // Node labels live in web/vendor/wp-client/node-info.js.
   loopbackNodeLabel:nodeInfo.loopbackNodeLabel, nodeLabelForUrl:nodeInfo.nodeLabelForUrl,
+  // So do the node list and page links, behind the page's wrappers.
+  WPNodeInfo:nodeInfo,
   browserRuntimeRouteState:()=>({main:false,worker:false}),
   WPExamples:require('../web/vendor/wp-client/examples.js'),
   TrinityHost:createHost({remoteNodes},location)});

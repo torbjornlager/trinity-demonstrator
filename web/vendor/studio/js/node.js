@@ -6,7 +6,11 @@
    fetchNodeInfo and fetchPortalVersion do, and returns the node's state with
    the log lines the demonstrator writes for it (applyAnnouncedNodeProfile,
    applyAnnouncedNodeAuthMode and applyAnnouncedPrincipalInfo). describe()
-   gives the labels the page shows. No DOM and no Vue. */
+   gives the labels the page shows, forTerminal() the node with the transport
+   chosen on a WORKBENCH node, notes() what the node menu says about the node,
+   links() the node menu's links, as the
+   demonstrator's header offers them, to the nodes' /studio pages; and
+   probeAdmin() the demonstrator's admin-access probe. No DOM and no Vue. */
 (function(root, factory) {
   var api = factory(root);
   if (typeof module === 'object' && module.exports) module.exports = api;
@@ -130,5 +134,73 @@
     };
   }
 
-  return {BROWSER_NODES: BROWSER_NODES, choose: choose, announce: announce, describe: describe};
+  // The node as the terminal runs it: with its auth mode and, on a WORKBENCH
+  // node, the transport chosen in the Profile menu (null for its own).
+  function forTerminal(description, state, choice, nodeInfo) {
+    var node;
+    if (!description) return null;
+    node = Object.assign({auth: (state && state.auth) || 'open'}, description);
+    if (choice && node.profile === 'workbench' && nodeInfo.isTransportModeAllowed(choice, node.profile)) {
+      node.transport = choice;
+      node.profileLabel = nodeInfo.transportModeLabel(choice);
+    }
+    return node;
+  }
+
+  // What the node menu says about the node, as the demonstrator's profile menu notes.
+  function notes(state, nodeInfo) {
+    if (!state) return [];
+    if (state.kind === 'browser') return ['Runtime: ACTOR'];
+    return ['Node: ' + nodeInfo.nodeProfileLabel(state.profile),
+      'Principal: ' + nodeInfo.principalSummaryLabel(state.principalId, state.principalExecution),
+      'Auth: ' + nodeInfo.nodeAuthLabel(state.auth)];
+  }
+
+  var SWI_NODES = ['N1', 'N2', 'N3', 'N4'];
+  var DISCOVERY_HUB = 'https://n0.elfenbenstornet.se/discovery-hub';
+
+  // The node menu, as the demonstrator's header: the browser node, the
+  // Discovery Hub and N1 to N4 (their /studio pages; N5 to N7 come in phase 8),
+  // the node's shared database, sign-in and sign-out on a static page, and the
+  // admin console for an admin. The page's node is its announced address,
+  // else its configured node, else the page's origin.
+  function links(state, host, nodeInfo, origin) {
+    var browser = !state || state.kind === 'browser';
+    var current = (!browser && state.selfUrl) || host.nodeBase || origin;
+    var currentLabel = browser ? '' : nodeInfo.nodeLabelForUrl(current);
+    var byLabel = {};
+    var normalized;
+    nodeInfo.derivePortalNodeUrls(current, host.remoteNodes, origin, '/studio').forEach(function(node) {
+      if (SWI_NODES.indexOf(node.label) >= 0) byLabel[node.label] = node;
+    });
+    normalized = nodeInfo.portalHrefForNodeUrl(current, '/').replace(/\/$/, '');
+    return {
+      browser: {label: 'SWI-WASM', href: '?node=swi-wasm', active: browser},
+      discoveryHub: host.discoveryHubUrl || DISCOVERY_HUB,
+      nodes: SWI_NODES.map(function(label) {
+        return {
+          label: label,
+          href: byLabel[label] ? byLabel[label].href
+            : nodeInfo.portalHrefForNodeUrl('https://' + label.toLowerCase() + '.elfenbenstornet.se', '/studio'),
+          active: currentLabel === label
+        };
+      }),
+      sharedDb: browser ? host.asset('wasm/shared_db.pl') : (normalized === '/' ? String(current).replace(/\/$/, '') : normalized),
+      signIn: !browser && host.isStatic && !!host.nodeBase ? host.loginUrl || '' : '',
+      signOut: !browser && host.isStatic && !!host.nodeBase ? host.logoutUrl || '' : '',
+      admin: !browser && host.nodeBase ? host.endpoint('/admin') : ''
+    };
+  }
+
+  // As the demonstrator's probeAdminAccess: a GET of an admin-only endpoint
+  // answers whether /admin would let this visitor in (200 or 403).
+  function probeAdmin(host, fetchJson) {
+    var get = fetchJson || function(url, init) { return fetch(url, init); };
+    if (!host.nodeBase) return Promise.resolve(false);
+    return get(host.endpoint('/admin/config'), {credentials: host.credentials, headers: {Accept: 'application/json'}})
+      .then(function(response) { return response.ok; }, function() { return false; });
+  }
+
+  return {BROWSER_NODES: BROWSER_NODES, choose: choose, announce: announce, describe: describe, forTerminal: forTerminal,
+    notes: notes, links: links, probeAdmin: probeAdmin};
 }));

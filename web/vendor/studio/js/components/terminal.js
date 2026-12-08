@@ -7,7 +7,9 @@
    from the pinned browser runtime, or web/vendor/wp-client/actor-session.js,
    isotope-session.js or isobase-session.js. The editor's program is loaded
    into a new session before a query when it has changed, as in the
-   demonstrator; on ISOBASE it goes with every request. */
+   demonstrator; on ISOBASE it goes with every request. On a WORKBENCH node a
+   Profile menu chooses the transport, as the demonstrator's does. A static
+   page's node that answers 401 disconnects the terminal until Reconnect. */
 (function(root) {
   'use strict';
 
@@ -18,7 +20,8 @@
     running: 'Running…',
     more: 'More answers: ; or space for the next, Enter to stop',
     prompt: 'Waiting for input',
-    unsupported: 'Not available yet'
+    unsupported: 'Not available yet',
+    disconnected: 'Disconnected: choose Reconnect in the node menu'
   };
 
   function escapeFormatting(text) {
@@ -116,18 +119,25 @@
       ? client.pidFormat.formatPidDisplay(pid, true, isLocal) + ': ' + text : text;
   }
 
+  // The page's requests to its node, as the demonstrator's requestJson makes
+  // them; on a static page a 401 calls onUnauthorized.
+  function nodeRequest(log, onUnauthorized) {
+    var client = root.WPClient;
+    return function(path, options) {
+      return client.httpRequest.requestJson(path, options, {
+        host: root.TrinityHost,
+        fetch: function(url, init) { return root.fetch(url, init); },
+        log: log,
+        onUnauthorized: onUnauthorized
+      });
+    };
+  }
+
   // A session on the page's remote ISOTOPE node, over its HTTP API.
-  function isotopeNodeSession(onEvent, log) {
-    var host = root.TrinityHost;
+  function isotopeNodeSession(onEvent, log, onUnauthorized) {
     var client = root.WPClient;
     return client.isotopeSession.create({
-      request: function(path, options) {
-        return client.httpRequest.requestJson(path, options, {
-          host: host,
-          fetch: function(url, init) { return root.fetch(url, init); },
-          log: log
-        });
-      },
+      request: nodeRequest(log, onUnauthorized),
       onEvent: onEvent,
       log: log,
       methods: root.SwiWasmNode.methods,
@@ -139,17 +149,10 @@
 
   // Queries on the page's remote ISOBASE or RELATION node, over /call. A
   // RELATION node gets no program, as in the demonstrator.
-  function isobaseNodeSession(log, profile) {
-    var host = root.TrinityHost;
+  function isobaseNodeSession(log, profile, onUnauthorized) {
     var client = root.WPClient;
     return client.isobaseSession.create({
-      request: function(path, options) {
-        return client.httpRequest.requestJson(path, options, {
-          host: host,
-          fetch: function(url, init) { return root.fetch(url, init); },
-          log: log
-        });
-      },
+      request: nodeRequest(log, onUnauthorized),
       log: log,
       methods: root.SwiWasmNode.methods,
       describeError: function(json) { return client.outputFormat.describeJsonError(json, false); },
@@ -157,12 +160,14 @@
     });
   }
 
-  function sessionFactory(node, log) {
+  function sessionFactory(node, log, onUnauthorized) {
     if (node.browser) return function(onEvent) { return browserNodeSession(onEvent, log); };
-    if (node.transport === 'isotope') return function(onEvent) { return isotopeNodeSession(onEvent, log); };
-    if (node.transport === 'stateless') return function() { return isobaseNodeSession(log, node.profile); };
+    if (node.transport === 'isotope') return function(onEvent) { return isotopeNodeSession(onEvent, log, onUnauthorized); };
+    if (node.transport === 'stateless') return function() { return isobaseNodeSession(log, node.profile, onUnauthorized); };
     return function(onEvent) { return actorNodeSession(onEvent, log, node.auth); };
   }
+
+  var PROFILE_MODES = ['actor', 'isotope', 'stateless'];
 
   root.WPStudio = root.WPStudio || {components: {}};
   root.WPStudio.browserNodeSession = browserNodeSession;
@@ -178,9 +183,9 @@
       // From WPStudio.node.describe(), with auth; null until the node is known.
       node: {type: Object, default: null}
     },
-    emits: ['status', 'log'],
+    emits: ['status', 'log', 'choose-transport', 'unauthorized'],
     data: function() {
-      return {state: 'waiting'};
+      return {state: 'waiting', profileOpen: false};
     },
     computed: {
       stateLabel: function() {
@@ -191,14 +196,36 @@
       // nothing to abort or restart.
       stateless: function() { return !!this.node && this.node.transport === 'stateless'; },
       canAbort: function() { return !this.stateless && (this.state === 'running' || this.state === 'prompt'); },
-      canRestart: function() { return !this.stateless && ['waiting', 'starting', 'unsupported'].indexOf(this.state) < 0; },
+      canRestart: function() { return !this.stateless && ['waiting', 'starting', 'unsupported', 'disconnected'].indexOf(this.state) < 0; },
+      // As the demonstrator: a WORKBENCH node lets the visitor choose the transport.
+      profileChoices: function() {
+        var info = root.WPClient.nodeInfo;
+        var node = this.node;
+        if (!node || node.browser || node.profile !== 'workbench') return null;
+        return PROFILE_MODES.map(function(mode) {
+          return {mode: mode, label: info.transportModeLabel(mode), allowed: info.isTransportModeAllowed(mode, node.profile)};
+        });
+      },
       restartTitle: function() {
         if (this.stateless) return 'An ISOBASE node keeps no session to restart';
         return this.node && !this.node.browser ? 'Start a new session on the node' : 'Restart the browser node';
       }
     },
     watch: {
-      node: function(node) { if (node && !this.toplevel) this.start(); },
+      // The node becomes known (again, after Reconnect), or its transport is chosen.
+      node: function(node, previous) {
+        if (!node) {
+          if (this.toplevel) this.disconnect();
+          this.setState('waiting');
+          return;
+        }
+        if (!this.toplevel) {
+          // Not while disconnected: only Reconnect starts again.
+          if (this.state === 'waiting') this.start();
+        } else if (previous && node.transport !== previous.transport) {
+          this.switchTransport();
+        }
+      },
       visible: function(visible) {
         var self = this;
         if (visible) this.$nextTick(function() { self.resize(); self.focus(); });
@@ -254,37 +281,82 @@
         state: function(name) { self.setState(name); }
       };
       term.pause();
+      this.onDocument = function(event) {
+        if (!self.profileOpen) return;
+        if (event.type === 'keydown' ? event.key === 'Escape' : !(self.$refs.profile && self.$refs.profile.contains(event.target))) {
+          self.profileOpen = false;
+        }
+      };
+      if (root.document) {
+        root.document.addEventListener('pointerdown', this.onDocument);
+        root.document.addEventListener('keydown', this.onDocument);
+      }
       if (this.node) this.start();
     },
     beforeUnmount: function() {
+      if (root.document) {
+        root.document.removeEventListener('pointerdown', this.onDocument);
+        root.document.removeEventListener('keydown', this.onDocument);
+      }
       if (this.toplevel) this.toplevel.dispose();
       if (this.term) this.term.destroy();
     },
     methods: {
       setState: function(name) { this.state = name; this.$emit('status', name); },
-      // Once the node is known: greet, then run the loop on its session, or
-      // say why this node cannot run queries here yet.
+      // Once the node is known: greet (once; not again after Reconnect), then
+      // run the loop on its session, or say why this node cannot run queries.
       start: function() {
-        var self = this;
         var node = this.node;
-        var log = this.log;
-        this.term.echo(greeting(node));
+        if (!this.greeted) this.term.echo(greeting(node));
+        this.greeted = true;
         if (!node.supported) {
           this.screen.info('% This node announces ' + node.nodeProfileLabel + '. Web Prolog Studio cannot run queries ' +
             'on it yet; the demonstrator runs this node.');
           this.setState('unsupported');
           return;
         }
+        this.run();
+      },
+      run: function() {
+        var self = this;
+        var node = this.node;
+        var log = this.log;
+        var info = root.WPClient.nodeInfo;
+        var host = root.TrinityHost;
         this.toplevel = root.Vue.markRaw(root.WPStudio.toplevel.create({
           program: function() { return self.program(); },
-          createSession: sessionFactory(node, log),
+          createSession: sessionFactory(node, log, function() { self.$emit('unauthorized'); }),
           abortGraceMs: node.browser ? undefined : null,
           startError: node.browser ? undefined : function(message) { return message; },
+          authHint: function(text) { return info.withAuthHint(text, node.auth, host.ownerLogin, host.loginUrl); },
           isLocal: root.WPStudio.toplevel.isLocalNode,
           log: log,
           screen: this.screen
         }));
         this.toplevel.start();
+      },
+      // A new transport on a WORKBENCH node, as the demonstrator's
+      // handleTransportModeChange: the session ends and the next one uses it.
+      switchTransport: function() {
+        if (this.toplevel) this.toplevel.dispose();
+        this.toplevel = null;
+        this.log('ui', 'Profile set to ' + this.node.profileLabel + '.');
+        this.screen.info('% Profile: ' + this.node.profileLabel);
+        this.run();
+      },
+      chooseProfile: function(choice) {
+        this.profileOpen = false;
+        if (!choice.allowed) return;
+        if (this.node && choice.mode !== this.node.transport) this.$emit('choose-transport', choice.mode);
+        this.focus();
+      },
+      // The session ends until Reconnect: after Sign out, or when a static
+      // page's node asks for sign-in.
+      disconnect: function(message) {
+        if (this.toplevel) this.toplevel.dispose();
+        this.toplevel = null;
+        if (message) this.screen.info('% ' + message);
+        this.setState('disconnected');
       },
       focus: function() { if (this.term) this.term.focus(); },
       resize: function() { if (this.term) this.term.resize(); },
@@ -313,6 +385,16 @@
       <wp-icon name="stop"></wp-icon><span class="ui-button-label">Stop</span></button>\
     <button type="button" class="ui-button" :disabled="!canAbort" title="Abort the running query" @click="abort">\
       <wp-icon name="abort"></wp-icon><span class="ui-button-label">Abort</span></button>\
+    <div v-if="profileChoices" ref="profile" class="wps-profile">\
+      <button type="button" class="ui-button" aria-haspopup="menu" :aria-expanded="String(profileOpen)"\
+        :title="\'Node announces \' + node.nodeProfileLabel" @click="profileOpen = !profileOpen">\
+        <span class="ui-button-label">Profile: {{ node.profileLabel }}</span></button>\
+      <div v-if="profileOpen" class="wps-menu" role="menu" aria-label="Profile">\
+        <button v-for="choice in profileChoices" :key="choice.mode" type="button" role="menuitemradio"\
+          :aria-checked="String(choice.mode === node.transport)" :disabled="!choice.allowed"\
+          @click="chooseProfile(choice)">{{ choice.label }}</button>\
+      </div>\
+    </div>\
     <span class="wps-terminal-state" role="status">{{ stateLabel }}</span>\
     <button type="button" class="ui-button icon-only" title="Clear the terminal" aria-label="Clear the terminal" @click="clear">\
       <wp-icon name="clear"></wp-icon></button>\

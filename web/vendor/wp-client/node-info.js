@@ -1,7 +1,9 @@
 /* Node announcements and node references: the profile, sandbox and auth mode a
    node announces in /node_info, the transport its profile allows, their
-   labels, the node's Prolog system, hints for nodes that need sign-in, node labels for addresses (N1 to N7, also on their loopback ports),
-   and whether a pid's node is this page's own node. Pure functions with no
+   labels, the node's Prolog system, hints for nodes that need sign-in (also
+   in error texts), node labels for addresses (N1 to N7, also on their
+   loopback ports), the nodes a page offers and their page links, and
+   whether a pid's node is this page's own node. Pure functions with no
    DOM, shared by the demonstrator, Web Prolog Studio and Node tests. Moved
    from web/demonstrator.html with unchanged behaviour; see
    docs/EDITOR_UI_PLAN.md (phase 5). Addresses are read with the browser
@@ -279,6 +281,105 @@
     return normalized.host;
   }
 
+  // Node pages. A node's page is its demonstrator, or another page such as
+  // Studio's /studio. A page offers the nodes of its deployment: the host's
+  // configured remote nodes, else the sibling nodes of an nN or admin host
+  // name, else the local deployment's loopback ports, else just its own node.
+  // N7 has only its demonstrator.
+
+  function portalHrefForNodeUrl(nodeUrl, pagePath) {
+    var page = pagePath || "/demonstrator";
+    var normalized = normalizeNodeUrl(nodeUrl);
+    if (!normalized) {
+      return page;
+    }
+    normalized.pathname = page;
+    normalized.search = "";
+    normalized.hash = "";
+    return normalized.href;
+  }
+
+  function derivePortalNodeUrls(nodeUrl, remoteNodes, origin, pagePath) {
+    var normalized = normalizeNodeUrl(nodeUrl || origin);
+    var nodes = [];
+    var seen = {};
+    var domainMatch;
+
+    function push(url, runtime) {
+      var parsed = normalizeNodeUrl(url);
+      if (!parsed || seen[parsed.href]) {
+        return;
+      }
+      seen[parsed.href] = true;
+      var node = {
+        id: parsed.href,
+        url: parsed.href,
+        href: portalHrefForNodeUrl(parsed.href, pagePath),
+        runtime: runtime,
+        label: nodeLabelForUrl(parsed.href)
+      };
+      if (parsed.origin === "https://n7.elfenbenstornet.se") {
+        node.href = parsed.origin + "/demonstrator";
+        node.runtime = "eclipse";
+        node.runtimeName = "ECLiPSe Prolog";
+        node.ownerOnly = false;
+      }
+      nodes.push(node);
+    }
+
+    if (!normalized) {
+      return nodes;
+    }
+
+    if (remoteNodes && remoteNodes.length) {
+      remoteNodes.forEach(function(node) { push(node.url, node.runtime); });
+      if (normalized.hostname.endsWith(".elfenbenstornet.se")) push("https://n7.elfenbenstornet.se", "eclipse");
+      return nodes;
+    }
+
+    domainMatch = normalized.hostname.match(/^(admin|n[0-9]+)\.(.+)$/i);
+    if (domainMatch) {
+      (domainMatch[1].toLowerCase() === "admin" ? ["admin", "n1", "n2", "n3", "n4", "n5", "n6"] : ["n1", "n2", "n3", "n4", "n5", "n6"]).forEach(function(host) {
+        push(normalized.protocol + "//" + host + "." + domainMatch[2]);
+      });
+      if (domainMatch[2].toLowerCase() === "elfenbenstornet.se") push("https://n7.elfenbenstornet.se", "eclipse");
+      return nodes;
+    }
+
+    if (isLoopbackHost(normalized.hostname)) {
+      var port = normalized.port || (normalized.protocol === "https:" ? "443" : "80");
+      if (["3051", "3052", "3053", "3054", "3055", "3056"].indexOf(port) >= 0) {
+        (port === "3054"
+          ? ["3054", "3051", "3052", "3053", "3055", "3056"]
+          : ["3051", "3052", "3053", "3055", "3056"]).forEach(function(itemPort) {
+            push(normalized.protocol + "//" + normalized.hostname + ":" + itemPort);
+          });
+        return nodes;
+      }
+    }
+
+    push(normalized.href);
+    return nodes;
+  }
+
+  // An "Authentication required" error with the sign-in hint for the node's
+  // auth mode, as the demonstrator's formatErrorDisplay adds it.
+  function withAuthHint(text, authMode, ownerLogin, loginUrl) {
+    var authHint;
+    if (text.indexOf("Authentication required") === -1) {
+      return text;
+    }
+    if (authMode === "private") {
+      authHint = privateAuthHint(ownerLogin, loginUrl);
+      return text.indexOf(authHint) === -1 ? text + " " + authHint : text;
+    }
+    if (authMode === "dev") {
+      authHint = devAuthHint();
+      return text.indexOf(authHint) === -1 ? text + " " + authHint : text;
+    }
+    return text;
+  }
+
   return {
     normalizeAnnouncedNodeProfile: normalizeAnnouncedNodeProfile,
     normalizeAnnouncedNodeAuthMode: normalizeAnnouncedNodeAuthMode,
@@ -298,6 +399,9 @@
     currentNodeReferenceUrls: currentNodeReferenceUrls,
     sameNodeReference: sameNodeReference,
     samePort: samePort,
+    portalHrefForNodeUrl: portalHrefForNodeUrl,
+    derivePortalNodeUrls: derivePortalNodeUrls,
+    withAuthHint: withAuthHint,
     isLocalNode: isLocalNode,
     loopbackNodeLabel: loopbackNodeLabel,
     nodeLabelForUrl: nodeLabelForUrl

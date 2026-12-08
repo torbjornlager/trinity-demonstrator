@@ -10,7 +10,9 @@ and has the features of the current demonstrator
 > Phase 0 is recorded, the phase 1 checklist is drafted with proposed marks
 > awaiting agreement, phase 2 has three slices done, the phase 3 shell is
 > built, phase 4 is complete (editor, examples, terminal and logger), and
-> phase 5 has its first three slices, ACTOR, ISOTOPE and ISOBASE nodes (see [Progress](#progress)). The decisions under [Decided](#decided) were made on
+> phase 5 has its four slices done: ACTOR, ISOTOPE and ISOBASE nodes, and the
+> node menu with sign-in and Reconnect (see [Progress](#progress)); its
+> browser UI tests against the new page are still to come. The decisions under [Decided](#decided) were made on
 > 7 December 2026; the rest are listed under [Open decisions](#open-decisions).
 
 ## Starting points
@@ -187,8 +189,9 @@ roughly one module per area:
 - node announcements, profiles, labels and references: the announced
   profile, auth and sandbox modes, the transport a profile allows, the node's
   Prolog system, sign-in hints, node labels and the local-pid rule, in
-  `node-info.js` (phase 5, done); the node catalogue for the picker and
-  sign-in URLs come with the picker (uses `web/vendor/trinity-host.js`);
+  `node-info.js` (phase 5, done); so are the node list and page links
+  for the node menu and the sign-in hint in error texts (phase 5, done; the
+  sign-in URLs come from `web/vendor/trinity-host.js`);
 - the three transports (`actor`, `isotope`, `stateless`), with prompt
   correlation, streaming, cancellation and session retirement. ACTOR is
   `actor-session.js`, ISOTOPE `isotope-session.js` and ISOBASE
@@ -556,15 +559,16 @@ Slices:
    error texts into `output-format.js` (identical on 3,031 comparisons). The
    session is tested with a fake WebSocket and was run by hand against the
    local N3. Differences for now:
-   - The node is the page's own node. Moving between nodes comes with the
-     picker (slice 4), when the nodes serve `/studio`; until then a remote
-     node is reached by a static build with `--node-url`.
+   - The node is the page's own node. Moving between nodes came with the
+     node menu (slice 4), whose links need the nodes to serve `/studio`;
+     until then a remote node is reached by a static build with
+     `--node-url` or by `tools/serve-studio.cjs`.
    - A query waiting when the socket closes ends with "ACTOR socket
      closed."; the demonstrator leaves it waiting.
    - Abort waits for the node, as in the demonstrator; it never restarts the
      session. Restart starts a new session at the next query.
-   - Reconnect, sign-in and the sign-in hints in error texts come with
-     slice 4; ISOBASE nodes followed in slice 3.
+   - Reconnect, sign-in and the sign-in hints in error texts followed in
+     slice 4, and ISOBASE nodes in slice 3.
 2. **ISOTOPE nodes (done 7 December 2026).** On an ISOTOPE node the
    terminal runs the same loop over the node's HTTP API with
    `web/vendor/wp-client/isotope-session.js`, which follows the
@@ -580,8 +584,8 @@ Slices:
    halts the session. The demonstrator's `requestJson` moved unchanged into
    `web/vendor/wp-client/http-request.js` (identical on 80 requests), so both
    pages make and log requests the same way. Tested with a fake node and run
-   by hand against the local N2. Not yet: a static page's 401 handling
-   (sign-in, slice 4).
+   by hand against the local N2. A static page's 401 handling followed in
+   slice 4.
 3. **ISOBASE nodes (done 8 December 2026).** On an ISOBASE or RELATION node
    the terminal runs the same loop over the stateless `/call` API with
    `web/vendor/wp-client/isobase-session.js`, which follows the
@@ -594,9 +598,33 @@ Slices:
    in the demonstrator, Abort and Restart are not offered and nothing
    prompts for input. Every profile a SWI node announces now runs in Studio.
    Tested with a fake node and run by hand against the local N1.
-4. Node picker (the nodes, their `/studio` pages and the Discovery Hub
-   link), the profile menu, sign-in and sign-out, Reconnect, and the
-   admin-access probe.
+4. **Node menu, profiles and sign-in (done 8 December 2026).** A node
+   menu in the header (`web/vendor/studio/js/components/node-menu.js`) says
+   what the node announces (profile, principal, auth, as the demonstrator's
+   profile menu notes) and offers the demonstrator header's links: the
+   browser node, the Discovery Hub and N1 to N4, opened in a new tab as their
+   `/studio` pages, the node's shared database, and the admin console when
+   the demonstrator's admin probe (a GET of `/admin/config`) answers 200. On
+   a static page with sign-in paths it adds Sign in to node, Sign out and
+   Reconnect. Reconnect reads the node's announcement again, as the
+   demonstrator's `refreshRemoteNode`; Sign out, and a static page's node
+   answering 401, end the session until then (`disconnectRemoteNode`). On a
+   WORKBENCH node a Profile menu in the terminal toolbar chooses ACTOR,
+   ISOTOPE or ISOBASE; the session ends, the terminal says `% Profile: X`
+   and the next session uses that transport (`handleTransportModeChange`).
+   "Authentication required" errors carry the sign-in hint for the node's
+   auth mode. The node list and page links (`derivePortalNodeUrls`,
+   `portalHrefForNodeUrl`, now with a page path) and the error hint
+   (`withAuthHint`, from `formatErrorDisplay`) moved unchanged from
+   `demonstrator.html` into `node-info.js` (identical on 784 comparisons).
+   Tested with fakes and against the local nodes' announcements and admin
+   probe. Differences:
+   - The links go to the nodes' `/studio` pages, so they work once the nodes
+     serve `/studio` (phase 7). N5 to N7 are left out until phase 8.
+   - After Sign out or a 401 the terminal says that it is disconnected and
+     runs nothing until Reconnect; the demonstrator resets silently and
+     starts a new session with the next query. Reconnect does not greet
+     again.
 
 ### Phase 6: remaining v1 items
 
@@ -643,6 +671,7 @@ The SXML diagram, a native console, replacing the demonstrator, and possibly
 | 7 Dec 2026 | 5 | Slice 1: ACTOR nodes over `/ws`; announcements and node references moved to `web/vendor/wp-client/node-info.js` |
 | 7 Dec 2026 | 5 | Slice 2: ISOTOPE nodes over HTTP; `requestJson` moved to `web/vendor/wp-client/http-request.js` |
 | 8 Dec 2026 | 5 | Slice 3: ISOBASE and RELATION nodes over `/call` |
+| 8 Dec 2026 | 5 | Slice 4: node menu, admin probe, sign-in, Reconnect and WORKBENCH profiles; node list and auth hint moved to `node-info.js` |
 
 ## Serving
 

@@ -20,7 +20,10 @@ class StaticDistribution(unittest.TestCase):
         self.assertFalse(any(p.is_symlink() for p in self.output.rglob('*')))
         html=(self.output/'index.html').read_text()
         self.assertIn('src="/releases/0.1.0/editor_frame.html?',html)
-        self.assertIn('normalized.pathname = "/demonstrator"',html) # Remote node navigation is not rewritten.
+        # Remote node navigation is not rewritten: node pages are paths on the node (web/vendor/wp-client/node-info.js).
+        node_info=(self.output/'vendor/wp-client/node-info.js').read_text()
+        self.assertIn('var page = pagePath || "/demonstrator";',node_info)
+        self.assertIn("derivePortalNodeUrls(current, host.remoteNodes, origin, '/studio')",(self.output/'vendor/studio/js/node.js').read_text())
         self.assertIn('url.pathname = "/releases/0.1.0/index.html"',html) # Local tutorial navigation is.
         index=json.loads((self.output/'examples_index.json').read_text())
         queens=next(e for e in index['actors'] if e['name']=='01 queens.pl')
