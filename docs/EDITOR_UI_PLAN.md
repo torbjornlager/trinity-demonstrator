@@ -6,11 +6,11 @@ and has the features of the current demonstrator
 ([`web/demonstrator.html`](../web/demonstrator.html)). The page is called
 **Web Prolog Studio** and is served at `/studio`.
 
-> **Status (7 December 2026).** Work started on branch `studio-20261207`.
+> **Status (8 December 2026).** Work started on branch `studio-20261207`.
 > Phase 0 is recorded, the phase 1 checklist is drafted with proposed marks
 > awaiting agreement, phase 2 has three slices done, the phase 3 shell is
 > built, phase 4 is complete (editor, examples, terminal and logger), and
-> phase 5 has its first two slices, ACTOR and ISOTOPE nodes (see [Progress](#progress)). The decisions under [Decided](#decided) were made on
+> phase 5 has its first three slices, ACTOR, ISOTOPE and ISOBASE nodes (see [Progress](#progress)). The decisions under [Decided](#decided) were made on
 > 7 December 2026; the rest are listed under [Open decisions](#open-decisions).
 
 ## Starting points
@@ -191,9 +191,10 @@ roughly one module per area:
   sign-in URLs come with the picker (uses `web/vendor/trinity-host.js`);
 - the three transports (`actor`, `isotope`, `stateless`), with prompt
   correlation, streaming, cancellation and session retirement. ACTOR is
-  `actor-session.js` and ISOTOPE `isotope-session.js` (phase 5): new code
-  that follows the demonstrator's WebSocket and ISOTOPE methods request for
-  request and offers Studio's session interface, because those methods are
+  `actor-session.js`, ISOTOPE `isotope-session.js` and ISOBASE
+  `isobase-session.js` (phase 5): new code that follows the demonstrator's
+  WebSocket, ISOTOPE and `/call` methods request for request and offers
+  Studio's session interface, because those methods are
   bound to the page's terminal and Vue state; the demonstrator keeps its own
   until it can switch. Their HTTP requests go through the demonstrator's
   `requestJson`, moved unchanged into `http-request.js` (phase 5, done);
@@ -563,7 +564,7 @@ Slices:
    - Abort waits for the node, as in the demonstrator; it never restarts the
      session. Restart starts a new session at the next query.
    - Reconnect, sign-in and the sign-in hints in error texts come with
-     slice 4; ISOBASE nodes say they are not run yet.
+     slice 4; ISOBASE nodes followed in slice 3.
 2. **ISOTOPE nodes (done 7 December 2026).** On an ISOTOPE node the
    terminal runs the same loop over the node's HTTP API with
    `web/vendor/wp-client/isotope-session.js`, which follows the
@@ -581,7 +582,18 @@ Slices:
    pages make and log requests the same way. Tested with a fake node and run
    by hand against the local N2. Not yet: a static page's 401 handling
    (sign-in, slice 4).
-3. ISOBASE nodes: stateless `/call` slices.
+3. **ISOBASE nodes (done 8 December 2026).** On an ISOBASE or RELATION node
+   the terminal runs the same loop over the stateless `/call` API with
+   `web/vendor/wp-client/isobase-session.js`, which follows the
+   demonstrator's `fetchStatelessSlice`: each answer is one GET `/call` with
+   the goal, an offset and a limit of one, and the editor's program as
+   `src_text` (none on a RELATION node); the next answer asks again with the
+   next offset; Stop sends nothing; replies, errors and transport failures
+   read as there, and requests are logged under `http`. The node keeps no
+   session, so a changed program simply goes with the next request, and, as
+   in the demonstrator, Abort and Restart are not offered and nothing
+   prompts for input. Every profile a SWI node announces now runs in Studio.
+   Tested with a fake node and run by hand against the local N1.
 4. Node picker (the nodes, their `/studio` pages and the Discovery Hub
    link), the profile menu, sign-in and sign-out, Reconnect, and the
    admin-access probe.
@@ -630,6 +642,7 @@ The SXML diagram, a native console, replacing the demonstrator, and possibly
 | 7 Dec 2026 | 4 | Slice 4: logger for the browser node; log kinds and filters moved to `log-format.js`, trace wording to `output-format.js` |
 | 7 Dec 2026 | 5 | Slice 1: ACTOR nodes over `/ws`; announcements and node references moved to `web/vendor/wp-client/node-info.js` |
 | 7 Dec 2026 | 5 | Slice 2: ISOTOPE nodes over HTTP; `requestJson` moved to `web/vendor/wp-client/http-request.js` |
+| 8 Dec 2026 | 5 | Slice 3: ISOBASE and RELATION nodes over `/call` |
 
 ## Serving
 

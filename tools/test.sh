@@ -202,6 +202,10 @@ wasm_checks () {
         echo "!!! Tier WASM shared ISOTOPE session FAILED"
         FAILED=1
     fi
+    if ! node tests/wasm/wp_client_isobase_session.cjs; then
+        echo "!!! Tier WASM shared ISOBASE session FAILED"
+        FAILED=1
+    fi
     if ! node tests/wasm/studio_shell.cjs; then
         echo "!!! Tier WASM Web Prolog Studio shell FAILED"
         FAILED=1

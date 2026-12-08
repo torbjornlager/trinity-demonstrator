@@ -2,9 +2,9 @@
 // Web Prolog Studio on a remote node: choosing the node (web/vendor/studio/js/node.js),
 // reading its announcement with the demonstrator's log lines, the labels the
 // page shows, and the terminal running the toplevel loop on an ACTOR session
-// over a fake WebSocket, or an ISOTOPE session over a fake fetch, or explaining
-// that another profile is not supported
-// yet. Phase 5 of docs/EDITOR_UI_PLAN.md.
+// over a fake WebSocket, an ISOTOPE or ISOBASE session over a fake fetch, or
+// explaining that a node's profile cannot be run. Phase 5 of
+// docs/EDITOR_UI_PLAN.md.
 //   node tests/wasm/studio_remote_node.cjs
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -22,6 +22,7 @@ const client = {
   nodeInfo: require(path.join(root, 'web/vendor/wp-client/node-info.js')).create(runtime.helpers, examples),
   actorSession: require(path.join(root, 'web/vendor/wp-client/actor-session.js')),
   isotopeSession: require(path.join(root, 'web/vendor/wp-client/isotope-session.js')),
+  isobaseSession: require(path.join(root, 'web/vendor/wp-client/isobase-session.js')),
   httpRequest: require(path.join(root, 'web/vendor/wp-client/http-request.js'))
 };
 const TrinityHost = require(path.join(root, 'web/vendor/trinity-host.js'));
@@ -70,7 +71,7 @@ async function main() {
     versions: {swipl: '11.0.0', trealla: '', gprolog: ''}});
   assert.deepEqual(result.logs, [['ui', 'Principal: anonymous.', 'transport']]);
   let described = studioNode.describe(result.state, served, client.nodeInfo);
-  assert.deepEqual(plain(described), {browser: false, label: 'N3', address: 'https://n3.elfenbenstornet.se', transport: 'actor',
+  assert.deepEqual(plain(described), {browser: false, label: 'N3', address: 'https://n3.elfenbenstornet.se', profile: 'actor', transport: 'actor',
     profileLabel: 'ACTOR', nodeProfileLabel: 'ACTOR', runtimeName: 'SWI-Prolog', runtimeUrl: 'https://www.swi-prolog.org/',
     runtimeVersion: '11.0.0', supported: true});
 
@@ -102,9 +103,9 @@ async function main() {
   assert.deepEqual(result.logs, []);
   assert.equal(result.state.profile, 'actor', 'the default profile');
 
-  // ISOTOPE nodes are run; ISOBASE and RELATION nodes are described, but not run yet.
+  // Every profile maps onto a transport Studio runs.
   for (const [profile, label, nodeLabel, supported] of [['isotope', 'ISOTOPE', 'ISOTOPE', true], ['session', 'ISOTOPE', 'ISOTOPE', true],
-    ['isobase', 'ISOBASE', 'ISOBASE', false], ['relation', 'ISOBASE', 'RELATION', false]]) {
+    ['isobase', 'ISOBASE', 'ISOBASE', true], ['relation', 'ISOBASE', 'RELATION', true]]) {
     const state = Object.assign({}, result.state, {profile: client.nodeInfo.normalizeAnnouncedNodeProfile(profile)});
     described = studioNode.describe(state, served, client.nodeInfo);
     assert.deepEqual([described.profileLabel, described.nodeProfileLabel, described.supported], [label, nodeLabel, supported]);
@@ -202,15 +203,15 @@ async function main() {
   component.beforeUnmount.call(pane);
   assert.equal(ws.readyState, 3, 'the socket is closed with the terminal');
 
-  // A node whose profile Studio does not run yet.
+  // A node whose transport Studio does not know: described, not run.
   echoed.length = 0;
   const other = Object.assign(component.data(), {$refs: {host: {}}, visible: true, program: () => null, $emit: () => {},
     node: Object.assign({auth: 'open'}, studioNode.describe({kind: 'remote', selfUrl: 'https://n1.elfenbenstornet.se', profile: 'stateless',
-      versions: {swipl: '11.0.0', trealla: '', gprolog: ''}}, served, client.nodeInfo))});
+      versions: {swipl: '11.0.0', trealla: '', gprolog: ''}}, served, client.nodeInfo), {transport: 'carrier-pigeon', supported: false})});
   for (const [name, method] of Object.entries(component.methods)) other[name] = method.bind(other);
   component.mounted.call(other);
   assert.match(echoed[0][0], /the \[\[b;;\]ISOBASE\] profile on node \[\[b;;\]N1,\]/);
-  assert.equal(echoed[1][0], '% This node announces ISOBASE. Web Prolog Studio runs queries only on ACTOR and ISOTOPE nodes so far; the demonstrator runs this node.');
+  assert.equal(echoed[1][0], '% This node announces ISOBASE. Web Prolog Studio cannot run queries on it yet; the demonstrator runs this node.');
   assert.equal(other.state, 'unsupported');
   assert.equal(other.toplevel, undefined);
   other.next(); other.stop(); other.abort(); other.restart();
@@ -247,6 +248,40 @@ async function main() {
   component.beforeUnmount.call(n2);
   assert.equal(new URL(posted.at(-1)[0]).pathname, '/toplevel_halt', 'the session is halted with the terminal');
 
+  // The terminal on an ISOBASE node: one GET /call per answer, with the
+  // program each time; no Abort or Restart, as in the demonstrator.
+  for (const [profile, sendsProgram] of [['stateless', true], ['relation', false]]) {
+    echoed.length = 0;
+    posted.length = 0;
+    isotopeReplies.push({type: 'success', data: [{X: '1'}], more: true}, {type: 'success', data: [{X: '2'}], more: false});
+    const n1 = Object.assign(component.data(), {$refs: {host: {}}, visible: true, $emit: (...a) => emitted.push(a),
+      program: () => ({label: 'facts.pl', kind: 'prolog', text: '% facts\np(1).\np(2).'}),
+      node: Object.assign({auth: 'open'}, studioNode.describe({kind: 'remote', selfUrl: 'https://n1.elfenbenstornet.se', profile,
+        versions: {swipl: '11.0.0', trealla: '', gprolog: ''}}, served, client.nodeInfo))});
+    for (const [name, method] of Object.entries(component.methods)) n1[name] = method.bind(n1);
+    for (const [name, fn] of Object.entries(component.computed)) Object.defineProperty(n1, name, {get: fn.bind(n1)});
+    component.mounted.call(n1);
+    await tick();
+    assert.equal(n1.state, 'query');
+    assert.deepEqual([n1.canAbort, n1.canRestart], [false, false]);
+    assert.equal(n1.restartTitle, 'An ISOBASE node keeps no session to restart');
+    interpreter('p(X).');
+    for (let i = 0; i < 6; i++) await tick();
+    assert.equal(n1.state, 'more');
+    assert.equal(n1.canAbort, false);
+    interpreter(';');
+    for (let i = 0; i < 6; i++) await tick();
+    const program = sendsProgram ? '&src_text=p%281%29.%0Ap%282%29.' : '';
+    assert.deepEqual(posted.map(([url, init]) => [url, init.method, init.body]), [
+      ['http://localhost:3053/call?goal=p%28X%29&format=json&offset=0&limit=1' + program, 'GET', undefined],
+      ['http://localhost:3053/call?goal=p%28X%29&format=json&offset=1&limit=1' + program, 'GET', undefined]]);
+    assert.deepEqual(plain(echoed.slice(1).map(([text]) => text)), ['?- p(X).', 'X = 1 ;', 'X = 2.']);
+    assert.ok(!echoed.some(([text]) => /Spawned new session/.test(text)), 'no session to spawn');
+    n1.abort(); n1.restart();
+    assert.equal(posted.length, 2, 'Abort and Restart send nothing');
+    component.beforeUnmount.call(n1);
+  }
+
   // A screen without stream() gets whole lines; a partial line is shown before the next output.
   const lines = [];
   let onEvent;
@@ -262,7 +297,7 @@ async function main() {
   onEvent({type: 'prompt', data: '|:'});
   assert.deepEqual(lines, ['ab', 'c', '', 'd']);
 
-  console.log('Web Prolog Studio remote node: choice, announcement, labels and the terminal on an ACTOR node check out');
+  console.log('Web Prolog Studio remote node: choice, announcement, labels and the terminal on ACTOR, ISOTOPE and ISOBASE nodes check out');
 }
 
 main().catch(error => { console.error(error); process.exit(1); });

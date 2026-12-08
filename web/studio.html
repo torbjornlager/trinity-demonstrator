@@ -37,6 +37,7 @@
 <script src="/vendor/wp-client/actor-session.js"></script>
 <script src="/vendor/wp-client/http-request.js"></script>
 <script src="/vendor/wp-client/isotope-session.js"></script>
+<script src="/vendor/wp-client/isobase-session.js"></script>
 <script src="/vendor/studio/js/editor-search.js"></script>
 <script src="/vendor/studio/js/documents.js"></script>
 <script src="/vendor/studio/js/toplevel.js"></script>
@@ -190,7 +191,8 @@
           if (!node) return "…";
           if (node.browser) return "browser node";
           if (node.transport === "actor") return "ACTOR over WebSocket";
-          return node.transport === "isotope" ? "ISOTOPE over HTTP" : node.profileLabel;
+          if (node.transport === "isotope") return "ISOTOPE over HTTP";
+          return node.transport === "stateless" ? "ISOBASE over HTTP" : node.profileLabel;
         }
       },
       watch: {

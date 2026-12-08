@@ -104,7 +104,7 @@
     var address, label, name, transport, version;
     if (!state || state.kind === 'browser') {
       return {
-        browser: true, label: 'SWI-WASM', address: 'browser node', transport: 'actor',
+        browser: true, label: 'SWI-WASM', address: 'browser node', profile: 'actor', transport: 'actor',
         profileLabel: 'ACTOR', runtimeName: 'SWI-Prolog', runtimeUrl: nodeInfo.runtimeUrl('SWI-Prolog'),
         runtimeVersion: '', supported: true
       };
@@ -118,14 +118,15 @@
       browser: false,
       label: label,
       address: String(address || '').replace(/\/$/, ''),
+      profile: state.profile,
       transport: transport,
       profileLabel: nodeInfo.transportModeLabel(transport),
       nodeProfileLabel: nodeInfo.nodeProfileLabel(state.profile),
       runtimeName: name,
       runtimeUrl: nodeInfo.runtimeUrl(name),
       runtimeVersion: version,
-      // Studio runs queries on ACTOR and ISOTOPE nodes for now; ISOBASE comes next.
-      supported: transport === 'actor' || transport === 'isotope'
+      // The three transports; the profiles map onto them.
+      supported: transport === 'actor' || transport === 'isotope' || transport === 'stateless'
     };
   }
 

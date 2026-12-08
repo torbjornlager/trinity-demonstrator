@@ -1,12 +1,13 @@
 /* Web Prolog Studio terminal: jquery.terminal, styled with the Studio look,
    running queries on the browser node (an ACTOR node in a Web Worker) or on
-   the page's remote node: an ACTOR node over its WebSocket, or an ISOTOPE
-   node over HTTP. The query loop is web/vendor/studio/js/toplevel.js; this
-   component supplies its screen (jquery.terminal) and its session:
-   SwiWasmNode.create from the pinned browser runtime, or
-   web/vendor/wp-client/actor-session.js or isotope-session.js. The editor's
-   program is loaded into a new session before a query when it has changed,
-   as in the demonstrator. */
+   the page's remote node: an ACTOR node over its WebSocket, an ISOTOPE node
+   over HTTP, or an ISOBASE (or RELATION) node over its stateless /call API.
+   The query loop is web/vendor/studio/js/toplevel.js; this component
+   supplies its screen (jquery.terminal) and its session: SwiWasmNode.create
+   from the pinned browser runtime, or web/vendor/wp-client/actor-session.js,
+   isotope-session.js or isobase-session.js. The editor's program is loaded
+   into a new session before a query when it has changed, as in the
+   demonstrator; on ISOBASE it goes with every request. */
 (function(root) {
   'use strict';
 
@@ -136,10 +137,38 @@
     });
   }
 
+  // Queries on the page's remote ISOBASE or RELATION node, over /call. A
+  // RELATION node gets no program, as in the demonstrator.
+  function isobaseNodeSession(log, profile) {
+    var host = root.TrinityHost;
+    var client = root.WPClient;
+    return client.isobaseSession.create({
+      request: function(path, options) {
+        return client.httpRequest.requestJson(path, options, {
+          host: host,
+          fetch: function(url, init) { return root.fetch(url, init); },
+          log: log
+        });
+      },
+      log: log,
+      methods: root.SwiWasmNode.methods,
+      describeError: function(json) { return client.outputFormat.describeJsonError(json, false); },
+      loadsProgram: profile !== 'relation'
+    });
+  }
+
+  function sessionFactory(node, log) {
+    if (node.browser) return function(onEvent) { return browserNodeSession(onEvent, log); };
+    if (node.transport === 'isotope') return function(onEvent) { return isotopeNodeSession(onEvent, log); };
+    if (node.transport === 'stateless') return function() { return isobaseNodeSession(log, node.profile); };
+    return function(onEvent) { return actorNodeSession(onEvent, log, node.auth); };
+  }
+
   root.WPStudio = root.WPStudio || {components: {}};
   root.WPStudio.browserNodeSession = browserNodeSession;
   root.WPStudio.actorNodeSession = actorNodeSession;
   root.WPStudio.isotopeNodeSession = isotopeNodeSession;
+  root.WPStudio.isobaseNodeSession = isobaseNodeSession;
   root.WPStudio.terminalGreeting = greeting;
   root.WPStudio.components.WpTerminal = {
     name: 'WpTerminal',
@@ -158,9 +187,13 @@
         if (this.state === 'starting' && this.node && !this.node.browser) return 'Connecting…';
         return STATE_LABELS[this.state] || '';
       },
-      canAbort: function() { return this.state === 'running' || this.state === 'prompt'; },
-      canRestart: function() { return ['waiting', 'starting', 'unsupported'].indexOf(this.state) < 0; },
+      // An ISOBASE node keeps no session: as in the demonstrator, there is
+      // nothing to abort or restart.
+      stateless: function() { return !!this.node && this.node.transport === 'stateless'; },
+      canAbort: function() { return !this.stateless && (this.state === 'running' || this.state === 'prompt'); },
+      canRestart: function() { return !this.stateless && ['waiting', 'starting', 'unsupported'].indexOf(this.state) < 0; },
       restartTitle: function() {
+        if (this.stateless) return 'An ISOBASE node keeps no session to restart';
         return this.node && !this.node.browser ? 'Start a new session on the node' : 'Restart the browser node';
       }
     },
@@ -237,18 +270,14 @@
         var log = this.log;
         this.term.echo(greeting(node));
         if (!node.supported) {
-          this.screen.info('% This node announces ' + node.nodeProfileLabel + '. Web Prolog Studio runs queries only on ' +
-            'ACTOR and ISOTOPE nodes so far; the demonstrator runs this node.');
+          this.screen.info('% This node announces ' + node.nodeProfileLabel + '. Web Prolog Studio cannot run queries ' +
+            'on it yet; the demonstrator runs this node.');
           this.setState('unsupported');
           return;
         }
         this.toplevel = root.Vue.markRaw(root.WPStudio.toplevel.create({
           program: function() { return self.program(); },
-          createSession: node.browser
-            ? function(onEvent) { return browserNodeSession(onEvent, log); }
-            : node.transport === 'isotope'
-              ? function(onEvent) { return isotopeNodeSession(onEvent, log); }
-              : function(onEvent) { return actorNodeSession(onEvent, log, node.auth); },
+          createSession: sessionFactory(node, log),
           abortGraceMs: node.browser ? undefined : null,
           startError: node.browser ? undefined : function(message) { return message; },
           isLocal: root.WPStudio.toplevel.isLocalNode,
@@ -261,7 +290,7 @@
       resize: function() { if (this.term) this.term.resize(); },
       next: function() { if (this.toplevel) this.toplevel.next(false); this.focus(); },
       stop: function() { if (this.toplevel) this.toplevel.command(''); this.focus(); },
-      abort: function() { if (this.toplevel) this.toplevel.abort(); },
+      abort: function() { if (this.toplevel && this.canAbort) this.toplevel.abort(); },
       clear: function() {
         this.term.clear();
         this.log('ui', 'Terminal cleared.');
@@ -271,7 +300,7 @@
         var question = this.node && !this.node.browser
           ? 'Start a new session on node ' + this.node.label + '? Its bindings are forgotten.'
           : 'Restart the browser node? Its actors are stopped and its bindings forgotten.';
-        if (!this.toplevel || !root.confirm(question)) return;
+        if (!this.toplevel || !this.canRestart || !root.confirm(question)) return;
         this.toplevel.restart();
       }
     },
