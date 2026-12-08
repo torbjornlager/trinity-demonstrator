@@ -85,7 +85,8 @@ body.light .CodeMirror span.cm-wp-builtin{color:#006400}
    body[data-drawer=inspector] in studio-chrome.css. */
 
 /* The terminal: jquery.terminal in the Studio look, with the demonstrator's
-   Next, Stop and Abort controls above it. */
+   Next, Stop and Abort controls above it. Its text is the editor's size
+   (12px, from sxml-studio.css): jquery.terminal's --size scales 12px. */
 #side-panel #terminal{display:flex;flex-direction:column;overflow:hidden}
 .wps-terminal{display:flex;flex-direction:column;flex:1;min-height:0}
 .wps-terminal-toolbar{display:flex;align-items:center;gap:6px;padding:6px 10px;border-bottom:1px solid var(--line);background:var(--panel);flex-wrap:wrap}
@@ -94,7 +95,7 @@ body.light .CodeMirror span.cm-wp-builtin{color:#006400}
 .wps-terminal-toolbar .icon-only{padding:6px}
 .wps-terminal-state{flex:1;min-width:0;color:var(--muted);font-size:calc(12px * var(--ui-font-scale,1));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wps-terminal-host.terminal{flex:1;min-height:0;padding:10px 12px;
-  --background:var(--editor);--color:var(--fg);--link-color:var(--accent);--size:calc(13 / 12 * var(--ui-font-scale,1));
+  --background:var(--editor);--color:var(--fg);--link-color:var(--accent);--size:var(--ui-font-scale,1);
   background:var(--editor)!important;color:var(--fg)}
 .wps-terminal-host.terminal,.wps-terminal-host.terminal *{font-family:var(--font-mono)!important}
 .wps-terminal-host .terminal-output .terminal-command{color:var(--fg)}
