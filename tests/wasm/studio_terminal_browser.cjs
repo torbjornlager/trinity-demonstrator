@@ -271,10 +271,14 @@ async function layout(page, row) {
   const tops = await page.evaluate(() => [document.querySelector('.CodeMirror-lines'), document.querySelector('.wps-terminal-host .terminal-scroller')]
     .map(e => e.getBoundingClientRect().y + parseFloat(getComputedStyle(e).paddingTop)));
   assert.ok(Math.abs(tops[0] - tops[1]) < 1, 'the text begins level: ' + tops);
+  assert.ok(Math.abs(tops[1] - (tools.y + tools.h) - 8) < 1, '8px below the toolbar, as in SXML Studio: ' + tops[1]);
+  const heights = await page.evaluate(() => ['.CodeMirror', '.wps-terminal-host .terminal-output > div > div']
+    .map(selector => getComputedStyle(document.querySelector(selector)).lineHeight));
+  assert.equal(heights[0], heights[1], 'the lines are as far apart');
   const bars = await page.$$eval('.CodeMirror-vscrollbar, .wps-terminal-host .terminal-scroller',
     elements => elements.map(e => getComputedStyle(e).scrollbarColor + ' / ' + getComputedStyle(e).scrollbarWidth));
   assert.equal(bars[0], bars[1]);
-  row('layout: terminal beside the editor, Logger and Settings in the side panel, icon toolbars, state in the status bar, text level, one scrollbar style');
+  row('layout: terminal beside the editor, Logger and Settings in the side panel, icon toolbars, state in the status bar, text level and as far apart, one scrollbar style');
 
   await page.click('.view-switch [data-view=source]');
   assert.equal(await box(page, '.wps-terminal-host'), null);

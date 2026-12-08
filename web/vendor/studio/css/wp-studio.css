@@ -108,6 +108,10 @@ body[data-view=terminal] .source-pane,body[data-view=terminal] .hdivider{display
   --background:var(--editor);--color:var(--fg);--link-color:var(--accent);--size:var(--ui-font-scale,1);--padding:8;
   background:var(--editor)!important;color:var(--fg)}
 .wps-terminal-host .terminal-scroller{padding-left:20px}
+/* Lines as far apart as the editor's (12px, line-height 1.6, scaled), not
+   rounded to whole pixels as jquery.terminal's own --terminal-line is. */
+.wps-terminal-host.terminal{--terminal-line:calc(var(--size,1) * 19.2px)}
+.wps-terminal-host.terminal .terminal-output>:not(.raw)>div,.wps-terminal-host.terminal .cmd div{line-height:var(--terminal-line)}
 /* The editor and the terminal share one scrollbar: of normal width, which
    CodeMirror measures, and muted. jquery.terminal styles its scroller's
    ::-webkit-scrollbar, and Chrome gives a styled element no native
