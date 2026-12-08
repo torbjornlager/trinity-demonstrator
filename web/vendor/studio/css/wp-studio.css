@@ -94,11 +94,14 @@ body.light .CodeMirror span.cm-wp-builtin{color:#006400}
 body[data-view=terminal] .source-pane,body[data-view=terminal] .hdivider{display:none}
 #split-menu{z-index:40}
 .wps-terminal{display:flex;flex-direction:column;flex:1;min-height:0}
-.wps-terminal-toolbar{display:flex;align-items:center;gap:6px;padding:6px 10px;border-bottom:1px solid var(--line);background:var(--panel);flex-wrap:wrap}
-.wps-terminal-toolbar .ui-button{display:inline-flex;align-items:center;gap:4px}
-.wps-terminal-toolbar .ui-button:disabled{opacity:.45;cursor:default}
-.wps-terminal-toolbar .icon-only{padding:6px}
-.wps-terminal-state{flex:1;min-width:0;color:var(--muted);font-size:calc(12px * var(--ui-font-scale,1));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Its toolbar is the editor's: SXML Studio's grouped icon controls. Its
+   state is shown in the status bar. */
+.source-toolbar.wps-terminal-toolbar{align-items:center}
+.wps-terminal-toolbar .ui-button:disabled{opacity:.4;cursor:default}
+.wps-terminal-toolbar #terminal-abort:not(:disabled){color:var(--error)}
+.wps-terminal-toolbar .wps-profile .ui-button{display:inline-flex;align-items:center;gap:5px;height:27px;min-height:27px;padding:4px 8px!important;font-size:calc(11px * var(--ui-font-scale,1))}
+.wps-terminal-toolbar .wps-profile .ui-icon{width:15px;height:15px}
+.statusbar .wps-terminal-state{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .wps-terminal-host.terminal{flex:1;min-height:0;padding:10px 12px;
   --background:var(--editor);--color:var(--fg);--link-color:var(--accent);--size:var(--ui-font-scale,1);
   background:var(--editor)!important;color:var(--fg)}

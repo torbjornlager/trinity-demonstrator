@@ -186,7 +186,7 @@
       // From WPStudio.node.describe(), with auth; null until the node is known.
       node: {type: Object, default: null}
     },
-    emits: ['status', 'log', 'choose-transport', 'unauthorized'],
+    emits: ['status', 'state-text', 'log', 'choose-transport', 'unauthorized'],
     data: function() {
       return {state: 'waiting', profileOpen: false};
     },
@@ -215,6 +215,8 @@
       }
     },
     watch: {
+      // The page shows the state in its status bar.
+      stateLabel: {immediate: true, handler: function(label) { this.$emit('state-text', label); }},
       // The node becomes known (again, after Reconnect), or its transport is chosen.
       node: function(node, previous) {
         if (!node) {
@@ -414,28 +416,34 @@
     },
     template: '\
 <div class="wps-terminal">\
-  <div class="wps-terminal-toolbar" role="toolbar" aria-label="Query controls">\
-    <button type="button" class="ui-button" :disabled="state !== \'more\'" title="Next answer (; or space)" @click="next">\
-      <wp-icon name="next"></wp-icon><span class="ui-button-label">Next</span></button>\
-    <button type="button" class="ui-button" :disabled="state !== \'more\'" title="Stop asking for answers (Enter)" @click="stop">\
-      <wp-icon name="stop"></wp-icon><span class="ui-button-label">Stop</span></button>\
-    <button type="button" class="ui-button" :disabled="!canAbort" title="Abort the running query" @click="abort">\
-      <wp-icon name="abort"></wp-icon><span class="ui-button-label">Abort</span></button>\
-    <div v-if="profileChoices" ref="profile" class="wps-profile">\
+  <div class="source-toolbar wps-terminal-toolbar" role="toolbar" aria-label="Query controls">\
+    <div class="toolbar-group" role="group" aria-label="Answers">\
+      <button id="terminal-next" type="button" class="ui-button icon-only" :disabled="state !== \'more\'"\
+        aria-label="Next" title="Next answer (; or space)" @click="next">\
+        <wp-icon name="next"></wp-icon><span class="ui-button-label">Next</span></button>\
+      <button id="terminal-stop" type="button" class="ui-button icon-only" :disabled="state !== \'more\'"\
+        aria-label="Stop" title="Stop asking for answers (Enter)" @click="stop">\
+        <wp-icon name="stop"></wp-icon><span class="ui-button-label">Stop</span></button>\
+      <button id="terminal-abort" type="button" class="ui-button icon-only" :disabled="!canAbort"\
+        aria-label="Abort" title="Abort the running query" @click="abort">\
+        <wp-icon name="abort"></wp-icon><span class="ui-button-label">Abort</span></button>\
+    </div>\
+    <div class="toolbar-group" role="group" aria-label="Terminal">\
+      <button id="terminal-clear" type="button" class="ui-button icon-only" aria-label="Clear the terminal" title="Clear the terminal" @click="clear">\
+        <wp-icon name="clear"></wp-icon><span class="ui-button-label">Clear the terminal</span></button>\
+      <button id="terminal-restart" type="button" class="ui-button icon-only" :disabled="!canRestart" :aria-label="restartTitle" :title="restartTitle" @click="restart">\
+        <wp-icon name="restart"></wp-icon><span class="ui-button-label">{{ restartTitle }}</span></button>\
+    </div>\
+    <div v-if="profileChoices" ref="profile" class="toolbar-group wps-profile" role="group" aria-label="Profile">\
       <button type="button" class="ui-button" aria-haspopup="menu" :aria-expanded="String(profileOpen)"\
         :title="\'Node announces \' + node.nodeProfileLabel" @click="profileOpen = !profileOpen">\
-        <span class="ui-button-label">Profile: {{ node.profileLabel }}</span></button>\
+        <wp-icon name="node"></wp-icon><span class="ui-button-label">Profile: {{ node.profileLabel }}</span></button>\
       <div v-if="profileOpen" class="wps-menu" role="menu" aria-label="Profile">\
         <button v-for="choice in profileChoices" :key="choice.mode" type="button" role="menuitemradio"\
           :aria-checked="String(choice.mode === node.transport)" :disabled="!choice.allowed"\
           @click="chooseProfile(choice)">{{ choice.label }}</button>\
       </div>\
     </div>\
-    <span class="wps-terminal-state" role="status">{{ stateLabel }}</span>\
-    <button type="button" class="ui-button icon-only" title="Clear the terminal" aria-label="Clear the terminal" @click="clear">\
-      <wp-icon name="clear"></wp-icon></button>\
-    <button type="button" class="ui-button icon-only" :disabled="!canRestart" :title="restartTitle" :aria-label="restartTitle" @click="restart">\
-      <wp-icon name="restart"></wp-icon></button>\
   </div>\
   <div ref="host" class="wps-terminal-host"></div>\
 </div>'

@@ -42,15 +42,15 @@ function listen(server) {
   return new Promise(resolve => server.listen(0, '127.0.0.1', () => resolve(server.address().port)));
 }
 
-// The terminal is idle when its toolbar says Ready or offers more answers.
+// The terminal is idle when the status bar says Ready or offers more answers.
 async function idle(page, timeout = 30000) {
   try {
     await page.waitForFunction(() => {
-      const label = document.querySelector('.wps-terminal-state');
+      const label = document.querySelector('#terminal-state');
       return label && /^(Ready|More answers)/.test(label.textContent);
     }, null, {timeout});
   } catch (error) {
-    const state = await page.evaluate(() => (document.querySelector('.wps-terminal-state') || {}).textContent);
+    const state = await page.evaluate(() => (document.querySelector('#terminal-state') || {}).textContent);
     const tail = (await shown(page)).slice(-200);
     throw new Error('terminal not idle after ' + timeout + ' ms: ' + JSON.stringify(state) + ', output ends ' + JSON.stringify(tail));
   }
@@ -140,7 +140,7 @@ async function remoteNode(browser, number) {
     await setProgram(page, 'colour(red).\ncolour(green).\ncolour(blue).\n');
     let output = await run(page, 'colour(X).');
     assert.equal(output, '?- colour(X).');
-    assert.equal(await page.textContent('.wps-terminal-state'), 'More answers: ; or space for the next, Enter to stop');
+    assert.equal(await page.textContent('#terminal-state'), 'More answers: ; or space for the next, Enter to stop');
     assert.equal(await page.evaluate(() => jQuery('.wps-terminal-host').terminal().get_prompt()), 'X = red ');
     await page.evaluate(() => jQuery('.wps-terminal-host').terminal().exec(';'));
     await page.waitForTimeout(200);
@@ -256,7 +256,18 @@ async function layout(page, row) {
   assert.ok(editor && terminal, 'editor and terminal are shown');
   assert.ok(terminal.x >= editor.x + editor.w - 1, 'the terminal is beside the editor');
   assert.ok(terminal.x + terminal.w <= pane.x + pane.w + 1 && pane.x + pane.w <= side.x + 1, 'the terminal is in the editor pane');
-  row('layout: terminal beside the editor, Logger and Settings in the side panel');
+  // The terminal's toolbar is the editor's kind: grouped icon buttons, as tall.
+  const tools = await box(page, '.wps-terminal-toolbar');
+  const source = await box(page, '.source-toolbar');
+  assert.ok(Math.abs(tools.y - source.y) < 1 && Math.abs(tools.h - source.h) < 1, 'the toolbars line up');
+  assert.deepEqual(await page.$$eval('.wps-terminal-toolbar .toolbar-group button.icon-only', buttons => buttons.map(b => b.id)),
+    ['terminal-next', 'terminal-stop', 'terminal-abort', 'terminal-clear', 'terminal-restart']);
+  assert.ok((await box(page, '#terminal-next')).w < 40, 'icon buttons');
+  const first = await box(page, '#terminal-next');
+  const last = await box(page, '#terminal-restart');
+  assert.ok(Math.abs((first.x + last.x + last.w) / 2 - (tools.x + tools.w / 2)) < 2, 'the groups are centred, as in the editor');
+  assert.equal(await page.textContent('.statusbar #terminal-state'), 'Ready', 'the state is in the status bar');
+  row('layout: terminal beside the editor, Logger and Settings in the side panel, icon toolbars, state in the status bar');
 
   await page.click('.view-switch [data-view=source]');
   assert.equal(await box(page, '.wps-terminal-host'), null);

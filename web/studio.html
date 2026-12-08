@@ -86,7 +86,7 @@
       @document-changed="documentChanged" @set-view="setView" @set-split="setSplit" @resize-source="resizeSource">
       <template #terminal>
         <wp-terminal ref="terminal" :program="currentProgram" :visible="terminalVisible" :node="terminalNode"
-          @status="terminalStatus" @log="log" @choose-transport="chooseTransport" @unauthorized="unauthorized"></wp-terminal>
+          @status="terminalStatus" @state-text="terminalStateText = $event" @log="log" @choose-transport="chooseTransport" @unauthorized="unauthorized"></wp-terminal>
       </template>
     </wp-editor-pane>
     <div class="divider" id="right-divider" role="separator" tabindex="0" aria-label="Resize side panel"
@@ -116,7 +116,7 @@
       </div>
     </section>
   </main>
-  <wp-status-bar :runtime="runtimeLabel" :node="nodeLabel" :transport="transportLabel" :session="session"></wp-status-bar>
+  <wp-status-bar :runtime="runtimeLabel" :node="nodeLabel" :transport="transportLabel" :state="terminalStateText"></wp-status-bar>
   <button type="button" class="drawer-dismiss" aria-label="Close side panel" @click="drawerOpen = false"></button>
   <wp-welcome :open="welcomeOpen" :dismissed="welcomeDismissed" brand-src="/img/spider-agent.png"
     demonstrator-href="/demonstrator" @close="welcomeOpen = false" @set-dismissed="setWelcomeDismissed"></wp-welcome>
@@ -141,8 +141,6 @@
       var kinds = logFormat.restoreLogKinds(saved.stored, saved.version, filters.map(function(f) { return f.id; }));
       return kinds && kinds.length ? kinds : ["info", "trace", "transport"];
     }
-    var SESSION_LABELS = {waiting: "waiting for the node", starting: "starting", query: "ready", running: "running",
-      more: "more answers", prompt: "waiting for input", unsupported: "not available yet", disconnected: "disconnected"};
     var ACTOR_FILTERS = logFormat.loggerFilters("actor");
 
     var app = Vue.createApp({
@@ -180,7 +178,8 @@
           // The terminal sits in the editor pane and is mounted first; it
           // starts once the editor, whose program it loads, is mounted too.
           editorReady: false,
-          session: "waiting for the node",
+          terminalState: "waiting",
+          terminalStateText: "",
           tabs: [
             {id: "logger", label: "Logger", icon: "logger"}
           ]
@@ -220,7 +219,7 @@
         runtimeLabel: function() {
           var node = this.nodeDescription;
           if (!node) return "…";
-          if (node.browser) return "SWI-Prolog · WASM" + (this.session === "starting" ? " (starting)" : "");
+          if (node.browser) return "SWI-Prolog · WASM" + (this.terminalState === "starting" ? " (starting)" : "");
           return node.runtimeName + (node.runtimeVersion ? " " + node.runtimeVersion : "");
         },
         transportLabel: function() {
@@ -330,7 +329,7 @@
           this.logStore.clear();
         },
         terminalStatus: function(state) {
-          this.session = SESSION_LABELS[state] || state;
+          this.terminalState = state;
         },
         // The browser node, or the page's own node once its announcement is read.
         chooseNode: function() {
