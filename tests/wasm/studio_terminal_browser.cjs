@@ -1,0 +1,283 @@
+'use strict';
+// Web Prolog Studio in real Chrome against the local native nodes, as
+// tests/wasm/terminal_output_browser.cjs checks the demonstrator: program
+// output as a character stream, time/1's green elapsed line, a 5,000-line
+// burst that neither blocks the page nor bloats the logger, and Abort during
+// endless output. Also what only Studio's page shows: the editor's program
+// loaded before a query, paging, the status bar and the node menu, and, on
+// the browser node, the demonstrator's portable-binding checks
+// (tests/wasm/swi_wasm_portable_bindings_browser.cjs). Phase 5 of
+// docs/EDITOR_UI_PLAN.md.
+//
+// tools/serve-studio.cjs serves this checkout's Studio on each node's origin;
+// all node traffic is real. Local nodes only: the flood check is not for
+// production nodes. Needs Playwright (for example from eclipse-node):
+//   NODE_PATH=~/eclipse-node/node_modules node tests/wasm/studio_terminal_browser.cjs
+//   STUDIO_NODES=3,2,1,browser CHROME_PATH=... STUDIO_REPORT=/tmp/studio.json node ...
+const fs = require('node:fs');
+const path = require('node:path');
+const assert = require('node:assert/strict');
+const {chromium} = require('playwright');
+const {createServer} = require('../../tools/serve-studio.cjs');
+
+const PORTS = {1: 3051, 2: 3052, 3: 3053, 4: 3055};
+const nodes = (process.env.STUDIO_NODES || '3,2,1,browser').split(',');
+const chrome = process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const webRoot = path.join(__dirname, '../../web');
+const rows = [];
+
+// Program output is a character stream; answers start on a fresh line.
+const streamCases = [
+  ['write(a),write(b).', 'ab'],
+  ['write(a),sleep(0.2),write(b).', 'ab'],
+  ['writeln(a),writeln(b).', 'a\nb'],
+  ['self(Me),Me ! a,Me ! b,flush.', 'Shell got a\nShell got b', 'actor'],
+  ['write(a),nl,nl,writeln(b),write(c).', 'a\n\nb\nc'],
+  ["format('a~nb~n~n'),write(c).", 'a\nb\n\nc'],
+  ['write(after_previous_query).', 'after_previous_query'],
+];
+
+function listen(server) {
+  return new Promise(resolve => server.listen(0, '127.0.0.1', () => resolve(server.address().port)));
+}
+
+// The terminal is idle when its toolbar says Ready or offers more answers.
+async function idle(page, timeout = 30000) {
+  await page.waitForFunction(() => {
+    const label = document.querySelector('.wps-terminal-state');
+    return label && /^(Ready|More answers)/.test(label.textContent);
+  }, null, {timeout});
+}
+
+// The terminal's text as shown: get_output() keeps brackets and backslashes as
+// entities (innerText would drop empty lines).
+function shown(page) {
+  return page.evaluate(() => {
+    const decode = document.createElement('textarea');
+    decode.innerHTML = jQuery('.wps-terminal-host').terminal().get_output();
+    return decode.value;
+  });
+}
+
+async function run(page, goal, timeout) {
+  await page.evaluate(goal => { const term = jQuery('.wps-terminal-host').terminal(); term.clear(); term.exec(goal); }, goal);
+  await page.waitForTimeout(300);
+  await idle(page, timeout);
+  return shown(page);
+}
+
+// Largest gap between page.evaluate round trips while the terminal is busy.
+async function maxRoundTrip(page, ms) {
+  let worst = 0;
+  const end = Date.now() + ms;
+  while (Date.now() < end) {
+    const t = Date.now();
+    await page.evaluate(() => 1);
+    worst = Math.max(worst, Date.now() - t);
+    await page.waitForTimeout(100);
+  }
+  return worst;
+}
+
+async function open(browser, url) {
+  const context = await browser.newContext({viewport: {width: 1600, height: 1100}});
+  await context.addInitScript(() => localStorage.setItem('wps.welcomeDismissed', '1'));
+  const page = await context.newPage();
+  page.setDefaultTimeout(30000);
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  const sent = [];
+  page.on('websocket', socket => socket.on('framesent', frame => {
+    try { sent.push({at: Date.now(), message: JSON.parse(frame.payload)}); } catch (_) {}
+  }));
+  page.on('request', request => sent.push({at: Date.now(), url: request.url(), method: request.method()}));
+  await page.goto(url);
+  await page.waitForFunction(() => typeof jQuery !== 'undefined' && document.querySelector('.wps-terminal-host .cmd'));
+  await idle(page, 60000);
+  return {context, page, sent, errors};
+}
+
+async function setProgram(page, text) {
+  await page.evaluate(text => document.querySelector('.CodeMirror').CodeMirror.setValue(text), text);
+}
+
+async function remoteNode(browser, number) {
+  const target = 'http://localhost:' + PORTS[number];
+  const server = createServer({webRoot, target});
+  const port = await listen(server);
+  const {context, page, sent, errors} = await open(browser, 'http://localhost:' + port + '/studio');
+  const label = 'N' + number;
+  const row = (check, extra) => rows.push(Object.assign({node: label, check, passed: true}, extra || {}));
+  try {
+    const status = await page.textContent('#status');
+    const transport = /Transport: (\w+)/.exec(status)[1];
+    assert.match(status, new RegExp('Node: ' + label + ' \\('), status);
+    row('status bar: ' + status.replace(/\s+/g, ' ').trim());
+
+    // The node menu: what the node announces, and N1 to N4 as /studio pages.
+    await page.click('#node-menu');
+    const menu = await page.evaluate(() => ({
+      notes: [...document.querySelectorAll('.wps-menu-note')].map(n => n.textContent),
+      nodes: [...document.querySelectorAll('#node-menu-list a')].filter(a => /^N\d$/.test(a.textContent.trim()))
+        .map(a => [a.textContent.trim(), a.getAttribute('href'), a.getAttribute('aria-current')])
+    }));
+    assert.deepEqual(menu.nodes.map(n => n[0]), ['N1', 'N2', 'N3', 'N4']);
+    assert.ok(menu.nodes.every(n => /\/studio$/.test(n[1])), JSON.stringify(menu.nodes));
+    assert.deepEqual(menu.nodes.filter(n => n[2] === 'page').map(n => n[0]), [label]);
+    assert.match(menu.notes.join(' | '), /^Node: \w+ \| Principal: .+ \| Auth: \w+$/);
+    await page.keyboard.press('Escape');
+    assert.equal(await page.$('#node-menu-list'), null, 'Escape closes the menu');
+    row('node menu: ' + menu.notes.join(', '));
+
+    // The editor's program is loaded with the first query, then answers page.
+    await setProgram(page, 'colour(red).\ncolour(green).\ncolour(blue).\n');
+    let output = await run(page, 'colour(X).');
+    assert.equal(output, '?- colour(X).');
+    assert.equal(await page.textContent('.wps-terminal-state'), 'More answers: ; or space for the next, Enter to stop');
+    assert.equal(await page.evaluate(() => jQuery('.wps-terminal-host').terminal().get_prompt()), 'X = red ');
+    await page.evaluate(() => jQuery('.wps-terminal-host').terminal().exec(';'));
+    await page.waitForTimeout(200);
+    await idle(page);
+    await page.evaluate(() => jQuery('.wps-terminal-host').terminal().exec(''));
+    await page.waitForTimeout(200);
+    await idle(page);
+    output = await shown(page);
+    assert.ok(output.endsWith('X = red ;\nX = green.'), output);
+    output = await run(page, 'Y = $X.');
+    assert.ok(output.endsWith('Y = green.'), output);
+    // A changed program: a new session on ACTOR and ISOTOPE; on ISOBASE it goes with the request.
+    await setProgram(page, 'colour(black).\n');
+    output = await run(page, 'colour(X).');
+    assert.ok(output.endsWith('X = black.'), output);
+    assert.equal(/% Spawned new session and loaded/.test(output), transport !== 'ISOBASE', output);
+    row('editor program, paging, $X and a changed program');
+
+    if (transport === 'ISOBASE') {
+      assert.equal(await page.isDisabled('button:has-text("Abort")'), true, 'no Abort on ISOBASE');
+      output = await run(page, 'write(a).');
+      assert.match(output, /Unknown procedure: write\/1/, output);
+      row('ISOBASE: no Abort, no output predicates');
+      return;
+    }
+
+    await setProgram(page, '');
+    for (const [goal, expected, only] of streamCases) {
+      if (only && only.toUpperCase() !== transport) continue;
+      const answer = goal.startsWith('self(Me)') ? 'Me =' : 'true.';
+      output = await run(page, goal);
+      assert.ok(output.includes('\n' + expected + '\n' + answer), JSON.stringify({node: label, goal, expected, output}));
+      row(goal);
+    }
+
+    // A time/1 report is one green "% N seconds elapsed" line.
+    output = await run(page, 'time(true).');
+    const timing = await page.evaluate(() => {
+      const lines = document.querySelectorAll('.wps-terminal-host .wps-terminal-timing');
+      const last = lines[lines.length - 1];
+      return last ? {text: last.textContent.replace(/ /g, ' '), color: getComputedStyle(last.querySelector('span') || last).color} : null;
+    });
+    assert.ok(timing && /^% \d+\.\d{3} seconds elapsed$/.test(timing.text), JSON.stringify({timing, output}));
+    assert.ok(/\ntrue\.$/.test(output) && !/seconds wall|inferences/.test(output), output);
+    assert.match(timing.color, /^rgb\((122, 226, 161|21, 128, 61)\)$/, 'green: ' + timing.color);
+    row('time/1 green elapsed line');
+
+    // A burst of output must neither freeze the page nor bloat the logger.
+    const lines = 5000;
+    await page.evaluate(n => {
+      const term = jQuery('.wps-terminal-host').terminal();
+      term.clear();
+      term.exec(`between(1,${n},I), writeln(I), fail ; true.`);
+    }, lines);
+    const burstRoundTrip = await maxRoundTrip(page, 1500);
+    await idle(page, 60000);
+    const burst = {output: await shown(page), logEntries: await page.evaluate(() => document.querySelectorAll('.wps-logger-item').length)};
+    assert.ok(burst.output.endsWith(`\n${lines - 1}\n${lines}\ntrue.`), burst.output.slice(-80));
+    assert.ok(burstRoundTrip < 1000, `page blocked ${burstRoundTrip} ms during burst`);
+    assert.ok(burst.logEntries <= 1000, `logger holds ${burst.logEntries} entries`);
+    row(`${lines}-line burst`, {roundTripMs: burstRoundTrip, logEntries: burst.logEntries});
+
+    // During endless output the Abort button must still respond at once, and the query end.
+    await page.evaluate(() => {
+      const term = jQuery('.wps-terminal-host').terminal();
+      term.clear();
+      term.exec('between(1,inf,I), writeln(I), fail.');
+    });
+    await page.waitForTimeout(1500);
+    const floodRoundTrip = await maxRoundTrip(page, 1500);
+    const clickedAt = Date.now();
+    await page.getByRole('button', {name: 'Abort', exact: true}).click({timeout: 2000});
+    await page.waitForTimeout(500);
+    const abort = sent.find(entry => entry.at >= clickedAt &&
+      (/abort/.test((entry.message && entry.message.command) || '') || /\/toplevel_abort$/.test(entry.url || '')));
+    assert.ok(abort, 'no abort sent within 500 ms of the click');
+    assert.ok(floodRoundTrip < 1000, `page blocked ${floodRoundTrip} ms during flood`);
+    await idle(page, 30000);
+    output = await shown(page);
+    assert.match(output, /Computation aborted\.$/, output.slice(-120));
+    row('abort under flood', {roundTripMs: floodRoundTrip, abortSentMs: abort.at - clickedAt});
+
+    // The session goes on after Abort.
+    output = await run(page, 'X = again.');
+    assert.ok(output.endsWith('X = again.'), output);
+    row('query after Abort');
+  } finally {
+    assert.deepEqual(errors, [], 'no page errors on ' + label);
+    await context.close();
+    server.close();
+    server.closeAllConnections();
+  }
+}
+
+// The browser node, with the demonstrator's portable-binding checks in Studio's terminal.
+async function browserNode(browser) {
+  const server = createServer({webRoot, target: 'http://localhost:' + PORTS[3]});
+  const port = await listen(server);
+  const {context, page, errors} = await open(browser, 'http://localhost:' + port + '/studio?node=swi-wasm');
+  const row = (check, extra) => rows.push(Object.assign({node: 'SWI-WASM', check, passed: true}, extra || {}));
+  try {
+    assert.match(await page.textContent('#status'), /Node: SWI-WASM \(browser node\)/);
+    let output = await run(page, 'write(a),write(b).');
+    assert.ok(output.includes('\nab\ntrue.'), output);
+    row('output');
+    await setProgram(page, 'p(1).\np(2).\n');
+    output = await run(page, 'p(X).');
+    assert.match(output, /% Spawned new session and loaded/, output);
+    row('editor program');
+    await page.evaluate(() => jQuery('.wps-terminal-host').terminal().exec(''));
+    await idle(page);
+    const positive = async () => {
+      const text = await run(page, 'A=[a],B=[],C=pair(X,X,Y),X\\==Y.');
+      assert.match(text, /\nA\s*=\s*\[a\]/); assert.match(text, /B\s*=\s*\[\]/);
+      const pair = /C\s*=\s*pair\(([^,\s]+),\s*\1,\s*([^()\s]+)\)/.exec(text);
+      assert.ok(pair, text); assert.notEqual(pair[1], pair[2]);
+    };
+    for (const goal of ["A='.'(a,[]).", "A='[]'.", 'A=f().', "A=nested([ok,'.'(a,[])]).", "throw(error(test('.'(a,[])),_))."]) {
+      const text = await run(page, goal);
+      assert.match(text, /(?:portable_term|Representation error: portable term)/, text);
+      await positive();
+      row(goal);
+    }
+    assert.match(await run(page, "_='.'(a,[]),T=ok."), /\nT\s*=\s*ok/);
+    row('anonymous local value remains local');
+  } finally {
+    assert.deepEqual(errors, [], 'no page errors on the browser node');
+    await context.close();
+    server.close();
+    server.closeAllConnections();
+  }
+}
+
+(async () => {
+  const browser = await chromium.launch({headless: true, executablePath: chrome});
+  try {
+    for (const node of nodes) {
+      if (node === 'browser') await browserNode(browser);
+      else await remoteNode(browser, Number(node));
+    }
+  } finally {
+    await browser.close();
+    for (const row of rows) console.log(JSON.stringify(row));
+    if (process.env.STUDIO_REPORT) fs.writeFileSync(process.env.STUDIO_REPORT, JSON.stringify(rows, null, 2) + '\n');
+  }
+  console.log('Web Prolog Studio in Chrome: ' + rows.length + ' checks passed on ' + nodes.join(', '));
+})().catch(error => { console.error(error); process.exitCode = 1; });

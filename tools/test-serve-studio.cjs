@@ -34,13 +34,14 @@ function get(port, urlPath, options) {
     let body = '';
     req.on('data', chunk => { body += chunk; });
     req.on('end', () => {
-      seen.push({method: req.method, url: req.url, host: req.headers.host, cookie: req.headers.cookie || '', body});
+      seen.push({method: req.method, url: req.url, host: req.headers.host, cookie: req.headers.cookie || '', body,
+        origin: req.headers.origin});
       res.writeHead(200, {'Content-Type': 'application/json', 'Set-Cookie': 'wp_visitor=v1; path=/'});
       res.end(JSON.stringify({type: 'spawned', pid: 7}));
     });
   });
   node.on('upgrade', (req, socket) => {
-    seen.push({upgrade: req.url, host: req.headers.host});
+    seen.push({upgrade: req.url, host: req.headers.host, origin: req.headers.origin});
     socket.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\r\n');
     socket.on('data', data => socket.write(data));
     socket.on('end', () => socket.end());   // an http.Server's sockets allow half-open
@@ -61,14 +62,15 @@ function get(port, urlPath, options) {
 
   // Everything else goes to the node, with its cookies both ways.
   const spawned = await get(port, '/toplevel_spawn', {method: 'POST', body: '{"options":"[]"}',
-    headers: {'Content-Type': 'application/json', Cookie: 'wp_visitor=v0'}});
+    headers: {'Content-Type': 'application/json', Cookie: 'wp_visitor=v0', Origin: 'http://localhost:' + port}});
   assert.equal(spawned.status, 200);
   assert.deepEqual(JSON.parse(spawned.body), {type: 'spawned', pid: 7});
   assert.match(String(spawned.headers['set-cookie']), /wp_visitor=v1/);
   assert.deepEqual(seen.pop(), {method: 'POST', url: '/toplevel_spawn', host: 'localhost:' + nodePort,
-    cookie: 'wp_visitor=v0', body: '{"options":"[]"}'});
+    cookie: 'wp_visitor=v0', body: '{"options":"[]"}', origin: 'http://localhost:' + nodePort}, 'the Origin names the node');
   await get(port, '/node_info?x=1');
-  assert.equal(seen.pop().url, '/node_info?x=1');
+  const plainGet = seen.pop();
+  assert.deepEqual([plainGet.url, plainGet.origin], ['/node_info?x=1', undefined], 'no Origin is added');
   // A POST to a path that is also a file still goes to the node.
   await get(port, '/studio.html', {method: 'POST', body: 'x'});
   assert.equal(seen.pop().url, '/studio.html');
@@ -79,7 +81,8 @@ function get(port, urlPath, options) {
 
   // WebSocket upgrades are relayed.
   const echoed = await new Promise((resolve, reject) => {
-    const req = http.request({hostname: '127.0.0.1', port, path: '/ws', headers: {Connection: 'Upgrade', Upgrade: 'websocket'}});
+    const req = http.request({hostname: '127.0.0.1', port, path: '/ws',
+      headers: {Connection: 'Upgrade', Upgrade: 'websocket', Origin: 'http://localhost:' + port}});
     req.on('upgrade', (res, socket) => {
       socket.once('data', data => { resolve({status: res.statusCode, data: String(data)}); socket.destroy(); });
       socket.write('ping');
@@ -88,7 +91,7 @@ function get(port, urlPath, options) {
     req.end();
   });
   assert.deepEqual(echoed, {status: 101, data: 'ping'});
-  assert.deepEqual(seen.pop(), {upgrade: '/ws', host: 'localhost:' + nodePort});
+  assert.deepEqual(seen.pop(), {upgrade: '/ws', host: 'localhost:' + nodePort, origin: 'http://localhost:' + nodePort});
 
   // A node that is down gives a 502.
   const closedPort = nodePort;

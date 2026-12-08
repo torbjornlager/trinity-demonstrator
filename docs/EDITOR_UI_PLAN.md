@@ -11,8 +11,8 @@ and has the features of the current demonstrator
 > awaiting agreement, phase 2 has three slices done, the phase 3 shell is
 > built, phase 4 is complete (editor, examples, terminal and logger), and
 > phase 5 has its four slices done: ACTOR, ISOTOPE and ISOBASE nodes, and the
-> node menu with sign-in and Reconnect (see [Progress](#progress)); its
-> browser UI tests against the new page are still to come. The decisions under [Decided](#decided) were made on
+> node menu with sign-in and Reconnect, and its browser UI tests run against
+> the new page (see [Progress](#progress)). The decisions under [Decided](#decided) were made on
 > 7 December 2026; the rest are listed under [Open decisions](#open-decisions).
 
 ## Starting points
@@ -626,6 +626,30 @@ Slices:
      starts a new session with the next query. Reconnect does not greet
      again.
 
+**Browser UI tests (8 December 2026).** `tests/wasm/studio_terminal_browser.cjs`
+runs Studio in real Chrome against the local native nodes, each through
+`tools/serve-studio.cjs`, with the checks `terminal_output_browser.cjs` makes on
+the demonstrator: program output as a character stream, the toplevel's
+answers on a fresh line, `time/1`'s green elapsed line, a 5,000-line burst
+that neither blocks the page nor keeps more than 1,000 logger entries, and
+Abort sent within 500 ms during endless output, then a working next query. It
+also checks what Studio's page adds: the status bar, the node menu, the
+editor's program loaded before the first query, paging with `;`, `$X`, a
+changed program, and on ISOBASE that Abort is disabled and output predicates
+are unknown. On the browser node it repeats the demonstrator's
+portable-binding checks (`swi_wasm_portable_bindings_browser.cjs`). Like the
+demonstrator's browser tests it is run by hand, with Playwright on
+`NODE_PATH`; it passed all 53 checks on N1 to N4 and the browser node. The
+demonstrator's `ui_isotope_timeout.cjs` and `ui_prompt_reference.cjs` test
+methods extracted from `demonstrator.html`; the same behaviour in Studio is
+tested on the shared sessions and the terminal (`studio_remote_node.cjs`,
+`studio_toplevel_runtime.cjs`). Two fixes came out of the run:
+- The terminal now batches output as the demonstrator does (50 ms, at most
+  500 lines per flush); commands, prompts and messages flush what is queued
+  first. Without it the burst blocked the page for 1.5 seconds.
+- `serve-studio.cjs` gives proxied requests the node's own `Origin`, since
+  the nodes refuse a WebSocket from another origin.
+
 ### Phase 6: remaining v1 items
 
 Tutorials, help, welcome and tour, admin (if v1), and anything else marked v1.
@@ -672,6 +696,7 @@ The SXML diagram, a native console, replacing the demonstrator, and possibly
 | 7 Dec 2026 | 5 | Slice 2: ISOTOPE nodes over HTTP; `requestJson` moved to `web/vendor/wp-client/http-request.js` |
 | 8 Dec 2026 | 5 | Slice 3: ISOBASE and RELATION nodes over `/call` |
 | 8 Dec 2026 | 5 | Slice 4: node menu, admin probe, sign-in, Reconnect and WORKBENCH profiles; node list and auth hint moved to `node-info.js` |
+| 8 Dec 2026 | 5 | Browser UI tests against Studio on N1 to N4 and the browser node; terminal output batching; `serve-studio.cjs` rewrites `Origin` |
 
 ## Serving
 
@@ -688,7 +713,8 @@ The SXML diagram, a native console, replacing the demonstrator, and possibly
   same origin as a running local node and passes every other request,
   WebSocket upgrades included, to the node. The page takes that node as its
   own, with the node's cookies and without CORS, which the local nodes do not
-  send. It listens on 127.0.0.1 only and proxies plain `http://` nodes;
+  send. Proxied requests carry the node's own `Origin`, because the nodes
+  refuse a WebSocket from another origin. It listens on 127.0.0.1 only and proxies plain `http://` nodes;
   `tools/test-serve-studio.cjs` checks it against a fake node.
 - **Static build.** `tools/package_demonstrator.py` already picks up every
   `web/*.html` except `admin.html` and `discovery-hub.html`, so `studio.html`

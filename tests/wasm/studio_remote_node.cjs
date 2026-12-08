@@ -179,9 +179,10 @@ async function main() {
   ws.reply({type: 'output', pid: '7@https://n3.elfenbenstornet.se', data: '% 0.002 seconds elapsed', stdout: '% 0.002 seconds elapsed\n', kind: 'timing'});
   ws.reply({type: 'success', pid: '7@https://n3.elfenbenstornet.se', data: [], more: false});
   await tick();
+  // Output is written in batches, as in the demonstrator: the pieces that
+  // arrived together are one write, then the open line is ended.
   assert.deepEqual(plain(echoed.slice(1).map(([text, o]) => [text, (o || {}).newline === false ? 'stream' : 'line'])), [
-    ['a', 'stream'], ['\n', 'stream'], ['\n', 'stream'], ['b\n', 'stream'], ['c', 'stream'], ['', 'line'],
-    ['% 0.002 seconds elapsed', 'line'], ['true.', 'line']]);
+    ['a\n\nb\nc', 'stream'], ['', 'line'], ['% 0.002 seconds elapsed', 'line'], ['true.', 'line']]);
 
   // Another actor going down is shown and logged, as the demonstrator does.
   ws.reply({type: 'down', pid: '9@https://n3.elfenbenstornet.se', reason: 'exception(error(type_error(integer,a),_))'});

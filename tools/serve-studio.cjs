@@ -6,7 +6,10 @@
 // studio.html) is answered from the checkout; every other request, WebSocket
 // upgrades included, goes to the node. The page then takes the node as its own
 // (TrinityHost.nodeBase is the page's origin), with the node's cookies, and
-// no CORS is involved. Development only: it listens on 127.0.0.1.
+// no CORS is involved. A browser's Origin header names the proxy, so it is
+// rewritten to the node's origin, as if the page came from the node (nodes
+// refuse WebSockets from other origins). Development only: it listens on
+// 127.0.0.1.
 //
 //   node tools/serve-studio.cjs [node-url] [port]
 //   node tools/serve-studio.cjs http://localhost:3052 3062
@@ -55,6 +58,7 @@ function createServer(options) {
       return;
     }
     const headers = Object.assign({}, req.headers, {host: target.host});
+    if (headers.origin) headers.origin = target.origin;
     const upstream = http.request({hostname: target.hostname, port: targetPort, path: req.url, method: req.method, headers}, (up) => {
       res.writeHead(up.statusCode, up.headers);
       up.pipe(res);
@@ -72,7 +76,8 @@ function createServer(options) {
       const lines = [req.method + ' ' + req.url + ' HTTP/1.1'];
       for (let i = 0; i < req.rawHeaders.length; i += 2) {
         const name = req.rawHeaders[i];
-        lines.push(name + ': ' + (name.toLowerCase() === 'host' ? target.host : req.rawHeaders[i + 1]));
+        const lower = name.toLowerCase();
+        lines.push(name + ': ' + (lower === 'host' ? target.host : lower === 'origin' ? target.origin : req.rawHeaders[i + 1]));
       }
       upstream.write(lines.join('\r\n') + '\r\n\r\n');
       if (head && head.length) upstream.write(head);

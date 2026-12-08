@@ -168,6 +168,9 @@
   }
 
   var PROFILE_MODES = ['actor', 'isotope', 'stateless'];
+  // The demonstrator's TERMINAL_OUTPUT_FLUSH_MS and TERMINAL_OUTPUT_BATCH.
+  var OUTPUT_FLUSH_MS = 50;
+  var OUTPUT_BATCH = 500;
 
   root.WPStudio = root.WPStudio || {components: {}};
   root.WPStudio.browserNodeSession = browserNodeSession;
@@ -263,21 +266,52 @@
       });
       this.term = root.Vue.markRaw(term);
       this.log = function(kind, message, scope, direction) { self.$emit('log', kind, message, scope, direction); };
+      // Output is written in batches, as the demonstrator's queueTerminalOutput
+      // and flushTerminalOutput do (every OUTPUT_FLUSH_MS, at most OUTPUT_BATCH
+      // pieces), so that a burst of output does not block the page. Anything
+      // else shown writes the queue first, so the order is kept.
+      var pending = [];
+      var flushTimer = null;
+      function queue(piece) {
+        pending.push(piece);
+        if (!flushTimer) flushTimer = root.setTimeout(function() { flush(false); }, OUTPUT_FLUSH_MS);
+      }
+      function flush(all) {
+        var batch, lines = [], streamText = '';
+        root.clearTimeout(flushTimer);
+        flushTimer = null;
+        batch = pending.splice(0, all === false ? OUTPUT_BATCH : pending.length);
+        function writeLines() { if (lines.length) { echo(lines.join('\n')); lines = []; } }
+        function writeStream() { if (streamText) { term.echo(escape(streamText), {newline: false, exec: false}); streamText = ''; } }
+        batch.forEach(function(piece) {
+          if (piece.kind === 'stream') { writeLines(); streamText += piece.text; return; }
+          writeStream();
+          if (piece.kind === 'line') { lines.push(piece.text); return; }
+          writeLines();
+          if (piece.kind === 'timing') echo(piece.text, 'wps-terminal-timing');
+          else term.echo('');
+        });
+        writeLines();
+        writeStream();
+        if (pending.length) flushTimer = root.setTimeout(function() { flush(false); }, OUTPUT_FLUSH_MS);
+      }
+      function shown(write) { return function(text) { flush(true); write(text); }; }
+      this.flushOutput = function() { flush(true); };
       this.screen = {
-        echo: function(text) { echo(text); },
-        command: function(text) { echo(text, 'terminal-command', {convertLinks: false}); },
-        info: function(text) { echo(text, 'terminal-system-info', {convertLinks: false}); },
-        error: function(text) { echo(text, 'wps-terminal-error'); },
-        timing: function(text) { echo(text, 'wps-terminal-timing'); },
+        echo: function(text) { queue({kind: 'line', text: String(text)}); },
+        command: shown(function(text) { echo(text, 'terminal-command', {convertLinks: false}); }),
+        info: shown(function(text) { echo(text, 'terminal-system-info', {convertLinks: false}); }),
+        error: shown(function(text) { echo(text, 'wps-terminal-error'); }),
+        timing: function(text) { queue({kind: 'timing', text: String(text)}); },
         // Program output as a character stream, as the demonstrator's echoTerminalStream.
-        stream: function(text) { term.echo(escape(text), {newline: false, exec: false}); },
-        endStream: function() { term.echo(''); },
-        setPrompt: function(text) { prompt = String(text); term.set_prompt(escape(prompt)); },
+        stream: function(text) { queue({kind: 'stream', text: String(text)}); },
+        endStream: function() { queue({kind: 'end'}); },
+        setPrompt: shown(function(text) { prompt = String(text); term.set_prompt(escape(prompt)); }),
         getPrompt: function() { return prompt; },
-        updateLast: function(text) { term.update(-1, escape(text)); },
+        updateLast: shown(function(text) { term.update(-1, escape(text)); }),
         pause: function() { term.pause(); },
-        resume: function() { term.resume(); if (self.visible) term.focus(); },
-        clear: function() { term.clear(); },
+        resume: function() { flush(true); term.resume(); if (self.visible) term.focus(); },
+        clear: function() { pending.length = 0; root.clearTimeout(flushTimer); flushTimer = null; term.clear(); },
         state: function(name) { self.setState(name); }
       };
       term.pause();
@@ -299,6 +333,7 @@
         root.document.removeEventListener('keydown', this.onDocument);
       }
       if (this.toplevel) this.toplevel.dispose();
+      if (this.screen) this.screen.clear();
       if (this.term) this.term.destroy();
     },
     methods: {
@@ -307,6 +342,7 @@
       // run the loop on its session, or say why this node cannot run queries.
       start: function() {
         var node = this.node;
+        this.flushOutput();
         if (!this.greeted) this.term.echo(greeting(node));
         this.greeted = true;
         if (!node.supported) {
@@ -364,7 +400,7 @@
       stop: function() { if (this.toplevel) this.toplevel.command(''); this.focus(); },
       abort: function() { if (this.toplevel && this.canAbort) this.toplevel.abort(); },
       clear: function() {
-        this.term.clear();
+        this.screen.clear();
         this.log('ui', 'Terminal cleared.');
         this.focus();
       },
