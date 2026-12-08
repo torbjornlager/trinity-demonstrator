@@ -334,7 +334,7 @@ new page; *manual* is a visual check by the user.
 |---|---|---|---|
 | Nodes | Browser node | v1 | browser |
 | Nodes | Remote SWI nodes | v1 | browser |
-| Nodes | Remote non-SWI nodes (N5, N6, N7) | v1 | browser |
+| Nodes | Remote non-SWI nodes (N5, N6, N7) | v1, last (phase 8) | browser |
 | Nodes | Node address, runtime and version in header and status bar | v1 | unit, manual |
 | Nodes | Discovery Hub link | v1 | manual |
 | Nodes | Intro splash with node cards | replaced by Studio's welcome dialog | manual |
@@ -598,6 +598,17 @@ See [Serving](#serving). Deploy one node first, then the rest.
 
 **Done when** the page is reachable on the agreed nodes and the static build.
 
+### Phase 8: non-SWI nodes
+
+N5 (Trealla), N6 (GNU Prolog adapter) and N7 (ECLiPSe adapter) come last,
+after the page works on the browser node and the SWI nodes and is deployed
+there. Until then phases 5 to 7 cover only those, and the page treats a
+non-SWI node like any other node of its profile. This phase adds what those
+nodes need: their own routes (see [Serving](#serving)), N7's owner shell, and
+any differences in their announcements, runtimes or answers.
+
+**Done when** the page runs on N5, N6 and N7 as the demonstrator does there.
+
 ### Later
 
 The SXML diagram, a native console, replacing the demonstrator, and possibly
@@ -642,10 +653,11 @@ The SXML diagram, a native console, replacing the demonstrator, and possibly
   gets a `studio` route there automatically, and its asset rewriting already
   covers `/vendor/`.
 - **N5 (Trealla), N6 (GNU Prolog adapter) and N7 (ECLiPSe adapter)** each serve
-  the demonstrator through their own servers and need their own route.
+  the demonstrator through their own servers and need their own route. They
+  come last, in phase 8.
 - **N7 owner shell.** N7's live page is built by patching `demonstrator.html`
-  (`n7_ui_assets.py` in eclipse-node). Decide separately whether and how N7
-  gets the new page.
+  (`n7_ui_assets.py` in eclipse-node). Decide separately, in phase 8, whether
+  and how N7 gets the new page.
 
 ## Risks
 
@@ -683,7 +695,7 @@ The SXML diagram, a native console, replacing the demonstrator, and possibly
    between them is still open.
 2. **v1 scope.** Proposed in the phase 1 checklist (admin and the tutorial
    frame later); needs agreement.
-3. **Which nodes get the page first**, and whether N7 is included.
+3. **Which nodes get the page first**, and whether N7 is included (phase 8).
 4. **Interaction reporting.** Keep `reportInteraction` as it is, or review it
    before carrying it over.
 5. **A shared style package** with SXML Studio, now or later. It becomes
