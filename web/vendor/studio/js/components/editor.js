@@ -2,8 +2,13 @@
    actions (New, Open, Save, Save as, rename), opening examples, recovery of
    the document after a reload, SXML Studio's find and replace, and the
    demonstrator's code colouring: Web Prolog predicates, or XML for SXML
-   documents (source only; the diagram comes later). Running the program
-   arrives with the terminal. */
+   documents (source only; the diagram comes later). The terminal shares the
+   pane, in the place of SXML Studio's diagram: the page puts it in the
+   "terminal" slot, and SXML Studio's Source, Split and Diagram switch here
+   is Source, Split and Terminal, with Split's menu for side by side or
+   stacked and a divider between the two. The page keeps the view, the
+   arrangement and the sizes; SXML Studio's stylesheets lay them out from
+   body[data-view] and body[data-layout]. */
 (function(root) {
   'use strict';
   var docs = root.WPStudio && root.WPStudio.documents;
@@ -22,9 +27,16 @@
     name: 'WpEditorPane',
     props: {
       codeColoring: {type: String, required: true},
-      sxmlColoring: {type: String, required: true}
+      sxmlColoring: {type: String, required: true},
+      // 'source', 'split' or 'terminal'.
+      view: {type: String, default: 'split'},
+      // 'beside' or 'below'.
+      split: {type: String, default: 'beside'},
+      // The editor's share of the pane, in per cent, side by side and stacked.
+      sourceWidth: {type: Number, default: 50},
+      sourceHeight: {type: Number, default: 50}
     },
-    emits: ['document-changed'],
+    emits: ['document-changed', 'set-view', 'set-split', 'resize-source'],
     data: function() {
       return {
         name: docs.DEFAULT_NAME,
@@ -38,6 +50,8 @@
         editor: null,
         handle: null,
         search: null,
+        // The Split menu's position while it is open.
+        splitMenuStyle: null,
         tools: [
           {group: 'Document actions', items: [
             {id: 'new', icon: 'file-new', label: 'New document', action: 'newDocument'},
@@ -53,13 +67,20 @@
       kindBadge: function() { return this.kind === 'statechart' ? 'SXML' : 'PL'; },
       footText: function() {
         return this.message || (this.kindLabel + ' · Line ' + this.cursor.line + ', column ' + this.cursor.ch);
-      }
+      },
+      beside: function() { return this.split !== 'below'; },
+      splitIcon: function() { return this.beside ? 'split' : 'splitrows'; },
+      splitMenuOpen: function() { return !!this.splitMenuStyle; },
+      sourceShare: function() { return Math.round(this.beside ? this.sourceWidth : this.sourceHeight); },
+      dividerLabel: function() { return this.beside ? 'Resize editor and terminal' : 'Resize editor above terminal'; }
     },
     watch: {
       codeColoring: function() { this.applyCodeColoring(); },
       sxmlColoring: function() { this.applyCodeColoring(); },
       kind: function() { this.applyCodeColoring(); },
-      name: function(name) { this.$emit('document-changed', name); }
+      name: function(name) { this.$emit('document-changed', name); },
+      view: function() { this.refreshSoon(); },
+      split: function() { this.refreshSoon(); }
     },
     mounted: function() {
       var self = this;
@@ -101,11 +122,19 @@
       };
       root.addEventListener('pagehide', this.onPageHide);
       root.addEventListener('beforeunload', this.onBeforeUnload);
+      // The Split menu closes on a click elsewhere, as SXML Studio's popover.
+      this.onDocumentPointer = function(event) {
+        var menu = self.$refs.splitMenu;
+        if (!self.splitMenuStyle || (menu && menu.contains(event.target)) || self.$refs.splitButton.contains(event.target)) return;
+        self.closeSplitMenu();
+      };
+      root.document.addEventListener('pointerdown', this.onDocumentPointer);
       root.setTimeout(function() { self.editor.refresh(); }, 0);
     },
     beforeUnmount: function() {
       root.removeEventListener('pagehide', this.onPageHide);
       root.removeEventListener('beforeunload', this.onBeforeUnload);
+      root.document.removeEventListener('pointerdown', this.onDocumentPointer);
       root.clearTimeout(this.recoveryTimer);
     },
     methods: {
@@ -113,6 +142,89 @@
       getText: function() { return this.editor.getValue(); },
       focus: function() { this.editor.focus(); },
       refresh: function() { if (this.editor) this.editor.refresh(); },
+      refreshSoon: function() {
+        var self = this;
+        this.$nextTick(function() { self.refresh(); });
+      },
+      setView: function(view) { this.closeSplitMenu(); this.$emit('set-view', view); },
+      // As SXML Studio: Split opens a menu of the two arrangements.
+      openSplitMenu: function() {
+        var self = this;
+        var rect;
+        if (this.splitMenuStyle) { this.closeSplitMenu(); return; }
+        rect = this.$refs.splitButton.getBoundingClientRect();
+        this.splitMenuStyle = {left: Math.max(8, Math.min(rect.left, root.innerWidth - 198)) + 'px', top: (rect.bottom + 6) + 'px'};
+        this.$nextTick(function() {
+          var menu = self.$refs.splitMenu;
+          var item = menu && (menu.querySelector('[aria-checked="true"]') || menu.querySelector('button'));
+          if (item) item.focus();
+        });
+      },
+      closeSplitMenu: function() { this.splitMenuStyle = null; },
+      chooseSplit: function(split) {
+        this.closeSplitMenu();
+        this.$emit('set-split', split);
+        this.$emit('set-view', 'split');
+      },
+      splitMenuKey: function(event) {
+        var items;
+        var at;
+        if (event.key === 'Escape') {
+          event.preventDefault();
+          this.closeSplitMenu();
+          this.$refs.splitButton.focus();
+          return;
+        }
+        if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+        event.preventDefault();
+        items = Array.prototype.slice.call(this.$refs.splitMenu.querySelectorAll('button'));
+        at = items.indexOf(root.document.activeElement);
+        items[(at + (event.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length].focus();
+      },
+      // The divider between editor and terminal, with SXML Studio's limits:
+      // neither side is squeezed below a minimum, kept as a share of the pane.
+      sourcePixels: function() {
+        var pane = this.$refs.sourcePane;
+        return this.beside ? pane.clientWidth : pane.clientHeight;
+      },
+      setSourceSize: function(pixels) {
+        var content = this.$refs.content;
+        var total = this.beside ? content.clientWidth : content.clientHeight;
+        var minimum;
+        var terminal;
+        if (!total) return;
+        minimum = Math.min(this.beside ? 160 : 80, total * 0.3);
+        terminal = Math.min(this.beside ? 240 : 140, total * 0.5);
+        pixels = Math.max(minimum, Math.min(total - terminal - 5, pixels));
+        this.$emit('resize-source', {split: this.split, percent: Math.round(pixels / total * 1000) / 10});
+        this.refreshSoon();
+      },
+      startSourceResize: function(event) {
+        var self = this;
+        var divider = event.currentTarget;
+        var at = function(e) { return self.beside ? e.clientX : e.clientY; };
+        var start = at(event);
+        var size = this.sourcePixels();
+        function move(e) { self.setSourceSize(size + at(e) - start); }
+        function end() {
+          divider.removeEventListener('pointermove', move);
+          divider.removeEventListener('pointerup', end);
+          divider.removeEventListener('pointercancel', end);
+        }
+        if (event.button !== 0) return;
+        event.preventDefault();
+        divider.setPointerCapture(event.pointerId);
+        divider.addEventListener('pointermove', move);
+        divider.addEventListener('pointerup', end);
+        divider.addEventListener('pointercancel', end);
+      },
+      resizeSourceByKey: function(event) {
+        var keys = this.beside ? ['ArrowLeft', 'ArrowRight'] : ['ArrowUp', 'ArrowDown'];
+        var step = keys.indexOf(event.key);
+        if (step < 0) return;
+        event.preventDefault();
+        this.setSourceSize(this.sourcePixels() + (step ? 20 : -20));
+      },
       document: function() { return {name: this.name, source: this.source}; },
       storage: function(method, key, value) {
         try { return root.localStorage[method](key, value); }
@@ -257,9 +369,25 @@
     <button id="filename" type="button" aria-haspopup="dialog" aria-controls="rename-document" title="Rename document"\
       @click="startRename">{{ name }}</button>\
     <span id="dirty" :aria-label="dirty ? \'Unsaved changes\' : null" :title="dirty ? \'Unsaved changes\' : null">{{ dirty ? \'*\' : \'\' }}</span>\
+    <div class="view-switch" role="group" aria-label="View">\
+      <button type="button" class="ui-button" data-view="source" :aria-pressed="String(view === \'source\')" aria-label="Source"\
+        title="Source: the editor only" @click="setView(\'source\')"><wp-icon name="code"></wp-icon><span class="ui-button-label">Source</span></button>\
+      <button ref="splitButton" type="button" class="ui-button" data-view="split" :aria-pressed="String(view === \'split\')" aria-label="Split"\
+        aria-haspopup="menu" aria-controls="split-menu" :aria-expanded="String(splitMenuOpen)"\
+        title="Split view: choose side by side or stacked" @click="openSplitMenu"><wp-icon :name="splitIcon"></wp-icon><span class="ui-button-label">Split</span></button>\
+      <button type="button" class="ui-button" data-view="terminal" :aria-pressed="String(view === \'terminal\')" aria-label="Terminal"\
+        title="Terminal: the terminal only" @click="setView(\'terminal\')"><wp-icon name="terminal"></wp-icon><span class="ui-button-label">Terminal</span></button>\
+    </div>\
   </div>\
-  <div class="editor-content">\
-    <div class="source-pane">\
+  <div v-if="splitMenuOpen" id="split-menu" ref="splitMenu" class="split-menu" role="menu" aria-label="Split arrangement"\
+    :style="splitMenuStyle" @keydown="splitMenuKey">\
+    <button type="button" role="menuitemradio" data-split="beside" :aria-checked="String(beside)" @click="chooseSplit(\'beside\')">\
+      <wp-icon name="split"></wp-icon>Side by side</button>\
+    <button type="button" role="menuitemradio" data-split="below" :aria-checked="String(!beside)" @click="chooseSplit(\'below\')">\
+      <wp-icon name="splitrows"></wp-icon>Stacked</button>\
+  </div>\
+  <div class="editor-content" ref="content">\
+    <div class="source-pane" ref="sourcePane">\
       <input id="file-input" ref="fileInput" type="file" :accept="openAccept" hidden @change="fileChosen">\
       <div class="source-toolbar" role="toolbar" aria-label="Document tools">\
         <div v-for="tool in tools" :key="tool.group" class="toolbar-group" role="group" :aria-label="tool.group">\
@@ -288,6 +416,10 @@
       <div class="code-wrap" ref="host"></div>\
       <div id="problems" class="problems" role="region" aria-label="Problems" hidden></div>\
     </div>\
+    <div class="hdivider" id="source-divider" role="separator" tabindex="0" :aria-label="dividerLabel"\
+      :aria-orientation="beside ? \'vertical\' : \'horizontal\'" aria-valuemin="0" aria-valuemax="100" :aria-valuenow="sourceShare"\
+      aria-controls="terminal" @pointerdown="startSourceResize" @keydown="resizeSourceByKey"></div>\
+    <section id="terminal" class="chart-pane wps-terminal-pane" aria-label="Terminal"><slot name="terminal"></slot></section>\
   </div>\
   <div class="editor-foot"><span role="status">{{ footText }}</span><span>UTF-8 · Browser-local source</span></div>\
   <dialog id="rename-document" ref="renameDialog" aria-labelledby="rename-document-title" @close="focus">\

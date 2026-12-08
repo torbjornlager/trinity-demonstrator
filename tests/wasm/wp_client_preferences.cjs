@@ -90,12 +90,19 @@ const prefs = p.create(browser.env);
 assert.deepEqual(prefs.ui(), {fontSize: 100, fontWeight: 500});
 assert.deepEqual(prefs.setUi({fontSize: 120, fontWeight: 300}), {fontSize: 120, fontWeight: 300});
 assert.deepEqual(prefs.setUi({fontSize: 300, fontWeight: 450}), {fontSize: 100, fontWeight: 500});
-assert.deepEqual(prefs.layout(), {examplesVisible: true, rightWidth: 480, sideTab: 'terminal'});
-assert.deepEqual(prefs.setLayout({examplesVisible: false, rightWidth: 612.4, sideTab: 'logger'}),
-  {examplesVisible: false, rightWidth: 612, sideTab: 'logger'});
-assert.deepEqual(prefs.layout(), {examplesVisible: false, rightWidth: 612, sideTab: 'logger'});
-assert.deepEqual(prefs.setLayout({rightWidth: 100, sideTab: 'admin'}),
-  {examplesVisible: true, rightWidth: 480, sideTab: 'terminal'});
+const layoutDefaults = {examplesVisible: true, rightWidth: 320, sideTab: 'logger',
+  view: 'split', split: 'beside', sourceWidth: 50, sourceHeight: 50};
+assert.deepEqual(prefs.layout(), layoutDefaults);
+assert.deepEqual(prefs.setLayout({examplesVisible: false, rightWidth: 612.4, sideTab: 'settings',
+  view: 'terminal', split: 'below', sourceWidth: 38.26, sourceHeight: 61}),
+  {examplesVisible: false, rightWidth: 612, sideTab: 'settings', view: 'terminal', split: 'below', sourceWidth: 38.3, sourceHeight: 61});
+assert.deepEqual(prefs.layout(), {examplesVisible: false, rightWidth: 612, sideTab: 'settings',
+  view: 'terminal', split: 'below', sourceWidth: 38.3, sourceHeight: 61});
+assert.deepEqual(prefs.setLayout({rightWidth: 100, sideTab: 'admin', view: 'diagram', split: 'left', sourceWidth: 0, sourceHeight: 100}),
+  layoutDefaults);
+// The terminal was a side panel tab before it moved into the editor pane.
+browser.storage.set(p.LAYOUT_KEY, JSON.stringify({examplesVisible: true, rightWidth: 480, sideTab: 'terminal'}));
+assert.deepEqual(prefs.layout(), Object.assign({}, layoutDefaults, {rightWidth: 480}));
 browser.storage.set(p.UI_KEY, '{not json');
 assert.deepEqual(prefs.ui(), {fontSize: 100, fontWeight: 500});
 assert.equal(prefs.welcomeDismissed(), false);

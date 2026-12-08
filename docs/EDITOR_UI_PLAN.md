@@ -121,8 +121,9 @@ checked list with a v1 or later mark for each line.
 
 - Header with brand and the System, Light and Dark mode switch; status bar
   showing engine and node.
-- Examples panel on the left; editor in the centre; tabbed side panel on the
-  right; resizable dividers.
+- Examples panel on the left; editor in the centre, sharing its pane with the
+  terminal where SXML Studio has its diagram; tabbed side panel on the right;
+  resizable dividers.
 - Document actions: New, Open (file picker), Save and Save As (the File System
   Access API where available, otherwise a download), rename, unsaved marker.
 - Recovery of the working document after a reload.
@@ -141,9 +142,12 @@ checked list with a v1 or later mark for each line.
 - **Header:** brand, node picker, sign-in state, mode switch, Help, Tour.
 - **Left:** Examples and Tutorials, collapsible.
 - **Centre:** the editor with document toolbar, Web Prolog / SXML kind, find and
-  replace, and a problems strip. For SXML, a Source / Diagram / Split switch
-  once the diagram is adopted.
-- **Right:** tabs for Terminal, Logger, Settings and Admin (Admin shown only with
+  replace, and a problems strip. The terminal shares the pane, in the place
+  of SXML Studio's diagram, with SXML Studio's view switch as Source, Split
+  (side by side or stacked) and Terminal, and a divider between editor and
+  terminal (decided 8 December 2026). How the diagram fits in once it is
+  adopted for SXML documents is open.
+- **Right:** tabs for Logger, Settings and Admin (Admin shown only with
   admin access).
 - **Status bar:** node, runtime, transport and session state.
 
@@ -432,7 +436,8 @@ Built on 7 December 2026:
   `wb.themeMode`), so it carries over between the pages. Typography, panel
   layout and the welcome screen use new `wps.*` keys.
 - `web/studio.html`: the layout (examples, editor, resizable side panel with
-  Terminal, Logger and Settings tabs, status bar), the colour mode switch, UI
+  Terminal, Logger and Settings tabs, status bar; the terminal later moved
+  into the editor pane), the colour mode switch, UI
   typography, the welcome dialog, and the side panel as a drawer on narrow
   screens.
 - Tests in the WASM tier: `tests/wasm/wp_client_preferences.cjs` (1,600 theme
@@ -632,14 +637,17 @@ runs Studio in real Chrome against the local native nodes, each through
 the demonstrator: program output as a character stream, the toplevel's
 answers on a fresh line, `time/1`'s green elapsed line, a 5,000-line burst
 that neither blocks the page nor keeps more than 1,000 logger entries, and
-Abort sent within 500 ms during endless output, then a working next query. It
+Abort sent within 500 ms during endless output. As there, how soon the node
+stops sending output already under way is not checked: the local N3 sent
+30,000 to 50,000 more lines after Abort, for 23 to 50 seconds. It
 also checks what Studio's page adds: the status bar, the node menu, the
 editor's program loaded before the first query, paging with `;`, `$X`, a
 changed program, and on ISOBASE that Abort is disabled and output predicates
 are unknown. On the browser node it repeats the demonstrator's
 portable-binding checks (`swi_wasm_portable_bindings_browser.cjs`). Like the
 demonstrator's browser tests it is run by hand, with Playwright on
-`NODE_PATH`; it passed all 53 checks on N1 to N4 and the browser node. The
+`NODE_PATH`; it passes all 54 checks on N1 to N4 and the browser node,
+including the editor pane's views (see below). The
 demonstrator's `ui_isotope_timeout.cjs` and `ui_prompt_reference.cjs` test
 methods extracted from `demonstrator.html`; the same behaviour in Studio is
 tested on the shared sessions and the terminal (`studio_remote_node.cjs`,
@@ -649,6 +657,19 @@ tested on the shared sessions and the terminal (`studio_remote_node.cjs`,
   first. Without it the burst blocked the page for 1.5 seconds.
 - `serve-studio.cjs` gives proxied requests the node's own `Origin`, since
   the nodes refuse a WebSocket from another origin.
+
+**Terminal in the editor pane (8 December 2026).** The terminal moved out of
+the side panel into the editor pane, where SXML Studio has its diagram, so
+that it and the logger can be seen together. SXML Studio's Source, Split and
+Diagram switch is Source, Split and Terminal; Split's menu arranges editor and
+terminal side by side (the default) or stacked, with a divider between them;
+the view, the arrangement and the editor's share for each are kept with the
+page layout. The layout is SXML Studio's own (`body[data-view]` and
+`body[data-layout]` in the copied `sxml-studio.css`). The side panel has
+Logger and Settings, and is 320 px wide by default, as in SXML Studio. The
+terminal starts once the editor is mounted, since it loads the editor's
+program. The Chrome test checks the arrangement, the views, the divider and
+the layout after a reload.
 
 ### Phase 6: remaining v1 items
 
@@ -697,6 +718,7 @@ The SXML diagram, a native console, replacing the demonstrator, and possibly
 | 8 Dec 2026 | 5 | Slice 3: ISOBASE and RELATION nodes over `/call` |
 | 8 Dec 2026 | 5 | Slice 4: node menu, admin probe, sign-in, Reconnect and WORKBENCH profiles; node list and auth hint moved to `node-info.js` |
 | 8 Dec 2026 | 5 | Browser UI tests against Studio on N1 to N4 and the browser node; terminal output batching; `serve-studio.cjs` rewrites `Origin` |
+| 8 Dec 2026 | 5 | Terminal moved into the editor pane, in the place of SXML Studio's diagram, with Source, Split and Terminal views |
 
 ## Serving
 

@@ -86,8 +86,13 @@ body.light .CodeMirror span.cm-wp-builtin{color:#006400}
 
 /* The terminal: jquery.terminal in the Studio look, with the demonstrator's
    Next, Stop and Abort controls above it. Its text is the editor's size
-   (12px, from sxml-studio.css): jquery.terminal's --size scales 12px. */
-#side-panel #terminal{display:flex;flex-direction:column;overflow:hidden}
+   (12px, from sxml-studio.css): jquery.terminal's --size scales 12px.
+   It sits in the editor pane where SXML Studio has its diagram, laid out by
+   SXML Studio's body[data-view] and body[data-layout] rules; the view that
+   shows only the terminal hides the editor as its Diagram view does. */
+.wps-terminal-pane{overflow:hidden}
+body[data-view=terminal] .source-pane,body[data-view=terminal] .hdivider{display:none}
+#split-menu{z-index:40}
 .wps-terminal{display:flex;flex-direction:column;flex:1;min-height:0}
 .wps-terminal-toolbar{display:flex;align-items:center;gap:6px;padding:6px 10px;border-bottom:1px solid var(--line);background:var(--panel);flex-wrap:wrap}
 .wps-terminal-toolbar .ui-button{display:inline-flex;align-items:center;gap:4px}

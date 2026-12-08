@@ -54,13 +54,16 @@
 <script src="/vendor/studio/js/components/statusbar.js"></script>
 <script src="/vendor/studio/js/components/welcome.js"></script>
 </head>
-<body data-view="source">
+<body data-view="split" data-layout="vertical">
 <script>
-  // Apply the colour mode and typography before the interface is drawn.
+  // Apply the colour mode, typography and editor pane view before the interface is drawn.
   (function() {
     var preferences = window.WPClient.preferences;
     var stored = preferences.create();
+    var layout = stored.layout();
     preferences.apply(document, stored.resolvedTheme(), stored.ui());
+    document.body.dataset.view = layout.view;
+    document.body.dataset.layout = layout.split === "below" ? "horizontal" : "vertical";
   })();
 </script>
 <div id="app"></div>
@@ -79,12 +82,18 @@
     <wp-examples-panel v-if="examplesVisible" :current-url="currentExample ? currentExample.url : ''"
       @open-example="openExample"></wp-examples-panel>
     <wp-editor-pane ref="editor" :code-coloring="codeColoring" :sxml-coloring="sxmlColoring"
-      @document-changed="documentChanged"></wp-editor-pane>
+      :view="view" :split="split" :source-width="sourceWidth" :source-height="sourceHeight"
+      @document-changed="documentChanged" @set-view="setView" @set-split="setSplit" @resize-source="resizeSource">
+      <template #terminal>
+        <wp-terminal ref="terminal" :program="currentProgram" :visible="terminalVisible" :node="terminalNode"
+          @status="terminalStatus" @log="log" @choose-transport="chooseTransport" @unauthorized="unauthorized"></wp-terminal>
+      </template>
+    </wp-editor-pane>
     <div class="divider" id="right-divider" role="separator" tabindex="0" aria-label="Resize side panel"
       aria-orientation="vertical" aria-controls="side-panel" :aria-valuenow="rightWidth"
       :aria-valuemin="280" :aria-valuemax="maxRightWidth()"
       @pointerdown="startResize" @keydown="resizeByKey"></div>
-    <section id="side-panel" class="query-pane" aria-label="Terminal, logger and settings">
+    <section id="side-panel" class="query-pane" aria-label="Logger and settings">
       <div class="result-tabs side-tabs" role="tablist" aria-label="Side panel" @keydown="moveTab">
         <button v-for="tab in tabs" :key="tab.id" :ref="'tab-' + tab.id" role="tab" type="button"
           class="ui-button" :id="'tab-' + tab.id" :aria-selected="String(sideTab === tab.id)"
@@ -94,10 +103,6 @@
           aria-label="Settings" title="Settings" :aria-selected="String(sideTab === 'settings')"
           aria-controls="settings" :tabindex="sideTab === 'settings' ? 0 : -1" @click="selectTab('settings')">
           <wp-icon name="settings"></wp-icon></button>
-      </div>
-      <div id="terminal" class="side-view" role="tabpanel" aria-labelledby="tab-terminal" v-show="sideTab === 'terminal'">
-        <wp-terminal ref="terminal" :program="currentProgram" :visible="sideTab === 'terminal'" :node="terminalNode"
-          @status="terminalStatus" @log="log" @choose-transport="chooseTransport" @unauthorized="unauthorized"></wp-terminal>
       </div>
       <div id="logger" class="side-view" role="tabpanel" aria-labelledby="tab-logger" v-show="sideTab === 'logger'">
         <wp-logger :entries="logEntries" :filters="logFilters" :visible-kinds="logKinds"
@@ -123,7 +128,7 @@
     var preferences = window.WPClient.preferences;
     var stored = preferences.create();
     var components = window.WPStudio.components;
-    var TAB_ORDER = ["terminal", "logger", "settings"];
+    var TAB_ORDER = ["logger", "settings"];
     var logFormat = window.WPClient.logFormat;
     var nodeInfo = window.WPClient.nodeInfo;
     var studioNode = window.WPStudio.node;
@@ -158,6 +163,11 @@
           examplesVisible: layout.examplesVisible,
           rightWidth: layout.rightWidth,
           sideTab: layout.sideTab,
+          // The editor pane: the editor, the terminal or both, side by side or stacked.
+          view: layout.view,
+          split: layout.split,
+          sourceWidth: layout.sourceWidth,
+          sourceHeight: layout.sourceHeight,
           drawerOpen: false,
           welcomeOpen: !stored.welcomeDismissed(),
           welcomeDismissed: stored.welcomeDismissed(),
@@ -167,21 +177,28 @@
           transportChoice: null,
           // Whether /admin would let this visitor in (the demonstrator's probe).
           nodeIsAdmin: false,
+          // The terminal sits in the editor pane and is mounted first; it
+          // starts once the editor, whose program it loads, is mounted too.
+          editorReady: false,
           session: "waiting for the node",
           tabs: [
-            {id: "terminal", label: "Terminal", icon: "terminal"},
             {id: "logger", label: "Logger", icon: "logger"}
           ]
         };
       },
       computed: {
         studioStyle: function() {
-          return {"--right": this.rightWidth + "px"};
+          return {"--right": this.rightWidth + "px", "--source-width": this.sourceWidth + "%",
+            "--source-height": this.sourceHeight + "%"};
+        },
+        terminalVisible: function() {
+          return this.view !== "source";
         },
         nodeDescription: function() {
           return this.nodeState ? studioNode.describe(this.nodeState, host, nodeInfo) : null;
         },
         terminalNode: function() {
+          if (!this.editorReady) return null;
           return studioNode.forTerminal(this.nodeDescription, this.nodeState, this.transportChoice, nodeInfo);
         },
         nodeLinks: function() {
@@ -218,6 +235,14 @@
       watch: {
         drawerOpen: function(open) {
           document.body.dataset.drawer = open ? "inspector" : "";
+        },
+        view: function(view) {
+          document.body.dataset.view = view;
+          this.refreshPanes();
+        },
+        split: function(split) {
+          document.body.dataset.layout = split === "below" ? "horizontal" : "vertical";
+          this.refreshPanes();
         }
       },
       created: function() {
@@ -241,6 +266,7 @@
         });
         this.rightWidth = this.clampRightWidth(this.rightWidth);
         this.applyAppearance();
+        this.editorReady = true;
       },
       methods: {
         applyAppearance: function() {
@@ -256,11 +282,31 @@
           this.fontSize = ui.fontSize;
           this.fontWeight = ui.fontWeight;
           this.applyAppearance();
-          this.refreshEditor();
+          this.refreshPanes();
         },
         refreshEditor: function() {
           var editor = this.$refs.editor;
           this.$nextTick(function() { if (editor) editor.refresh(); });
+        },
+        // After the editor pane's parts change size.
+        refreshPanes: function() {
+          var terminal = this.$refs.terminal;
+          this.refreshEditor();
+          this.$nextTick(function() { if (terminal) terminal.resize(); });
+        },
+        setView: function(view) {
+          this.view = view;
+          this.saveLayout();
+        },
+        setSplit: function(split) {
+          this.split = split;
+          this.saveLayout();
+        },
+        resizeSource: function(size) {
+          if (size.split === "below") this.sourceHeight = size.percent;
+          else this.sourceWidth = size.percent;
+          this.saveLayout();
+          this.refreshPanes();
         },
         setCodeColoring: function(value) {
           this.codeColoring = stored.setCodeColoring(value);
@@ -271,7 +317,7 @@
         // The editor's document, for the terminal to load before a query.
         currentProgram: function() {
           var editor = this.$refs.editor;
-          return editor ? {label: editor.name, kind: editor.kind, text: editor.getText()} : null;
+          return editor && editor.editor ? {label: editor.name, kind: editor.kind, text: editor.getText()} : null;
         },
         log: function(kind, message, scope, direction) {
           this.logStore.add(kind, message, scope, direction);
@@ -348,13 +394,14 @@
           this.setUi(preferences.UI_DEFAULTS);
         },
         saveLayout: function() {
-          stored.setLayout({examplesVisible: this.examplesVisible, rightWidth: this.rightWidth, sideTab: this.sideTab});
+          stored.setLayout({examplesVisible: this.examplesVisible, rightWidth: this.rightWidth, sideTab: this.sideTab,
+            view: this.view, split: this.split, sourceWidth: this.sourceWidth, sourceHeight: this.sourceHeight});
         },
         toggleExamples: function() {
           this.examplesVisible = !this.examplesVisible;
           this.rightWidth = this.clampRightWidth(this.rightWidth);
           this.saveLayout();
-          this.refreshEditor();
+          this.refreshPanes();
         },
         selectTab: function(id) {
           this.sideTab = id;
@@ -379,7 +426,8 @@
         },
         maxRightWidth: function() {
           var examples = this.examplesVisible ? 220 : 0;
-          return Math.max(280, window.innerWidth - examples - 300);
+          // The editor pane keeps room for the editor and the terminal.
+          return Math.max(280, window.innerWidth - examples - 420);
         },
         clampRightWidth: function(width) {
           return Math.round(Math.min(Math.max(width, 280), this.maxRightWidth()));
@@ -389,7 +437,7 @@
           var divider = event.currentTarget;
           function move(e) {
             self.rightWidth = self.clampRightWidth(window.innerWidth - e.clientX - 2);
-            self.refreshEditor();
+            self.refreshPanes();
           }
           function end() {
             divider.removeEventListener("pointermove", move);
@@ -415,7 +463,7 @@
           event.preventDefault();
           this.rightWidth = this.clampRightWidth(width);
           this.saveLayout();
-          this.refreshEditor();
+          this.refreshPanes();
         },
         setWelcomeDismissed: function(dismissed) {
           stored.setWelcomeDismissed(dismissed);
@@ -432,9 +480,13 @@
           this.examplesVisible = layout.examplesVisible;
           this.rightWidth = this.clampRightWidth(layout.rightWidth);
           this.sideTab = layout.sideTab;
+          this.view = layout.view;
+          this.split = layout.split;
+          this.sourceWidth = layout.sourceWidth;
+          this.sourceHeight = layout.sourceHeight;
           this.welcomeDismissed = false;
           this.applyAppearance();
-          this.refreshEditor();
+          this.refreshPanes();
         }
       }
     });

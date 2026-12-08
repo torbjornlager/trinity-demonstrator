@@ -28,9 +28,16 @@
   var WELCOME_KEY = "wps.welcomeDismissed";
   var THEMES = ["system", "light", "dark"];
   var FONT_WEIGHTS = [300, 400, 500, 600, 700];
-  var SIDE_TABS = ["terminal", "logger", "settings"];
+  // The terminal shares the editor pane, where SXML Studio has its diagram:
+  // the editor alone (source), both (split) or the terminal alone, side by
+  // side (beside) or stacked (below), at a remembered share of the pane for
+  // each arrangement. Logger and settings are the side panel's tabs.
+  var SIDE_TABS = ["logger", "settings"];
+  var VIEWS = ["source", "split", "terminal"];
+  var SPLITS = ["beside", "below"];
   var UI_DEFAULTS = Object.freeze({fontSize: 100, fontWeight: 500});
-  var LAYOUT_DEFAULTS = Object.freeze({examplesVisible: true, rightWidth: 480, sideTab: "terminal"});
+  var LAYOUT_DEFAULTS = Object.freeze({examplesVisible: true, rightWidth: 320, sideTab: "logger",
+    view: "split", split: "beside", sourceWidth: 50, sourceHeight: 50});
 
   function isLoopbackHost(host) {
     return host === "localhost" || host === "127.0.0.1" || host === "::1" || host === "[::1]";
@@ -115,8 +122,18 @@
       rightWidth: typeof value.rightWidth === "number" && isFinite(value.rightWidth) &&
         value.rightWidth >= 280 && value.rightWidth <= 4000
         ? Math.round(value.rightWidth) : LAYOUT_DEFAULTS.rightWidth,
-      sideTab: SIDE_TABS.indexOf(value.sideTab) >= 0 ? value.sideTab : LAYOUT_DEFAULTS.sideTab
+      sideTab: SIDE_TABS.indexOf(value.sideTab) >= 0 ? value.sideTab : LAYOUT_DEFAULTS.sideTab,
+      view: VIEWS.indexOf(value.view) >= 0 ? value.view : LAYOUT_DEFAULTS.view,
+      split: SPLITS.indexOf(value.split) >= 0 ? value.split : LAYOUT_DEFAULTS.split,
+      sourceWidth: share(value.sourceWidth, LAYOUT_DEFAULTS.sourceWidth),
+      sourceHeight: share(value.sourceHeight, LAYOUT_DEFAULTS.sourceHeight)
     };
+  }
+
+  // A percentage strictly between 0 and 100, to a tenth.
+  function share(value, fallback) {
+    return typeof value === "number" && isFinite(value) && value > 0 && value < 100
+      ? Math.round(value * 10) / 10 : fallback;
   }
 
   function browserEnvironment() {
