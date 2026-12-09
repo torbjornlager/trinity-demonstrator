@@ -713,6 +713,44 @@ any differences in their announcements, runtimes or answers.
 The SXML diagram, a native console, replacing the demonstrator, and possibly
 [merging SXML Studio](#merging-sxml-studio-later).
 
+#### Large shared databases (investigated 9 December 2026)
+
+A remote node's shared database can be too large to fetch whole. Today the
+node sends it at `/` as one string. It sets `Content-Length` but ignores
+`Range`, doesn't compress and sends no `ETag`. The Studio fetches it at every
+node switch, even with the pane hidden, and with `cache: 'no-store'`.
+Measured in headless Chrome with synthetic facts, CodeMirror itself copes: 150
+MB (2.1 million lines) loads in 180 ms and uses 285 MB. The limits are the
+download, memory, and where edits are kept. Visitors can't list the shared
+predicates either: `clause/2` works if you know a predicate's name, but the
+sandbox refuses `current_predicate/1` and `predicate_property/2`.
+
+In the Studio, needing no node changes:
+
+1. Fetch the shared database only once the Shared DB pane is shown.
+2. Read the response as a stream and stop at a limit, about 2 MB. Show that
+   part read-only with "Showing the first 2 MB of N MB · Load all", taking N
+   from `Content-Length`. Above about 50 MB, offer "Save to file" instead of
+   "Load all".
+3. Keep browser-node edits in IndexedDB. `localStorage` allows about 5 MB, and
+   a larger edit is now quietly not kept. If saving fails anyway, say so.
+4. Stop reading the whole text after every keystroke to see whether it
+   differs from the node's own.
+
+Upstream in `swi-prolog-node`, to propose there:
+
+1. `ETag` and gzip on `/`. The text is fixed for the node's lifetime, so a
+   reload can be answered with 304 (not modified). This changes no semantics.
+2. `Range` on `/`.
+3. An outline at a separate path, such as `/shared/outline`, giving each
+   predicate's name/arity, number of clauses, and where its clauses lie in
+   the text. With `Range`, the pane can then become a list of predicates that
+   fetches a predicate's source when it is opened.
+4. Or, instead of 3, let the sandbox allow `current_predicate/1` and
+   `predicate_property/2` on shared predicates only. Visitors could then
+   observe more, so this is a language decision; if taken, it goes in the
+   spec or `DEVIATIONS.md`.
+
 ## Progress
 
 | Date | Phase | Step |
