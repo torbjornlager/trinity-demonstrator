@@ -751,6 +751,44 @@ Upstream in `swi-prolog-node`, to propose there:
    observe more, so this is a language decision; if taken, it goes in the
    spec or `DEVIATIONS.md`.
 
+#### Shared databases of spawned actors on the browser node (checked 9 December 2026)
+
+Spawned actors on the browser node see the shared database as they do on the
+SWI nodes. Every browser Worker, the shell's and each actor's, loads it into
+its own `wasm_shared_db` module and imports it into `user` before the
+actor's own source. All Workers are created by the page with the same asset
+settings, so actors spawned by actors get it too, and so does an edited
+shared database passed as a `blob:` URL. Run through the Studio terminal on
+N3, N4 and the browser node, these gave the same answers:
+
+- the shell, a spawned actor and an actor spawned by an actor all call a
+  shared predicate;
+- an actor can't call a program predicate, but can with `src_predicates`;
+- an actor's own clauses (`src_list`) for a shared predicate replace the
+  shared ones;
+- `assertz/1` on a shared predicate, in an actor or the shell, makes a local
+  definition that hides the shared one;
+- on the browser node, an actor calls a predicate from the edited shared
+  database.
+
+Still to keep in mind:
+
+1. Existence errors name the actor's module on SWI nodes
+   (`actor_8485595089:private_p/1`) and not on the browser node
+   (`private_p/1`), where an actor runs in `user` of its own engine. This
+   holds for any undefined predicate, not only shared ones.
+2. The browser node runs with `sandbox(off)`, so reflection such as
+   `predicate_property/2` on a shared predicate works there but is refused on
+   SWI nodes. Shared code developed on the browser node to move to a remote
+   node can therefore work in the browser and fail on the node. The Studio
+   could warn about this, or offer to check shared code against a node's
+   sandbox before moving it.
+3. A SWI node loads its shared database once. The browser node fetches and
+   loads it again for every spawned actor, since each Worker is a separate
+   engine. This can't be observed from Prolog, but spawning slows as the
+   shared database grows; see
+   [Large shared databases](#large-shared-databases-investigated-9-december-2026).
+
 ## Progress
 
 | Date | Phase | Step |
