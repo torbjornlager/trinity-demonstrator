@@ -115,7 +115,7 @@ function sharedDb(page) {
     const pane = document.querySelector('#shared-db');
     const cm = pane.querySelector('.CodeMirror').CodeMirror;
     const rect = pane.getBoundingClientRect();
-    const badge = pane.querySelector('.wps-shared-badge');
+    const badge = document.querySelector('#shared-tab .wps-shared-badge');
     return {text: cm.getValue(), readOnly: cm.getOption('readOnly'), badge: badge ? badge.textContent : '',
       box: {x: rect.x, w: rect.width}};
   });
@@ -123,8 +123,8 @@ function sharedDb(page) {
 
 async function sharedDbLoaded(page) {
   await page.waitForFunction(() => {
-    const badge = document.querySelector('#shared-db .wps-shared-badge');
-    return !badge || !/loading/.test(badge.textContent);
+    const badge = document.querySelector('#shared-tab .wps-shared-badge');
+    return badge && !/loading/.test(badge.textContent);
   });
   return sharedDb(page);
 }
@@ -148,7 +148,10 @@ async function remoteNode(browser, number) {
     assert.match(shared.text, /ancestor_descendant/);
     assert.deepEqual([shared.readOnly, shared.badge], [true, 'read-only']);
     assert.ok(shared.box.x + shared.box.w <= editorBox.x, 'left of the editor');
-    row('shared database: read-only, left of the editor');
+    assert.equal((await page.textContent('#shared-tab .wps-shared-heading')).trim(), 'Shared DB · ' + label);
+    assert.deepEqual(await page.evaluate(() => ['#shared-reload', '#shared-search', '#shared-new', '#shared-apply']
+      .map(id => !!document.querySelector(id))), [true, true, false, false], 'Reload and Find only');
+    row('shared database: read-only, left of the editor, with Reload and Find');
 
     // The node menu: what the node announces, and N1 to N4 as /studio pages.
     await page.click('#node-menu');
@@ -375,36 +378,103 @@ async function browserNode(browser) {
     assert.match(await run(page, "_='.'(a,[]),T=ok."), /\nT\s*=\s*ok/);
     row('anonymous local value remains local');
 
-    // The shared database can be edited here; the browser node restarts with
-    // the edit before the next query, keeps it across a reload, and reverts.
+    // The shared database is a document here. Editing it does not change
+    // what the browser node runs; Apply restarts the node with it.
+    const flat = text => text.replace(/\n/g, '');
+    const accept = () => page.once('dialog', dialog => dialog.accept());
+    const text = selector => page.evaluate(selector => (document.querySelector(selector) || {}).textContent || '', selector);
+    const disabled = selector => page.evaluate(selector => document.querySelector(selector).disabled, selector);
+    async function apply() {
+      accept();
+      await page.click('#shared-apply');
+      await page.waitForTimeout(300);
+      await idle(page, 60000);
+      return shown(page);
+    }
     let shared = await sharedDbLoaded(page);
     assert.match(shared.text, /ancestor_descendant/);
-    assert.deepEqual([shared.readOnly, shared.badge], [false, '']);
+    const own = shared.text;
+    assert.deepEqual([shared.readOnly, shared.badge, await text('#shared-filename'), await text('#shared-dirty')],
+      [false, 'running', 'shared_db.pl', '']);
+    assert.equal(await disabled('#shared-apply'), true, 'nothing to apply');
+    // Its toolbar is the program's, so their text is level; its name, badge
+    // and Apply sit in the tab strip above it.
+    const level = await page.evaluate(() => {
+      const r = s => document.querySelector(s).getBoundingClientRect();
+      return {bars: [r('#shared-db .source-toolbar').height, r('.source-pane .source-toolbar').height],
+        lines: [r('#shared-db .CodeMirror-line').top, r('.source-pane .CodeMirror-line').top],
+        tab: r('#shared-tab'), pane: r('#shared-db'), filename: r('#filename').left, apply: r('#shared-apply')};
+    });
+    assert.equal(level.bars[0], level.bars[1], 'one toolbar row, as the program\'s');
+    assert.equal(level.lines[0], level.lines[1], 'text level with the program\'s');
+    assert.ok(Math.abs(level.tab.right - level.pane.right) <= 1 && level.filename > level.pane.right, JSON.stringify(level));
+    assert.ok(level.apply.right <= level.tab.right, 'Apply above the pane');
+    row('shared database: toolbar as the program\'s, name, badge and Apply above it');
     await page.evaluate(() => {
       const cm = document.querySelector('#shared-db .CodeMirror').CodeMirror;
       cm.setValue(cm.getValue() + '\nstudio_shared(42).\n');
     });
-    assert.equal((await sharedDb(page)).badge, 'edited');
-    // The terminal wraps long lines in its output, so the notes are matched unwrapped.
-    const flat = text => text.replace(/\n/g, '');
+    shared = await sharedDb(page);
+    assert.deepEqual([shared.badge, await text('#shared-dirty'), await disabled('#shared-apply')], ['not running', '*', false]);
+    output = await run(page, 'catch(studio_shared(X), error(existence_error(_, _), _), X = none).');
+    assert.doesNotMatch(output, /Restarted/, output);
+    assert.match(output, /\nX = none\.$/, output);
+    row('shared database: an edit is not run until applied');
+    await page.evaluate(() => jQuery('.wps-terminal-host').terminal().clear());
+    output = await apply();
+    assert.match(flat(output), /% Restarted the browser node with the shared database shared_db\.pl and loaded/, output);
+    assert.equal((await sharedDb(page)).badge, 'running');
     output = await run(page, 'studio_shared(X), once(ancestor_descendant(mike, sally)).');
-    assert.match(flat(output), /% Restarted the browser node with the edited shared database/, output);
     assert.match(output, /\nX = 42\.$/, output);
+    row('shared database: Apply restarts the browser node with it');
+
+    // After a reload the document is recovered, and the browser node runs
+    // what was applied.
     await page.reload();
     await page.waitForFunction(() => typeof jQuery !== 'undefined' && document.querySelector('.wps-terminal-host .cmd'));
     await idle(page, 60000);
-    assert.equal((await sharedDbLoaded(page)).badge, 'edited');
+    shared = await sharedDbLoaded(page);
+    assert.deepEqual([shared.badge, /studio_shared/.test(shared.text), await text('#shared-dirty')], ['running', true, '*']);
     output = await run(page, 'studio_shared(X).');
     assert.doesNotMatch(output, /Restarted/, output);
     assert.match(output, /\nX = 42\.$/, output);
-    await page.click('#shared-revert');
+    row('shared database: document and the applied one kept across a reload');
+
+    // Open from node: the page's own node (serve-studio proxies N3) comes first.
+    await page.click('#shared-open');
+    const first = await page.evaluate(() => document.querySelector('#shared-open-menu .wps-shared-source').textContent.trim());
+    assert.match(first, /^localhost:\d+$/, first);
+    accept();
+    await page.click('#shared-open-menu .wps-shared-source');
+    await page.waitForFunction(() => /shared_db_localhost/.test(document.querySelector('#shared-filename').textContent));
     shared = await sharedDb(page);
-    assert.equal(shared.badge, '');
-    assert.doesNotMatch(shared.text, /studio_shared/);
-    output = await run(page, "catch(studio_shared(X), error(existence_error(_, _), _), X = none).");
+    const n3Shared = await page.evaluate(() => fetch('/').then(r => r.text()));
+    assert.equal(shared.text, n3Shared.replace(/\r\n?/g, '\n'));
+    assert.deepEqual([shared.badge, await text('#shared-dirty')], ['not running', '']);
+    row('shared database: opened from the page\'s node');
+
+    // The browser node's own again, applied: its own shared database runs.
+    await page.click('#shared-open');
+    await page.click('#shared-open-own');
+    shared = await sharedDb(page);
+    assert.deepEqual([shared.text, await text('#shared-filename'), shared.badge], [own, 'shared_db.pl', 'not running']);
+    await page.evaluate(() => jQuery('.wps-terminal-host').terminal().clear());
+    output = await apply();
     assert.match(flat(output), /% Restarted the browser node with its own shared database/, output);
+    output = await run(page, 'catch(studio_shared(X), error(existence_error(_, _), _), X = none).');
     assert.match(output, /\nX = none\.$/, output);
-    row('shared database: edited, used at the next query, kept across a reload, reverted');
+    assert.equal((await sharedDb(page)).badge, 'running');
+    row('shared database: the browser node\'s own, applied');
+
+    // Find in the shared database, apart from the program's.
+    await page.click('#shared-search');
+    assert.equal(await page.evaluate(() => document.querySelector('#shared-search-panel').hidden), false);
+    assert.equal(await page.evaluate(() => document.querySelector('#editor-search').hidden), true, 'not the program\'s');
+    await page.fill('#shared-find', 'ancestor_descendant');
+    assert.match(await text('#shared-search-panel [data-search=status]'), /^1 of \d+$/);
+    await page.keyboard.press('Escape');
+    assert.equal(await page.evaluate(() => document.querySelector('#shared-search-panel').hidden), true);
+    row('shared database: its own find');
 
     // The Shared DB button hides the pane, and the editor takes its place.
     const before = await box(page, '.source-pane .code-wrap');

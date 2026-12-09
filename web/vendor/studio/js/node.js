@@ -192,6 +192,26 @@
     };
   }
 
+  // The nodes whose shared database the browser node's Open from node
+  // offers: the page's own node first when there is one, then N1 to N4 as
+  // the node menu lists them. A node serves its shared database at its root.
+  // Other origins are read without credentials: the deployed nodes allow
+  // any origin to read it, but not with credentials.
+  function sharedDbSources(host, nodeInfo, origin) {
+    var sources = [];
+    var seen = {};
+    function add(label, url, credentials) {
+      if (seen[label]) return;
+      seen[label] = true;
+      sources.push({label: label, url: url, credentials: credentials});
+    }
+    if (host.nodeBase) add(nodeInfo.nodeLabelForUrl(host.nodeBase), host.endpoint('/'), host.credentials);
+    links({kind: 'browser'}, host, nodeInfo, origin).nodes.forEach(function(node) {
+      add(node.label, nodeInfo.portalHrefForNodeUrl(node.href, '/'), 'omit');
+    });
+    return sources;
+  }
+
   // As the demonstrator's probeAdminAccess: a GET of an admin-only endpoint
   // answers whether /admin would let this visitor in (200 or 403).
   function probeAdmin(host, fetchJson) {
@@ -202,5 +222,5 @@
   }
 
   return {BROWSER_NODES: BROWSER_NODES, choose: choose, announce: announce, describe: describe, forTerminal: forTerminal,
-    notes: notes, links: links, probeAdmin: probeAdmin};
+    notes: notes, links: links, sharedDbSources: sharedDbSources, probeAdmin: probeAdmin};
 }));

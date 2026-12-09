@@ -39,7 +39,9 @@
 <script src="/vendor/wp-client/isotope-session.js"></script>
 <script src="/vendor/wp-client/isobase-session.js"></script>
 <script src="/vendor/studio/js/editor-search.js"></script>
+<script src="/vendor/studio/js/pane-search.js"></script>
 <script src="/vendor/studio/js/documents.js"></script>
+<script src="/vendor/studio/js/document-actions.js"></script>
 <script src="/vendor/studio/js/toplevel.js"></script>
 <script src="/vendor/studio/js/node.js"></script>
 <script src="/vendor/studio/js/log-store.js"></script>
@@ -88,11 +90,13 @@
       @document-changed="documentChanged" @set-view="setView" @set-split="setSplit" @resize-source="resizeSource"
       @toggle-shared="toggleShared" @resize-shared="resizeShared">
       <template #shared>
-        <wp-shared-db ref="sharedDb" :node="terminalNode" :code-coloring="codeColoring" @change="sharedDbEdit = $event"></wp-shared-db>
+        <wp-shared-db ref="sharedDb" :node="terminalNode" :code-coloring="codeColoring" :running="sharedDbRunning"
+          :can-restart="terminalCanRestart" :sources="sharedDbSources" @apply="applySharedDb" @message="editorMessage"></wp-shared-db>
       </template>
       <template #terminal>
-        <wp-terminal ref="terminal" :program="currentProgram" :visible="terminalVisible" :node="terminalNode" :shared-db="sharedDbEdit"
-          @status="terminalStatus" @state-text="terminalStateText = $event" @log="log" @choose-transport="chooseTransport" @unauthorized="unauthorized"></wp-terminal>
+        <wp-terminal ref="terminal" :program="currentProgram" :visible="terminalVisible" :node="terminalNode" :shared-db="sharedDbRunning"
+          @status="terminalStatus" @state-text="terminalStateText = $event" @log="log" @choose-transport="chooseTransport" @unauthorized="unauthorized"
+          @shared-db-applied="sharedDbApplied"></wp-terminal>
       </template>
     </wp-editor-pane>
     <div class="divider" id="right-divider" role="separator" tabindex="0" aria-label="Resize side panel"
@@ -172,11 +176,11 @@
           split: layout.split,
           sourceWidth: layout.sourceWidth,
           sourceHeight: layout.sourceHeight,
-          // The node's shared database, left of the editor, and the browser
-          // node's edit of it, which the terminal uses (null: its own).
+          // The node's shared database, left of the editor, and the shared
+          // database the browser node runs (null: its own), kept between visits.
           sharedVisible: layout.sharedVisible,
           sharedWidth: layout.sharedWidth,
-          sharedDbEdit: window.WPStudio.sharedDbStore.read(),
+          sharedDbRunning: window.WPStudio.sharedDbStore.read(),
           drawerOpen: false,
           welcomeOpen: !stored.welcomeDismissed(),
           welcomeDismissed: stored.welcomeDismissed(),
@@ -203,6 +207,13 @@
         },
         terminalVisible: function() {
           return this.view !== "source";
+        },
+        terminalCanRestart: function() {
+          return ["waiting", "starting", "unsupported", "disconnected"].indexOf(this.terminalState) < 0;
+        },
+        // Where the browser node's shared database pane can start from.
+        sharedDbSources: function() {
+          return studioNode.sharedDbSources(host, nodeInfo, window.location.origin);
         },
         nodeDescription: function() {
           return this.nodeState ? studioNode.describe(this.nodeState, host, nodeInfo) : null;
@@ -307,6 +318,19 @@
             if (terminal) terminal.resize();
             if (sharedDb) sharedDb.refresh();
           });
+        },
+        // Apply in the shared database pane; the terminal asks first.
+        applySharedDb: function(change) {
+          if (this.$refs.terminal) this.$refs.terminal.applySharedDb(change.text, change.label);
+        },
+        sharedDbApplied: function(text) {
+          this.sharedDbRunning = text;
+          if (!window.WPStudio.sharedDbStore.write(text)) {
+            this.editorMessage("The browser node runs this shared database now, but it could not be kept for the next visit");
+          }
+        },
+        editorMessage: function(text) {
+          if (this.$refs.editor) this.$refs.editor.say(text);
         },
         toggleShared: function() {
           this.sharedVisible = !this.sharedVisible;

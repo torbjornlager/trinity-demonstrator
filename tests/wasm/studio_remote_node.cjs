@@ -306,6 +306,21 @@ async function main() {
     ['https://n2.elfenbenstornet.se/oauth2/sign_in', 'https://n2.elfenbenstornet.se/oauth2/sign_out', 'https://hub.example.org', 'N2']);
   assert.equal(studioNode.links({kind: 'browser'}, signed, client.nodeInfo, 'https://pages.example.org').signIn, '', 'not for the browser node');
 
+  // Open from node in the browser node's shared database pane: the page's
+  // own node first, with its credentials, then the others, without.
+  assert.deepEqual(plain(studioNode.sharedDbSources(served, client.nodeInfo, 'http://localhost:3053')), [
+    {label: 'N3', url: 'http://localhost:3053/', credentials: 'same-origin'},
+    {label: 'N1', url: 'http://localhost:3051/', credentials: 'omit'},
+    {label: 'N2', url: 'http://localhost:3052/', credentials: 'omit'},
+    {label: 'N4', url: 'http://localhost:3055/', credentials: 'omit'}]);
+  assert.deepEqual(plain(studioNode.sharedDbSources(signed, client.nodeInfo, 'https://pages.example.org')).map(s => [s.label, s.url, s.credentials]), [
+    ['N2', 'https://n2.elfenbenstornet.se/', 'include'],
+    ['N1', 'https://n1.elfenbenstornet.se/', 'omit'], ['N3', 'https://n3.elfenbenstornet.se/', 'omit'],
+    ['N4', 'https://n4.elfenbenstornet.se/', 'omit']]);
+  assert.deepEqual(plain(studioNode.sharedDbSources(hostFor({mode: 'static'}, 'https://pages.example.org/studio'), client.nodeInfo,
+    'https://pages.example.org')).map(s => s.url), ['N1', 'N2', 'N3', 'N4'].map(l => 'https://' + l.toLowerCase() + '.elfenbenstornet.se/'),
+    'a static page without a node offers N1 to N4');
+
   // The node menu's notes, and the node as the terminal runs it.
   const wbState = {kind: 'remote', selfUrl: 'https://n4.elfenbenstornet.se', profile: 'workbench', auth: 'dev',
     principalId: 'alice', principalExecution: false, versions: {swipl: '11.0.0', trealla: '', gprolog: ''}};

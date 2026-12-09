@@ -104,10 +104,34 @@ body.light .CodeMirror span.cm-wp-builtin{color:#006400}
 body[data-view=terminal] .wps-editor-row .wps-shared-pane,body[data-view=terminal] .wps-editor-row .wps-shared-divider{display:none}
 .wps-shared{display:flex;flex-direction:column;flex:1;min-height:0}
 .wps-shared .code-wrap{flex:1;min-height:0}
-.wps-shared-title{display:inline-flex;align-items:center;gap:6px;margin-right:4px;color:var(--muted);font-size:calc(11px * var(--ui-font-scale,1));font-weight:600;white-space:nowrap;cursor:default}
-.wps-shared-badge{padding:1px 6px;border:1px solid var(--line);border-radius:8px;font-weight:500;font-size:calc(10px * var(--ui-font-scale,1))}
-.wps-shared-toolbar .ui-button:disabled{opacity:.4;cursor:default}
+.wps-shared-badge{padding:1px 6px;border:1px solid var(--line);border-radius:8px;color:var(--muted);font-weight:500;font-size:calc(10px * var(--ui-font-scale,1));white-space:nowrap;cursor:default}
+.wps-shared-badge.wps-shared-pending{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+.wps-shared-toolbar .ui-button:disabled,.wps-shared-tab .ui-button:disabled{opacity:.4;cursor:default}
 .wps-pane-switch+.view-switch{margin-left:0}
+/* The shared database's part of the tab strip, above its pane: the strip's
+   own items start right of it. */
+.editor-tabs{position:relative}
+.wps-shared-tab{display:none}
+.editor-tabs.wps-with-shared{padding-left:calc(var(--shared-share) + 14px)}
+.editor-tabs.wps-with-shared .wps-shared-tab{position:absolute;left:0;top:0;bottom:0;width:var(--shared-share);box-sizing:border-box;display:flex;align-items:center;gap:7px;padding:0 10px 0 16px;border-right:1px solid var(--line);color:var(--muted);overflow:hidden}
+body[data-view=terminal] .editor-tabs.wps-with-shared{padding-left:16px}
+body[data-view=terminal] .editor-tabs.wps-with-shared .wps-shared-tab{display:none}
+.wps-shared-tab .ui-icon{flex:none}
+.wps-shared-tab .wps-shared-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:0;border-radius:4px;padding:4px 2px;background:transparent;color:var(--fg);font:600 calc(13px * var(--ui-font-scale,1))/1.4 var(--font-ui);cursor:pointer}
+.wps-shared-tab .wps-shared-name:hover{background:transparent;text-decoration:underline;text-underline-offset:3px}
+.wps-shared-heading{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg);font:600 calc(13px * var(--ui-font-scale,1))/1.4 var(--font-ui)}
+.wps-shared-dirty{flex:none;color:var(--accent);font-size:calc(22px * var(--ui-font-scale,1));font-weight:700;line-height:1}
+.wps-shared-tab .wps-shared-apply{flex:none;margin-left:auto;display:inline-flex;align-items:center;gap:5px;height:28px;padding:4px 10px!important;color:var(--accent);background:var(--accent-bg);border:1px solid color-mix(in srgb,var(--accent) 30%,var(--line));border-radius:7px;font-size:calc(12px * var(--ui-font-scale,1))}
+.wps-shared-tab .wps-shared-apply .ui-icon{width:13px;height:13px}
+.wps-shared-tab .wps-shared-apply:disabled{color:var(--muted);background:transparent;border-color:var(--line)}
+.wps-shared-open{position:relative;display:inline-flex}
+.wps-shared-toolbar #shared-open.icon-only{width:40px;min-width:40px;gap:4px}
+.wps-shared-toolbar #shared-open::after{content:'';width:5px;height:5px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:translateY(-2px) rotate(45deg);flex:none}
+.wps-shared-toolbar #shared-open[aria-expanded=true]{background:var(--accent-bg);color:var(--accent)}
+.wps-shared-open .wps-menu{right:auto;left:0;min-width:200px}
+#shared-rename{width:min(420px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto}
+#shared-rename input{box-sizing:border-box;min-width:0;min-height:var(--field-height);padding:var(--field-padding-block) 8px;line-height:var(--field-line-height)}
+#shared-rename button{min-height:var(--field-height);padding:var(--field-padding-block) 10px;line-height:var(--field-line-height)}
 body[data-view=terminal] .source-pane,body[data-view=terminal] .hdivider{display:none}
 #split-menu{z-index:40}
 .wps-terminal{display:flex;flex-direction:column;flex:1;min-height:0}

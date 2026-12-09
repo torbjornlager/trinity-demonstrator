@@ -192,10 +192,11 @@
       visible: {type: Boolean, default: true},
       // From WPStudio.node.describe(), with auth; null until the node is known.
       node: {type: Object, default: null},
-      // An edited shared database for the browser node; null for its own.
+      // The shared database the browser node starts with; null for its own.
       sharedDb: {type: String, default: null}
     },
-    emits: ['status', 'state-text', 'log', 'choose-transport', 'unauthorized'],
+    // shared-db-applied: the shared database the browser node now runs (null: its own).
+    emits: ['status', 'state-text', 'log', 'choose-transport', 'unauthorized', 'shared-db-applied'],
     data: function() {
       return {state: 'waiting', profileOpen: false};
     },
@@ -422,6 +423,16 @@
           : 'Restart the browser node? Its actors are stopped and its bindings forgotten.';
         if (!this.toplevel || !this.canRestart || !root.confirm(question)) return;
         this.toplevel.restart();
+      },
+      // The shared database pane's Apply: restart the browser node with it.
+      applySharedDb: function(text, label) {
+        var what = text === null ? 'its own shared database' : 'the shared database ' + label;
+        if (!this.toplevel || !this.canRestart || !this.node.browser) return false;
+        if (!root.confirm('Restart the browser node with ' + what + '? Its actors are stopped and its bindings forgotten.')) return false;
+        this.toplevel.applySharedDb(text, label);
+        this.$emit('shared-db-applied', text);
+        this.focus();
+        return true;
       }
     },
     template: '\

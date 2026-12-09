@@ -275,36 +275,33 @@ async function main() {
   component.beforeUnmount.call(pane);
   assert.deepEqual(plain(node.calls.at(-1)), ['dispose']);
 
-  // The browser node's shared database: the node starts with an edit, and is
-  // restarted with a changed one, or its own again, before the next query.
+  // The browser node's shared database: the node starts with the one it
+  // runs, a query never changes it, and applySharedDb restarts the node with
+  // another one, or its own, forgetting bindings.
   let shared = 'kept(1).';
   const sh = harness({label: 's.pl', kind: 'prolog', text: 'p(1).'}, [], {sharedDb: () => shared});
   await sh.t.start();
   assert.equal(sh.session().sharedDb, 'kept(1).');
+  shared = 'kept(2).';
   assert.deepEqual(await run(sh, 'kept(X).', {type: 'success', data: [{X: '1'}], more: false}),
     [['command', '?- kept(X).'], ['echo', 'X = 1.']]);
-  assert.equal(sh.sessions.length, 1, 'an unchanged shared database keeps the node');
+  assert.equal(sh.sessions.length, 1, 'a query keeps the node and the shared database it runs');
   sh.t.bindings = {Y: '7'};
-  shared = 'kept(2).';
-  sh.queued.push(undefined, {type: 'success', data: [{X: '2'}], more: false});
+  sh.queued.push(undefined);
   sh.out.length = 0;
-  sh.t.command('kept(X).');
-  await tick(); await tick();
+  await sh.t.applySharedDb('kept(2).', 'mine.pl');
   assert.equal(sh.sessions.length, 2);
   assert.equal(sh.sessions[0].disposed, true);
   assert.equal(sh.session().sharedDb, 'kept(2).');
-  assert.deepEqual(sh.session().calls[0], ['open', 'p(1).']);
-  assert.deepEqual(sh.out, [['command', '?- kept(X).'], ['info', '% Restarted the browser node with the edited shared database and loaded s.pl'],
-    ['echo', 'X = 2.']]);
-  assert.deepEqual(sh.session().calls.slice(1), [['query', 'kept(X)']]);
-  assert.deepEqual(sh.t.bindings, {X: '2'}, 'bindings from the old node are forgotten');
-  assert.ok(sh.logs.some(entry => entry[0] === 'ui' && entry[1] === 'Browser node restarted with the edited shared database.'));
-  shared = null;
-  sh.queued.push(undefined, {type: 'success', data: [{X: '1'}], more: false});
+  assert.deepEqual(sh.session().calls, [['open', 'p(1).']]);
+  assert.deepEqual(sh.out, [['info', '% Restarted the browser node with the shared database mine.pl and loaded s.pl']]);
+  assert.equal(sh.t.state, 'query');
+  assert.deepEqual(sh.t.bindings, {}, 'bindings from the old node are forgotten');
+  assert.ok(sh.logs.some(entry => entry[0] === 'ui' && entry[1] === 'Browser node restarted with the shared database mine.pl.'));
+  sh.queued.push(undefined);
   sh.out.length = 0;
-  sh.t.command('kept(X).');
-  await tick(); await tick();
-  assert.deepEqual(sh.out.slice(1), [['info', '% Restarted the browser node with its own shared database and loaded s.pl'], ['echo', 'X = 1.']]);
+  await sh.t.applySharedDb(null, 'shared_db.pl');
+  assert.deepEqual(sh.out, [['info', '% Restarted the browser node with its own shared database and loaded s.pl']]);
   assert.equal(sh.sessions.length, 3);
   assert.equal(sh.session().sharedDb, null);
   sh.t.restart();

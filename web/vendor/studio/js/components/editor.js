@@ -1,28 +1,22 @@
 /* Web Prolog Studio editor pane: CodeMirror in the page, with document
-   actions (New, Open, Save, Save as, rename), opening examples, recovery of
-   the document after a reload, SXML Studio's find and replace, and the
-   demonstrator's code colouring: Web Prolog predicates, or XML for SXML
-   documents (source only; the diagram comes later). The terminal shares the
-   pane, in the place of SXML Studio's diagram: the page puts it in the
-   "terminal" slot, and SXML Studio's Source, Split and Diagram switch here
-   is Source, Split and Terminal, with Split's menu for side by side or
-   stacked and a divider between the two. The page keeps the view, the
-   arrangement and the sizes; SXML Studio's stylesheets lay them out from
-   body[data-view] and body[data-layout]. The node's shared database has its
-   own editor to the left of all that, in the "shared" slot, with its own
-   divider; the Shared DB button shows and hides it. */
+   actions (New, Open, Save, Save as, rename, and recovery of the document
+   after a reload, from document-actions.js), opening examples, SXML Studio's
+   find and replace, and the demonstrator's code colouring: Web Prolog
+   predicates, or XML for SXML documents (source only; the diagram comes
+   later). The terminal shares the pane, in the place of SXML Studio's
+   diagram: the page puts it in the "terminal" slot, and SXML Studio's
+   Source, Split and Diagram switch here is Source, Split and Terminal, with
+   Split's menu for side by side or stacked and a divider between the two.
+   The page keeps the view, the arrangement and the sizes; SXML Studio's
+   stylesheets lay them out from body[data-view] and body[data-layout]. The
+   node's shared database has its own editor to the left of all that, in the
+   "shared" slot, with its own divider, and its own part of the tab strip
+   (#shared-tab, which that editor fills); the Shared DB button shows and
+   hides it. */
 (function(root) {
   'use strict';
   var docs = root.WPStudio && root.WPStudio.documents;
-
-  function browserEnv() {
-    return {
-      isSecureContext: root.isSecureContext,
-      showSaveFilePicker: root.showSaveFilePicker && root.showSaveFilePicker.bind(root),
-      showOpenFilePicker: root.showOpenFilePicker && root.showOpenFilePicker.bind(root),
-      URL: root.URL, Blob: root.Blob, document: root.document, setTimeout: root.setTimeout.bind(root)
-    };
-  }
+  var actions = root.WPStudio && root.WPStudio.documentActions;
 
   root.WPStudio = root.WPStudio || {components: {}};
   root.WPStudio.components.WpEditorPane = {
@@ -43,17 +37,10 @@
     },
     emits: ['document-changed', 'set-view', 'set-split', 'resize-source', 'toggle-shared', 'resize-shared'],
     data: function() {
-      return {
-        name: docs.DEFAULT_NAME,
-        source: '',
-        dirty: false,
+      return Object.assign(actions.data({recoveryKey: docs.RECOVERY_KEY, defaultName: docs.DEFAULT_NAME}), {
         message: '',
         cursor: {line: 1, ch: 1},
-        renameValue: '',
-        renameError: '',
-        openAccept: docs.OPEN_ACCEPT,
         editor: null,
-        handle: null,
         search: null,
         // The Split menu's position while it is open.
         splitMenuStyle: null,
@@ -64,7 +51,7 @@
             {id: 'save', icon: 'download', label: 'Save document', action: 'saveDocument'},
             {id: 'save-as', icon: 'copy', label: 'Save as', action: 'saveDocumentAs'}]}
         ]
-      };
+      });
     },
     computed: {
       kind: function() { return docs.kindForName(this.name); },
@@ -91,19 +78,14 @@
     },
     mounted: function() {
       var self = this;
-      var recovered = docs.restoreRecovery(this.storage('getItem', docs.RECOVERY_KEY));
-      var text = '';
+      var recovered = this.restoreDocument();
+      var text = recovered ? recovered.text : '';
       var shortcuts = {
         'Ctrl-F': function() { self.search.open(); }, 'Cmd-F': function() { self.search.open(); },
         'Ctrl-H': function() { self.search.open(true); }, 'Cmd-Alt-F': function() { self.search.open(true); },
         'Ctrl-S': function() { self.saveDocument(); }, 'Cmd-S': function() { self.saveDocument(); },
         'Shift-Ctrl-S': function() { self.saveDocumentAs(); }, 'Shift-Cmd-S': function() { self.saveDocumentAs(); }
       };
-      if (recovered) {
-        this.name = recovered.name;
-        this.source = recovered.source;
-        text = recovered.draft === null ? recovered.source : recovered.draft;
-      }
       this.editor = root.Vue.markRaw(root.CodeMirror(this.$refs.host, {
         value: text,
         mode: null,
@@ -122,7 +104,7 @@
         self.message = '';
       });
       this.dirty = docs.isDirty(this.document(), text);
-      if (recovered && recovered.draft !== null) this.say('Recovered unsaved changes to ' + this.name);
+      if (recovered && recovered.draft) this.say('Recovered unsaved changes to ' + this.name);
       this.onPageHide = function() { self.saveRecovery(); };
       this.onBeforeUnload = function(event) {
         if (!self.saveRecovery() && self.dirty) { event.preventDefault(); event.returnValue = ''; }
@@ -144,7 +126,7 @@
       root.document.removeEventListener('pointerdown', this.onDocumentPointer);
       root.clearTimeout(this.recoveryTimer);
     },
-    methods: {
+    methods: Object.assign({}, actions.methods, {
       // The program text, for the terminal (phase 4).
       getText: function() { return this.editor.getValue(); },
       focus: function() { this.editor.focus(); },
@@ -265,11 +247,6 @@
         event.preventDefault();
         this.setSharedSize(this.$refs.sharedPane.clientWidth + (step ? 20 : -20));
       },
-      document: function() { return {name: this.name, source: this.source}; },
-      storage: function(method, key, value) {
-        try { return root.localStorage[method](key, value); }
-        catch (error) { return null; }
-      },
       say: function(text) { this.message = text; },
       run: function(action) { this[action](); },
       // As the demonstrator's editor frame: XML mode for SXML with XML
@@ -281,37 +258,7 @@
         this.editor.setOption('mode', statechart && this.sxmlColoring === 'xml' ? 'xml' : null);
         if (!statechart && this.codeColoring === 'prolog') this.editor.addOverlay(overlay);
       },
-      changed: function() {
-        var self = this;
-        this.dirty = docs.isDirty(this.document(), this.editor.getValue());
-        root.clearTimeout(this.recoveryTimer);
-        this.recoveryTimer = root.setTimeout(function() { self.saveRecovery(); }, 400);
-      },
-      saveRecovery: function() {
-        try {
-          root.localStorage.setItem(docs.RECOVERY_KEY,
-            JSON.stringify(docs.recoveryRecord(this.document(), this.editor.getValue())));
-          return true;
-        } catch (error) {
-          this.say('Automatic recovery unavailable · Save your document before leaving');
-          return false;
-        }
-      },
-      // Replaces the document, after confirming if that would lose changes.
-      replaceDocument: function(name, text, handle) {
-        if (this.dirty && !root.confirm('Discard unsaved changes to “' + this.name + '” and open “' + name + '”?')) {
-          return false;
-        }
-        this.name = name;
-        this.source = docs.normalizeText(text);
-        this.handle = handle ? root.Vue.markRaw(handle) : null;
-        this.editor.setValue(this.source);
-        this.editor.clearHistory();
-        this.dirty = false;
-        this.saveRecovery();
-        this.editor.focus();
-        return true;
-      },
+      changed: function() { this.markChanged(); },
       // Opens an example from the examples index, as a new document.
       openExample: function(example) {
         var self = this;
@@ -327,84 +274,12 @@
           self.say('Could not load ' + example.name + ': ' + error.message);
           return false;
         });
-      },
-      newDocument: function() {
-        if (this.replaceDocument(docs.DEFAULT_NAME, '', null)) this.say('New document');
-      },
-      openDocument: function() {
-        var self = this;
-        docs.pickFile(browserEnv()).then(function(picked) {
-          if (picked === undefined) { self.$refs.fileInput.click(); return; }
-          if (picked && self.replaceDocument(picked.name, picked.text, picked.handle)) self.say('Opened ' + picked.name);
-        }).catch(function(error) {
-          self.say('Could not open the document: ' + error.message);
-        });
-      },
-      fileChosen: function(event) {
-        var self = this;
-        var file = event.target.files && event.target.files[0];
-        event.target.value = '';
-        if (!file) return;
-        file.text().then(function(text) {
-          if (self.replaceDocument(file.name, text, null)) self.say('Opened ' + file.name);
-        }).catch(function(error) {
-          self.say('Could not open the document: ' + error.message);
-        });
-      },
-      save: function(handle) {
-        var self = this;
-        var text = this.editor.getValue();
-        return docs.saveFile(browserEnv(), this.name, text, handle).then(function(result) {
-          if (!result) return;
-          self.name = docs.documentName(result.name) || self.name;
-          self.source = docs.normalizeText(text);
-          self.handle = result.handle ? root.Vue.markRaw(result.handle) : null;
-          self.dirty = docs.isDirty(self.document(), self.editor.getValue());
-          self.saveRecovery();
-          self.say(result.downloaded ? 'Download started · ' + result.name : 'Saved ' + result.name);
-        }).catch(function(error) {
-          self.say('Could not save the file: ' + error.message);
-        });
-      },
-      saveDocument: function() { return this.save(this.handle); },
-      saveDocumentAs: function() { return this.save(null); },
-      startRename: function() {
-        var dialog = this.$refs.renameDialog;
-        var input = this.$refs.renameInput;
-        var dot;
-        this.renameValue = this.name;
-        this.renameError = '';
-        dialog.showModal();
-        input.focus();
-        dot = this.name.lastIndexOf('.');
-        input.setSelectionRange(0, dot > 0 ? dot : this.name.length);
-      },
-      // Renaming changes the name used for Save; it never changes the text.
-      // A file opened or saved earlier is not renamed on disk, so the next
-      // Save asks where to save.
-      finishRename: function() {
-        var name = docs.documentName(this.renameValue);
-        var input = this.$refs.renameInput;
-        if (!name) {
-          this.renameError = 'Enter a filename without / \\ : * ? " < > or |.';
-          input.setCustomValidity(this.renameError);
-          input.reportValidity();
-          return;
-        }
-        if (name !== this.name) this.handle = null;
-        this.name = name;
-        this.saveRecovery();
-        this.$refs.renameDialog.close();
-        this.say('Document named ' + name);
-      },
-      clearRenameError: function() {
-        this.renameError = '';
-        this.$refs.renameInput.setCustomValidity('');
       }
-    },
+    }),
     template: '\
 <section class="editor-pane" :aria-label="kindLabel + \' editor\'">\
-  <div class="editor-tabs">\
+  <div class="editor-tabs" :class="{\'wps-with-shared\': sharedVisible}" :style="{\'--shared-share\': sharedWidth + \'%\'}">\
+    <div id="shared-tab" class="wps-shared-tab"></div>\
     <span class="file-icon" :title="kindLabel">{{ kindBadge }}</span>\
     <button id="filename" type="button" aria-haspopup="dialog" aria-controls="rename-document" title="Rename document"\
       @click="startRename">{{ name }}</button>\

@@ -79,8 +79,13 @@ for (const dependency of ['wp-client/log-format.js', 'wp-client/pid-format.js', 
   assert.ok(order(dependency) < order('studio/js/components/logger.js'), dependency + ' before the logger');
 }
 assert.ok(order('wp-client/log-format.js') < order('studio/js/log-store.js'), 'the log kinds before the store');
-for (const dependency of ['codemirror.min.js', 'wp-client/web-prolog-overlay.js', 'studio/js/editor-search.js', 'studio/js/documents.js']) {
+for (const dependency of ['codemirror.min.js', 'wp-client/web-prolog-overlay.js', 'studio/js/editor-search.js', 'studio/js/documents.js',
+  'studio/js/document-actions.js']) {
   assert.ok(order(dependency) < order('studio/js/components/editor.js'), dependency + ' before the editor');
+}
+assert.ok(order('studio/js/documents.js') < order('studio/js/document-actions.js'), 'the documents before their actions');
+for (const dependency of ['studio/js/editor-search.js', 'studio/js/pane-search.js', 'studio/js/document-actions.js']) {
+  assert.ok(order(dependency) < order('studio/js/components/shared-db.js'), dependency + ' before the shared database pane');
 }
 assert.ok(html.indexOf('href="/vendor/codemirror.min.css"') < html.indexOf('href="/vendor/studio/css/studio.css"'),
   "CodeMirror's stylesheet comes before Studio's, which restyles it");

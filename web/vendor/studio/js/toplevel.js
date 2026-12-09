@@ -5,8 +5,8 @@
    stop, `;` or space asks for the next answer and Enter stops, `$Var` refers
    to an earlier binding, src_text(<editor>) sends the SXML editor's text, and
    the editor's program is loaded into a new shell before a query when it has
-   changed. On the browser node an edited shared database is used the same
-   way: the node is restarted with it before a query when it has changed.
+   changed. On the browser node, applySharedDb restarts the node with
+   another shared database; Restart and a new shell keep the one it runs.
    No DOM, no jQuery and no Vue: the terminal component supplies a
    screen and a session, so the loop is tested under Node with fakes.
 
@@ -18,11 +18,12 @@
             lines are echoed)
    session: open(source), query(goal), next(), stop(), abort(), input(text),
             reload(source), quote(text), dispose(); made by
-            createSession(onEvent, sharedDb), with sharedDb as sharedDb() gave it.
+            createSession(onEvent, sharedDb), with the shared database the
+            browser node is to run (null for its own).
             reload resolves false when there was no session to replace yet.
    program: () => {label, kind, text}, the editor's document
-   sharedDb: () => text, an edited shared database for the browser node, or
-            null for the node's own (the default)
+   sharedDb: () => text, the shared database the browser node starts with,
+            or null for the node's own (the default)
    log:     (kind, message, scope, direction), the demonstrator's log()
    abortGraceMs: how long Abort waits before restarting the node; null never
             restarts (remote nodes, as in the demonstrator)
@@ -336,10 +337,6 @@
       }
       goal = m.queryText.expandDollarVars(goal, self.bindings);
       source = loadText();
-      if (sharedDb() !== runningSharedDb) {
-        restartWithSharedDb(source, goal);
-        return;
-      }
       busy();
       if (source === loadedSource) {
         track(session.query(goal));
@@ -354,25 +351,6 @@
         track(session.query(goal));
       }, function(error) {
         if (current(gen)) fail(messageOf(error));
-      });
-    }
-
-    // The shared database changed: the browser node starts again with it and
-    // the program, then runs the query.
-    function restartWithSharedDb(source, goal) {
-      var shared = sharedDb();
-      var doc = program() || {};
-      var gen;
-      var started = openSession(source, shared);
-      gen = generation;
-      return started.then(function() {
-        if (!current(gen) || self.state !== 'query') return;
-        self.bindings = {};
-        screen.info('% Restarted the browser node with ' + (shared === null ? 'its own' : 'the edited') +
-          ' shared database' + (source ? ' and loaded ' + (doc.label || '<scratch-buffer>') : ''));
-        log('ui', 'Browser node restarted with ' + (shared === null ? 'its own' : 'the edited') + ' shared database.');
-        busy();
-        track(session.query(goal));
       });
     }
 
@@ -452,6 +430,25 @@
 
     self.restart = function() {
       return openSession(loadedSource);
+    };
+
+    // Restart the browser node with a shared database (null: its own) and
+    // the program. Its actors stop and its bindings are forgotten.
+    self.applySharedDb = function(shared, label) {
+      var text = typeof shared === 'string' ? shared : null;
+      var source = loadText();
+      var doc = program() || {};
+      var started = openSession(source, text);
+      var gen = generation;
+      var what = text === null ? 'its own shared database' : 'the shared database ' + (label || '<shared-buffer>');
+      self.bindings = {};
+      self.dollarVars = [];
+      return started.then(function() {
+        if (!current(gen) || self.state !== 'query') return;
+        screen.info('% Restarted the browser node with ' + what +
+          (source ? ' and loaded ' + (doc.label || '<scratch-buffer>') : ''));
+        log('ui', 'Browser node restarted with ' + what + '.');
+      });
     };
 
     self.dispose = function() {

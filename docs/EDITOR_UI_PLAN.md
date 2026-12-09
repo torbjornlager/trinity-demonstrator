@@ -685,6 +685,35 @@ bindings, as Restart does. The unit test of the toplevel covers the restart;
 the Chrome test covers the pane on N1 to N4 and the browser node, an edit used,
 kept across a reload and reverted, and the Shared DB button.
 
+**The browser node's shared database as a document (9 December 2026).** On the
+browser node the shared database pane is a document editor like the
+program's, so shared code can be developed there before it moves to a remote
+node. Its toolbar is the program editor's (New, Open, Save, Save as, Find),
+with rename, the unsaved-changes mark and a recovery record of its own
+(`wps.sharedDoc.v1`); the document actions moved from the program editor
+into `document-actions.js`, which both editors use. Its Find is
+`pane-search.js`: SXML Studio's `editor-search.js` stays unchanged and finds
+its panel by page-wide ids, so the second editor's panel is found inside the
+pane instead. Open is a menu: a file, the browser node's own shared database,
+or a node's. A node's is read from its root `/`: the page's own node first,
+with its credentials, then N1 to N4 as the node menu lists them, without
+credentials. The deployed nodes allow any origin to read `/`; the local ones
+send no CORS headers, so locally only the page's own node can be read.
+Editing no longer changes what the browser node runs, and a query no longer
+restarts it: Apply restarts the browser node with the document as its shared
+database, after confirming, as Restart does, and the badge says whether the
+document is what the node runs (running or not running). What runs is kept
+between visits (`wps.sharedDb.v1`), and the browser node starts with it. The
+document's name, its unsaved-changes mark, the badge and Apply sit in the
+pane's part of the editor's tab strip, above the pane, so its toolbar is one
+row like the program's and the two editors' text is level. On SWI nodes the
+pane keeps Reload and Find, read-only. Tests: the toplevel unit test covers
+Apply; the documents test covers the second editor's actions; the remote
+node test covers the list of nodes; the Chrome test covers an edit that does
+not run until applied, Apply, the document and what runs kept across a
+reload, opening the page's node's shared database and the browser node's
+own, its own Find, and the level text.
+
 ### Phase 6: remaining v1 items
 
 Tutorials, help, welcome and tour, admin (if v1), and anything else marked v1.
@@ -813,6 +842,7 @@ Still to keep in mind:
 | 8 Dec 2026 | 5 | Terminal text begins level with the editor's; editor and terminal share one scrollbar style (jquery.terminal's could not be made native) |
 | 8 Dec 2026 | 5 | Terminal lines as far apart as the editor's (12px, line-height 1.6, scaled); text 8px below the toolbar, as in SXML Studio |
 | 8 Dec 2026 | 5 | Shared database editor left of the program: read-only on SWI nodes; on the browser node edited, kept and used from the next query |
+| 9 Dec 2026 | 5 | Browser node's shared database as a document: the program editor's toolbar, Open from a node, and Apply to restart the browser node with it |
 
 ## Serving
 

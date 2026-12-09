@@ -94,8 +94,9 @@ async function main() {
   let answer = false;
   context.window = context;
   vm.createContext(context);
-  vm.runInContext(fs.readFileSync(path.join(root, 'web/vendor/studio/js/documents.js'), 'utf8'), context);
-  vm.runInContext(fs.readFileSync(path.join(root, 'web/vendor/studio/js/components/editor.js'), 'utf8'), context);
+  for (const file of ['js/documents.js', 'js/document-actions.js', 'js/components/editor.js', 'js/components/shared-db.js']) {
+    vm.runInContext(fs.readFileSync(path.join(root, 'web/vendor/studio', file), 'utf8'), context);
+  }
   const component = context.WPStudio.components.WpEditorPane;
   const editor = {value: 'edited.', history: 1, focused: 0,
     getValue() { return this.value; }, setValue(v) { this.value = v; }, clearHistory() { this.history = 0; }, focus() { this.focused++; }};
@@ -128,7 +129,26 @@ async function main() {
   assert.deepEqual([pane.name, pane.handle, closed], ['queens.pl', null, 1]);
   assert.equal(JSON.parse(storage.get(d.RECOVERY_KEY)).name, 'queens.pl');
 
-  console.log('Web Prolog Studio documents: naming, recovery, open, save and rename check out');
+  // The browser node's shared database pane has the same actions, with a
+  // recovery record of its own.
+  const shared = context.WPStudio.components.WpSharedDb;
+  const sharedEditor = {value: 'shared.', getValue() { return this.value; }, setValue(v) { this.value = v; },
+    clearHistory() {}, focus() {}};
+  const sharedPane = Object.assign(shared.data(), {editor: sharedEditor, $refs: {}, $emit() {}});
+  for (const [name, method] of Object.entries(shared.methods)) sharedPane[name] = method.bind(sharedPane);
+  for (const name of ['newDocument', 'openDocument', 'saveDocument', 'saveDocumentAs', 'startRename', 'finishRename']) {
+    assert.equal(typeof sharedPane[name], 'function', name);
+  }
+  assert.equal(sharedPane.name, 'shared_db.pl');
+  answer = true;
+  sharedPane.newDocument();
+  assert.deepEqual([sharedPane.name, sharedEditor.value], ['untitled_shared.pl', '']);
+  assert.deepEqual(JSON.parse(storage.get('wps.sharedDoc.v1')), {name: 'untitled_shared.pl', source: '', draft: null});
+  assert.equal(JSON.parse(storage.get(d.RECOVERY_KEY)).name, 'queens.pl', 'the program keeps its own record');
+  assert.equal(context.WPStudio.sharedDbNameForNode('N3'), 'shared_db_n3.pl');
+  assert.equal(context.WPStudio.sharedDbNameForNode('localhost:3063'), 'shared_db_localhost_3063.pl');
+
+  console.log('Web Prolog Studio documents: naming, recovery, open, save and rename check out, in both editors');
 }
 
 main().catch(error => { console.error(error); process.exit(1); });
