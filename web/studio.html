@@ -48,6 +48,7 @@
 <script src="/vendor/studio/js/components/node-menu.js"></script>
 <script src="/vendor/studio/js/components/examples.js"></script>
 <script src="/vendor/studio/js/components/editor.js"></script>
+<script src="/vendor/studio/js/components/shared-db.js"></script>
 <script src="/vendor/studio/js/components/terminal.js"></script>
 <script src="/vendor/studio/js/components/logger.js"></script>
 <script src="/vendor/studio/js/components/settings.js"></script>
@@ -83,9 +84,14 @@
       @open-example="openExample"></wp-examples-panel>
     <wp-editor-pane ref="editor" :code-coloring="codeColoring" :sxml-coloring="sxmlColoring"
       :view="view" :split="split" :source-width="sourceWidth" :source-height="sourceHeight"
-      @document-changed="documentChanged" @set-view="setView" @set-split="setSplit" @resize-source="resizeSource">
+      :shared-visible="sharedVisible" :shared-width="sharedWidth"
+      @document-changed="documentChanged" @set-view="setView" @set-split="setSplit" @resize-source="resizeSource"
+      @toggle-shared="toggleShared" @resize-shared="resizeShared">
+      <template #shared>
+        <wp-shared-db ref="sharedDb" :node="terminalNode" :code-coloring="codeColoring" @change="sharedDbEdit = $event"></wp-shared-db>
+      </template>
       <template #terminal>
-        <wp-terminal ref="terminal" :program="currentProgram" :visible="terminalVisible" :node="terminalNode"
+        <wp-terminal ref="terminal" :program="currentProgram" :visible="terminalVisible" :node="terminalNode" :shared-db="sharedDbEdit"
           @status="terminalStatus" @state-text="terminalStateText = $event" @log="log" @choose-transport="chooseTransport" @unauthorized="unauthorized"></wp-terminal>
       </template>
     </wp-editor-pane>
@@ -166,6 +172,11 @@
           split: layout.split,
           sourceWidth: layout.sourceWidth,
           sourceHeight: layout.sourceHeight,
+          // The node's shared database, left of the editor, and the browser
+          // node's edit of it, which the terminal uses (null: its own).
+          sharedVisible: layout.sharedVisible,
+          sharedWidth: layout.sharedWidth,
+          sharedDbEdit: window.WPStudio.sharedDbStore.read(),
           drawerOpen: false,
           welcomeOpen: !stored.welcomeDismissed(),
           welcomeDismissed: stored.welcomeDismissed(),
@@ -290,8 +301,22 @@
         // After the editor pane's parts change size.
         refreshPanes: function() {
           var terminal = this.$refs.terminal;
+          var sharedDb = this.$refs.sharedDb;
           this.refreshEditor();
-          this.$nextTick(function() { if (terminal) terminal.resize(); });
+          this.$nextTick(function() {
+            if (terminal) terminal.resize();
+            if (sharedDb) sharedDb.refresh();
+          });
+        },
+        toggleShared: function() {
+          this.sharedVisible = !this.sharedVisible;
+          this.saveLayout();
+          this.refreshPanes();
+        },
+        resizeShared: function(percent) {
+          this.sharedWidth = percent;
+          this.saveLayout();
+          this.refreshPanes();
         },
         setView: function(view) {
           this.view = view;
@@ -394,7 +419,8 @@
         },
         saveLayout: function() {
           stored.setLayout({examplesVisible: this.examplesVisible, rightWidth: this.rightWidth, sideTab: this.sideTab,
-            view: this.view, split: this.split, sourceWidth: this.sourceWidth, sourceHeight: this.sourceHeight});
+            view: this.view, split: this.split, sourceWidth: this.sourceWidth, sourceHeight: this.sourceHeight,
+            sharedVisible: this.sharedVisible, sharedWidth: this.sharedWidth});
         },
         toggleExamples: function() {
           this.examplesVisible = !this.examplesVisible;
@@ -483,6 +509,8 @@
           this.split = layout.split;
           this.sourceWidth = layout.sourceWidth;
           this.sourceHeight = layout.sourceHeight;
+          this.sharedVisible = layout.sharedVisible;
+          this.sharedWidth = layout.sharedWidth;
           this.welcomeDismissed = false;
           this.applyAppearance();
           this.refreshPanes();

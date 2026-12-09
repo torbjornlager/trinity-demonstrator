@@ -91,6 +91,23 @@ body.light .CodeMirror span.cm-wp-builtin{color:#006400}
    SXML Studio's body[data-view] and body[data-layout] rules; the view that
    shows only the terminal hides the editor as its Diagram view does. */
 .wps-terminal-pane{overflow:hidden}
+/* The shared database pane, left of the editor and the terminal, outside
+   SXML Studio's split so that its rules lay out those two as before. Its
+   divider looks like theirs side by side. The Terminal view shows the
+   terminal only. */
+.wps-editor-row{display:flex;flex:1;min-height:0;min-width:0;overflow:hidden}
+.wps-shared-pane{flex:0 0 30%;min-width:0;display:none;flex-direction:column;overflow:hidden;background:var(--editor)}
+.wps-shared-divider{display:none;width:5px;flex:none;background:var(--bg);border-left:1px solid var(--line);cursor:col-resize;touch-action:none}
+.wps-shared-divider:hover,.wps-shared-divider:focus{background:var(--accent)}
+.wps-editor-row.with-shared .wps-shared-pane{display:flex}
+.wps-editor-row.with-shared .wps-shared-divider{display:block}
+body[data-view=terminal] .wps-editor-row .wps-shared-pane,body[data-view=terminal] .wps-editor-row .wps-shared-divider{display:none}
+.wps-shared{display:flex;flex-direction:column;flex:1;min-height:0}
+.wps-shared .code-wrap{flex:1;min-height:0}
+.wps-shared-title{display:inline-flex;align-items:center;gap:6px;margin-right:4px;color:var(--muted);font-size:calc(11px * var(--ui-font-scale,1));font-weight:600;white-space:nowrap;cursor:default}
+.wps-shared-badge{padding:1px 6px;border:1px solid var(--line);border-radius:8px;font-weight:500;font-size:calc(10px * var(--ui-font-scale,1))}
+.wps-shared-toolbar .ui-button:disabled{opacity:.4;cursor:default}
+.wps-pane-switch+.view-switch{margin-left:0}
 body[data-view=terminal] .source-pane,body[data-view=terminal] .hdivider{display:none}
 #split-menu{z-index:40}
 .wps-terminal{display:flex;flex-direction:column;flex:1;min-height:0}

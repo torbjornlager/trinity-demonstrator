@@ -22,9 +22,11 @@ const client = {
 const studioNode = require(path.join(root, 'web/vendor/studio/js/node.js'));
 const tick = () => new Promise(resolve => setImmediate(resolve));
 
-function harness(doc, firstReplies) {
+function harness(doc, firstReplies, extra) {
   const out = [];
   const sessions = [];
+  // Replies for the next session that is made.
+  const queued = [];
   const timers = [];
   let prompt = '';
   const screen = {
@@ -33,8 +35,8 @@ function harness(doc, firstReplies) {
     setPrompt: t => { prompt = t; }, getPrompt: () => prompt, updateLast: t => out.push(['update', t]),
     pause: () => {}, resume: () => {}, clear: () => out.push(['clear']), state: () => {}
   };
-  function createSession(onEvent) {
-    const s = {onEvent, calls: [], replies: sessions.length ? [] : (firstReplies || []).slice(), disposed: false, quote: t => "'" + t.replace(/'/g, "''") + "'"};
+  function createSession(onEvent, sharedDb) {
+    const s = {onEvent, sharedDb, calls: [], replies: sessions.length ? queued.splice(0) : (firstReplies || []).slice(), disposed: false, quote: t => "'" + t.replace(/'/g, "''") + "'"};
     const reply = name => (...args) => {
       s.calls.push([name, ...args]);
       const next = s.replies.shift();
@@ -49,8 +51,8 @@ function harness(doc, firstReplies) {
   const logs = [];
   const t = toplevel.create({screen, client, createSession, program: () => doc, log: (...entry) => logs.push(entry),
     setTimeout: (fn, ms) => { timers.push({fn, ms}); return timers.length; }, clearTimeout: id => { timers[id - 1] = null; },
-    isLocal: url => url === 'http://localhost:3060'});
-  return {t, out, sessions, timers, doc, logs, prompt: () => prompt, session: () => sessions[sessions.length - 1]};
+    isLocal: url => url === 'http://localhost:3060', ...(extra || {})});
+  return {t, out, sessions, timers, doc, logs, queued, prompt: () => prompt, session: () => sessions[sessions.length - 1]};
 }
 
 async function run(h, line, ...replies) {
@@ -273,7 +275,42 @@ async function main() {
   component.beforeUnmount.call(pane);
   assert.deepEqual(plain(node.calls.at(-1)), ['dispose']);
 
-  console.log('Web Prolog Studio terminal: queries, answers, bindings, program loading, prompts and Abort check out');
+  // The browser node's shared database: the node starts with an edit, and is
+  // restarted with a changed one, or its own again, before the next query.
+  let shared = 'kept(1).';
+  const sh = harness({label: 's.pl', kind: 'prolog', text: 'p(1).'}, [], {sharedDb: () => shared});
+  await sh.t.start();
+  assert.equal(sh.session().sharedDb, 'kept(1).');
+  assert.deepEqual(await run(sh, 'kept(X).', {type: 'success', data: [{X: '1'}], more: false}),
+    [['command', '?- kept(X).'], ['echo', 'X = 1.']]);
+  assert.equal(sh.sessions.length, 1, 'an unchanged shared database keeps the node');
+  sh.t.bindings = {Y: '7'};
+  shared = 'kept(2).';
+  sh.queued.push(undefined, {type: 'success', data: [{X: '2'}], more: false});
+  sh.out.length = 0;
+  sh.t.command('kept(X).');
+  await tick(); await tick();
+  assert.equal(sh.sessions.length, 2);
+  assert.equal(sh.sessions[0].disposed, true);
+  assert.equal(sh.session().sharedDb, 'kept(2).');
+  assert.deepEqual(sh.session().calls[0], ['open', 'p(1).']);
+  assert.deepEqual(sh.out, [['command', '?- kept(X).'], ['info', '% Restarted the browser node with the edited shared database and loaded s.pl'],
+    ['echo', 'X = 2.']]);
+  assert.deepEqual(sh.session().calls.slice(1), [['query', 'kept(X)']]);
+  assert.deepEqual(sh.t.bindings, {X: '2'}, 'bindings from the old node are forgotten');
+  assert.ok(sh.logs.some(entry => entry[0] === 'ui' && entry[1] === 'Browser node restarted with the edited shared database.'));
+  shared = null;
+  sh.queued.push(undefined, {type: 'success', data: [{X: '1'}], more: false});
+  sh.out.length = 0;
+  sh.t.command('kept(X).');
+  await tick(); await tick();
+  assert.deepEqual(sh.out.slice(1), [['info', '% Restarted the browser node with its own shared database and loaded s.pl'], ['echo', 'X = 1.']]);
+  assert.equal(sh.sessions.length, 3);
+  assert.equal(sh.session().sharedDb, null);
+  sh.t.restart();
+  assert.equal(sh.session().sharedDb, null, 'Restart keeps the shared database the node runs');
+
+  console.log('Web Prolog Studio terminal: queries, answers, bindings, program loading, prompts, Abort and the shared database check out');
 }
 
 main().catch(error => { console.error(error); process.exit(1); });

@@ -671,6 +671,20 @@ terminal starts once the editor is mounted, since it loads the editor's
 program. The Chrome test checks the arrangement, the views, the divider and
 the layout after a reload.
 
+**Shared database editor (8 December 2026).** The node's shared database, the
+code every actor on the node imports (docs/ARCHITECTURE.md), has its own editor
+to the left of the program, outside SXML Studio's split; the Shared DB button
+in the editor tabs shows and hides it, and its width is kept with the layout.
+The Terminal view hides it. A SWI node serves its shared database at `/` and
+fixes it when it starts, with no endpoint to change it, so there it is shown
+read-only. The browser node reads `wasm/shared_db.pl`; there it can be edited,
+the edit is kept in the browser (`wps.sharedDb.v1`), and before the next query
+the browser node restarts with it, passed to the runtime's `sharedDatabaseUrl`
+as a `blob:` URL; Revert returns to the node's own. A restart forgets the
+bindings, as Restart does. The unit test of the toplevel covers the restart;
+the Chrome test covers the pane on N1 to N4 and the browser node, an edit used,
+kept across a reload and reverted, and the Shared DB button.
+
 ### Phase 6: remaining v1 items
 
 Tutorials, help, welcome and tour, admin (if v1), and anything else marked v1.
@@ -722,6 +736,7 @@ The SXML diagram, a native console, replacing the demonstrator, and possibly
 | 8 Dec 2026 | 5 | Terminal toolbar made of grouped icon buttons, centred and lined up like the editor's (Next, Stop, Abort; Clear, Restart); the terminal's state moved to the status bar, in place of "Session" |
 | 8 Dec 2026 | 5 | Terminal text begins level with the editor's; editor and terminal share one scrollbar style (jquery.terminal's could not be made native) |
 | 8 Dec 2026 | 5 | Terminal lines as far apart as the editor's (12px, line-height 1.6, scaled); text 8px below the toolbar, as in SXML Studio |
+| 8 Dec 2026 | 5 | Shared database editor left of the program: read-only on SWI nodes; on the browser node edited, kept and used from the next query |
 
 ## Serving
 

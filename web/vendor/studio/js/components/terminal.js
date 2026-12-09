@@ -40,9 +40,12 @@
   // logger gets what the demonstrator logs on the Worker boundary: the shell
   // commands and its replies, as JavaScript objects, the runtime's own log
   // lines and traffic, and statechart traces in the demonstrator's wording.
-  function browserNodeSession(onEvent, log) {
+  // An edited shared database reaches the runtime's Worker as a blob: URL.
+  function browserNodeSession(onEvent, log, sharedDb) {
     var host = root.TrinityHost;
     var assets = host && typeof host.runtimeAssets === 'function' ? host.runtimeAssets() : null;
+    var sharedUrl = typeof sharedDb === 'string'
+      ? root.URL.createObjectURL(new root.Blob([sharedDb], {type: 'text/plain'})) : null;
     var client = root.WPClient;
     var record = log || function() {};
     var node;
@@ -67,7 +70,8 @@
       }
       onEvent(e);
     }
-    node = root.SwiWasmNode.create(Object.assign({mode: 'worker', onEvent: event}, assets || {}));
+    node = root.SwiWasmNode.create(Object.assign({mode: 'worker', onEvent: event}, assets || {},
+      sharedUrl ? {sharedDatabaseUrl: sharedUrl} : {}));
     return {
       open: function(source) { return node.open({source: source}); },
       query: function(goal) {
@@ -80,7 +84,10 @@
       input: function(text) { command('toplevel_respond', {input: String(text)}); node.input(text); },
       reload: function(source) { return node.replaceSwiWasm2Shell(source); },
       quote: function(text) { return node.prologQuotedText(text); },
-      dispose: function() { node.dispose(); }
+      dispose: function() {
+        node.dispose();
+        if (sharedUrl) root.URL.revokeObjectURL(sharedUrl);
+      }
     };
   }
 
@@ -161,7 +168,7 @@
   }
 
   function sessionFactory(node, log, onUnauthorized) {
-    if (node.browser) return function(onEvent) { return browserNodeSession(onEvent, log); };
+    if (node.browser) return function(onEvent, sharedDb) { return browserNodeSession(onEvent, log, sharedDb); };
     if (node.transport === 'isotope') return function(onEvent) { return isotopeNodeSession(onEvent, log, onUnauthorized); };
     if (node.transport === 'stateless') return function() { return isobaseNodeSession(log, node.profile, onUnauthorized); };
     return function(onEvent) { return actorNodeSession(onEvent, log, node.auth); };
@@ -184,7 +191,9 @@
       program: {type: Function, required: true},
       visible: {type: Boolean, default: true},
       // From WPStudio.node.describe(), with auth; null until the node is known.
-      node: {type: Object, default: null}
+      node: {type: Object, default: null},
+      // An edited shared database for the browser node; null for its own.
+      sharedDb: {type: String, default: null}
     },
     emits: ['status', 'state-text', 'log', 'choose-transport', 'unauthorized'],
     data: function() {
@@ -363,6 +372,7 @@
         var host = root.TrinityHost;
         this.toplevel = root.Vue.markRaw(root.WPStudio.toplevel.create({
           program: function() { return self.program(); },
+          sharedDb: function() { return node.browser ? self.sharedDb : null; },
           createSession: sessionFactory(node, log, function() { self.$emit('unauthorized'); }),
           abortGraceMs: node.browser ? undefined : null,
           startError: node.browser ? undefined : function(message) { return message; },

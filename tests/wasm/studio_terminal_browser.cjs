@@ -105,7 +105,28 @@ async function open(browser, url) {
 }
 
 async function setProgram(page, text) {
-  await page.evaluate(text => document.querySelector('.CodeMirror').CodeMirror.setValue(text), text);
+  await page.evaluate(text => document.querySelector('.source-pane .CodeMirror').CodeMirror.setValue(text), text);
+}
+
+// The shared database pane: its text, whether it is read-only, its badge and
+// where it is.
+function sharedDb(page) {
+  return page.evaluate(() => {
+    const pane = document.querySelector('#shared-db');
+    const cm = pane.querySelector('.CodeMirror').CodeMirror;
+    const rect = pane.getBoundingClientRect();
+    const badge = pane.querySelector('.wps-shared-badge');
+    return {text: cm.getValue(), readOnly: cm.getOption('readOnly'), badge: badge ? badge.textContent : '',
+      box: {x: rect.x, w: rect.width}};
+  });
+}
+
+async function sharedDbLoaded(page) {
+  await page.waitForFunction(() => {
+    const badge = document.querySelector('#shared-db .wps-shared-badge');
+    return !badge || !/loading/.test(badge.textContent);
+  });
+  return sharedDb(page);
 }
 
 async function remoteNode(browser, number) {
@@ -120,6 +141,14 @@ async function remoteNode(browser, number) {
     const transport = /Transport: (\w+)/.exec(status)[1];
     assert.match(status, new RegExp('Node: ' + label + ' \\('), status);
     row('status bar: ' + status.replace(/\s+/g, ' ').trim());
+
+    // The node's shared database, read-only, left of the editor.
+    const shared = await sharedDbLoaded(page);
+    const editorBox = await box(page, '.source-pane .code-wrap');
+    assert.match(shared.text, /ancestor_descendant/);
+    assert.deepEqual([shared.readOnly, shared.badge], [true, 'read-only']);
+    assert.ok(shared.box.x + shared.box.w <= editorBox.x, 'left of the editor');
+    row('shared database: read-only, left of the editor');
 
     // The node menu: what the node announces, and N1 to N4 as /studio pages.
     await page.click('#node-menu');
@@ -249,7 +278,7 @@ async function layout(page, row) {
   const view = () => page.evaluate(() => [document.body.dataset.view, document.body.dataset.layout]);
   assert.deepEqual(await view(), ['split', 'vertical']);
   assert.deepEqual(await page.$$eval('#side-panel [role=tab]', tabs => tabs.map(tab => tab.id)), ['tab-logger', 'tab-settings']);
-  let editor = await box(page, '.code-wrap');
+  let editor = await box(page, '.source-pane .code-wrap');
   let terminal = await box(page, '.wps-terminal-host');
   const pane = await box(page, '.editor-pane');
   const side = await box(page, '#side-panel');
@@ -258,7 +287,7 @@ async function layout(page, row) {
   assert.ok(terminal.x + terminal.w <= pane.x + pane.w + 1 && pane.x + pane.w <= side.x + 1, 'the terminal is in the editor pane');
   // The terminal's toolbar is the editor's kind: grouped icon buttons, as tall.
   const tools = await box(page, '.wps-terminal-toolbar');
-  const source = await box(page, '.source-toolbar');
+  const source = await box(page, '.source-pane .source-toolbar');
   assert.ok(Math.abs(tools.y - source.y) < 1 && Math.abs(tools.h - source.h) < 1, 'the toolbars line up');
   assert.deepEqual(await page.$$eval('.wps-terminal-toolbar .toolbar-group button.icon-only', buttons => buttons.map(b => b.id)),
     ['terminal-next', 'terminal-stop', 'terminal-abort', 'terminal-clear', 'terminal-restart']);
@@ -268,23 +297,23 @@ async function layout(page, row) {
   assert.ok(Math.abs((first.x + last.x + last.w) / 2 - (tools.x + tools.w / 2)) < 2, 'the groups are centred, as in the editor');
   assert.equal(await page.textContent('.statusbar #terminal-state'), 'Ready', 'the state is in the status bar');
   // The first lines of text begin level, and both panes share one scrollbar style.
-  const tops = await page.evaluate(() => [document.querySelector('.CodeMirror-lines'), document.querySelector('.wps-terminal-host .terminal-scroller')]
+  const tops = await page.evaluate(() => [document.querySelector('.source-pane .CodeMirror-lines'), document.querySelector('.wps-terminal-host .terminal-scroller')]
     .map(e => e.getBoundingClientRect().y + parseFloat(getComputedStyle(e).paddingTop)));
   assert.ok(Math.abs(tops[0] - tops[1]) < 1, 'the text begins level: ' + tops);
   assert.ok(Math.abs(tops[1] - (tools.y + tools.h) - 8) < 1, '8px below the toolbar, as in SXML Studio: ' + tops[1]);
-  const heights = await page.evaluate(() => ['.CodeMirror', '.wps-terminal-host .terminal-output > div > div']
+  const heights = await page.evaluate(() => ['.source-pane .CodeMirror', '.wps-terminal-host .terminal-output > div > div']
     .map(selector => getComputedStyle(document.querySelector(selector)).lineHeight));
   assert.equal(heights[0], heights[1], 'the lines are as far apart');
-  const bars = await page.$$eval('.CodeMirror-vscrollbar, .wps-terminal-host .terminal-scroller',
+  const bars = await page.$$eval('.source-pane .CodeMirror-vscrollbar, .wps-terminal-host .terminal-scroller',
     elements => elements.map(e => getComputedStyle(e).scrollbarColor + ' / ' + getComputedStyle(e).scrollbarWidth));
   assert.equal(bars[0], bars[1]);
   row('layout: terminal beside the editor, Logger and Settings in the side panel, icon toolbars, state in the status bar, text level and as far apart, one scrollbar style');
 
   await page.click('.view-switch [data-view=source]');
   assert.equal(await box(page, '.wps-terminal-host'), null);
-  assert.ok((await box(page, '.code-wrap')).w > editor.w + 100, 'Source widens the editor');
+  assert.ok((await box(page, '.source-pane .code-wrap')).w > editor.w + 100, 'Source widens the editor');
   await page.click('.view-switch [data-view=terminal]');
-  assert.equal(await box(page, '.code-wrap'), null);
+  assert.equal(await box(page, '.source-pane .code-wrap'), null);
   assert.ok((await box(page, '.wps-terminal-host')).w > terminal.w + 100, 'Terminal widens the terminal');
   assert.match(await run(page, 'X = 1.'), /\nX = 1\.$/);
   row('layout: Source and Terminal views');
@@ -295,7 +324,7 @@ async function layout(page, row) {
   await page.click('#split-menu [data-split=below]');
   assert.equal(await page.$('#split-menu'), null, 'the menu closes');
   assert.deepEqual(await view(), ['split', 'horizontal']);
-  editor = await box(page, '.code-wrap');
+  editor = await box(page, '.source-pane .code-wrap');
   terminal = await box(page, '.wps-terminal-host');
   assert.ok(terminal.y >= editor.y + editor.h - 1, 'the terminal is below the editor');
   const before = Number(await page.getAttribute('#source-divider', 'aria-valuenow'));
@@ -303,7 +332,7 @@ async function layout(page, row) {
   for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowDown');
   const after = Number(await page.getAttribute('#source-divider', 'aria-valuenow'));
   assert.ok(after > before, 'the divider moves: ' + before + ' -> ' + after);
-  assert.ok((await box(page, '.code-wrap')).h > editor.h + 40, 'the editor grows');
+  assert.ok((await box(page, '.source-pane .code-wrap')).h > editor.h + 40, 'the editor grows');
   row('layout: stacked split and the divider');
 
   await page.reload();
@@ -345,6 +374,46 @@ async function browserNode(browser) {
     }
     assert.match(await run(page, "_='.'(a,[]),T=ok."), /\nT\s*=\s*ok/);
     row('anonymous local value remains local');
+
+    // The shared database can be edited here; the browser node restarts with
+    // the edit before the next query, keeps it across a reload, and reverts.
+    let shared = await sharedDbLoaded(page);
+    assert.match(shared.text, /ancestor_descendant/);
+    assert.deepEqual([shared.readOnly, shared.badge], [false, '']);
+    await page.evaluate(() => {
+      const cm = document.querySelector('#shared-db .CodeMirror').CodeMirror;
+      cm.setValue(cm.getValue() + '\nstudio_shared(42).\n');
+    });
+    assert.equal((await sharedDb(page)).badge, 'edited');
+    // The terminal wraps long lines in its output, so the notes are matched unwrapped.
+    const flat = text => text.replace(/\n/g, '');
+    output = await run(page, 'studio_shared(X), once(ancestor_descendant(mike, sally)).');
+    assert.match(flat(output), /% Restarted the browser node with the edited shared database/, output);
+    assert.match(output, /\nX = 42\.$/, output);
+    await page.reload();
+    await page.waitForFunction(() => typeof jQuery !== 'undefined' && document.querySelector('.wps-terminal-host .cmd'));
+    await idle(page, 60000);
+    assert.equal((await sharedDbLoaded(page)).badge, 'edited');
+    output = await run(page, 'studio_shared(X).');
+    assert.doesNotMatch(output, /Restarted/, output);
+    assert.match(output, /\nX = 42\.$/, output);
+    await page.click('#shared-revert');
+    shared = await sharedDb(page);
+    assert.equal(shared.badge, '');
+    assert.doesNotMatch(shared.text, /studio_shared/);
+    output = await run(page, "catch(studio_shared(X), error(existence_error(_, _), _), X = none).");
+    assert.match(flat(output), /% Restarted the browser node with its own shared database/, output);
+    assert.match(output, /\nX = none\.$/, output);
+    row('shared database: edited, used at the next query, kept across a reload, reverted');
+
+    // The Shared DB button hides the pane, and the editor takes its place.
+    const before = await box(page, '.source-pane .code-wrap');
+    await page.click('#toggle-shared');
+    assert.equal(await box(page, '#shared-db'), null);
+    assert.ok((await box(page, '.source-pane .code-wrap')).x < before.x - 100, 'the editor moves left');
+    await page.click('#toggle-shared');
+    assert.ok(await box(page, '#shared-db'));
+    row('shared database: shown and hidden');
     await layout(page, row);
   } finally {
     assert.deepEqual(errors, [], 'no page errors on the browser node');

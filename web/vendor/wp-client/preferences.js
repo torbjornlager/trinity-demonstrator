@@ -37,7 +37,7 @@
   var SPLITS = ["beside", "below"];
   var UI_DEFAULTS = Object.freeze({fontSize: 100, fontWeight: 500});
   var LAYOUT_DEFAULTS = Object.freeze({examplesVisible: true, rightWidth: 320, sideTab: "logger",
-    view: "split", split: "beside", sourceWidth: 50, sourceHeight: 50});
+    view: "split", split: "beside", sourceWidth: 50, sourceHeight: 50, sharedVisible: true, sharedWidth: 30});
 
   function isLoopbackHost(host) {
     return host === "localhost" || host === "127.0.0.1" || host === "::1" || host === "[::1]";
@@ -126,7 +126,9 @@
       view: VIEWS.indexOf(value.view) >= 0 ? value.view : LAYOUT_DEFAULTS.view,
       split: SPLITS.indexOf(value.split) >= 0 ? value.split : LAYOUT_DEFAULTS.split,
       sourceWidth: share(value.sourceWidth, LAYOUT_DEFAULTS.sourceWidth),
-      sourceHeight: share(value.sourceHeight, LAYOUT_DEFAULTS.sourceHeight)
+      sourceHeight: share(value.sourceHeight, LAYOUT_DEFAULTS.sourceHeight),
+      sharedVisible: typeof value.sharedVisible === "boolean" ? value.sharedVisible : LAYOUT_DEFAULTS.sharedVisible,
+      sharedWidth: share(value.sharedWidth, LAYOUT_DEFAULTS.sharedWidth)
     };
   }
 

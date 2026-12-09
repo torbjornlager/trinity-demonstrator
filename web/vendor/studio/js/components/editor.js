@@ -8,7 +8,9 @@
    is Source, Split and Terminal, with Split's menu for side by side or
    stacked and a divider between the two. The page keeps the view, the
    arrangement and the sizes; SXML Studio's stylesheets lay them out from
-   body[data-view] and body[data-layout]. */
+   body[data-view] and body[data-layout]. The node's shared database has its
+   own editor to the left of all that, in the "shared" slot, with its own
+   divider; the Shared DB button shows and hides it. */
 (function(root) {
   'use strict';
   var docs = root.WPStudio && root.WPStudio.documents;
@@ -34,9 +36,12 @@
       split: {type: String, default: 'beside'},
       // The editor's share of the pane, in per cent, side by side and stacked.
       sourceWidth: {type: Number, default: 50},
-      sourceHeight: {type: Number, default: 50}
+      sourceHeight: {type: Number, default: 50},
+      // The shared database pane: shown, and its share of the pane in per cent.
+      sharedVisible: {type: Boolean, default: true},
+      sharedWidth: {type: Number, default: 30}
     },
-    emits: ['document-changed', 'set-view', 'set-split', 'resize-source'],
+    emits: ['document-changed', 'set-view', 'set-split', 'resize-source', 'toggle-shared', 'resize-shared'],
     data: function() {
       return {
         name: docs.DEFAULT_NAME,
@@ -71,6 +76,7 @@
       beside: function() { return this.split !== 'below'; },
       splitIcon: function() { return this.beside ? 'split' : 'splitrows'; },
       splitMenuOpen: function() { return !!this.splitMenuStyle; },
+      sharedShare: function() { return Math.round(this.sharedWidth); },
       sourceShare: function() { return Math.round(this.beside ? this.sourceWidth : this.sourceHeight); },
       dividerLabel: function() { return this.beside ? 'Resize editor and terminal' : 'Resize editor above terminal'; }
     },
@@ -80,7 +86,8 @@
       kind: function() { this.applyCodeColoring(); },
       name: function(name) { this.$emit('document-changed', name); },
       view: function() { this.refreshSoon(); },
-      split: function() { this.refreshSoon(); }
+      split: function() { this.refreshSoon(); },
+      sharedVisible: function() { this.refreshSoon(); }
     },
     mounted: function() {
       var self = this;
@@ -224,6 +231,39 @@
         if (step < 0) return;
         event.preventDefault();
         this.setSourceSize(this.sourcePixels() + (step ? 20 : -20));
+      },
+      // The divider right of the shared database: at least 160px for it,
+      // and 400px for the editor and terminal.
+      setSharedSize: function(pixels) {
+        var total = this.$refs.row.clientWidth;
+        if (!total) return;
+        pixels = Math.max(Math.min(160, total * 0.2), Math.min(total - 400, pixels));
+        this.$emit('resize-shared', Math.round(pixels / total * 1000) / 10);
+        this.refreshSoon();
+      },
+      startSharedResize: function(event) {
+        var self = this;
+        var divider = event.currentTarget;
+        var start = event.clientX;
+        var size = this.$refs.sharedPane.clientWidth;
+        function move(e) { self.setSharedSize(size + e.clientX - start); }
+        function end() {
+          divider.removeEventListener('pointermove', move);
+          divider.removeEventListener('pointerup', end);
+          divider.removeEventListener('pointercancel', end);
+        }
+        if (event.button !== 0) return;
+        event.preventDefault();
+        divider.setPointerCapture(event.pointerId);
+        divider.addEventListener('pointermove', move);
+        divider.addEventListener('pointerup', end);
+        divider.addEventListener('pointercancel', end);
+      },
+      resizeSharedByKey: function(event) {
+        var step = ['ArrowLeft', 'ArrowRight'].indexOf(event.key);
+        if (step < 0) return;
+        event.preventDefault();
+        this.setSharedSize(this.$refs.sharedPane.clientWidth + (step ? 20 : -20));
       },
       document: function() { return {name: this.name, source: this.source}; },
       storage: function(method, key, value) {
@@ -369,6 +409,11 @@
     <button id="filename" type="button" aria-haspopup="dialog" aria-controls="rename-document" title="Rename document"\
       @click="startRename">{{ name }}</button>\
     <span id="dirty" :aria-label="dirty ? \'Unsaved changes\' : null" :title="dirty ? \'Unsaved changes\' : null">{{ dirty ? \'*\' : \'\' }}</span>\
+    <div class="view-switch wps-pane-switch" role="group" aria-label="Panes">\
+      <button id="toggle-shared" type="button" class="ui-button" :aria-pressed="String(sharedVisible)" aria-controls="shared-db"\
+        aria-label="Shared DB" title="Show or hide the node\'s shared database" @click="$emit(\'toggle-shared\')">\
+        <wp-icon name="database"></wp-icon><span class="ui-button-label">Shared DB</span></button>\
+    </div>\
     <div class="view-switch" role="group" aria-label="View">\
       <button type="button" class="ui-button" data-view="source" :aria-pressed="String(view === \'source\')" aria-label="Source"\
         title="Source: the editor only" @click="setView(\'source\')"><wp-icon name="code"></wp-icon><span class="ui-button-label">Source</span></button>\
@@ -386,6 +431,12 @@
     <button type="button" role="menuitemradio" data-split="below" :aria-checked="String(!beside)" @click="chooseSplit(\'below\')">\
       <wp-icon name="splitrows"></wp-icon>Stacked</button>\
   </div>\
+  <div class="wps-editor-row" ref="row" :class="{\'with-shared\': sharedVisible}">\
+  <section id="shared-db" ref="sharedPane" class="wps-shared-pane" aria-label="Shared database"\
+    :style="{flexBasis: sharedWidth + \'%\'}"><slot name="shared"></slot></section>\
+  <div class="wps-shared-divider" id="shared-divider" role="separator" tabindex="0" aria-label="Resize shared database"\
+    aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" :aria-valuenow="sharedShare" aria-controls="shared-db"\
+    @pointerdown="startSharedResize" @keydown="resizeSharedByKey"></div>\
   <div class="editor-content" ref="content">\
     <div class="source-pane" ref="sourcePane">\
       <input id="file-input" ref="fileInput" type="file" :accept="openAccept" hidden @change="fileChosen">\
@@ -420,6 +471,7 @@
       :aria-orientation="beside ? \'vertical\' : \'horizontal\'" aria-valuemin="0" aria-valuemax="100" :aria-valuenow="sourceShare"\
       aria-controls="terminal" @pointerdown="startSourceResize" @keydown="resizeSourceByKey"></div>\
     <section id="terminal" class="chart-pane wps-terminal-pane" aria-label="Terminal"><slot name="terminal"></slot></section>\
+  </div>\
   </div>\
   <div class="editor-foot"><span role="status">{{ footText }}</span><span>UTF-8 · Browser-local source</span></div>\
   <dialog id="rename-document" ref="renameDialog" aria-labelledby="rename-document-title" @close="focus">\
