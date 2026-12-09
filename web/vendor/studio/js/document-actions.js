@@ -4,7 +4,9 @@
    kept between reloads. A component mixes these into its own data and
    methods and supplies this.editor (CodeMirror), this.say(text) and the refs
    fileInput, renameDialog and renameInput. Its data's documentOptions name
-   the recovery key, the default name and the name of a new document. */
+   the recovery key, the default name, the name of a new document, its text
+   (newText, a function; empty without it) and the extension a name without
+   one gets (.pl without it). */
 (function(root) {
   'use strict';
   var docs = root.WPStudio && root.WPStudio.documents;
@@ -80,7 +82,8 @@
     },
     newDocument: function() {
       var options = this.documentOptions;
-      if (this.replaceDocument(options.newName || options.defaultName, '', null)) this.say('New document');
+      var text = options.newText ? options.newText() : '';
+      if (this.replaceDocument(options.newName || options.defaultName, text, null)) this.say('New document');
     },
     openDocument: function() {
       var self = this;
@@ -107,7 +110,7 @@
       var text = this.editor.getValue();
       return docs.saveFile(browserEnv(), this.name, text, handle).then(function(result) {
         if (!result) return;
-        self.name = docs.documentName(result.name) || self.name;
+        self.name = docs.documentName(result.name, self.documentOptions.extension) || self.name;
         self.source = docs.normalizeText(text);
         self.handle = result.handle ? root.Vue.markRaw(result.handle) : null;
         self.dirty = docs.isDirty(self.document(), self.editor.getValue());
@@ -134,7 +137,7 @@
     // A file opened or saved earlier is not renamed on disk, so the next
     // Save asks where to save.
     finishRename: function() {
-      var name = docs.documentName(this.renameValue);
+      var name = docs.documentName(this.renameValue, this.documentOptions.extension);
       var input = this.$refs.renameInput;
       if (!name) {
         this.renameError = 'Enter a filename without / \\ : * ? " < > or |.';

@@ -87,12 +87,14 @@ async function main() {
   assert.equal(editor.kind, 'prolog');
   editor.applyCodeColoring();
   assert.deepEqual([cm.mode, cm.overlays], [null, 1], 'Web Prolog: the predicate overlay');
-  editor.name = '02 spaghetti.xml';
+  editor.mode = 'statechart';
   editor.applyCodeColoring();
-  assert.deepEqual([editor.kind, editor.kindBadge, cm.mode, cm.overlays], ['statechart', 'SXML', 'xml', 0], 'SXML: XML mode');
+  assert.deepEqual([editor.kind, editor.kindLabel, cm.mode, cm.overlays], ['statechart', 'SXML', 'xml', 0], 'SXML mode: XML mode');
+  editor.mode = 'prolog';
+  editor.name = 'mine.pl';
   editor.dirty = true;
   assert.equal(await editor.openExample(example), false, 'declined');
-  assert.equal(editor.name, '02 spaghetti.xml');
+  assert.equal(editor.name, 'mine.pl');
   assert.equal(await editor.openExample({name: 'x.pl', url: '/broken'}), false);
   assert.equal(editor.message, 'Could not load x.pl: 500 Oops');
 

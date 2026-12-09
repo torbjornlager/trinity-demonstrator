@@ -15,6 +15,11 @@
       "sha256": "3076333b2a49e683cdcff2501e7914d22735525b0729f69027d162ad9001ff14"
     },
     {
+      "file": "chart.css",
+      "source": "sxml-studio/chart.css",
+      "sha256": "276b0680257d0932200fca6fed3e9e53030e9ab65bf4b821423021f2b0edadb5"
+    },
+    {
       "file": "sxml-studio.css",
       "source": "sxml-studio/sxml-studio.css",
       "sha256": "3e93fb0282a7ed56f27416f42df4ddf07070914c739ca3dfcdf506dcb2cb56a7"
@@ -40,6 +45,31 @@
       "file": "../js/editor-search.js",
       "source": "sxml-studio/js/editor-search.js",
       "sha256": "0a37bb63877587fc7a7283725a81ed9d237aef490c1725c91ade4485e330e4c3"
+    },
+    {
+      "file": "../js/sxml-model.js",
+      "source": "sxml-studio/js/sxml-model.js",
+      "sha256": "a7585d08f25b7f1fbf3566eeec7f43edeb5a2a0c23c37b89e68670d74a9928a0"
+    },
+    {
+      "file": "../js/sxml-diagram.js",
+      "source": "sxml-studio/js/sxml-diagram.js",
+      "sha256": "761293b7cf94033e33b7b7608f9004336f4eba55687cbad031dca2d9904286bd"
+    },
+    {
+      "file": "../js/diagram-image.js",
+      "source": "sxml-studio/js/diagram-image.js",
+      "sha256": "090712b1c4eb9655b87ef276ba16ff5810559b26d5c3867e2d0945a7687ece38"
+    },
+    {
+      "file": "../js/editor-format.js",
+      "source": "sxml-studio/js/editor-format.js",
+      "sha256": "db64147bda2f5368d29aed7f311d9ae120aefc7813787d2cdf3a19cacb979ca0"
+    },
+    {
+      "file": "../js/elk.bundled.js",
+      "source": "sxml-studio/vendor/elk.bundled.js",
+      "sha256": "b1032b7cfd2a57c54c6f0e8369d7665e19a579954f7cd20a6dae28f1912ea0d7"
     }
   ],
   "derived": [
@@ -49,5 +79,14 @@
       "source_sha256": "e0a99787944cc06f937c29e8b5b9efc0411781f9cd8cb8d4b09dcac6941fb48c",
       "note": "The SVG icon paths only, used in a Vue component."
     }
-  ]
+  ],
+  "other": [
+    {
+      "file": "../js/ELK-LICENSE.md",
+      "source": "sxml-studio/vendor/ELK-LICENSE.md",
+      "sha256": "637e81f4a1b6b4079535c499fca05e238cf7605c1ff5b76d60d7da7ce96700c9",
+      "note": "The licence of elk.bundled.js (Eclipse Layout Kernel)."
+    }
+  ],
+  "copied_sxml": "2026-12-09: chart.css, sxml-model.js, sxml-diagram.js, diagram-image.js, editor-format.js and ELK, from the same commit."
 }

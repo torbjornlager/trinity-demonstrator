@@ -31,13 +31,17 @@
   // The terminal shares the editor pane, where SXML Studio has its diagram:
   // the editor alone (source), both (split) or the terminal alone, side by
   // side (beside) or stacked (below), at a remembered share of the pane for
-  // each arrangement. Logger and settings are the side panel's tabs.
-  var SIDE_TABS = ["logger", "settings"];
+  // each arrangement. Logger and settings are the side panel's tabs, and in
+  // SXML mode (mode "statechart") the terminal, where the diagram has taken
+  // its place in the editor pane.
+  var SIDE_TABS = ["terminal", "logger", "settings"];
+  var MODES = ["prolog", "statechart"];
   var VIEWS = ["source", "split", "terminal"];
   var SPLITS = ["beside", "below"];
   var UI_DEFAULTS = Object.freeze({fontSize: 100, fontWeight: 500});
   var LAYOUT_DEFAULTS = Object.freeze({examplesVisible: true, rightWidth: 320, sideTab: "logger",
-    view: "split", split: "beside", sourceWidth: 50, sourceHeight: 50, sharedVisible: true, sharedWidth: 30});
+    view: "split", split: "beside", sourceWidth: 50, sourceHeight: 50, sharedVisible: true, sharedWidth: 30,
+    mode: "prolog"});
 
   function isLoopbackHost(host) {
     return host === "localhost" || host === "127.0.0.1" || host === "::1" || host === "[::1]";
@@ -128,7 +132,8 @@
       sourceWidth: share(value.sourceWidth, LAYOUT_DEFAULTS.sourceWidth),
       sourceHeight: share(value.sourceHeight, LAYOUT_DEFAULTS.sourceHeight),
       sharedVisible: typeof value.sharedVisible === "boolean" ? value.sharedVisible : LAYOUT_DEFAULTS.sharedVisible,
-      sharedWidth: share(value.sharedWidth, LAYOUT_DEFAULTS.sharedWidth)
+      sharedWidth: share(value.sharedWidth, LAYOUT_DEFAULTS.sharedWidth),
+      mode: MODES.indexOf(value.mode) >= 0 ? value.mode : LAYOUT_DEFAULTS.mode
     };
   }
 

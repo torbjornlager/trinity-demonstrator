@@ -141,6 +141,14 @@ async function main() {
   const spawned = await run(sxml, 'statechart_spawn(P, [src_text(<editor>)]).', {type: 'success', data: [{P: '9@localhost'}], more: false});
   assert.deepEqual(spawned.slice(1), [['info', '% <editor> expanded from "chart.xml".'], ['echo', 'P = 9.']]);
   assert.deepEqual(sxml.session().calls.pop(), ['query', "statechart_spawn(P, [src_text('<statechart a=''1''/>')])"]);
+  // With the two modes, the program is loaded and src_text(<editor>) sends the SXML document.
+  const both = harness({label: 'q.pl', kind: 'prolog', text: 'p(1).\n'}, null,
+    {chart: () => ({label: 'door.sxml', kind: 'statechart', text: '<statechart/>'})});
+  await both.t.start();
+  assert.deepEqual(both.session().calls, [['open', 'p(1).']], 'the program is the shell\'s source');
+  const fromChart = await run(both, 'statechart_spawn(P, [src_text(<editor>)]).', {type: 'success', data: [{P: '9@localhost'}], more: false});
+  assert.deepEqual(fromChart.slice(1, 2), [['info', '% <editor> expanded from "door.sxml".']]);
+  assert.deepEqual(both.session().calls.pop(), ['query', "statechart_spawn(P, [src_text('<statechart/>')])"]);
 
   // Output is tidied as in the demonstrator; timing lines are marked.
   h.out.length = 0;

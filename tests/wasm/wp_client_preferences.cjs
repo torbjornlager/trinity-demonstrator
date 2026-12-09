@@ -91,20 +91,20 @@ assert.deepEqual(prefs.ui(), {fontSize: 100, fontWeight: 500});
 assert.deepEqual(prefs.setUi({fontSize: 120, fontWeight: 300}), {fontSize: 120, fontWeight: 300});
 assert.deepEqual(prefs.setUi({fontSize: 300, fontWeight: 450}), {fontSize: 100, fontWeight: 500});
 const layoutDefaults = {examplesVisible: true, rightWidth: 320, sideTab: 'logger',
-  view: 'split', split: 'beside', sourceWidth: 50, sourceHeight: 50, sharedVisible: true, sharedWidth: 30};
+  view: 'split', split: 'beside', sourceWidth: 50, sourceHeight: 50, sharedVisible: true, sharedWidth: 30, mode: 'prolog'};
 assert.deepEqual(prefs.layout(), layoutDefaults);
 assert.deepEqual(prefs.setLayout({examplesVisible: false, rightWidth: 612.4, sideTab: 'settings',
-  view: 'terminal', split: 'below', sourceWidth: 38.26, sourceHeight: 61, sharedVisible: false, sharedWidth: 22.25}),
+  view: 'terminal', split: 'below', sourceWidth: 38.26, sourceHeight: 61, sharedVisible: false, sharedWidth: 22.25, mode: 'statechart'}),
   {examplesVisible: false, rightWidth: 612, sideTab: 'settings', view: 'terminal', split: 'below', sourceWidth: 38.3, sourceHeight: 61,
-    sharedVisible: false, sharedWidth: 22.3});
+    sharedVisible: false, sharedWidth: 22.3, mode: 'statechart'});
 assert.deepEqual(prefs.layout(), {examplesVisible: false, rightWidth: 612, sideTab: 'settings',
-  view: 'terminal', split: 'below', sourceWidth: 38.3, sourceHeight: 61, sharedVisible: false, sharedWidth: 22.3});
+  view: 'terminal', split: 'below', sourceWidth: 38.3, sourceHeight: 61, sharedVisible: false, sharedWidth: 22.3, mode: 'statechart'});
 assert.deepEqual(prefs.setLayout({rightWidth: 100, sideTab: 'admin', view: 'diagram', split: 'left', sourceWidth: 0, sourceHeight: 100,
-  sharedVisible: 'yes', sharedWidth: 100}),
+  sharedVisible: 'yes', sharedWidth: 100, mode: 'diagram'}),
   layoutDefaults);
-// The terminal was a side panel tab before it moved into the editor pane.
-browser.storage.set(p.LAYOUT_KEY, JSON.stringify({examplesVisible: true, rightWidth: 480, sideTab: 'terminal'}));
-assert.deepEqual(prefs.layout(), Object.assign({}, layoutDefaults, {rightWidth: 480}));
+// In SXML mode the terminal is a side panel tab.
+browser.storage.set(p.LAYOUT_KEY, JSON.stringify({examplesVisible: true, rightWidth: 480, sideTab: 'terminal', mode: 'statechart'}));
+assert.deepEqual(prefs.layout(), Object.assign({}, layoutDefaults, {rightWidth: 480, sideTab: 'terminal', mode: 'statechart'}));
 browser.storage.set(p.UI_KEY, '{not json');
 assert.deepEqual(prefs.ui(), {fontSize: 100, fontWeight: 500});
 assert.equal(prefs.welcomeDismissed(), false);

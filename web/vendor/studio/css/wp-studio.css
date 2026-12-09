@@ -186,3 +186,39 @@ body.light .wps-terminal-host .terminal-output .wps-terminal-timing,body.light .
 .wps-logger-meta{display:flex;gap:5px;flex-wrap:wrap;color:var(--muted);font-size:calc(11px * var(--ui-font-scale,1));margin-bottom:3px}
 .wps-logger-message{font-family:var(--font-mono);font-size:var(--prolog-size);white-space:pre-wrap;overflow-wrap:anywhere}
 .wps-logger-item.error .wps-logger-message{color:var(--error)}
+
+/* The mode tabs at the start of the tab strip, in the look of SXML Studio's
+   view switch; a star marks a mode whose document has unsaved changes. */
+.wps-mode-tabs{display:flex;flex:none;padding:3px;gap:2px;background:var(--raised);border-radius:7px}
+.wps-mode-tabs button{display:inline-flex;align-items:center;gap:3px;border:0!important;border-radius:5px!important;padding:5px 9px;background:transparent;color:var(--muted);font-size:calc(12px * var(--ui-font-scale,1));font-weight:600;white-space:nowrap}
+.wps-mode-tabs button:hover{color:var(--fg)}
+.wps-mode-tabs button[aria-selected=true]{background:var(--panel);color:var(--fg);box-shadow:0 1px 4px #182e4210}
+.wps-mode-dirty{color:var(--accent);font-weight:700}
+
+/* SXML mode: the diagram where the terminal is in Web Prolog mode, with
+   SXML Studio's chart toolbar and drawing (chart.css). */
+.wps-diagram-pane{overflow:hidden}
+.wps-diagram{display:flex;flex-direction:column;flex:1;min-height:0}
+.wps-diagram .chart-toolbar .ui-icon{width:17px;height:17px}
+.wps-diagram-export{position:relative}
+.wps-diagram-export .wps-menu{left:0;right:auto;min-width:180px}
+.wps-diagram-export #export[aria-expanded=true]{background:var(--accent-bg);color:var(--accent)}
+.wps-menu .wps-menu-option{display:flex;align-items:center;gap:8px;padding:7px 10px;color:var(--muted);font-size:calc(12px * var(--ui-font-scale,1));cursor:pointer}
+.wps-diagram #zoom{min-width:42px;text-align:center;color:var(--muted);font-size:calc(11px * var(--ui-font-scale,1))}
+/* ... and the terminal in the side panel's Terminal tab. */
+#side-panel #side-terminal-panel{display:flex;flex-direction:column;overflow:hidden}
+.wps-side-terminal-host{display:flex;flex-direction:column;flex:1;min-height:0}
+/* The tab strip answers to its own width, less the shared database pane's
+   part, which the examples and the side panel also take from: the view switch and the Shared
+   DB button lose their labels, as SXML Studio's view switch does on narrow
+   screens, and then Web Prolog is shortened to PL. */
+.editor-tabs{container:wps-tabs / inline-size}
+.wps-mode-short{display:none}
+@container wps-tabs (max-width:600px){
+.editor-tabs .view-switch .ui-button-label{display:none}
+.editor-tabs .view-switch button{width:32px;height:32px;padding:7px}
+}
+@container wps-tabs (max-width:420px){
+.wps-mode-tabs .wps-mode-label{display:none}
+.wps-mode-tabs .wps-mode-short{display:inline}
+}

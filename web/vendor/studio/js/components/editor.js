@@ -1,12 +1,18 @@
-/* Web Prolog Studio editor pane: CodeMirror in the page, with document
+/* Web Prolog Studio editor pane: CodeMirror in the page, holding a Web
+   Prolog document and an SXML document, one per mode, chosen by the mode
+   tabs at the start of the tab strip; each has its own CodeMirror document
+   (so its own undo history) and recovery record. With document
    actions (New, Open, Save, Save as, rename, and recovery of the document
    after a reload, from document-actions.js), opening examples, SXML Studio's
    find and replace, and the demonstrator's code colouring: Web Prolog
-   predicates, or XML for SXML documents (source only; the diagram comes
-   later). The terminal shares the pane, in the place of SXML Studio's
-   diagram: the page puts it in the "terminal" slot, and SXML Studio's
-   Source, Split and Diagram switch here is Source, Split and Terminal, with
-   Split's menu for side by side or stacked and a divider between the two.
+   predicates, or XML for SXML documents. In Web Prolog mode the terminal
+   shares the pane, in the place of SXML Studio's diagram: the page puts it
+   in the "terminal" slot, and SXML Studio's Source, Split and Diagram switch
+   here is Source, Split and Terminal, with Split's menu for side by side or
+   stacked and a divider between the two. In SXML mode the diagram (the
+   "diagram" slot) takes the terminal's place and the switch says Diagram;
+   the toolbar adds Format XML and the problems strip lists what the page
+   passes in (from the diagram's parse).
    The page keeps the view, the arrangement and the sizes; SXML Studio's
    stylesheets lay them out from body[data-view] and body[data-layout]. The
    node's shared database has its own editor to the left of all that, in the
@@ -17,6 +23,29 @@
   'use strict';
   var docs = root.WPStudio && root.WPStudio.documents;
   var actions = root.WPStudio && root.WPStudio.documentActions;
+  // Each mode's document: its recovery record, names and new text.
+  var MODES = {
+    prolog: {recoveryKey: docs && docs.RECOVERY_KEY, defaultName: docs && docs.DEFAULT_NAME, extension: '.pl',
+      placeholder: 'Write Web Prolog here.'},
+    statechart: {recoveryKey: docs && docs.SXML_RECOVERY_KEY, defaultName: docs && docs.SXML_DEFAULT_NAME, extension: '.sxml',
+      placeholder: 'Write an SXML statechart here.',
+      newText: function() { return root.SXML ? root.SXML.blank() : ''; }}
+  };
+
+  function otherMode(mode) { return mode === 'statechart' ? 'prolog' : 'statechart'; }
+
+  // A mode's document as kept from the last visit, or a new one.
+  function storedDocument(mode, storage) {
+    var options = MODES[mode];
+    var recovered = docs.restoreRecovery(storage('getItem', options.recoveryKey));
+    var text;
+    if (!recovered) {
+      text = options.newText ? options.newText() : '';
+      return {name: options.defaultName, source: text, text: text, draft: false};
+    }
+    return {name: recovered.name, source: recovered.source,
+      text: recovered.draft === null ? recovered.source : recovered.draft, draft: recovered.draft !== null};
+  }
 
   root.WPStudio = root.WPStudio || {components: {}};
   root.WPStudio.components.WpEditorPane = {
@@ -24,6 +53,10 @@
     props: {
       codeColoring: {type: String, required: true},
       sxmlColoring: {type: String, required: true},
+      // The mode at the start: 'prolog' or 'statechart'; then the mode tabs choose.
+      initialMode: {type: String, default: 'prolog'},
+      // The SXML document's problems: [{severity, message, line, key, fatal}].
+      problems: {type: Array, default: function() { return []; }},
       // 'source', 'split' or 'terminal'.
       view: {type: String, default: 'split'},
       // 'beside' or 'below'.
@@ -35,9 +68,17 @@
       sharedVisible: {type: Boolean, default: true},
       sharedWidth: {type: Number, default: 30}
     },
-    emits: ['document-changed', 'set-view', 'set-split', 'resize-source', 'toggle-shared', 'resize-shared'],
+    // mode-changed: 'prolog' or 'statechart'. chart-text: the SXML document's
+    // text, soon after it changes. show-problem: a problem was chosen.
+    emits: ['document-changed', 'set-view', 'set-split', 'resize-source', 'toggle-shared', 'resize-shared',
+      'mode-changed', 'chart-text', 'chart-name', 'show-problem'],
     data: function() {
-      return Object.assign(actions.data({recoveryKey: docs.RECOVERY_KEY, defaultName: docs.DEFAULT_NAME}), {
+      var mode = MODES[this.initialMode] ? this.initialMode : 'prolog';
+      return Object.assign(actions.data(MODES[mode]), {
+        mode: mode,
+        // The other mode's name and dirty mark, for its tab.
+        otherName: '',
+        otherDirty: false,
         message: '',
         cursor: {line: 1, ch: 1},
         editor: null,
@@ -54,9 +95,15 @@
       });
     },
     computed: {
-      kind: function() { return docs.kindForName(this.name); },
+      kind: function() { return this.mode; },
+      chartMode: function() { return this.mode === 'statechart'; },
+      prologDirty: function() { return this.chartMode ? this.otherDirty : this.dirty; },
+      chartDirty: function() { return this.chartMode ? this.dirty : this.otherDirty; },
+      paneLabel: function() { return this.chartMode ? 'Diagram' : 'Terminal'; },
+      // The SXML document's name, whichever mode is shown.
+      chartName: function() { return this.chartMode ? this.name : this.otherName; },
+      problemsShown: function() { return this.chartMode && this.problems.length > 0; },
       kindLabel: function() { return this.kind === 'statechart' ? 'SXML' : 'Web Prolog'; },
-      kindBadge: function() { return this.kind === 'statechart' ? 'SXML' : 'PL'; },
       footText: function() {
         return this.message || (this.kindLabel + ' · Line ' + this.cursor.line + ', column ' + this.cursor.ch);
       },
@@ -65,34 +112,58 @@
       splitMenuOpen: function() { return !!this.splitMenuStyle; },
       sharedShare: function() { return Math.round(this.sharedWidth); },
       sourceShare: function() { return Math.round(this.beside ? this.sourceWidth : this.sourceHeight); },
-      dividerLabel: function() { return this.beside ? 'Resize editor and terminal' : 'Resize editor above terminal'; }
+      dividerLabel: function() {
+        var pane = this.paneLabel.toLowerCase();
+        return this.beside ? 'Resize editor and ' + pane : 'Resize editor above ' + pane;
+      }
     },
     watch: {
       codeColoring: function() { this.applyCodeColoring(); },
       sxmlColoring: function() { this.applyCodeColoring(); },
       kind: function() { this.applyCodeColoring(); },
       name: function(name) { this.$emit('document-changed', name); },
+      chartName: function(name) { this.$emit('chart-name', name); },
       view: function() { this.refreshSoon(); },
       split: function() { this.refreshSoon(); },
-      sharedVisible: function() { this.refreshSoon(); }
+      sharedVisible: function() { this.refreshSoon(); },
+      problems: function() { this.markErrorLine(); this.refreshSoon(); }
     },
     mounted: function() {
       var self = this;
-      var recovered = this.restoreDocument();
-      var text = recovered ? recovered.text : '';
+      var storage = function(method, key, value) { return self.storage(method, key, value); };
+      var prolog = storedDocument('prolog', storage);
+      var chart = storedDocument('statechart', storage);
+      var migrated = false;
+      var active;
+      var other;
       var shortcuts = {
         'Ctrl-F': function() { self.search.open(); }, 'Cmd-F': function() { self.search.open(); },
         'Ctrl-H': function() { self.search.open(true); }, 'Cmd-Alt-F': function() { self.search.open(true); },
         'Ctrl-S': function() { self.saveDocument(); }, 'Cmd-S': function() { self.saveDocument(); },
         'Shift-Ctrl-S': function() { self.saveDocumentAs(); }, 'Shift-Cmd-S': function() { self.saveDocumentAs(); }
       };
+      // Before SXML mode, an SXML document was kept as the one document.
+      if (docs.kindForName(prolog.name) === 'statechart' && this.storage('getItem', MODES.statechart.recoveryKey) === null) {
+        chart = prolog;
+        prolog = storedDocument('prolog', function() { return null; });
+        migrated = true;
+      }
+      active = this.mode === 'statechart' ? chart : prolog;
+      other = this.mode === 'statechart' ? prolog : chart;
+      this.name = active.name;
+      this.source = active.source;
+      // The other mode's document, while this one is shown.
+      this.stash = root.Vue.markRaw({name: other.name, source: other.source, handle: null,
+        doc: root.CodeMirror.Doc(other.text, null)});
+      this.otherName = other.name;
+      this.otherDirty = docs.isDirty({name: other.name, source: other.source}, other.text);
       this.editor = root.Vue.markRaw(root.CodeMirror(this.$refs.host, {
-        value: text,
+        value: root.CodeMirror.Doc(active.text, null),
         mode: null,
         lineNumbers: true,
         lineWrapping: false,
         indentUnit: 4,
-        placeholder: 'Write Web Prolog here.',
+        placeholder: MODES[this.mode].placeholder,
         extraKeys: shortcuts
       }));
       this.search = root.Vue.markRaw(root.SXMLSearch.attach(this.editor));
@@ -103,8 +174,15 @@
         self.cursor = {line: at.line + 1, ch: at.ch + 1};
         self.message = '';
       });
-      this.dirty = docs.isDirty(this.document(), text);
-      if (recovered && recovered.draft) this.say('Recovered unsaved changes to ' + this.name);
+      this.dirty = docs.isDirty(this.document(), active.text);
+      if (migrated) {
+        this.saveStash();
+        if (this.mode === 'statechart') this.saveRecovery();
+        else this.storage('setItem', MODES.prolog.recoveryKey, JSON.stringify(docs.recoveryRecord(this.document(), active.text)));
+      }
+      if (active.draft) this.say('Recovered unsaved changes to ' + this.name);
+      this.$emit('chart-text', chart.text);
+      this.$emit('chart-name', this.chartName);
       this.onPageHide = function() { self.saveRecovery(); };
       this.onBeforeUnload = function(event) {
         if (!self.saveRecovery() && self.dirty) { event.preventDefault(); event.returnValue = ''; }
@@ -125,10 +203,119 @@
       root.removeEventListener('beforeunload', this.onBeforeUnload);
       root.document.removeEventListener('pointerdown', this.onDocumentPointer);
       root.clearTimeout(this.recoveryTimer);
+      root.clearTimeout(this.chartTimer);
     },
     methods: Object.assign({}, actions.methods, {
-      // The program text, for the terminal (phase 4).
+      // The shown document's text.
       getText: function() { return this.editor.getValue(); },
+      // The Web Prolog document, which the terminal loads, and the SXML
+      // document, which src_text(<editor>) sends, whichever mode is shown.
+      modeDocument: function(mode) {
+        if (!this.editor) return null;
+        if (mode === this.mode) return {label: this.name, kind: mode, text: this.editor.getValue()};
+        return {label: this.stash.name, kind: mode, text: this.stash.doc.getValue()};
+      },
+      programDocument: function() { return this.modeDocument('prolog'); },
+      chartDocument: function() { return this.modeDocument('statechart'); },
+      // Shows the other mode's document; the page follows with the panes.
+      setMode: function(mode) {
+        var shown;
+        if (!MODES[mode] || mode === this.mode || !this.editor) return;
+        root.clearTimeout(this.recoveryTimer);
+        // The marked line belongs to the document being put away.
+        if (this.errorLine) this.editor.removeLineClass(this.errorLine, 'background', 'err-line');
+        this.errorLine = null;
+        this.saveRecovery();
+        shown = {name: this.name, source: this.source, handle: this.handle,
+          doc: this.editor.swapDoc(this.stash.doc)};
+        this.name = this.stash.name;
+        this.source = this.stash.source;
+        this.handle = this.stash.handle;
+        this.stash = root.Vue.markRaw(shown);
+        this.otherName = shown.name;
+        this.otherDirty = this.dirty;
+        this.mode = mode;
+        this.documentOptions = MODES[mode];
+        this.dirty = docs.isDirty(this.document(), this.editor.getValue());
+        this.editor.setOption('placeholder', MODES[mode].placeholder);
+        this.applyCodeColoring();
+        this.markErrorLine();
+        this.message = '';
+        this.$emit('mode-changed', mode);
+        this.refreshSoon();
+      },
+      // The other mode's recovery record, as setMode last left it.
+      saveStash: function() {
+        var stash = this.stash;
+        var key = MODES[otherMode(this.mode)].recoveryKey;
+        this.storage('setItem', key, JSON.stringify(docs.recoveryRecord({name: stash.name, source: stash.source}, stash.doc.getValue())));
+      },
+      // A document goes to the mode of its kind: an SXML file to the SXML
+      // tab, anything else to the Web Prolog tab.
+      replaceDocument: function(name, text, handle) {
+        var previous = this.mode;
+        var replaced;
+        this.setMode(docs.kindForName(name));
+        replaced = actions.methods.replaceDocument.call(this, name, text, handle);
+        if (!replaced) this.setMode(previous);
+        else if (this.chartMode) this.emitChartText(true);
+        return replaced;
+      },
+      emitChartText: function(now) {
+        var self = this;
+        root.clearTimeout(this.chartTimer);
+        if (now) { this.$emit('chart-text', this.editor.getValue()); return; }
+        this.chartTimer = root.setTimeout(function() { self.$emit('chart-text', self.editor.getValue()); }, 250);
+      },
+      // As SXML Studio's Format XML: only well-formed source, as one undoable edit.
+      formatSource: function() {
+        var source = this.editor.getValue();
+        var parsed = root.SXML.parse(source);
+        var formatted;
+        var cursor;
+        var scroll;
+        if (parsed.error) { this.say('Cannot format: fix the XML syntax first'); return; }
+        try {
+          formatted = root.SXMLFormat.format(source, parsed.doc, root.SXML.locate(source, parsed.doc));
+        } catch (error) {
+          this.say('Could not format XML: ' + error.message);
+          return;
+        }
+        if (formatted === source) { this.say('XML is already formatted'); return; }
+        cursor = this.editor.getCursor();
+        scroll = this.editor.getScrollInfo();
+        this.editor.replaceRange(formatted, {line: 0, ch: 0}, this.editor.posFromIndex(source.length), '*source-format');
+        this.editor.setCursor(cursor);
+        this.editor.scrollTo(scroll.left, scroll.top);
+        this.editor.focus();
+        this.say('Formatted XML');
+      },
+      // The line of the XML error, marked as SXML Studio marks it.
+      markErrorLine: function() {
+        var fatal = this.chartMode ? this.problems.filter(function(p) { return p.fatal && p.line; })[0] : null;
+        if (!this.editor) return;
+        if (this.errorLine) this.editor.removeLineClass(this.errorLine, 'background', 'err-line');
+        this.errorLine = fatal ? this.editor.getLineHandle(fatal.line - 1) : null;
+        if (this.errorLine) this.editor.addLineClass(this.errorLine, 'background', 'err-line');
+      },
+      // Arrow keys move between the mode tabs, as between the side panel's.
+      modeKey: function(event) {
+        var mode;
+        if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].indexOf(event.key) < 0) return;
+        event.preventDefault();
+        if (event.key === 'Home') mode = 'prolog';
+        else if (event.key === 'End') mode = 'statechart';
+        else mode = otherMode(this.mode);
+        this.setMode(mode);
+        (mode === 'statechart' ? this.$refs.modeChart : this.$refs.modeProlog).focus();
+      },
+      showProblem: function(problem) {
+        if (problem.line) {
+          this.editor.setCursor(problem.line - 1, 0);
+          this.editor.focus();
+        }
+        this.$emit('show-problem', problem);
+      },
       focus: function() { this.editor.focus(); },
       refresh: function() { if (this.editor) this.editor.refresh(); },
       refreshSoon: function() {
@@ -258,7 +445,10 @@
         this.editor.setOption('mode', statechart && this.sxmlColoring === 'xml' ? 'xml' : null);
         if (!statechart && this.codeColoring === 'prolog') this.editor.addOverlay(overlay);
       },
-      changed: function() { this.markChanged(); },
+      changed: function() {
+        this.markChanged();
+        if (this.chartMode) this.emitChartText(false);
+      },
       // Opens an example from the examples index, as a new document.
       openExample: function(example) {
         var self = this;
@@ -280,7 +470,14 @@
 <section class="editor-pane" :aria-label="kindLabel + \' editor\'">\
   <div class="editor-tabs" :class="{\'wps-with-shared\': sharedVisible}" :style="{\'--shared-share\': sharedWidth + \'%\'}">\
     <div id="shared-tab" class="wps-shared-tab"></div>\
-    <span class="file-icon" :title="kindLabel">{{ kindBadge }}</span>\
+    <div class="wps-mode-tabs" role="tablist" aria-label="Mode" @keydown="modeKey">\
+      <button id="mode-prolog" ref="modeProlog" type="button" role="tab" class="ui-button" aria-label="Web Prolog" :aria-selected="String(!chartMode)"\
+        :tabindex="chartMode ? -1 : 0" title="Web Prolog: a program and the terminal" @click="setMode(\'prolog\')">\
+        <span class="wps-mode-label">Web Prolog</span><span class="wps-mode-short" aria-hidden="true">PL</span><span v-if="prologDirty" class="wps-mode-dirty" aria-label="Unsaved changes">*</span></button>\
+      <button id="mode-sxml" ref="modeChart" type="button" role="tab" class="ui-button" :aria-selected="String(chartMode)"\
+        :tabindex="chartMode ? 0 : -1" title="SXML: a statechart and its diagram" @click="setMode(\'statechart\')">\
+        <span class="wps-mode-label">SXML</span><span v-if="chartDirty" class="wps-mode-dirty" aria-label="Unsaved changes">*</span></button>\
+    </div>\
     <button id="filename" type="button" aria-haspopup="dialog" aria-controls="rename-document" title="Rename document"\
       @click="startRename">{{ name }}</button>\
     <span id="dirty" :aria-label="dirty ? \'Unsaved changes\' : null" :title="dirty ? \'Unsaved changes\' : null">{{ dirty ? \'*\' : \'\' }}</span>\
@@ -295,8 +492,9 @@
       <button ref="splitButton" type="button" class="ui-button" data-view="split" :aria-pressed="String(view === \'split\')" aria-label="Split"\
         aria-haspopup="menu" aria-controls="split-menu" :aria-expanded="String(splitMenuOpen)"\
         title="Split view: choose side by side or stacked" @click="openSplitMenu"><wp-icon :name="splitIcon"></wp-icon><span class="ui-button-label">Split</span></button>\
-      <button type="button" class="ui-button" data-view="terminal" :aria-pressed="String(view === \'terminal\')" aria-label="Terminal"\
-        title="Terminal: the terminal only" @click="setView(\'terminal\')"><wp-icon name="terminal"></wp-icon><span class="ui-button-label">Terminal</span></button>\
+      <button type="button" class="ui-button" data-view="terminal" :aria-pressed="String(view === \'terminal\')" :aria-label="paneLabel"\
+        :title="paneLabel + \': the \' + paneLabel.toLowerCase() + \' only\'" @click="setView(\'terminal\')">\
+        <wp-icon :name="chartMode ? \'diagram\' : \'terminal\'"></wp-icon><span class="ui-button-label">{{ paneLabel }}</span></button>\
     </div>\
   </div>\
   <div v-if="splitMenuOpen" id="split-menu" ref="splitMenu" class="split-menu" role="menu" aria-label="Split arrangement"\
@@ -321,10 +519,12 @@
             :aria-label="item.label" :title="item.label" @click="run(item.action)">\
             <wp-icon :name="item.icon"></wp-icon><span class="ui-button-label">{{ item.label }}</span></button>\
         </div>\
-        <div class="toolbar-group" role="group" aria-label="Search tools">\
+        <div class="toolbar-group" role="group" :aria-label="chartMode ? \'Source tools\' : \'Search tools\'">\
           <button id="source-search" type="button" class="ui-button icon-only" aria-label="Find and replace"\
             aria-controls="editor-search" aria-expanded="false" title="Find and replace (Ctrl or Command + F)">\
             <wp-icon name="search"></wp-icon><span class="ui-button-label">Find and replace</span></button>\
+          <button v-if="chartMode" id="source-format" type="button" class="ui-button icon-only" aria-label="Format XML" title="Format XML"\
+            @click="formatSource"><wp-icon name="format"></wp-icon><span class="ui-button-label">Format XML</span></button>\
         </div>\
       </div>\
       <div id="editor-search" class="editor-search" hidden role="search" aria-labelledby="editor-search-title">\
@@ -340,12 +540,16 @@
           <span id="editor-search-status" role="status" aria-live="polite"></span></div>\
       </div>\
       <div class="code-wrap" ref="host"></div>\
-      <div id="problems" class="problems" role="region" aria-label="Problems" hidden></div>\
+      <div id="problems" class="problems" role="region" aria-label="XML problems" :hidden="!problemsShown">\
+        <button v-for="(problem, index) in problemsShown ? problems : []" :key="index" type="button" :class="problem.severity"\
+          @click="showProblem(problem)">{{ problem.message }}</button>\
+      </div>\
     </div>\
     <div class="hdivider" id="source-divider" role="separator" tabindex="0" :aria-label="dividerLabel"\
       :aria-orientation="beside ? \'vertical\' : \'horizontal\'" aria-valuemin="0" aria-valuemax="100" :aria-valuenow="sourceShare"\
-      aria-controls="terminal" @pointerdown="startSourceResize" @keydown="resizeSourceByKey"></div>\
-    <section id="terminal" class="chart-pane wps-terminal-pane" aria-label="Terminal"><slot name="terminal"></slot></section>\
+      :aria-controls="chartMode ? \'diagram\' : \'terminal\'" @pointerdown="startSourceResize" @keydown="resizeSourceByKey"></div>\
+    <section id="terminal" class="chart-pane wps-terminal-pane" aria-label="Terminal" v-show="!chartMode"><slot name="terminal"></slot></section>\
+    <section id="diagram" class="chart-pane wps-diagram-pane" aria-label="Diagram" v-show="chartMode"><slot name="diagram"></slot></section>\
   </div>\
   </div>\
   <div class="editor-foot"><span role="status">{{ footText }}</span><span>UTF-8 · Browser-local source</span></div>\

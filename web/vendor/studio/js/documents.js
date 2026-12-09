@@ -1,7 +1,8 @@
 /* Web Prolog Studio documents: naming, the recovery record kept between
    reloads, and opening and saving files. The naming rule and the save dialog
    follow SXML Studio's js/app.js. No Vue and no CodeMirror here, so the pure
-   parts are tested under Node and can serve an SXML document kind later. */
+   parts are tested under Node. Web Prolog and SXML documents each have a
+   default name and a recovery record of their own. */
 (function(root, factory) {
   var api = factory();
   if (typeof module === 'object' && module.exports) module.exports = api;
@@ -14,6 +15,8 @@
 
   var DEFAULT_NAME = 'untitled.pl';
   var RECOVERY_KEY = 'wps.recovery.v1';
+  var SXML_DEFAULT_NAME = 'untitled.sxml';
+  var SXML_RECOVERY_KEY = 'wps.sxmlRecovery.v1';
   var TEXT_TYPE = 'text/plain;charset=utf-8';
   var OPEN_ACCEPT = '.pl,.pro,.prolog,.txt,.xml,.sxml';
   var FILE_TYPES = [{description: 'Prolog or SXML source', accept: {'text/plain': ['.pl', '.pro', '.prolog', '.txt', '.xml', '.sxml']}}];
@@ -133,6 +136,8 @@
   return {
     DEFAULT_NAME: DEFAULT_NAME,
     RECOVERY_KEY: RECOVERY_KEY,
+    SXML_DEFAULT_NAME: SXML_DEFAULT_NAME,
+    SXML_RECOVERY_KEY: SXML_RECOVERY_KEY,
     OPEN_ACCEPT: OPEN_ACCEPT,
     documentName: documentName,
     kindForName: kindForName,

@@ -22,6 +22,8 @@
             browser node is to run (null for its own).
             reload resolves false when there was no session to replace yet.
    program: () => {label, kind, text}, the editor's document
+   chart:   () => {label, kind, text}, the SXML document that
+            src_text(<editor>) sends; without it, the program is used
    sharedDb: () => text, the shared database the browser node starts with,
             or null for the node's own (the default)
    log:     (kind, message, scope, direction), the demonstrator's log()
@@ -67,6 +69,7 @@
   function create(options) {
     var m = modules(options);
     var program = options.program;
+    var chart = options.chart || program;
     var setTimer = options.setTimeout || function(fn, ms) { return setTimeout(fn, ms); };
     var clearTimer = options.clearTimeout || function(timer) { clearTimeout(timer); };
     var isLocal = options.isLocal || function() { return false; };
@@ -306,7 +309,7 @@
         return null;
       }
       if (inspected.count === 0) return command;
-      doc = program() || {};
+      doc = chart() || {};
       if (doc.kind !== 'statechart') {
         screen.error('src_text(<editor>) requires an active SXML editor.');
         return null;

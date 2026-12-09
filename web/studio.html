@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="/vendor/jquery.terminal.min.css">
 <link rel="stylesheet" href="/vendor/studio/css/studio-fonts.css">
 <link rel="stylesheet" href="/vendor/studio/css/studio.css">
+<link rel="stylesheet" href="/vendor/studio/css/chart.css">
 <link rel="stylesheet" href="/vendor/studio/css/sxml-studio.css">
 <link rel="stylesheet" href="/vendor/studio/css/studio-chrome.css">
 <link rel="stylesheet" href="/vendor/studio/css/studio-tour.css">
@@ -39,6 +40,13 @@
 <script src="/vendor/wp-client/isotope-session.js"></script>
 <script src="/vendor/wp-client/isobase-session.js"></script>
 <script src="/vendor/studio/js/editor-search.js"></script>
+<!-- SXML Studio's statechart model, diagram (laid out by ELK), image export
+     and XML formatting, copied unchanged (see PROVENANCE.json). -->
+<script src="/vendor/studio/js/elk.bundled.js"></script>
+<script src="/vendor/studio/js/sxml-model.js"></script>
+<script src="/vendor/studio/js/sxml-diagram.js"></script>
+<script src="/vendor/studio/js/diagram-image.js"></script>
+<script src="/vendor/studio/js/editor-format.js"></script>
 <script src="/vendor/studio/js/pane-search.js"></script>
 <script src="/vendor/studio/js/documents.js"></script>
 <script src="/vendor/studio/js/document-actions.js"></script>
@@ -50,6 +58,7 @@
 <script src="/vendor/studio/js/components/node-menu.js"></script>
 <script src="/vendor/studio/js/components/examples.js"></script>
 <script src="/vendor/studio/js/components/editor.js"></script>
+<script src="/vendor/studio/js/components/diagram.js"></script>
 <script src="/vendor/studio/js/components/shared-db.js"></script>
 <script src="/vendor/studio/js/components/terminal.js"></script>
 <script src="/vendor/studio/js/components/logger.js"></script>
@@ -85,6 +94,8 @@
     <wp-examples-panel v-if="examplesVisible" :current-url="currentExample ? currentExample.url : ''"
       @open-example="openExample"></wp-examples-panel>
     <wp-editor-pane ref="editor" :code-coloring="codeColoring" :sxml-coloring="sxmlColoring"
+      :initial-mode="mode" :problems="chartProblems" @mode-changed="modeChanged"
+      @chart-text="chartText = $event" @chart-name="chartName = $event" @show-problem="showProblem"
       :view="view" :split="split" :source-width="sourceWidth" :source-height="sourceHeight"
       :shared-visible="sharedVisible" :shared-width="sharedWidth"
       @document-changed="documentChanged" @set-view="setView" @set-split="setSplit" @resize-source="resizeSource"
@@ -94,31 +105,40 @@
           :can-restart="terminalCanRestart" :sources="sharedDbSources" @apply="applySharedDb" @message="editorMessage"></wp-shared-db>
       </template>
       <template #terminal>
-        <wp-terminal ref="terminal" :program="currentProgram" :visible="terminalVisible" :node="terminalNode" :shared-db="sharedDbRunning"
-          @status="terminalStatus" @state-text="terminalStateText = $event" @log="log" @choose-transport="chooseTransport" @unauthorized="unauthorized"
-          @shared-db-applied="sharedDbApplied"></wp-terminal>
+        <!-- In SXML mode the same terminal, with its session, moves to the side panel's Terminal tab. -->
+        <Teleport defer to="#side-terminal" :disabled="!chartMode">
+          <wp-terminal ref="terminal" :program="currentProgram" :chart="currentChart" :visible="terminalVisible" :node="terminalNode" :shared-db="sharedDbRunning"
+            @status="terminalStatus" @state-text="terminalStateText = $event" @log="log" @choose-transport="chooseTransport" @unauthorized="unauthorized"
+            @shared-db-applied="sharedDbApplied"></wp-terminal>
+        </Teleport>
+      </template>
+      <template #diagram>
+        <wp-diagram ref="diagram" :text="chartText" :name="chartName" :visible="diagramVisible" :dark="darkTheme"
+          @problems="chartProblems = $event" @message="editorMessage"></wp-diagram>
       </template>
     </wp-editor-pane>
     <div class="divider" id="right-divider" role="separator" tabindex="0" aria-label="Resize side panel"
       aria-orientation="vertical" aria-controls="side-panel" :aria-valuenow="rightWidth"
       :aria-valuemin="280" :aria-valuemax="maxRightWidth()"
       @pointerdown="startResize" @keydown="resizeByKey"></div>
-    <section id="side-panel" class="query-pane" aria-label="Logger and settings">
+    <section id="side-panel" class="query-pane" :aria-label="chartMode ? 'Terminal, logger and settings' : 'Logger and settings'">
       <div class="result-tabs side-tabs" role="tablist" aria-label="Side panel" @keydown="moveTab">
         <button v-for="tab in tabs" :key="tab.id" :ref="'tab-' + tab.id" role="tab" type="button"
-          class="ui-button" :id="'tab-' + tab.id" :aria-selected="String(sideTab === tab.id)"
-          :aria-controls="tab.id" :tabindex="sideTab === tab.id ? 0 : -1" @click="selectTab(tab.id)">
+          class="ui-button" :id="'tab-' + tab.id" :aria-selected="String(activeSideTab === tab.id)"
+          :aria-controls="tab.panel" :tabindex="activeSideTab === tab.id ? 0 : -1" @click="selectTab(tab.id)">
           <wp-icon :name="tab.icon"></wp-icon><span class="ui-button-label">{{ tab.label }}</span></button>
         <button ref="tab-settings" role="tab" type="button" id="tab-settings" class="ui-button"
-          aria-label="Settings" title="Settings" :aria-selected="String(sideTab === 'settings')"
-          aria-controls="settings" :tabindex="sideTab === 'settings' ? 0 : -1" @click="selectTab('settings')">
+          aria-label="Settings" title="Settings" :aria-selected="String(activeSideTab === 'settings')"
+          aria-controls="settings" :tabindex="activeSideTab === 'settings' ? 0 : -1" @click="selectTab('settings')">
           <wp-icon name="settings"></wp-icon></button>
       </div>
-      <div id="logger" class="side-view" role="tabpanel" aria-labelledby="tab-logger" v-show="sideTab === 'logger'">
+      <div id="side-terminal-panel" class="side-view wps-side-terminal" role="tabpanel" aria-labelledby="tab-terminal"
+        v-show="activeSideTab === 'terminal'"><div id="side-terminal" class="wps-side-terminal-host"></div></div>
+      <div id="logger" class="side-view" role="tabpanel" aria-labelledby="tab-logger" v-show="activeSideTab === 'logger'">
         <wp-logger :entries="logEntries" :filters="logFilters" :visible-kinds="logKinds"
           @update-kinds="setLogKinds" @clear="clearLog"></wp-logger>
       </div>
-      <div id="settings" class="side-view settings-view" role="tabpanel" aria-labelledby="tab-settings" v-show="sideTab === 'settings'">
+      <div id="settings" class="side-view settings-view" role="tabpanel" aria-labelledby="tab-settings" v-show="activeSideTab === 'settings'">
         <wp-settings :font-size="fontSize" :font-weight="fontWeight" :code-coloring="codeColoring"
           :sxml-coloring="sxmlColoring" @update-ui="setUi" @reset-fonts="resetFonts"
           @update-code-coloring="setCodeColoring" @update-sxml-coloring="setSxmlColoring"
@@ -138,7 +158,6 @@
     var preferences = window.WPClient.preferences;
     var stored = preferences.create();
     var components = window.WPStudio.components;
-    var TAB_ORDER = ["logger", "settings"];
     var logFormat = window.WPClient.logFormat;
     var nodeInfo = window.WPClient.nodeInfo;
     var studioNode = window.WPStudio.node;
@@ -181,6 +200,13 @@
           sharedVisible: layout.sharedVisible,
           sharedWidth: layout.sharedWidth,
           sharedDbRunning: window.WPStudio.sharedDbStore.read(),
+          // Web Prolog or SXML ('prolog' or 'statechart'), as the mode tabs choose;
+          // in SXML mode the SXML document's text, name and problems, for the diagram.
+          mode: layout.mode,
+          chartText: "",
+          chartName: "",
+          chartProblems: [],
+          darkTheme: stored.resolvedTheme() === "dark",
           drawerOpen: false,
           welcomeOpen: !stored.welcomeDismissed(),
           welcomeDismissed: stored.welcomeDismissed(),
@@ -194,10 +220,7 @@
           // starts once the editor, whose program it loads, is mounted too.
           editorReady: false,
           terminalState: "waiting",
-          terminalStateText: "",
-          tabs: [
-            {id: "logger", label: "Logger", icon: "logger"}
-          ]
+          terminalStateText: ""
         };
       },
       computed: {
@@ -205,8 +228,25 @@
           return {"--right": this.rightWidth + "px", "--source-width": this.sourceWidth + "%",
             "--source-height": this.sourceHeight + "%"};
         },
+        chartMode: function() {
+          return this.mode === "statechart";
+        },
+        // The side panel's tabs: in SXML mode the terminal comes first.
+        tabs: function() {
+          var logger = {id: "logger", label: "Logger", icon: "logger", panel: "logger"};
+          return this.chartMode ? [{id: "terminal", label: "Terminal", icon: "terminal", panel: "side-terminal-panel"}, logger] : [logger];
+        },
+        tabOrder: function() {
+          return this.tabs.map(function(tab) { return tab.id; }).concat("settings");
+        },
+        activeSideTab: function() {
+          return this.sideTab === "terminal" && !this.chartMode ? "logger" : this.sideTab;
+        },
         terminalVisible: function() {
-          return this.view !== "source";
+          return this.chartMode ? this.activeSideTab === "terminal" : this.view !== "source";
+        },
+        diagramVisible: function() {
+          return this.chartMode && this.view !== "source";
         },
         terminalCanRestart: function() {
           return ["waiting", "starting", "unsupported", "disconnected"].indexOf(this.terminalState) < 0;
@@ -293,6 +333,7 @@
         applyAppearance: function() {
           preferences.apply(document, stored.resolvedTheme(this.theme),
             {fontSize: this.fontSize, fontWeight: this.fontWeight});
+          this.darkTheme = stored.resolvedTheme(this.theme) === "dark";
         },
         setTheme: function(theme) {
           this.theme = stored.setTheme(theme);
@@ -311,12 +352,12 @@
         },
         // After the editor pane's parts change size.
         refreshPanes: function() {
-          var terminal = this.$refs.terminal;
-          var sharedDb = this.$refs.sharedDb;
+          var self = this;
           this.refreshEditor();
           this.$nextTick(function() {
-            if (terminal) terminal.resize();
-            if (sharedDb) sharedDb.refresh();
+            if (self.$refs.terminal) self.$refs.terminal.resize();
+            if (self.$refs.sharedDb) self.$refs.sharedDb.refresh();
+            if (self.$refs.diagram) self.$refs.diagram.refresh();
           });
         },
         // Apply in the shared database pane; the terminal asks first.
@@ -362,10 +403,26 @@
         setSxmlColoring: function(value) {
           this.sxmlColoring = stored.setSxmlColoring(value);
         },
-        // The editor's document, for the terminal to load before a query.
+        // The Web Prolog document, for the terminal to load before a query,
+        // and the SXML document, for src_text(<editor>), in either mode.
         currentProgram: function() {
           var editor = this.$refs.editor;
-          return editor && editor.editor ? {label: editor.name, kind: editor.kind, text: editor.getText()} : null;
+          return editor ? editor.programDocument() : null;
+        },
+        currentChart: function() {
+          var editor = this.$refs.editor;
+          return editor ? editor.chartDocument() : null;
+        },
+        // A mode tab was chosen: in SXML mode the terminal's side tab is shown.
+        modeChanged: function(mode) {
+          this.mode = mode;
+          if (mode === "statechart") this.sideTab = "terminal";
+          else if (this.sideTab === "terminal") this.sideTab = "logger";
+          this.saveLayout();
+          this.refreshPanes();
+        },
+        showProblem: function(problem) {
+          if (problem.key && this.$refs.diagram) this.$refs.diagram.show(problem.key);
         },
         log: function(kind, message, scope, direction) {
           this.logStore.add(kind, message, scope, direction);
@@ -444,7 +501,7 @@
         saveLayout: function() {
           stored.setLayout({examplesVisible: this.examplesVisible, rightWidth: this.rightWidth, sideTab: this.sideTab,
             view: this.view, split: this.split, sourceWidth: this.sourceWidth, sourceHeight: this.sourceHeight,
-            sharedVisible: this.sharedVisible, sharedWidth: this.sharedWidth});
+            sharedVisible: this.sharedVisible, sharedWidth: this.sharedWidth, mode: this.mode});
         },
         toggleExamples: function() {
           this.examplesVisible = !this.examplesVisible;
@@ -458,12 +515,13 @@
         },
         moveTab: function(event) {
           var step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
+          var order = this.tabOrder;
           var next;
           var button;
           if (event.key === "Home" || event.key === "End") {
-            next = event.key === "Home" ? TAB_ORDER[0] : TAB_ORDER[TAB_ORDER.length - 1];
+            next = event.key === "Home" ? order[0] : order[order.length - 1];
           } else if (step) {
-            next = TAB_ORDER[(TAB_ORDER.indexOf(this.sideTab) + step + TAB_ORDER.length) % TAB_ORDER.length];
+            next = order[(order.indexOf(this.activeSideTab) + step + order.length) % order.length];
           } else {
             return;
           }
@@ -536,6 +594,9 @@
           this.sharedVisible = layout.sharedVisible;
           this.sharedWidth = layout.sharedWidth;
           this.welcomeDismissed = false;
+          // The documents stay, and so does the mode they are shown in.
+          if (this.chartMode) this.sideTab = "terminal";
+          this.saveLayout();
           this.applyAppearance();
           this.refreshPanes();
         }

@@ -129,6 +129,59 @@ async function main() {
   assert.deepEqual([pane.name, pane.handle, closed], ['queens.pl', null, 1]);
   assert.equal(JSON.parse(storage.get(d.RECOVERY_KEY)).name, 'queens.pl');
 
+  // Two documents, one per mode: the Web Prolog document and the SXML
+  // document, each with its own CodeMirror document and recovery record.
+  class Doc { constructor(text) { this.text = text; } getValue() { return this.text; } }
+  context.WPClient = {webPrologOverlay: {overlay: {}}};
+  context.SXML = {blank: () => '<statechart version="0.2" initial="s0"/>\n'};
+  const cm = {doc: new Doc('p.\n'), setOption() {}, removeLineClass() {}, refresh() {},
+    getValue() { return this.doc.getValue(); }, setValue(v) { this.doc.text = v; }, clearHistory() {}, focus() {},
+    swapDoc(doc) { const old = this.doc; this.doc = doc; return old; }, removeOverlay() {}, addOverlay() {}};
+  const emitted = [];
+  const modes = Object.assign(component.data(), {editor: cm, $refs: {}, codeColoring: 'prolog', sxmlColoring: 'xml', problems: [],
+    $emit: (...event) => emitted.push(event), $nextTick() {}});
+  for (const [name, method] of Object.entries(component.methods)) modes[name] = method.bind(modes);
+  for (const [name, getter] of Object.entries(component.computed)) Object.defineProperty(modes, name, {get: getter.bind(modes)});
+  storage.clear();
+  modes.name = 'family.pl'; modes.source = 'p.\n';
+  modes.stash = {name: 'door.sxml', source: '<statechart/>', handle: null, doc: new Doc('<statechart/>')};
+  modes.otherName = 'door.sxml';
+  assert.deepEqual([modes.mode, modes.kindLabel, modes.chartName], ['prolog', 'Web Prolog', 'door.sxml']);
+  assert.deepEqual({...modes.programDocument()}, {label: 'family.pl', kind: 'prolog', text: 'p.\n'});
+  assert.deepEqual({...modes.chartDocument()}, {label: 'door.sxml', kind: 'statechart', text: '<statechart/>'});
+  cm.setValue('p.\nq.\n');
+  modes.changed();
+  modes.setMode('statechart');
+  assert.deepEqual([modes.mode, modes.name, cm.getValue(), modes.dirty, modes.otherName, modes.otherDirty, modes.prologDirty],
+    ['statechart', 'door.sxml', '<statechart/>', false, 'family.pl', true, true], 'the SXML document is shown');
+  assert.deepEqual(JSON.parse(storage.get(d.RECOVERY_KEY)), {name: 'family.pl', source: 'p.\n', draft: 'p.\nq.\n'},
+    'the Web Prolog document is kept as it was left');
+  assert.deepEqual(emitted.pop(), ['mode-changed', 'statechart']);
+  assert.deepEqual({...modes.programDocument()}, {label: 'family.pl', kind: 'prolog', text: 'p.\nq.\n'}, 'the terminal still loads the program');
+  assert.equal(modes.documentOptions.recoveryKey, d.SXML_RECOVERY_KEY);
+  answer = true;
+  modes.newDocument();
+  assert.deepEqual([modes.name, cm.getValue()], ['untitled.sxml', '<statechart version="0.2" initial="s0"/>\n'], 'a new chart');
+  assert.equal(JSON.parse(storage.get(d.SXML_RECOVERY_KEY)).name, 'untitled.sxml');
+  assert.deepEqual(emitted.pop(), ['chart-text', '<statechart version="0.2" initial="s0"/>\n']);
+  modes.$refs = {renameInput: input, renameDialog: {close() {}}};
+  modes.renameValue = 'turnstile';
+  modes.finishRename();
+  assert.equal(modes.name, 'turnstile.sxml', 'an SXML name gets .sxml');
+  // A Prolog file opened in SXML mode goes to the Web Prolog tab.
+  assert.equal(modes.replaceDocument('queens.pl', 'q.', null), true);
+  assert.deepEqual([modes.mode, modes.name, cm.getValue(), modes.otherName], ['prolog', 'queens.pl', 'q.', 'turnstile.sxml']);
+  // Declined, the tab that was shown comes back.
+  cm.setValue('edited.');
+  modes.changed();
+  answer = false;
+  assert.equal(modes.replaceDocument('other.pl', 'o.', null), false);
+  assert.equal(modes.mode, 'prolog');
+  modes.setMode('statechart');
+  answer = false;
+  assert.equal(modes.replaceDocument('elsewhere.pl', 'e.', null), false, 'the Web Prolog tab has unsaved changes');
+  assert.deepEqual([modes.mode, modes.name], ['statechart', 'turnstile.sxml']);
+
   // The browser node's shared database pane has the same actions, with a
   // recovery record of its own.
   const shared = context.WPStudio.components.WpSharedDb;
@@ -148,7 +201,7 @@ async function main() {
   assert.equal(context.WPStudio.sharedDbNameForNode('N3'), 'shared_db_n3.pl');
   assert.equal(context.WPStudio.sharedDbNameForNode('localhost:3063'), 'shared_db_localhost_3063.pl');
 
-  console.log('Web Prolog Studio documents: naming, recovery, open, save and rename check out, in both editors');
+  console.log('Web Prolog Studio documents: naming, recovery, open, save and rename check out, in both editors and both modes');
 }
 
 main().catch(error => { console.error(error); process.exit(1); });

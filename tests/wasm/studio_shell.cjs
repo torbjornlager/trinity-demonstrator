@@ -59,6 +59,14 @@ assert.ok(order('vue.global.prod.js') < order('studio/js/components/icons.js'));
 assert.ok(order('codemirror.min.js') < order('codemirror-placeholder.min.js'));
 assert.ok(order('codemirror.min.js') < order('codemirror-xml.min.js'));
 assert.ok(order('codemirror-xml.min.js') < order('studio/js/components/editor.js'));
+for (const dependency of ['studio/js/elk.bundled.js', 'studio/js/sxml-model.js', 'studio/js/diagram-image.js']) {
+  assert.ok(order(dependency) < order('studio/js/components/diagram.js'), dependency + ' before the diagram');
+}
+assert.ok(order('studio/js/elk.bundled.js') < order('studio/js/sxml-diagram.js') &&
+  order('studio/js/sxml-model.js') < order('studio/js/sxml-diagram.js'), 'ELK and the model before the diagram module');
+for (const dependency of ['studio/js/sxml-model.js', 'studio/js/editor-format.js']) {
+  assert.ok(order(dependency) < order('studio/js/components/editor.js'), dependency + ' before the editor');
+}
 assert.ok(order('wp-client/examples.js') < order('studio/js/components/examples.js'), 'the catalogue before the panel');
 assert.ok(html.indexOf('src="/swi_wasm_actor_worker.js"') > 0 &&
   html.indexOf('src="/swi_wasm_actor_worker.js"') < order('swi-wasm-node.js'), 'the promise registry before the runtime');
@@ -98,7 +106,10 @@ assert.equal(inline.length, 2);
 inline.forEach(code => new vm.Script(code));
 
 // Components load with the page's Vue build and register on WPStudio.
-const context = {console, URL};
+// SXML Studio's model and diagram need a few DOM classes when they load.
+const canvas = {getContext: () => ({font: '', measureText: text => ({width: String(text).length * 6})})};
+const context = {console, URL, XMLSerializer: class {}, DOMParser: class {},
+  document: {createElement: () => canvas}};
 context.window = context;
 vm.createContext(context);
 vm.runInContext(fs.readFileSync(path.join(root, 'web/vendor/vue.global.prod.js'), 'utf8') + ';window.Vue = Vue;', context);

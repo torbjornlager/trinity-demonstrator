@@ -189,6 +189,8 @@
     name: 'WpTerminal',
     props: {
       program: {type: Function, required: true},
+      // The SXML document for src_text(<editor>); without it, the program.
+      chart: {type: Function, default: null},
       visible: {type: Boolean, default: true},
       // From WPStudio.node.describe(), with auth; null until the node is known.
       node: {type: Object, default: null},
@@ -373,6 +375,7 @@
         var host = root.TrinityHost;
         this.toplevel = root.Vue.markRaw(root.WPStudio.toplevel.create({
           program: function() { return self.program(); },
+          chart: self.chart ? function() { return self.chart(); } : null,
           sharedDb: function() { return node.browser ? self.sharedDb : null; },
           createSession: sessionFactory(node, log, function() { self.$emit('unauthorized'); }),
           abortGraceMs: node.browser ? undefined : null,

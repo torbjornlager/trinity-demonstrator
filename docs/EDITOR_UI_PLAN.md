@@ -145,8 +145,10 @@ checked list with a v1 or later mark for each line.
   replace, and a problems strip. The terminal shares the pane, in the place
   of SXML Studio's diagram, with SXML Studio's view switch as Source, Split
   (side by side or stacked) and Terminal, and a divider between editor and
-  terminal (decided 8 December 2026). How the diagram fits in once it is
-  adopted for SXML documents is open.
+  terminal (decided 8 December 2026). Tabs choose Web Prolog or SXML mode;
+  in SXML mode the editor holds a statechart, the diagram takes the
+  terminal's place and the terminal moves to the side panel (decided 9
+  December 2026; see [SXML mode](#sxml-mode-decided-9-december-2026)).
 - **Right:** tabs for Logger, Settings and Admin (Admin shown only with
   admin access).
 - **Status bar:** node, runtime, transport and session state.
@@ -307,6 +309,72 @@ earlier port to Vue worthwhile.
   adapted to the merged page;
 - a decision about the book site: keep a standalone SXML Studio there, or link
   to `/studio` on a node.
+
+### SXML mode (decided 9 December 2026)
+
+SXML Studio comes into `/studio` as a second mode, not as a second app.
+This settles open decision 6.
+
+- **Two mode tabs** at the start of the editor's tab strip: Web Prolog and
+  SXML. Each holds its own document, with its own recovery record, as the
+  demonstrator keeps two buffers, so a program and a chart are open at once.
+  Opening a `.sxml` or `.xml` file goes to the SXML tab, and a Prolog file
+  to the Web Prolog tab.
+- **The Shared DB pane stays in both modes.** A chart is an actor started
+  with `statechart_spawn`, and it imports the shared database as every
+  actor does; SXML Studio itself runs charts on a browser node with a shared
+  database. The Web Prolog program stays the session's program in SXML mode,
+  hidden, and a chart does not see it, as a spawned actor does not.
+- **In SXML mode** the editor holds the SXML source, with Format XML and the
+  problems strip. The diagram, with SXML Studio's chart toolbar, takes the
+  terminal's place, and the view switch is Source, Split and Diagram.
+- **The terminal moves to the side panel** in SXML mode, as a Terminal tab
+  beside Logger and Settings, where SXML Studio has its Runner. It is the
+  same terminal, moved with a Teleport, so switching modes keeps the
+  session. There is one runner, and it runs charts on remote nodes too: the
+  SWI nodes take `statechart_spawn` and the statechart trace over WebSocket.
+- **Not an iframe.** Embedding SXML Studio would bring a second runtime and
+  a second look, and could not share the Shared DB pane or the terminal.
+
+Slices:
+
+1. Mode tabs, the SXML document, and the diagram, not yet editable: layout,
+   zoom, fit, and Save diagram as SVG or PNG. Problems under the source.
+   The terminal moves to its side tab in SXML mode.
+2. Running charts: `<editor>` in the terminal, traces lighting up the
+   diagram, and a click on a transition sending its event. The browser node
+   first, then the SWI nodes.
+3. Editing in the diagram, undo and redo, the Inspector as a side tab,
+   nested charts, direction and spacing.
+4. SXML Studio's 17 examples, its tour and its tests; and whether the book
+   site keeps a standalone SXML Studio.
+
+**Slice 1 (done 9 December 2026).** The mode tabs (`#mode-prolog`,
+`#mode-sxml`) start the tab strip, with a star for a mode whose document has
+unsaved changes. The editor keeps one CodeMirror document per mode, swapped
+with `swapDoc`, so each keeps its undo history; the SXML document's recovery
+record is `wps.sxmlRecovery.v1`, and an SXML document kept as the one
+document before this is moved to the SXML tab. Opening a file, or an
+example, goes to the tab of its kind, and New in SXML mode starts from SXML
+Studio's template. The mode is kept in the layout (`wps.layout.v1`). The
+terminal loads the Web Prolog document in either mode, and
+`src_text(<editor>)` sends the SXML document. SXML Studio's `chart.css`,
+`sxml-model.js`, `sxml-diagram.js`, `diagram-image.js`, `editor-format.js`
+and ELK are copied unchanged from `de358c4` (PROVENANCE.json). The diagram
+(`components/diagram.js`) parses the source as SXML Studio does, keeps the
+last drawing faded on an XML error, and reports problems with their source
+lines; they are listed under the source, and choosing one moves the cursor
+and shows the state. Its toolbar has Save diagram (SVG or PNG, Transparent)
+and zoom; it is read-only for now. The terminal is moved to the side panel's
+Terminal tab with a Teleport, keeping its session. The tab strip answers to
+its own width with a container query: the view switch and Shared DB lose
+their labels below 600px, and Web Prolog becomes PL below 420px. Tests: the
+documents test covers the two documents; the toplevel test the separate
+SXML document; the preferences test the mode and the Terminal tab; the
+Chrome test, on the browser node, the mode switch with the same session,
+the diagram following the source, problems, Format XML, zoom, Save diagram,
+`src_text(<editor>)` from the side panel, a reload in SXML mode, and the
+way back.
 
 ## Phases
 
@@ -818,6 +886,35 @@ Still to keep in mind:
    shared database grows; see
    [Large shared databases](#large-shared-databases-investigated-9-december-2026).
 
+#### The browser node's shared database: potential additions (9 December 2026)
+
+Left over from the ideas behind the shared database document slice. None is
+decided; each is a potential addition.
+
+1. **Problems for the shared database.** When Apply loads the document,
+   syntax and load errors go to a problems strip in the Shared DB pane, as
+   the program editor's do, and the badge shows that loading failed.
+2. **Check it against a profile.** Load the document as an ISOBASE, ISOTOPE
+   or ACTOR node would, with that node's sandbox, to see whether it would
+   load and run there before moving it. This depends on the browser runtime
+   offering sandboxed or per-profile loading, which is not checked; if it
+   doesn't, that is upstream work in `swi-wasm-node`. It covers point 2 of
+   [the spawned actors check](#shared-databases-of-spawned-actors-on-the-browser-node-checked-9-december-2026).
+3. **Compare with a node.** A diff between the document and what a node
+   serves at `/`, reusing the Open menu's list of nodes.
+4. **Deploy to a node.** Needs an authenticated admin endpoint upstream in
+   `swi-prolog-node`, such as `PUT /`. Today a node's shared database is
+   fixed for its lifetime, so this is a language decision: restart the node,
+   or a generation scheme where new actors import the new version and
+   running actors keep theirs. Either is observable and goes in the spec or
+   `DEVIATIONS.md`. Write it up as a plan section before building it.
+5. **Several shared databases.** The pane holds one document. A list of
+   recent shared databases in the Open menu would let you switch between
+   them without going through files.
+6. **A third badge state.** The badge says running or not running. Telling
+   "edited since it was applied" apart from "a different document" would
+   say how far the editor is from what runs.
+
 ## Progress
 
 | Date | Phase | Step |
@@ -843,6 +940,7 @@ Still to keep in mind:
 | 8 Dec 2026 | 5 | Terminal lines as far apart as the editor's (12px, line-height 1.6, scaled); text 8px below the toolbar, as in SXML Studio |
 | 8 Dec 2026 | 5 | Shared database editor left of the program: read-only on SWI nodes; on the browser node edited, kept and used from the next query |
 | 9 Dec 2026 | 5 | Browser node's shared database as a document: the program editor's toolbar, Open from a node, and Apply to restart the browser node with it |
+| 9 Dec 2026 | SXML 1 | SXML mode: mode tabs with a document each, the diagram where the terminal is, Format XML, problems, Save diagram, and the terminal in the side panel |
 
 ## Serving
 
@@ -914,6 +1012,7 @@ Still to keep in mind:
    before carrying it over.
 5. **A shared style package** with SXML Studio, now or later. It becomes
    necessary if the two studios are to be merged.
-6. **Whether to merge SXML Studio into `/studio`**, and when. Until this is
-   decided, the rules under [Merging SXML Studio later](#merging-sxml-studio-later)
-   apply.
+6. **Whether to merge SXML Studio into `/studio`.** Settled 9 December
+   2026: as a second mode; see [SXML mode](#sxml-mode-decided-9-december-2026).
+   The rules under [Merging SXML Studio later](#merging-sxml-studio-later)
+   still apply to how it is done.

@@ -346,6 +346,92 @@ async function layout(page, row) {
   row('layout: kept across a reload');
 }
 
+// SXML mode: the mode tabs swap the program for a statechart, the diagram
+// takes the terminal's place, and the same terminal, with its session, moves
+// to the side panel.
+async function sxmlMode(page, row) {
+  const cm = () => page.evaluate(() => document.querySelector('.source-pane .CodeMirror').CodeMirror.getValue());
+  const setChart = text => page.evaluate(text => document.querySelector('.source-pane .CodeMirror').CodeMirror.setValue(text), text);
+  const states = () => page.evaluate(() => document.querySelectorAll('#chart svg.chart g.state').length);
+  const sideTabs = () => page.$$eval('#side-panel [role=tab]', tabs => tabs.map(tab => tab.id + (tab.getAttribute('aria-selected') === 'true' ? '*' : '')));
+  const where = () => page.evaluate(() => document.querySelector('.wps-terminal-host').closest('#side-terminal') ? 'side' : 'pane');
+  const program = await cm();
+  assert.match(await run(page, 'X = 7.'), /\nX = 7\.$/);
+  assert.deepEqual(await page.$$eval('.wps-mode-tabs [role=tab]', tabs => tabs.map(t => t.id + ':' + t.getAttribute('aria-selected'))),
+    ['mode-prolog:true', 'mode-sxml:false']);
+  await page.click('#mode-sxml');
+  await page.waitForFunction(() => document.querySelector('#chart svg.chart g.state'));
+  assert.match(await cm(), /<statechart version="0.2"/, 'a new chart');
+  assert.deepEqual([await page.textContent('#filename'), await where(), await sideTabs()],
+    ['untitled.sxml', 'side', ['tab-terminal*', 'tab-logger', 'tab-settings']]);
+  assert.equal(await box(page, '#terminal'), null, 'the terminal\'s place in the pane is the diagram\'s');
+  assert.ok(await box(page, '#diagram .chart-host') && await box(page, '#side-terminal .wps-terminal-host'));
+  assert.equal(await page.getAttribute('.view-switch [data-view=terminal]', 'aria-label'), 'Diagram');
+  assert.ok(await box(page, '#source-format'), 'Format XML');
+  let output = await run(page, 'Y is $X + 1.');
+  assert.match(output, /\nY = 8\.$/, output);
+  output = await run(page, 'once(p(X)).');
+  assert.match(output, /\nX = 1\.$/, 'the program is still loaded: ' + output);
+  row('SXML mode: chart, diagram, and the same terminal session in the side panel');
+
+  await setChart('<statechart version="0.2" initial="idle">\n    <state id="idle">\n        <go on="start" to="busy"/>\n    </state>\n' +
+    '    <state id="busy">\n        <go on="done" to="idle"/>\n    </state>\n</statechart>\n');
+  await page.waitForFunction(() => document.querySelectorAll('#chart svg.chart g.state').length === 2);
+  assert.equal(await page.evaluate(() => document.querySelector('#problems').hidden), true);
+  await setChart('<statechart version="0.2" initial="idle">\n    <state id="idle">\n</statechart>\n');
+  await page.waitForFunction(() => !document.querySelector('#problems').hidden);
+  assert.match(await page.textContent('#problems'), /Not well-formed XML/);
+  assert.equal(await states(), 2, 'the last drawing stays');
+  assert.ok(await page.evaluate(() => document.querySelector('#chart').classList.contains('stale') && !!document.querySelector('.source-pane .err-line')));
+  await setChart('<statechart initial="idle"><state id="idle"/></statechart>');
+  await page.waitForFunction(() => /needs version/.test(document.querySelector('#problems').textContent));
+  await page.click('#problems button');
+  assert.equal(await page.evaluate(() => document.querySelector('.source-pane .CodeMirror').CodeMirror.getCursor().line), 0, 'the problem\'s line');
+  row('SXML mode: the diagram follows the source, and problems are listed under it');
+
+  await setChart('<statechart version="0.2" initial="a"><state id="a"><go on="t" to="b"/></state><state id="b"/></statechart>');
+  await page.click('#source-format');
+  assert.ok((await cm()).split('\n').length > 4, 'formatted: ' + await cm());
+  await page.waitForFunction(() => document.querySelectorAll('#chart svg.chart g.state').length === 2);
+  const zoom = await page.textContent('#zoom');
+  await page.click('#zoom-in');
+  assert.notEqual(await page.textContent('#zoom'), zoom);
+  await page.click('#fit');
+  await page.click('#export');
+  const [download] = await Promise.all([page.waitForEvent('download'), page.click('#export-svg')]);
+  assert.equal(download.suggestedFilename(), 'untitled.svg');
+  const svg = fs.readFileSync(await download.path(), 'utf8');
+  assert.match(svg, /^<\?xml[\s\S]*<svg[\s\S]*class="state/, 'a standalone drawing');
+  await page.click('#export');
+  const [png] = await Promise.all([page.waitForEvent('download'), page.click('#export-png')]);
+  assert.equal(png.suggestedFilename(), 'untitled.png');
+  assert.equal(fs.readFileSync(await png.path()).subarray(1, 4).toString(), 'PNG');
+  row('SXML mode: Format XML, zoom, and Save diagram as SVG and PNG');
+
+  output = await run(page, 'statechart_spawn(Pid, [src_text(<editor>)]).');
+  // The side panel is narrow, so the terminal wraps its lines.
+  assert.match(output.replace(/\n/g, ''), /% <editor> expanded from "untitled\.sxml"\.Pid = \S+\.$/, output);
+  row('SXML mode: src_text(<editor>) sends the chart from the side panel\'s terminal');
+
+  // The chart is kept across a reload, in SXML mode.
+  const chart = await cm();
+  await page.reload();
+  await page.waitForFunction(() => typeof jQuery !== 'undefined' && document.querySelector('#side-terminal .wps-terminal-host .cmd'));
+  await idle(page, 60000);
+  await page.waitForFunction(() => document.querySelectorAll('#chart svg.chart g.state').length === 2);
+  assert.deepEqual([await cm(), await page.getAttribute('#mode-sxml', 'aria-selected'), await sideTabs()],
+    [chart, 'true', ['tab-terminal*', 'tab-logger', 'tab-settings']]);
+  row('SXML mode: kept across a reload');
+
+  // Back to Web Prolog: the program, and the terminal in the pane.
+  await page.click('#mode-prolog');
+  assert.deepEqual([await cm(), await where(), await sideTabs()], [program, 'pane', ['tab-logger*', 'tab-settings']]);
+  assert.ok(await box(page, '#terminal .wps-terminal-host'));
+  assert.equal(await page.getAttribute('.view-switch [data-view=terminal]', 'aria-label'), 'Terminal');
+  assert.match(await run(page, 'once(p(X)).'), /\nX = 1\.$/);
+  row('SXML mode: back to Web Prolog');
+}
+
 // The browser node, with the demonstrator's portable-binding checks in Studio's terminal.
 async function browserNode(browser) {
   const server = createServer({webRoot, target: 'http://localhost:' + PORTS[3]});
@@ -485,6 +571,7 @@ async function browserNode(browser) {
     assert.ok(await box(page, '#shared-db'));
     row('shared database: shown and hidden');
     await layout(page, row);
+    await sxmlMode(page, row);
   } finally {
     assert.deepEqual(errors, [], 'no page errors on the browser node');
     await context.close();

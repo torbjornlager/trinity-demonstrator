@@ -1,0 +1,84 @@
+/* Statechart drawing.  Colours come from the Studio theme variables. */
+svg.chart{--active-stroke:hsl(156.92 42.86% 55.65%);width:100%;height:100%;display:block;outline:0;cursor:grab;user-select:none;-webkit-user-select:none;touch-action:none}
+svg.chart.pan-ready,svg.chart.pan-ready *{cursor:grab!important}
+svg.chart.panning,svg.chart.panning *{cursor:grabbing!important}
+svg.chart text{fill:var(--fg);pointer-events:none}
+svg.chart .name{font:600 12.5px var(--font-ui)}
+svg.chart .line{font:11px var(--font-mono)}
+svg.chart .kw{fill:var(--accent)}
+svg.chart .state>.shape{fill:var(--state);stroke:var(--stroke);stroke-width:var(--state-border-width,1.25)}
+svg.chart .state>.state-fill{fill:var(--state);stroke:none}
+svg.chart .state-header{fill:var(--state-header,#f5f5f5);stroke:none;pointer-events:none}
+svg.chart .state:not(.k-final)>.name{fill:var(--state-header-text,#000000)}
+svg.chart .rule{stroke:var(--stroke);stroke-width:1}
+svg.chart .rule.soft{stroke-dasharray:2 3;opacity:.7}
+svg.chart .region{stroke:var(--stroke);stroke-width:1.4;stroke-dasharray:7 5}
+svg.chart .k-history>.shape{fill:var(--state)}
+svg.chart .hist{font:600 12px var(--font-ui)}
+svg.chart .k-final>.shape{fill:var(--state);stroke-width:calc(var(--state-border-width,1.25) + .15)}
+svg.chart .final-dot,svg.chart .init-dot{fill:var(--fg)}
+svg.chart .edge{fill:none;stroke:var(--edge);stroke-width:var(--transition-width,1.3)}
+svg.chart .edge.init{stroke-width:max(.5px,calc(var(--transition-width,1.3) * 1px - .1px))}
+svg.chart .hdefault .edge,svg.chart .eventless .edge{stroke-dasharray:4 3}
+svg.chart .edge-hit{fill:none;stroke:transparent;stroke-width:var(--edge-hit-width,12);cursor:pointer}
+svg.chart .arrowhead{fill:var(--edge)}
+svg.chart .arrowhead.sel{fill:var(--blue)}
+svg.chart .arrowhead.fired{fill:var(--active-stroke)}
+svg.chart .tlabel{cursor:pointer}
+svg.chart .tlabel-bg{fill:var(--raised);fill-opacity:var(--transition-label-opacity,0)}
+svg.chart .tlabel .line{font-size:var(--transition-label-size,11px)}
+svg.chart .item{cursor:pointer}
+svg.chart .item-bg{fill:transparent}
+svg.chart .item:hover .item-bg{fill:var(--raised);opacity:1}
+svg.chart .note .shape{fill:var(--note);fill-opacity:.96;stroke:var(--stroke);stroke-width:1;stroke-dasharray:3 3}
+svg.chart .note .fold{fill:none;stroke:var(--stroke);stroke-width:1}
+svg.chart .note-title{font:9px var(--font-ui);letter-spacing:1.2px;fill:var(--muted)}
+svg.chart .note-line{font:10.5px var(--font-mono);fill:var(--muted);white-space:pre}
+svg.chart .note-content{box-sizing:border-box;width:100%;height:100%;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-gutter:stable;white-space:pre;font:10.5px/14px var(--font-mono);color:var(--muted);padding:0 4px;cursor:text}
+svg.chart .note-content .fact-change{background:var(--accent-bg)}
+svg.chart .note-content:focus-visible{outline:1px solid var(--blue);outline-offset:-1px}
+svg.chart .fact-change{fill:var(--accent-bg);pointer-events:none;animation:fact-change-fade 1.2s forwards}
+@keyframes fact-change-fade{from{fill-opacity:1}to{fill-opacity:0}}
+svg.chart .note{cursor:pointer}
+svg.chart .state{cursor:pointer}
+/* selection */
+svg.chart .state.selected>.shape{stroke:var(--blue);stroke-width:calc(var(--state-border-width,1.25) + .95)}
+svg.chart .note.selected .shape{stroke:var(--blue);stroke-width:2.2}
+svg.chart .transition.selected .edge{stroke:var(--blue);stroke-width:calc(var(--transition-width,1.3) + .9)}
+svg.chart .tlabel.selected .tlabel-bg{fill:color-mix(in srgb,var(--blue) 24%,var(--editor))}
+svg.chart .item.selected .item-bg{fill:color-mix(in srgb,var(--blue) 24%,var(--editor));opacity:1}
+svg.chart .state.drop>.shape{stroke:var(--blue);stroke-width:2.2;stroke-dasharray:5 3}
+/* live run */
+svg.chart .state.active>.state-fill{fill:var(--state-header-active,#e6f3ee)}
+svg.chart .state.compound.active>.state-fill,svg.chart .state.k-parallel.active>.state-fill{fill:var(--state)}
+svg.chart .state.active>.shape{fill:var(--state-header-active,#e6f3ee);stroke:var(--active-stroke);stroke-width:calc(var(--state-border-width,1.25) + .75)}
+svg.chart .state.compound.active>.shape,svg.chart .state.k-parallel.active>.shape{fill:var(--state);stroke-width:calc(var(--state-border-width,1.25) + .35)}
+svg.chart .state.active>.state-header{fill:var(--state-header-active,#e6f3ee)}
+svg.chart .state.active:not(.k-final)>.name{fill:var(--state-header-active-text,#000000)}
+svg.chart .state.active>.hist{fill:var(--active-stroke)}
+svg.chart .state.k-final.active .final-dot{fill:var(--active-stroke)}
+svg.chart .transition.fired .edge{stroke:var(--active-stroke);stroke-width:calc(var(--transition-width,1.3) * 2)}
+svg.chart .tlabel.fired .tlabel-bg{fill:var(--state-header-active,#e6f3ee)}
+svg.chart .item.fired .item-bg{fill:var(--state-header-active,#e6f3ee);opacity:1}
+svg.chart .tlabel.fired text,svg.chart .item.fired text,svg.chart .item.fired .kw{fill:var(--state-header-active-text,#000000)}
+svg.chart.running .state:not(.active)>.name{opacity:.75}
+/* editing affordances */
+svg.chart .handle{cursor:crosshair}
+svg.chart .handle circle{fill:var(--blue);stroke:var(--editor);stroke-width:1.5}
+svg.chart .handle path{fill:none;stroke:var(--editor);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+svg.chart .rubber{fill:none;stroke:var(--blue);stroke-width:1.6;stroke-dasharray:5 4;pointer-events:none}
+svg.chart.moving{cursor:grabbing}
+svg.chart.moving .state{cursor:grabbing}
+svg.chart .end{fill:var(--editor);stroke:var(--blue);stroke-width:2;cursor:grab}
+svg.chart .end:hover{fill:var(--blue)}
+svg.chart .nested>.shape{fill:color-mix(in srgb,var(--blue) 6%,var(--state-compound));stroke:var(--blue);stroke-width:1;stroke-dasharray:6 4;opacity:.9}
+svg.chart .nested{cursor:pointer}
+svg.chart .nested .note-title{fill:var(--blue)}
+svg.chart .nested-icon{fill:none;stroke:var(--blue);stroke-width:1.1}
+svg.chart .nested.selected>.shape{stroke-width:2.2;stroke-dasharray:none}
+svg.chart .transition.inner .edge-hit,svg.chart .tlabel.inner{cursor:pointer}
+
+/* Full diagram hover text, independent of native browser tooltip timing. */
+.diagram-tooltip{position:fixed;z-index:1000;pointer-events:none;max-width:min(560px,calc(100vw - 16px));max-height:calc(100vh - 16px);overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere;padding:9px 12px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--fg);box-shadow:0 4px 16px #0004;font:12px/1.5 var(--font-mono)}
+
+svg.chart .k-final text{pointer-events:all}
