@@ -16,7 +16,8 @@
             methods (SwiWasmNode.methods: option texts and quoting),
             logFormat, outputFormat,
             describeError(event) -> text, connectError() -> text,
-            traceText(data, pid) -> text, setTimeout, clearTimeout
+            traceText(data, pid) -> text, setTimeout, clearTimeout;
+            optionally onTrace(data, pid) for every statechart trace
    events:  output {data, stdout, kind}, prompt {data}, session_replaced,
             actor_down {pid, reason} for another actor's abnormal exit */
 (function(root, factory) {
@@ -227,6 +228,7 @@
       if (event.type === 'statechart_trace') {
         text = options.traceText(event.data, event.pid || pid);
         if (text) log('trace', text, 'statechart');
+        if (options.onTrace) options.onTrace(event.data, event.pid || pid);
         return;
       }
       if (event.type === 'prompt') {

@@ -29,16 +29,18 @@ function make(extra = {}) {
   const events = [];
   const logs = [];
   const timers = [];
+  const traces = [];
   const session = actorSession.create(Object.assign({
     url: 'ws://node.test/ws', WebSocket: FakeSocket, methods: runtime.methods, logFormat, outputFormat,
     onEvent: e => events.push(e), log: (...entry) => logs.push(entry),
     describeError: e => outputFormat.describeJsonError(e, false),
     connectError: () => 'WebSocket error.',
     traceText: (data, pid) => pid + ': ' + outputFormat.humanizeStatechartTrace(outputFormat.renderOutputData(data)),
+    onTrace: (data, pid) => traces.push([data, pid]),
     setTimeout: (fn, ms) => { const t = {fn, ms}; timers.push(t); return t; },
     clearTimeout: t => { if (t) t.cleared = true; }
   }, extra));
-  return {session, events, logs, timers};
+  return {session, events, logs, timers, traces};
 }
 
 async function main() {
@@ -107,6 +109,7 @@ async function main() {
   assert.deepEqual(plain(h.events.filter(e => e.type === 'output')), [{type: 'output', data: 'hi\n'}, {type: 'output', data: 'ho', stdout: 'ho\n'}]);
   assert.deepEqual(h.logs.filter(e => e[0] === 'info' || e[0] === 'trace'),
     [['info', 'hi\n', 'actor'], ['info', 'ho', 'actor'], ['trace', 'c7@n: In: [idle]', 'statechart']]);
+  assert.deepEqual(h.traces, [['configuration([idle])', 'c7@n']], 'every trace reaches onTrace, with the chart\'s pid');
 
   // An input prompt: the reply carries the prompt's reference; a refused reply keeps the prompt open.
   answer = h.session.query('read(X)');

@@ -44,13 +44,15 @@ function fakeNode() {
 function make(node) {
   const events = [];
   const logs = [];
+  const traces = [];
   const session = isotopeSession.create({
     request: node.request, methods: runtime.methods, outputFormat,
     onEvent: e => events.push(e), log: (...entry) => logs.push(entry),
     describeError: e => outputFormat.describeJsonError(e, false),
-    traceText: (data, pid) => pid + ': ' + outputFormat.humanizeStatechartTrace(outputFormat.renderOutputData(data))
+    traceText: (data, pid) => pid + ': ' + outputFormat.humanizeStatechartTrace(outputFormat.renderOutputData(data)),
+    onTrace: (data, pid) => traces.push([data, pid])
   });
-  return {session, events, logs};
+  return {session, events, logs, traces};
 }
 
 async function main() {
@@ -72,6 +74,7 @@ async function main() {
   assert.deepEqual(node.requests[1][1], {pid: '5', goal: 'slow(X)', limit: '1', format: 'json'});
   assert.deepEqual(node.requests[2][1], {pid: '5', format: 'json'});
   assert.deepEqual(plain(h.events), [{type: 'session_replaced'}, {type: 'output', data: 'hi', stdout: 'hi\n'}]);
+  assert.deepEqual(h.traces, [['configuration([a])', '9']], 'every trace reaches onTrace, with the chart\'s pid');
   assert.deepEqual(h.logs.filter(e => e[0] !== 'transport'), [
     ['session', 'ISOTOPE session spawned: 5', 'isotope'],
     ['info', 'hi', 'isotope'],

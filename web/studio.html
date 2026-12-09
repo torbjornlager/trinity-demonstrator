@@ -109,12 +109,12 @@
         <Teleport defer to="#side-terminal" :disabled="!chartMode">
           <wp-terminal ref="terminal" :program="currentProgram" :chart="currentChart" :visible="terminalVisible" :node="terminalNode" :shared-db="sharedDbRunning"
             @status="terminalStatus" @state-text="terminalStateText = $event" @log="log" @choose-transport="chooseTransport" @unauthorized="unauthorized"
-            @shared-db-applied="sharedDbApplied"></wp-terminal>
+            @shared-db-applied="sharedDbApplied" @statechart-trace="statechartTrace"></wp-terminal>
         </Teleport>
       </template>
       <template #diagram>
         <wp-diagram ref="diagram" :text="chartText" :name="chartName" :visible="diagramVisible" :dark="darkTheme"
-          @problems="chartProblems = $event" @message="editorMessage"></wp-diagram>
+          @problems="chartProblems = $event" @message="editorMessage" @send-event="sendChartEvent"></wp-diagram>
       </template>
     </wp-editor-pane>
     <div class="divider" id="right-divider" role="separator" tabindex="0" aria-label="Resize side panel"
@@ -411,7 +411,9 @@
         },
         currentChart: function() {
           var editor = this.$refs.editor;
-          return editor ? editor.chartDocument() : null;
+          if (!editor) return null;
+          editor.flushChartText();
+          return editor.chartDocument();
         },
         // A mode tab was chosen: in SXML mode the terminal's side tab is shown.
         modeChanged: function(mode) {
@@ -420,6 +422,19 @@
           else if (this.sideTab === "terminal") this.sideTab = "logger";
           this.saveLayout();
           this.refreshPanes();
+        },
+        // A chart's trace, for the diagram to follow.
+        statechartTrace: function(trace) {
+          if (this.$refs.diagram) this.$refs.diagram.trace(trace);
+        },
+        // A transition clicked in the diagram: its event, typed into the terminal.
+        sendChartEvent: function(send) {
+          var terminal = this.$refs.terminal;
+          if (!terminal || !terminal.sendEvent(send.pid, send.event)) {
+            this.editorMessage("The terminal is busy · the event " + send.event + " was not sent");
+            return;
+          }
+          if (this.chartMode && this.sideTab !== "terminal" && this.sideTab !== "settings") this.selectTab("terminal");
         },
         showProblem: function(problem) {
           if (problem.key && this.$refs.diagram) this.$refs.diagram.show(problem.key);

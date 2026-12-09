@@ -264,8 +264,14 @@
       emitChartText: function(now) {
         var self = this;
         root.clearTimeout(this.chartTimer);
+        this.chartTimer = null;
         if (now) { this.$emit('chart-text', this.editor.getValue()); return; }
-        this.chartTimer = root.setTimeout(function() { self.$emit('chart-text', self.editor.getValue()); }, 250);
+        this.chartTimer = root.setTimeout(function() { self.emitChartText(true); }, 250);
+      },
+      // An edit not yet passed on goes now: before src_text(<editor>) sends
+      // the chart, so that the diagram knows the states it will report.
+      flushChartText: function() {
+        if (this.chartTimer) this.emitChartText(true);
       },
       // As SXML Studio's Format XML: only well-formed source, as one undoable edit.
       formatSource: function() {

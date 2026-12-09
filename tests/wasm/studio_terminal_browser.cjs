@@ -191,6 +191,11 @@ async function remoteNode(browser, number) {
     assert.equal(/% Spawned new session and loaded/.test(output), transport !== 'ISOBASE', output);
     row('editor program, paging, $X and a changed program');
 
+    if (transport === 'ACTOR') {
+      await chartRun(page, row);
+      await setProgram(page, 'colour(black).\n');
+    }
+
     if (transport === 'ISOBASE') {
       assert.equal(await page.isDisabled('button:has-text("Abort")'), true, 'no Abort on ISOBASE');
       output = await run(page, 'write(a).');
@@ -432,6 +437,59 @@ async function sxmlMode(page, row) {
   row('SXML mode: back to Web Prolog');
 }
 
+// A running chart, in SXML mode: the diagram follows the chart spawned from
+// the editor, lights its state and the transition taken, and a click on a
+// transition sends its event through the terminal.
+async function chartRun(page, row) {
+  const setChart = text => page.evaluate(text => document.querySelector('.source-pane .CodeMirror').CodeMirror.setValue(text), text);
+  const runLabel = () => page.evaluate(() => (document.querySelector('#chart-run') || {}).textContent || '');
+  const clickTransition = event => page.evaluate(event => {
+    const label = [...document.querySelectorAll('#chart svg.chart g.tlabel')].find(g => g.textContent.trim() === event);
+    const rect = label.getBoundingClientRect();
+    return {x: rect.x + rect.width / 2, y: rect.y + rect.height / 2};
+  }, event).then(point => page.mouse.click(point.x, point.y));
+  const lit = () => page.evaluate(() => ({
+    active: [...document.querySelectorAll('#chart svg.chart g.state.active')].map(g => g.getAttribute('data-state')),
+    fired: [...document.querySelectorAll('#chart svg.chart g.tlabel.fired')].map(g => g.textContent.trim())}));
+  await page.click('#mode-sxml');
+  await setChart('<statechart version="0.2" initial="idle">\n    <state id="idle">\n        <go on="start" to="busy"/>\n    </state>\n' +
+    '    <state id="busy">\n        <go on="done" to="idle"/>\n    </state>\n</statechart>\n');
+  await page.waitForFunction(() => document.querySelectorAll('#chart svg.chart g.state').length === 2);
+  assert.equal(await page.$('#chart-run'), null, 'no chart followed yet');
+  let output = await run(page, 'statechart_spawn(Pid, [src_text(<editor>)]).');
+  assert.match(output.replace(/\n/g, ''), /Pid = \S+\.$/, output);
+  await page.waitForFunction(() => /^In idle$/.test((document.querySelector('#chart-run') || {}).textContent || ''));
+  assert.deepEqual(await lit(), {active: ['idle'], fired: []});
+  row('running chart: the diagram follows the chart spawned from the editor');
+
+  await page.evaluate(() => jQuery('.wps-terminal-host').terminal().clear());
+  await clickTransition('start');
+  await page.waitForFunction(() => /^In busy$/.test((document.querySelector('#chart-run') || {}).textContent || ''));
+  await idle(page);
+  output = (await shown(page)).replace(/\n/g, '');
+  assert.match(output, /\?- \S+ ! start\.true\.$/, output);
+  assert.deepEqual(await lit(), {active: ['busy'], fired: ['start']});
+  await clickTransition('done');
+  await page.waitForFunction(() => /^In idle$/.test((document.querySelector('#chart-run') || {}).textContent || ''));
+  assert.deepEqual(await lit(), {active: ['idle'], fired: ['done']});
+  row('running chart: a click on a transition sends its event, and the diagram follows');
+
+  // Changing the chart's states stops the following; Stop following too.
+  await page.evaluate(() => {
+    const cm = document.querySelector('.source-pane .CodeMirror').CodeMirror;
+    cm.setValue(cm.getValue().replace(/busy/g, 'working'));
+  });
+  await page.waitForFunction(() => !document.querySelector('#chart-run'));
+  assert.deepEqual((await lit()).active, []);
+  output = await run(page, 'statechart_spawn(Pid, [src_text(<editor>)]).');
+  await page.waitForFunction(() => /^In idle$/.test((document.querySelector('#chart-run') || {}).textContent || ''));
+  await page.click('#chart-unfollow');
+  assert.equal(await page.$('#chart-run'), null);
+  assert.deepEqual((await lit()).active, []);
+  row('running chart: a changed source or Stop following ends the following');
+  await page.click('#mode-prolog');
+}
+
 // The browser node, with the demonstrator's portable-binding checks in Studio's terminal.
 async function browserNode(browser) {
   const server = createServer({webRoot, target: 'http://localhost:' + PORTS[3]});
@@ -572,6 +630,7 @@ async function browserNode(browser) {
     row('shared database: shown and hidden');
     await layout(page, row);
     await sxmlMode(page, row);
+    await chartRun(page, row);
   } finally {
     assert.deepEqual(errors, [], 'no page errors on the browser node');
     await context.close();

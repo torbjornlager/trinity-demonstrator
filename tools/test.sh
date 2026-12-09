@@ -226,6 +226,10 @@ wasm_checks () {
         echo "!!! Tier WASM Web Prolog Studio terminal on the runtime FAILED"
         FAILED=1
     fi
+    if ! node tests/wasm/studio_diagram.cjs; then
+        echo "!!! Tier WASM Web Prolog Studio diagram FAILED"
+        FAILED=1
+    fi
     if ! node tests/wasm/studio_logger.cjs; then
         echo "!!! Tier WASM Web Prolog Studio logger FAILED"
         FAILED=1

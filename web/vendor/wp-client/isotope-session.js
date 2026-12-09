@@ -17,7 +17,8 @@
    options: request(path, options) -> Promise of the node's JSON event,
             onEvent(event), log(kind, message, scope, direction),
             methods (SwiWasmNode.methods), outputFormat,
-            describeError(event) -> text, traceText(data, pid) -> text
+            describeError(event) -> text, traceText(data, pid) -> text;
+            optionally onTrace(data, pid) for every statechart trace
    events:  output {data, stdout, kind}, prompt {data}, session_replaced */
 (function(root, factory) {
   var api = factory();
@@ -136,6 +137,7 @@
       if (event.type === 'statechart_trace') {
         text = options.traceText(event.data, event.pid || pid);
         if (text) log('trace', text, 'statechart');
+        if (options.onTrace) options.onTrace(event.data, event.pid || pid);
         poll(gen);
         return;
       }

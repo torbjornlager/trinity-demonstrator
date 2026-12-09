@@ -376,6 +376,36 @@ the diagram following the source, problems, Format XML, zoom, Save diagram,
 `src_text(<editor>)` from the side panel, a reload in SXML mode, and the
 way back.
 
+**Slice 2 (done 9 December 2026).** The terminal passes every statechart
+trace to the page with the chart's pid, as well as to the logger: the
+ACTOR and ISOTOPE sessions (`actor-session.js`, `isotope-session.js`) take
+an optional `onTrace(data, pid)`, and the browser node is created with the
+runtime's `statechartInspection`, so that its traces name the chart and
+include `transition_fired`. The traces only inspection sends
+(`transition_fired`, `guard_result`, `datamodel_snapshot`, `chart_invoked`,
+`macrostep_complete`) go to the diagram, not the logger, which shows what
+the demonstrator's does. The diagram follows a chart not seen before whose
+first configuration names only states of the SXML document, so the chart
+spawned last from `<editor>` wins and an older one does not take over; a
+pending edit reaches the diagram before `src_text(<editor>)` sends the
+chart. As in SXML Studio's runner, the active states and the transitions
+the last event fired are lit, from `transition_fired` where the runtime
+sends it and otherwise worked out from the transition trace and the event
+(SXML Studio's `firedTransition`); a top-level final state ends the run. A
+status in the diagram's toolbar shows the configuration, with Stop
+following; a change to the chart's states or transitions in the source
+stops it too. A click on a transition with an event, while a chart is
+followed, types `Pid ! Event.` into the terminal (asking for a concrete
+event where the pattern has variables), or says the terminal is busy; SXML
+Studio's `'$statechart_step'` is not used, as it is the browser runtime's
+own. Charts run on the ACTOR nodes (the browser node, N3, N4); N1 and N2
+have no `statechart_spawn/2`. Tests: a new diagram unit test
+(`studio_diagram.cjs`: trace terms, which chart is followed, fired
+transitions with and without inspection, sending, a final state); the
+session tests check `onTrace`; the Chrome test, on the browser node, N3
+and N4, follows a chart spawned from the editor, sends `start` and `done`
+by clicking, and checks that a changed source and Stop following end it.
+
 ## Phases
 
 Each phase ends with `tools/test.sh` passing and the demonstrator unchanged in
@@ -941,6 +971,7 @@ decided; each is a potential addition.
 | 8 Dec 2026 | 5 | Shared database editor left of the program: read-only on SWI nodes; on the browser node edited, kept and used from the next query |
 | 9 Dec 2026 | 5 | Browser node's shared database as a document: the program editor's toolbar, Open from a node, and Apply to restart the browser node with it |
 | 9 Dec 2026 | SXML 1 | SXML mode: mode tabs with a document each, the diagram where the terminal is, Format XML, problems, Save diagram, and the terminal in the side panel |
+| 9 Dec 2026 | SXML 2 | Running charts: traces from every node kind to the diagram, the followed chart's states and fired transitions lit, and a click on a transition sending its event |
 
 ## Serving
 

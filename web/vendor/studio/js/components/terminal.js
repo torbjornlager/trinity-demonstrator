@@ -9,7 +9,10 @@
    into a new session before a query when it has changed, as in the
    demonstrator; on ISOBASE it goes with every request. On a WORKBENCH node a
    Profile menu chooses the transport, as the demonstrator's does. A static
-   page's node that answers 401 disconnects the terminal until Reconnect. */
+   page's node that answers 401 disconnects the terminal until Reconnect.
+   Statechart traces go to the logger, as in the demonstrator, and to the
+   page as statechart-trace events ({text, pid}), for the diagram; sendEvent
+   types `Pid ! Event.` into the terminal, for the diagram's transitions. */
 (function(root) {
   'use strict';
 
@@ -41,7 +44,10 @@
   // commands and its replies, as JavaScript objects, the runtime's own log
   // lines and traffic, and statechart traces in the demonstrator's wording.
   // An edited shared database reaches the runtime's Worker as a blob: URL.
-  function browserNodeSession(onEvent, log, sharedDb) {
+  // The runtime's statechart inspection names the chart that sent each trace
+  // (as SXML Studio's runner has it); the traces only it sends are for the
+  // diagram, not the logger, which shows what the demonstrator's does.
+  function browserNodeSession(onEvent, log, sharedDb, onTrace) {
     var host = root.TrinityHost;
     var assets = host && typeof host.runtimeAssets === 'function' ? host.runtimeAssets() : null;
     var sharedUrl = typeof sharedDb === 'string'
@@ -65,12 +71,14 @@
       else if (e.type === 'prompt') traffic({type: 'prompt', data: e.data}, 'response');
       else if (e.type === 'output' && e.source === undefined) traffic({type: 'output', data: e.data}, 'response');
       else if (e.type === 'statechart_trace') {
-        var trace = display(client.outputFormat.humanizeStatechartTrace(client.outputFormat.renderOutputData(e.data)));
+        var raw = client.outputFormat.renderOutputData(e.data);
+        var trace = INSPECTION_ONLY.test(raw) ? '' : display(client.outputFormat.humanizeStatechartTrace(raw));
         if (trace) record('trace', client.pidFormat.formatPidDisplay('swi-wasm', true, root.WPStudio.toplevel.isLocalNode) + ': ' + trace, 'statechart');
+        if (onTrace) onTrace(raw, e.actor);
       }
       onEvent(e);
     }
-    node = root.SwiWasmNode.create(Object.assign({mode: 'worker', onEvent: event}, assets || {},
+    node = root.SwiWasmNode.create(Object.assign({mode: 'worker', onEvent: event, statechartInspection: true}, assets || {},
       sharedUrl ? {sharedDatabaseUrl: sharedUrl} : {}));
     return {
       open: function(source) { return node.open({source: source}); },
@@ -94,7 +102,7 @@
   // A session on the page's remote ACTOR node, over its /ws WebSocket. Error
   // texts use the short detail, the demonstrator's default, until Settings
   // has the error detail setting.
-  function actorNodeSession(onEvent, log, auth) {
+  function actorNodeSession(onEvent, log, auth, onTrace) {
     var host = root.TrinityHost;
     var client = root.WPClient;
     return client.actorSession.create({
@@ -111,8 +119,14 @@
         if (auth === 'dev') return 'WebSocket connection failed. ' + client.nodeInfo.devAuthHint();
         return 'WebSocket error.';
       },
-      traceText: traceText
+      traceText: traceText,
+      onTrace: traceHook(onTrace)
     });
+  }
+
+  // A session's traces for the page, as text, with the chart's pid.
+  function traceHook(onTrace) {
+    return onTrace ? function(data, pid) { onTrace(root.WPClient.outputFormat.renderOutputData(data), pid); } : null;
   }
 
   // As the demonstrator's formatStatechartTraceDisplay.
@@ -141,7 +155,7 @@
   }
 
   // A session on the page's remote ISOTOPE node, over its HTTP API.
-  function isotopeNodeSession(onEvent, log, onUnauthorized) {
+  function isotopeNodeSession(onEvent, log, onUnauthorized, onTrace) {
     var client = root.WPClient;
     return client.isotopeSession.create({
       request: nodeRequest(log, onUnauthorized),
@@ -150,7 +164,8 @@
       methods: root.SwiWasmNode.methods,
       outputFormat: client.outputFormat,
       describeError: function(event) { return client.outputFormat.describeJsonError(event, false); },
-      traceText: traceText
+      traceText: traceText,
+      onTrace: traceHook(onTrace)
     });
   }
 
@@ -167,14 +182,16 @@
     });
   }
 
-  function sessionFactory(node, log, onUnauthorized) {
-    if (node.browser) return function(onEvent, sharedDb) { return browserNodeSession(onEvent, log, sharedDb); };
-    if (node.transport === 'isotope') return function(onEvent) { return isotopeNodeSession(onEvent, log, onUnauthorized); };
+  function sessionFactory(node, log, onUnauthorized, onTrace) {
+    if (node.browser) return function(onEvent, sharedDb) { return browserNodeSession(onEvent, log, sharedDb, onTrace); };
+    if (node.transport === 'isotope') return function(onEvent) { return isotopeNodeSession(onEvent, log, onUnauthorized, onTrace); };
     if (node.transport === 'stateless') return function() { return isobaseNodeSession(log, node.profile, onUnauthorized); };
-    return function(onEvent) { return actorNodeSession(onEvent, log, node.auth); };
+    return function(onEvent) { return actorNodeSession(onEvent, log, node.auth, onTrace); };
   }
 
   var PROFILE_MODES = ['actor', 'isotope', 'stateless'];
+  // Traces the runtime sends only with statechart inspection on.
+  var INSPECTION_ONLY = /^(?:transition_fired|guard_result|datamodel_snapshot|chart_invoked|macrostep_complete)\(/;
   // The demonstrator's TERMINAL_OUTPUT_FLUSH_MS and TERMINAL_OUTPUT_BATCH.
   var OUTPUT_FLUSH_MS = 50;
   var OUTPUT_BATCH = 500;
@@ -198,7 +215,8 @@
       sharedDb: {type: String, default: null}
     },
     // shared-db-applied: the shared database the browser node now runs (null: its own).
-    emits: ['status', 'state-text', 'log', 'choose-transport', 'unauthorized', 'shared-db-applied'],
+    // statechart-trace: {text, pid}, a chart's trace for the diagram.
+    emits: ['status', 'state-text', 'log', 'choose-transport', 'unauthorized', 'shared-db-applied', 'statechart-trace'],
     data: function() {
       return {state: 'waiting', profileOpen: false};
     },
@@ -377,7 +395,8 @@
           program: function() { return self.program(); },
           chart: self.chart ? function() { return self.chart(); } : null,
           sharedDb: function() { return node.browser ? self.sharedDb : null; },
-          createSession: sessionFactory(node, log, function() { self.$emit('unauthorized'); }),
+          createSession: sessionFactory(node, log, function() { self.$emit('unauthorized'); },
+            function(text, pid) { self.$emit('statechart-trace', {text: text, pid: pid === undefined || pid === null ? null : String(pid)}); }),
           abortGraceMs: node.browser ? undefined : null,
           startError: node.browser ? undefined : function(message) { return message; },
           authHint: function(text) { return info.withAuthHint(text, node.auth, host.ownerLogin, host.loginUrl); },
@@ -426,6 +445,13 @@
           : 'Restart the browser node? Its actors are stopped and its bindings forgotten.';
         if (!this.toplevel || !this.canRestart || !root.confirm(question)) return;
         this.toplevel.restart();
+      },
+      // A transition chosen in the diagram: `Pid ! Event.`, typed into the
+      // terminal so that it shows as any query does; only when it is ready.
+      sendEvent: function(pid, event) {
+        if (!this.toplevel || this.state !== 'query') return false;
+        this.term.exec(pid + ' ! ' + String(event).trim().replace(/\.\s*$/, '') + '.');
+        return true;
       },
       // The shared database pane's Apply: restart the browser node with it.
       applySharedDb: function(text, label) {

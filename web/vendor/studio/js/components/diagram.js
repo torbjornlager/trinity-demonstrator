@@ -5,7 +5,19 @@
    each with the source line where one is known; on an XML error it keeps
    the last drawing, faded, as SXML Studio does. Not editable yet: its
    toolbar is SXML Studio's Save diagram (SVG or PNG, from diagram-image.js)
-   and zoom. A click selects a state or transition. */
+   and zoom. A click selects a state or transition.
+
+   It follows a running chart from the traces the page passes in (trace()):
+   a chart not seen before whose configuration names only this document's
+   states is followed from then on, the latest one spawned winning. As in
+   SXML Studio's runner, its active states and the transitions the last
+   event fired are lit; fired transitions come from the browser runtime's
+   transition_fired where it sends them, and are otherwise worked out from
+   the event and the transition trace, as SXML Studio's firedTransition
+   does. A click on a transition with an event sends that event to the
+   followed chart (send-event, which the page types into the terminal),
+   asking for a concrete event where the pattern has variables. A change to
+   the chart's states or transitions in the source stops the following. */
 (function(root) {
   'use strict';
   var CHART_CSS = '/vendor/studio/css/chart.css';
@@ -30,6 +42,74 @@
     });
   }
 
+  // Prolog term text, as SXML Studio's runner reads its traces (splitTop,
+  // unquote, listOf and termOf in its js/app.js).
+  function splitTop(s) {
+    var out = [];
+    var depth = 0;
+    var start = 0;
+    var quoted = false;
+    var i;
+    var c;
+    for (i = 0; i < s.length; i++) {
+      c = s[i];
+      if (quoted) { if (c === '\\') i++; else if (c === "'") quoted = false; continue; }
+      if (c === "'") quoted = true;
+      else if ('([{'.indexOf(c) >= 0) depth++;
+      else if (')]}'.indexOf(c) >= 0) depth--;
+      else if (c === ',' && depth === 0) { out.push(s.slice(start, i)); start = i + 1; }
+    }
+    out.push(s.slice(start));
+    return out.map(function(x) { return x.trim(); }).filter(function(x) { return x !== ''; });
+  }
+  function unquote(a) {
+    if (!/^'[\s\S]*'$/.test(a)) return a;
+    return a.slice(1, -1).replace(/''|\\([\s\S])/g, function(all, escaped) {
+      if (all === "''") return "'";
+      return ({n: '\n', t: '\t'})[escaped] || escaped;
+    });
+  }
+  function listOf(t) {
+    return /^\[[\s\S]*\]$/.test(t) ? splitTop(t.slice(1, -1)).map(unquote) : [];
+  }
+  function termOf(text) {
+    var m = /^([a-z]\w*)\(([\s\S]*)\)$/.exec(String(text).trim());
+    return m ? {name: m[1], args: splitTop(m[2])} : {name: String(text).trim(), args: []};
+  }
+
+  // The transition taken from sourceId to targets, as SXML Studio's
+  // firedTransition: where several match, the one whose event matches.
+  function firedTransition(model, sourceId, targets, event) {
+    var candidates = model.transitions.filter(function(t) {
+      return t.source.id === sourceId && t.to.length === targets.length &&
+        t.to.every(function(x, i) { return x === targets[i]; });
+    });
+    var same;
+    var variables;
+    if (candidates.length < 2) return candidates[0] || null;
+    if (event && event.name === 'after' && event.args.length === 2) {
+      return candidates.filter(function(t) { return t.after != null && +t.after === +event.args[1]; })[0] ||
+        candidates.filter(function(t) { return t.after != null; })[0] || candidates[0];
+    }
+    if (event) {
+      same = candidates.filter(function(t) {
+        var pattern;
+        if (t.on == null) return false;
+        pattern = termOf(t.on.trim());
+        return pattern.name === event.name && pattern.args.length === event.args.length;
+      });
+      if (same.length) return same[0];
+      variables = candidates.filter(function(t) { return t.on != null && /^[A-Z_]/.test(t.on.trim()); });
+      if (variables.length) return variables[0];
+    }
+    return candidates.filter(function(t) { return t.on == null && t.after == null; })[0] || candidates[0];
+  }
+
+  // Whether an event pattern has variables, outside quoted atoms.
+  function hasVariables(pattern) {
+    return /(^|[^\w])[A-Z_]\w*/.test(String(pattern).replace(/'(?:[^'\\]|\\.)*'/g, ''));
+  }
+
   function baseName(name) {
     return String(name || 'diagram').replace(/\.[^.]+$/, '') || 'diagram';
   }
@@ -48,6 +128,7 @@
 
   root.WPStudio = root.WPStudio || {components: {}};
   root.WPStudio.diagramProblems = problemsWithLines;
+  root.WPStudio.diagramTraces = {termOf: termOf, listOf: listOf, firedTransition: firedTransition, hasVariables: hasVariables};
   root.WPStudio.components.WpDiagram = {
     name: 'WpDiagram',
     props: {
@@ -57,10 +138,23 @@
       visible: {type: Boolean, default: true},
       dark: {type: Boolean, default: false}
     },
-    // problems: [{severity, message, line, key, fatal}]; message: for the editor's foot.
-    emits: ['problems', 'message'],
+    // problems: [{severity, message, line, key, fatal}]; message: for the
+    // editor's foot; send-event: {pid, event} for the followed chart.
+    emits: ['problems', 'message', 'send-event'],
     data: function() {
-      return {zoom: 100, stale: false, exportOpen: false, transparent: false};
+      // run: the followed chart's pid, active states, and whether it has
+      // reached a final state; null when no chart is followed.
+      return {zoom: 100, stale: false, exportOpen: false, transparent: false, run: null};
+    },
+    computed: {
+      runLabel: function() {
+        var run = this.run;
+        if (!run) return '';
+        return (run.done ? 'Finished in ' : 'In ') + (run.active.length ? run.active.join(', ') : '…');
+      },
+      runTitle: function() {
+        return this.run ? 'Following the chart ' + this.run.pid + '. Click a transition to send its event.' : '';
+      }
     },
     watch: {
       text: function() { this.render(); },
@@ -72,8 +166,11 @@
     },
     mounted: function() {
       var self = this;
+      // The charts seen in traces, and the followed one's fired transitions.
+      this.seen = new Set();
+      this.fired = new Set();
       this.diagram = root.Vue.markRaw(new root.SXMLDiagram.Diagram(this.$refs.host, {
-        onSelect: function(key) { self.diagram.select(key); },
+        onSelect: function(key) { self.clicked(key); },
         onZoom: function(k) { self.zoom = Math.round(k * 100); },
         onKey: function(event) { self.key(event); }
       }));
@@ -116,6 +213,11 @@
           return;
         }
         this.stale = false;
+        if (this.run && root.SXML.machineSource(text) !== this.run.source) {
+          this.unfollow();
+          this.$emit('message', 'The chart\'s source changed · spawn it again to follow it');
+        }
+        this.model = root.Vue.markRaw(model);
         this.diagram.direction = model.layout && model.layout['@direction'] === 'DOWN' ? 'DOWN' : 'RIGHT';
         this.$emit('problems', problemsWithLines(model, text, parsed.doc));
         this.diagram.setModel(model).catch(function(error) {
@@ -142,6 +244,76 @@
         else if (event.key === '-') this.zoomOut();
         else return;
         event.preventDefault();
+      },
+      // A trace from the terminal: {text, pid}.
+      trace: function(trace) {
+        var t = termOf(trace.text);
+        var pid = trace.pid === null || trace.pid === undefined ? '' : String(trace.pid);
+        var model = this.model;
+        var ids;
+        var state;
+        var transition;
+        var only;
+        var isNew = !this.seen.has(pid);
+        if (!model) return;
+        this.seen.add(pid);
+        if (t.name === 'configuration') {
+          ids = listOf(t.args[0] || '[]');
+          if (!this.run || this.run.pid !== pid) {
+            if (!isNew || !ids.length || !ids.every(function(id) { return model.byId.has(id); })) return;
+            this.follow(pid);
+          }
+          only = ids.length === 1 ? model.byId.get(ids[0]) : null;
+          this.run.active = ids;
+          this.run.done = !!(only && only.kind === 'final' && only.parent === model.root);
+          this.paint();
+          return;
+        }
+        if (!this.run || this.run.pid !== pid) return;
+        if (t.name === 'external_event' || t.name === 'internal_event') {
+          this.run.event = termOf(trace.text.slice(t.name.length + 1, -1));
+          this.fired = new Set();
+        } else if (t.name === 'transition_fired') {
+          this.run.inspected = true;
+          state = model.byId.get(unquote(t.args[0] || ''));
+          transition = state && state.transitions[Number(t.args[1])];
+          if (transition) { this.fired.add(transition.key); this.paint(); }
+        } else if (t.name === 'transition' && !this.run.inspected) {
+          transition = firedTransition(model, unquote(t.args[0] || ''), listOf(t.args[1] || '[]'), this.run.event);
+          if (transition) this.fired.add(transition.key);
+        } else if (t.name === 'unmatched') {
+          this.$emit('message', 'Unmatched event: ' + trace.text.slice(10, -1));
+        }
+      },
+      follow: function(pid) {
+        this.run = {pid: pid, active: [], done: false, event: null, inspected: false,
+          source: root.SXML.machineSource(this.text)};
+        this.fired = new Set();
+      },
+      unfollow: function() {
+        this.run = null;
+        this.fired = new Set();
+        if (this.diagram) this.diagram.setRun(false);
+      },
+      paint: function() {
+        if (this.run) this.diagram.setRun(true, this.run.active, Array.from(this.fired), null);
+      },
+      // A click: on a transition with an event, while a chart is followed,
+      // that event is sent to it; otherwise the item is selected.
+      clicked: function(key) {
+        var model = this.model;
+        var entry = model ? (model.byKey.get(key) || model.items.get(key)) : null;
+        var event;
+        if (this.run && !this.run.done && entry && entry.kind === 'go' && entry.on != null) {
+          event = String(entry.on).trim();
+          if (hasVariables(event)) {
+            event = root.prompt('Enter a concrete event for this transition:', event);
+            if (!event || !event.trim()) return;
+          }
+          this.$emit('send-event', {pid: this.run.pid, event: event.trim()});
+          return;
+        }
+        this.diagram.select(key);
       },
       // A problem chosen under the source: show its state.
       show: function(key) {
@@ -207,6 +379,11 @@
       <span id="zoom" aria-live="polite">{{ zoom }}%</span>\
       <button id="zoom-in" type="button" title="Zoom in" aria-label="Zoom in" @click="zoomIn">+</button>\
       <button id="fit" type="button" title="Fit the chart to the pane" @click="fit">Fit</button>\
+    </div>\
+    <div v-if="run" class="toolbar-group wps-chart-run" role="group" aria-label="Running chart">\
+      <span id="chart-run" role="status" :title="runTitle"><span class="wps-chart-run-dot" aria-hidden="true"></span>{{ runLabel }}</span>\
+      <button id="chart-unfollow" type="button" class="ui-button icon-only" aria-label="Stop following the chart"\
+        title="Stop following the chart" @click="unfollow"><wp-icon name="close"></wp-icon><span class="ui-button-label">Stop following</span></button>\
     </div>\
   </div>\
   <div id="chart" ref="host" class="chart-host" :class="{stale: stale}"></div>\
