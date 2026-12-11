@@ -61,6 +61,10 @@ unreachable.
 > `WP_LOCATION`. Still to do: the same fields in the Trealla, GNU Prolog and
 > ECLiPSe ports, and the optional startup announcement.
 
+> **Related (12 December 2026).** [`LOCAL_WEB_PLAN.md`](LOCAL_WEB_PLAN.md)
+> plans a local hub on `localhost` that also launches nodes, with a
+> loopback-only admission mode and a network view in place of the globe.
+
 ---
 
 ## 1. Conceptual model

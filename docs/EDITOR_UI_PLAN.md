@@ -981,6 +981,9 @@ decided; each is a potential addition.
    or a generation scheme where new actors import the new version and
    running actors keep theirs. Either is observable and goes in the spec or
    `DEVIATIONS.md`. Write it up as a plan section before building it.
+   The local Prolog Web ([`LOCAL_WEB_PLAN.md`](LOCAL_WEB_PLAN.md), §7)
+   proposes a way around it: start a new node with the document, and
+   restart a node to change its database.
 5. **Several shared databases.** The pane holds one document. A list of
    recent shared databases in the Open menu would let you switch between
    them without going through files.
