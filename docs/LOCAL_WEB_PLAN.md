@@ -31,6 +31,45 @@ still to make.
 This turns the Prolog Web from something you visit into something you can
 grow on your own machine, one node at a time.
 
+### 1.1 Compared with Erlang
+
+Erlang has had local clusters of nodes since the 1990s, and several parts
+of this plan have close counterparts there:
+
+| This plan | Erlang/OTP |
+| --- | --- |
+| The local discovery hub | `epmd`, the port mapper on port 4369 of every machine running distributed Erlang. A node started with `erl -sname alpha` registers its name and port there, and `net_adm:names()` lists the local nodes. It maps names to ports and holds nothing else. |
+| The launcher (§3.1) | `peer:start/1` (OTP 25; the older `slave` module before it) starts a node as a separate operating-system process, linked to the node that started it. |
+| The network view (§5) | `nodes()` lists the connected nodes, and `net_kernel:monitor_nodes(true)` sends `nodeup` and `nodedown` messages. Observer switches between connected nodes but does not draw the network. |
+| Chaos and labs (§10, thread 4) | "Let it crash": killing a node and watching `nodedown`, monitors and supervisors react is routine Erlang teaching. |
+
+Where the local Prolog Web differs, and has something of its own to show:
+
+- **Trust.** Distributed Erlang assumes a trusted cluster. Nodes
+  authenticate with a shared cookie, and once connected a node can run any
+  code on another, operating-system commands included. Nodes connect in a
+  full mesh by default. Web Prolog nodes have profiles, sandboxes and
+  auth, and speak HTTP and WebSocket to strangers, so the local web
+  rehearses an **open** web, which Erlang's distribution was not designed
+  for.
+- **Discovery is a query.** `epmd` answers one question, from a name to a
+  port. The hub's register is a database queried with goals such as
+  `node_profile(N, actor)`.
+- **Moving a database to a node.** The nearest counterparts to "Start a
+  node with this database" (§7) are loading compiled modules on another
+  node (`code:load_binary/3`), Mnesia, or building a release; none starts
+  from a database written in an editor.
+- **The browser node.** Erlang/OTP has no node in the browser; compiling
+  the BEAM to WebAssembly has been tried in experimental projects only.
+  The Studio runs a full node in the page beside the native nodes.
+- **Desired state.** Erlang has no built-in way to describe a cluster as
+  data and apply it (§4). Releases and supervision trees describe one
+  node, and clusters are usually managed with outside tools.
+
+So the local web is close to what Erlang does with `epmd`, `peer` and
+`nodes()`. What it adds is the open web's trust model, discovery as a
+query, and the browser node.
+
 ## 2. What already exists
 
 Most of the parts are built or planned:
