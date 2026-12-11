@@ -47,6 +47,8 @@
 <script src="/vendor/studio/js/sxml-diagram.js"></script>
 <script src="/vendor/studio/js/diagram-image.js"></script>
 <script src="/vendor/studio/js/editor-format.js"></script>
+<script src="/vendor/studio/js/studio-model.js"></script>
+<script src="/vendor/studio/js/sxml-inspector.js"></script>
 <script src="/vendor/studio/js/pane-search.js"></script>
 <script src="/vendor/studio/js/documents.js"></script>
 <script src="/vendor/studio/js/document-actions.js"></script>
@@ -96,6 +98,7 @@
     <wp-editor-pane ref="editor" :code-coloring="codeColoring" :sxml-coloring="sxmlColoring"
       :initial-mode="mode" :problems="chartProblems" @mode-changed="modeChanged"
       @chart-text="chartText = $event" @chart-name="chartName = $event" @show-problem="showProblem"
+      @chart-cursor="chartCursor"
       :view="view" :split="split" :source-width="sourceWidth" :source-height="sourceHeight"
       :shared-visible="sharedVisible" :shared-width="sharedWidth"
       @document-changed="documentChanged" @set-view="setView" @set-split="setSplit" @resize-source="resizeSource"
@@ -114,14 +117,17 @@
       </template>
       <template #diagram>
         <wp-diagram ref="diagram" :text="chartText" :name="chartName" :visible="diagramVisible" :dark="darkTheme"
-          @problems="chartProblems = $event" @message="editorMessage" @send-event="sendChartEvent"></wp-diagram>
+          :source-text="chartSourceText" :layout-prefs="diagramPrefs"
+          @problems="chartProblems = $event" @message="editorMessage" @send-event="sendChartEvent"
+          @edit="chartEdit" @undo="chartHistoryCommand('undo')" @redo="chartHistoryCommand('redo')" @show-inspector="showInspector"
+          @source-range="chartSourceRange" @open-nested="openNestedChart" @update-layout-prefs="setDiagramPrefs"></wp-diagram>
       </template>
     </wp-editor-pane>
     <div class="divider" id="right-divider" role="separator" tabindex="0" aria-label="Resize side panel"
       aria-orientation="vertical" aria-controls="side-panel" :aria-valuenow="rightWidth"
       :aria-valuemin="280" :aria-valuemax="maxRightWidth()"
       @pointerdown="startResize" @keydown="resizeByKey"></div>
-    <section id="side-panel" class="query-pane" :aria-label="chartMode ? 'Terminal, logger and settings' : 'Logger and settings'">
+    <section id="side-panel" class="query-pane" :aria-label="chartMode ? 'Inspector, terminal, logger and settings' : 'Logger and settings'">
       <div class="result-tabs side-tabs" role="tablist" aria-label="Side panel" @keydown="moveTab">
         <button v-for="tab in tabs" :key="tab.id" :ref="'tab-' + tab.id" role="tab" type="button"
           class="ui-button" :id="'tab-' + tab.id" :aria-selected="String(activeSideTab === tab.id)"
@@ -132,6 +138,8 @@
           aria-controls="settings" :tabindex="activeSideTab === 'settings' ? 0 : -1" @click="selectTab('settings')">
           <wp-icon name="settings"></wp-icon></button>
       </div>
+      <div id="side-inspector-panel" class="side-view wps-side-inspector" role="tabpanel" aria-labelledby="tab-inspector"
+        v-show="activeSideTab === 'inspector'"><div id="side-inspector"></div></div>
       <div id="side-terminal-panel" class="side-view wps-side-terminal" role="tabpanel" aria-labelledby="tab-terminal"
         v-show="activeSideTab === 'terminal'"><div id="side-terminal" class="wps-side-terminal-host"></div></div>
       <div id="logger" class="side-view" role="tabpanel" aria-labelledby="tab-logger" v-show="activeSideTab === 'logger'">
@@ -206,6 +214,8 @@
           chartText: "",
           chartName: "",
           chartProblems: [],
+          // The diagram's spacing and layout settings.
+          diagramPrefs: stored.diagram(),
           darkTheme: stored.resolvedTheme() === "dark",
           drawerOpen: false,
           welcomeOpen: !stored.welcomeDismissed(),
@@ -231,16 +241,17 @@
         chartMode: function() {
           return this.mode === "statechart";
         },
-        // The side panel's tabs: in SXML mode the terminal comes first.
+        // The side panel's tabs: in SXML mode the Inspector and the terminal come first.
         tabs: function() {
           var logger = {id: "logger", label: "Logger", icon: "logger", panel: "logger"};
-          return this.chartMode ? [{id: "terminal", label: "Terminal", icon: "terminal", panel: "side-terminal-panel"}, logger] : [logger];
+          return this.chartMode ? [{id: "inspector", label: "Inspector", icon: "inspect", panel: "side-inspector-panel"},
+            {id: "terminal", label: "Terminal", icon: "terminal", panel: "side-terminal-panel"}, logger] : [logger];
         },
         tabOrder: function() {
           return this.tabs.map(function(tab) { return tab.id; }).concat("settings");
         },
         activeSideTab: function() {
-          return this.sideTab === "terminal" && !this.chartMode ? "logger" : this.sideTab;
+          return (this.sideTab === "terminal" || this.sideTab === "inspector") && !this.chartMode ? "logger" : this.sideTab;
         },
         terminalVisible: function() {
           return this.chartMode ? this.activeSideTab === "terminal" : this.view !== "source";
@@ -419,7 +430,7 @@
         modeChanged: function(mode) {
           this.mode = mode;
           if (mode === "statechart") this.sideTab = "terminal";
-          else if (this.sideTab === "terminal") this.sideTab = "logger";
+          else if (this.sideTab === "terminal" || this.sideTab === "inspector") this.sideTab = "logger";
           this.saveLayout();
           this.refreshPanes();
         },
@@ -435,6 +446,38 @@
             return;
           }
           if (this.chartMode && this.sideTab !== "terminal" && this.sideTab !== "settings") this.selectTab("terminal");
+        },
+        // The diagram and the Inspector edit the SXML document through the editor.
+        chartSourceText: function() {
+          var editor = this.$refs.editor;
+          var chart = editor ? editor.chartDocument() : null;
+          return chart ? chart.text : null;
+        },
+        // The diagram has drawn the edited text already; chartText follows at
+        // once, so that an Undo straight after it still changes chartText.
+        chartEdit: function(edit) {
+          if (this.$refs.editor) this.$refs.editor.applyChartEdit(edit.text, edit.origin);
+          this.chartText = edit.text;
+        },
+        chartHistoryCommand: function(command) {
+          if (this.$refs.editor) this.$refs.editor.chartHistory(command);
+        },
+        chartSourceRange: function(range) {
+          if (this.$refs.editor) this.$refs.editor.markChartRange(range);
+        },
+        chartCursor: function(offset) {
+          if (this.$refs.diagram) this.$refs.diagram.cursorAt(offset);
+        },
+        openNestedChart: function(nested) {
+          if (this.$refs.editor) this.$refs.editor.openNested(nested);
+        },
+        // A state or transition chosen in the diagram: the Inspector shows it,
+        // unless the visitor is in Settings.
+        showInspector: function() {
+          if (this.chartMode && this.activeSideTab !== "settings" && this.activeSideTab !== "inspector") this.selectTab("inspector");
+        },
+        setDiagramPrefs: function(prefs) {
+          this.diagramPrefs = stored.setDiagram(prefs);
         },
         showProblem: function(problem) {
           if (problem.key && this.$refs.diagram) this.$refs.diagram.show(problem.key);
@@ -609,6 +652,7 @@
           this.sharedVisible = layout.sharedVisible;
           this.sharedWidth = layout.sharedWidth;
           this.welcomeDismissed = false;
+          this.diagramPrefs = stored.diagram();
           // The documents stay, and so does the mode they are shown in.
           if (this.chartMode) this.sideTab = "terminal";
           this.saveLayout();

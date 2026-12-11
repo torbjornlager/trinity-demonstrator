@@ -10,7 +10,8 @@ const vm = require('node:vm');
 const assert = require('node:assert/strict');
 
 const root = path.join(__dirname, '../..');
-const context = {console, Set, Map, prompt: () => null, SXML: {machineSource: text => String(text).trim()}, Vue: {markRaw: x => x}};
+const context = {console, Set, Map, prompt: () => null, SXML: {machineSource: text => String(text).trim()}, Vue: {markRaw: x => x},
+  SXMLDiagram: {normalizeExperiments: settings => Object.assign({}, settings)}};
 context.window = context;
 vm.createContext(context);
 vm.runInContext(fs.readFileSync(path.join(root, 'web/vendor/studio/js/components/diagram.js'), 'utf8'), context);
@@ -39,7 +40,7 @@ const start = go(idle, ['busy'], {on: 'start'});
 const finish = go(busy, ['idle'], {on: 'done'});
 const tick = go(busy, ['busy'], {on: 'tick(N)'});
 const later = go(busy, ['busy'], {after: '2'});
-const model = {root: {kind: 'statechart'}, byId: new Map([['idle', idle], ['busy', busy], ['end', done]]),
+const model = {root: {kind: 'statechart', key: '#root'}, nodes: [idle, busy, done], nested: new Map(), byId: new Map([['idle', idle], ['busy', busy], ['end', done]]),
   byKey: new Map([['idle', idle], ['busy', busy], ['end', done]]),
   items: new Map([start, finish, tick, later].map(t => [t.key, t])), transitions: [start, finish, tick, later]};
 for (const s of [idle, busy, done]) s.parent = model.root;
@@ -51,9 +52,12 @@ assert.equal(firedTransition(model, 'idle', ['busy'], null), start);
 const component = context.WPStudio.components.WpDiagram;
 const painted = [];
 const emitted = [];
-const d = Object.assign(component.data(), {text: '<chart/>', model,
-  diagram: {setRun: (...args) => painted.push(args), select: key => painted.push(['select', key])},
-  $emit: (...event) => emitted.push(event)});
+const d = Object.assign(component.data.call({layoutPrefs: {horizontalSpacing: 50, verticalSpacing: 50, layout: {}}}), {text: '<chart/>', model,
+  diagram: {setRun: (...args) => painted.push(args), select: key => painted.push(['select', key]), collapsed: new Set(), tool: null,
+    closeEditor() {}, _renderStateBar() {}},
+  $refs: {},
+  // The selection's place in the source is not followed here.
+  $emit: (...event) => { if (event[0] !== 'source-range') emitted.push(event); }});
 for (const [name, method] of Object.entries(component.methods)) d[name] = method.bind(d);
 for (const [name, getter] of Object.entries(component.computed)) Object.defineProperty(d, name, {get: getter.bind(d)});
 d.seen = new Set();

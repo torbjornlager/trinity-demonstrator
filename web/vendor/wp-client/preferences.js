@@ -26,6 +26,9 @@
   var UI_KEY = "wps.ui.v1";
   var LAYOUT_KEY = "wps.layout.v1";
   var WELCOME_KEY = "wps.welcomeDismissed";
+  // Web Prolog Studio's diagram: spacing (0 to 100 per cent, in steps of
+  // 5) and SXML Studio's advanced layout settings, which the diagram checks.
+  var DIAGRAM_KEY = "wps.diagram.v1";
   var THEMES = ["system", "light", "dark"];
   var FONT_WEIGHTS = [300, 400, 500, 600, 700];
   // The terminal shares the editor pane, where SXML Studio has its diagram:
@@ -34,7 +37,7 @@
   // each arrangement. Logger and settings are the side panel's tabs, and in
   // SXML mode (mode "statechart") the terminal, where the diagram has taken
   // its place in the editor pane.
-  var SIDE_TABS = ["terminal", "logger", "settings"];
+  var SIDE_TABS = ["inspector", "terminal", "logger", "settings"];
   var MODES = ["prolog", "statechart"];
   var VIEWS = ["source", "split", "terminal"];
   var SPLITS = ["beside", "below"];
@@ -138,6 +141,18 @@
   }
 
   // A percentage strictly between 0 and 100, to a tenth.
+  function spacing(value) {
+    return typeof value === "number" && isFinite(value) && value >= 0 && value <= 100 && value % 5 === 0 ? value : 50;
+  }
+  function normalizeDiagram(value) {
+    value = value && typeof value === "object" ? value : {};
+    return {
+      horizontalSpacing: spacing(value.horizontalSpacing),
+      verticalSpacing: spacing(value.verticalSpacing),
+      layout: value.layout && typeof value.layout === "object" && !Array.isArray(value.layout) ? value.layout : {}
+    };
+  }
+
   function share(value, fallback) {
     return typeof value === "number" && isFinite(value) && value > 0 && value < 100
       ? Math.round(value * 10) / 10 : fallback;
@@ -241,6 +256,12 @@
         writeJson(LAYOUT_KEY, next);
         return next;
       },
+      diagram: function() { return normalizeDiagram(readJson(DIAGRAM_KEY)); },
+      setDiagram: function(value) {
+        var next = normalizeDiagram(value);
+        writeJson(DIAGRAM_KEY, next);
+        return next;
+      },
       welcomeDismissed: function() { return env.storage.getItem(WELCOME_KEY) === "1"; },
       setWelcomeDismissed: function(dismissed) {
         if (dismissed) env.storage.setItem(WELCOME_KEY, "1");
@@ -249,7 +270,7 @@
       // Studio's own settings go back to their defaults. The colour mode and
       // code colouring are shared with the demonstrator and are left alone.
       resetStudio: function() {
-        [UI_KEY, LAYOUT_KEY, WELCOME_KEY].forEach(function(key) { env.storage.removeItem(key); });
+        [UI_KEY, LAYOUT_KEY, WELCOME_KEY, DIAGRAM_KEY].forEach(function(key) { env.storage.removeItem(key); });
       }
     };
   }
@@ -280,6 +301,8 @@
     UI_KEY: UI_KEY,
     LAYOUT_KEY: LAYOUT_KEY,
     WELCOME_KEY: WELCOME_KEY,
+    DIAGRAM_KEY: DIAGRAM_KEY,
+    normalizeDiagram: normalizeDiagram,
     THEMES: THEMES,
     FONT_WEIGHTS: FONT_WEIGHTS,
     UI_DEFAULTS: UI_DEFAULTS,

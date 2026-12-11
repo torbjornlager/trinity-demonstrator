@@ -368,7 +368,7 @@ async function sxmlMode(page, row) {
   await page.waitForFunction(() => document.querySelector('#chart svg.chart g.state'));
   assert.match(await cm(), /<statechart version="0.2"/, 'a new chart');
   assert.deepEqual([await page.textContent('#filename'), await where(), await sideTabs()],
-    ['untitled.sxml', 'side', ['tab-terminal*', 'tab-logger', 'tab-settings']]);
+    ['untitled.sxml', 'side', ['tab-inspector', 'tab-terminal*', 'tab-logger', 'tab-settings']]);
   assert.equal(await box(page, '#terminal'), null, 'the terminal\'s place in the pane is the diagram\'s');
   assert.ok(await box(page, '#diagram .chart-host') && await box(page, '#side-terminal .wps-terminal-host'));
   assert.equal(await page.getAttribute('.view-switch [data-view=terminal]', 'aria-label'), 'Diagram');
@@ -425,7 +425,7 @@ async function sxmlMode(page, row) {
   await idle(page, 60000);
   await page.waitForFunction(() => document.querySelectorAll('#chart svg.chart g.state').length === 2);
   assert.deepEqual([await cm(), await page.getAttribute('#mode-sxml', 'aria-selected'), await sideTabs()],
-    [chart, 'true', ['tab-terminal*', 'tab-logger', 'tab-settings']]);
+    [chart, 'true', ['tab-inspector', 'tab-terminal*', 'tab-logger', 'tab-settings']]);
   row('SXML mode: kept across a reload');
 
   // Back to Web Prolog: the program, and the terminal in the pane.
@@ -487,6 +487,145 @@ async function chartRun(page, row) {
   assert.equal(await page.$('#chart-run'), null);
   assert.deepEqual((await lit()).active, []);
   row('running chart: a changed source or Stop following ends the following');
+  await page.click('#mode-prolog');
+}
+
+// Editing a chart in SXML mode, as in SXML Studio: the Inspector, on-canvas
+// editing, the state toolbar, Delete, Undo and Redo, direction, spacing,
+// the cursor and the selection, a nested chart, and no editing while a
+// chart is followed.
+async function chartEditing(page, row) {
+  const cm = () => page.evaluate(() => document.querySelector('.source-pane .CodeMirror').CodeMirror.getValue());
+  const setChart = text => page.evaluate(text => document.querySelector('.source-pane .CodeMirror').CodeMirror.setValue(text), text);
+  const sideTabs = () => page.$$eval('#side-panel [role=tab]', tabs => tabs.map(tab => tab.id + (tab.getAttribute('aria-selected') === 'true' ? '*' : '')));
+  const states = () => page.$$eval('#chart svg.chart g.state', groups => groups.map(g => g.getAttribute('data-state')));
+  const clickState = async (id, double) => {
+    const point = await page.evaluate(([id, double]) => {
+      const g = document.querySelector('#chart svg.chart g.state[data-state="' + id + '"]');
+      const name = g.querySelector('.name');
+      const r = (double && name ? name : g).getBoundingClientRect();
+      return {x: r.x + r.width / 2, y: double && name ? r.y + r.height / 2 : r.y + 10};
+    }, [id, !!double]);
+    if (double) await page.mouse.dblclick(point.x, point.y);
+    else await page.mouse.click(point.x, point.y);
+  };
+  const settle = () => page.waitForTimeout(400);
+  await page.click('#mode-sxml');
+  await setChart('<statechart version="0.2" initial="idle">\n    <state id="idle">\n        <go on="start" to="busy"/>\n    </state>\n' +
+    '    <state id="busy">\n        <go on="done" to="idle"/>\n    </state>\n    <final id="end"/>\n</statechart>\n');
+  await page.waitForFunction(() => document.querySelectorAll('#chart svg.chart g.state').length === 3);
+  assert.deepEqual(await sideTabs(), ['tab-inspector', 'tab-terminal*', 'tab-logger', 'tab-settings']);
+
+  // A click selects: the Inspector shows the state, and its lines are marked.
+  await clickState('busy');
+  await settle();
+  assert.deepEqual(await sideTabs(), ['tab-inspector*', 'tab-terminal', 'tab-logger', 'tab-settings']);
+  assert.equal(await page.inputValue('#inspector #state-id'), 'busy');
+  assert.ok(await page.evaluate(() => document.querySelectorAll('.source-selection-gutter').length > 0), 'the selection is marked in the source');
+  assert.deepEqual(await page.$$eval('#chart .state-bar button', b => b.map(x => x.dataset.action)), ['child', 'transition', 'connect', 'delete']);
+  // The Inspector renames, with references; Undo and Redo take it back and again.
+  await page.fill('#inspector #state-id', 'working');
+  await page.press('#inspector #state-id', 'Enter');
+  await page.waitForFunction(() => /<state id="working">/.test(document.querySelector('.source-pane .CodeMirror').CodeMirror.getValue()));
+  assert.match(await cm(), /<go on="start" to="working"\/>/);
+  assert.deepEqual(await states(), ['idle', 'working', 'end']);
+  await page.click('#undo');
+  await page.waitForFunction(() => document.querySelector('#chart svg.chart g.state[data-state="busy"]'));
+  assert.doesNotMatch(await cm(), /working/);
+  await page.click('#redo');
+  await page.waitForFunction(() => document.querySelector('#chart svg.chart g.state[data-state="working"]'));
+  row('editing: the Inspector shows the state clicked and renames it; Undo and Redo');
+
+  // On the canvas: a double-click renames; the state toolbar adds a
+  // transition to a new state, named in place, undone as one edit.
+  await clickState('working', true);
+  await page.waitForSelector('#chart .inplace input');
+  assert.equal(await page.inputValue('#chart .inplace input'), 'working');
+  await page.fill('#chart .inplace input', 'busy');
+  await page.press('#chart .inplace input', 'Enter');
+  await page.waitForFunction(() => document.querySelector('#chart svg.chart g.state[data-state="busy"]'));
+  await clickState('idle');
+  await settle();
+  await page.click('#chart .state-bar button[data-action="transition"]');
+  await page.waitForSelector('#chart .inplace input');
+  await page.keyboard.type('go');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => /on="go"/.test(document.querySelector('.source-pane .CodeMirror').CodeMirror.getValue()));
+  assert.match(await cm(), /<go to="s0" on="go"\/>[\s\S]*<state id="s0"\/>/);
+  await page.click('#undo');
+  await page.waitForFunction(() => !/s0/.test(document.querySelector('.source-pane .CodeMirror').CodeMirror.getValue()));
+  // Delete removes the selected state; Ctrl or Command + Z in the diagram brings it back.
+  await clickState('end');
+  await settle();
+  await page.keyboard.press('Delete');
+  await page.waitForFunction(() => !/id="end"/.test(document.querySelector('.source-pane .CodeMirror').CodeMirror.getValue()));
+  await page.keyboard.press(process.platform === 'darwin' ? 'Meta+z' : 'Control+z');
+  await page.waitForFunction(() => /id="end"/.test(document.querySelector('.source-pane .CodeMirror').CodeMirror.getValue()));
+  row('editing: rename on the canvas, a new transition and state named in place, Delete, and undo');
+
+  // Direction is kept in the document; spacing in the browser.
+  await page.click('#direction');
+  await page.waitForFunction(() => /"@direction": "DOWN"/.test(document.querySelector('.source-pane .CodeMirror').CodeMirror.getValue()));
+  assert.equal(await page.getAttribute('#direction', 'aria-label'), 'Arrange the diagram horizontally');
+  await page.click('#spacing-h-toggle');
+  await page.$eval('#spacing-horizontal', input => { input.value = '80'; input.dispatchEvent(new Event('input', {bubbles: true})); });
+  await page.waitForFunction(() => document.querySelector('#spacing-horizontal-value').textContent === '80%');
+  assert.equal(JSON.parse(await page.evaluate(() => localStorage.getItem('wps.diagram.v1'))).horizontalSpacing, 80);
+  await page.click('#spacing-reset-horizontal');
+  await page.keyboard.press('Escape');
+  await page.click('#layout-toggle');
+  assert.equal(await page.inputValue('#layout-effort'), '7');
+  await page.click('#layout-toggle');
+  await page.click('#direction');
+  await page.waitForFunction(() => !/@direction/.test(document.querySelector('.source-pane .CodeMirror').CodeMirror.getValue()));
+  // The cursor in the source selects what it is in.
+  await page.evaluate(() => {
+    const c = document.querySelector('.source-pane .CodeMirror').CodeMirror;
+    c.focus();
+    c.setCursor(c.posFromIndex(c.getValue().indexOf('on="done"')));
+  });
+  await page.waitForFunction(() => document.querySelector('#inspector .transition-heading'));
+  assert.equal(await page.inputValue('#inspector #transition-target'), 'idle');
+  row('editing: direction in the document, spacing in the browser, and the cursor selecting');
+
+  // A nested chart opens as a document of its own; its edits go into the parent.
+  await setChart('<statechart version="0.2" initial="outer">\n    <state id="outer">\n        <spawn type="statechart"><![CDATA[\n' +
+    '            <statechart version="0.2" initial="a">\n                <state id="a">\n                    <go on="next" to="b"/>\n' +
+    '                </state>\n                <state id="b"/>\n            </statechart>\n        ]]></spawn>\n    </state>\n</statechart>\n');
+  await page.waitForFunction(() => document.querySelector('#chart svg.chart g.state[data-state="outer"]'));
+  await clickState('outer');
+  await page.waitForSelector('#inspector .wps-open-nested');
+  await page.evaluate(() => { document.querySelector('#inspector details[data-section=spawn]').open = true; });
+  await page.click('#inspector .wps-open-nested');
+  await page.waitForFunction(() => document.querySelector('#chart svg.chart g.state[data-state="b"]'));
+  assert.deepEqual([await page.textContent('#filename'), await page.getAttribute('#nested-back', 'title')],
+    ['↳ nested chart.sxml', 'Back to untitled.sxml']);
+  assert.match(await cm(), /^<statechart version="0.2" initial="a">/);
+  await clickState('b', true);
+  await page.waitForSelector('#chart .inplace input');
+  await page.fill('#chart .inplace input', 'done');
+  await page.press('#chart .inplace input', 'Enter');
+  await page.waitForFunction(() => /id="done"/.test(document.querySelector('.source-pane .CodeMirror').CodeMirror.getValue()));
+  await page.click('#nested-back');
+  await page.waitForFunction(() => document.querySelector('#chart svg.chart g.state[data-state="outer"]') && !document.querySelector('#nested-back'));
+  assert.match(await cm(), /<go on="next" to="done"\/>\n {16}<\/state>\n {16}<state id="done"\/>/);
+  assert.equal(await page.textContent('#filename'), 'untitled.sxml');
+  row('editing: a nested chart as a document of its own, written back into its parent');
+
+  // While a chart is followed, the diagram and the Inspector do not edit.
+  await run(page, 'statechart_spawn(Pid, [src_text(<editor>)]).');
+  await page.waitForSelector('#chart-run');
+  await clickState('outer');
+  await settle();
+  assert.deepEqual([await page.isDisabled('#inspector #state-id'), await page.isDisabled('#direction'),
+    await page.$$eval('#chart .state-bar:not([hidden]) button', b => b.length)], [true, true, 0]);
+  await page.keyboard.press('Delete');
+  await settle();
+  assert.match(await cm(), /id="outer"/);
+  assert.equal(await page.textContent('.editor-foot [role=status]'), 'Stop following the chart to edit it');
+  await page.click('#chart-unfollow');
+  assert.equal(await page.isDisabled('#inspector #state-id'), false);
+  row('editing: none while a chart is followed, until Stop following');
   await page.click('#mode-prolog');
 }
 
@@ -631,6 +770,7 @@ async function browserNode(browser) {
     await layout(page, row);
     await sxmlMode(page, row);
     await chartRun(page, row);
+    await chartEditing(page, row);
   } finally {
     assert.deepEqual(errors, [], 'no page errors on the browser node');
     await context.close();

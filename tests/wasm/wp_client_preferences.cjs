@@ -111,7 +111,20 @@ assert.equal(prefs.welcomeDismissed(), false);
 prefs.setWelcomeDismissed(true);
 assert.equal(prefs.welcomeDismissed(), true);
 prefs.setUi({fontSize: 110, fontWeight: 600});
+// In SXML mode the Inspector is a side panel tab too.
+browser.storage.set(p.LAYOUT_KEY, JSON.stringify({sideTab: 'inspector', mode: 'statechart'}));
+assert.equal(prefs.layout().sideTab, 'inspector');
+
+// The diagram's spacing (0 to 100 in steps of 5, else 50) and its advanced layout settings.
+assert.deepEqual(prefs.diagram(), {horizontalSpacing: 50, verticalSpacing: 50, layout: {}});
+assert.deepEqual(prefs.setDiagram({horizontalSpacing: 80, verticalSpacing: 0, layout: {effort: '20'}}),
+  {horizontalSpacing: 80, verticalSpacing: 0, layout: {effort: '20'}});
+assert.deepEqual(JSON.parse(browser.storage.get(p.DIAGRAM_KEY)), {horizontalSpacing: 80, verticalSpacing: 0, layout: {effort: '20'}});
+assert.deepEqual(prefs.setDiagram({horizontalSpacing: 81, verticalSpacing: 120, layout: ['x']}),
+  {horizontalSpacing: 50, verticalSpacing: 50, layout: {}});
+prefs.setDiagram({horizontalSpacing: 20});
 prefs.resetStudio();
+assert.equal(browser.storage.has(p.DIAGRAM_KEY), false, 'Reset all settings forgets the diagram\'s settings');
 assert.equal(prefs.welcomeDismissed(), false);
 assert.deepEqual(prefs.ui(), {fontSize: 100, fontWeight: 500});
 assert.equal(prefs.theme(), 'dark', 'resetting Studio leaves the shared colour mode alone');

@@ -347,7 +347,8 @@ Slices:
 3. Editing in the diagram, undo and redo, the Inspector as a side tab,
    nested charts, direction and spacing.
 4. SXML Studio's 17 examples, its tour and its tests; and whether the book
-   site keeps a standalone SXML Studio.
+   site keeps a standalone SXML Studio. A potential addition: its diagram
+   style settings (colours, line and border widths, label size) in Settings.
 
 **Slice 1 (done 9 December 2026).** The mode tabs (`#mode-prolog`,
 `#mode-sxml`) start the tab strip, with a star for a mode whose document has
@@ -405,6 +406,48 @@ transitions with and without inspection, sending, a final state); the
 session tests check `onTrace`; the Chrome test, on the browser node, N3
 and N4, follows a chart spawned from the editor, sends `start` and `done`
 by clicking, and checks that a changed source and Stop following end it.
+
+**Slice 3 (done 9 December 2026).** The diagram is edited as in SXML
+Studio, with its code rewritten into the Studio's components: the diagram
+(`components/diagram.js`) and a new `sxml-inspector.js` are derived from
+SXML Studio's `app.js` (with the sections of its `studio-chrome.js` and the
+subchart tools of its `studio-tools.js`), and its `studio-model.js` is
+copied unchanged (PROVENANCE.json). A click selects a state or transition
+and shows it in the Inspector, a new side tab before the terminal in SXML
+mode (the side panel's tabs are Inspector, Terminal, Logger and Settings
+there); a double-click renames a state or edits a transition's trigger and
+guard on the canvas, or adds a state; the selected state's toolbar adds a
+child, a transition to a new state (named in place), or a transition to a
+state chosen with the Transition tool, or deletes it; Delete and Escape
+work as there. The Inspector has SXML Studio's fields and sections:
+ID, type, initial, history, description, datamodel, entry and exit actions,
+child states, transitions in priority order, deferred events, actors,
+collapse, duplicate and move, and for a transition its target, trigger,
+guard, actions and priorities. Every edit changes the model's document and
+is written back to the source with SXML Studio's format-keeping
+serializer, as one undoable change in the editor that replaces only what
+differs; the selection is marked in the source's gutter, and the cursor in
+the source selects. Direction is kept in the document, as there; the
+spacing and advanced layout panels (with the selected parallel state's
+region arrangement) open below their buttons in the diagram's toolbar, and
+spacing and layout are kept in this browser (`wps.diagram.v1`, forgotten by
+Reset all settings). An inline chart opens as a document of its own in the
+SXML tab, named "↳ title.sxml" with a back button; its edits are written
+into its parent's `<spawn>` as SXML Studio writes them, and Save, Open, New
+and rename go back to the parent first. Three choices differ from SXML
+Studio: Undo and Redo are in the source toolbar, for either document,
+because the diagram's pane is narrow beside the shared database (they are
+hidden in a source pane under 340px, where Ctrl or Command + Z remain, also
+in the diagram); while a chart is followed the diagram and the Inspector do
+not edit, as SXML Studio's do not while a chart runs, until Stop following;
+and SXML Studio's diagram style settings (colours and line widths) are not
+offered yet. Tests: the preferences test covers the Inspector tab and the
+diagram's settings; the Chrome test, on the browser node, the Inspector
+renaming with references, Undo and Redo, renaming on the canvas, a new
+transition and state named in place and undone as one edit, Delete and
+Ctrl or Command + Z in the diagram, direction, spacing, the cursor
+selecting a transition, a nested chart edited and written back, and no
+editing while a chart is followed.
 
 ## Phases
 
@@ -972,6 +1015,7 @@ decided; each is a potential addition.
 | 9 Dec 2026 | 5 | Browser node's shared database as a document: the program editor's toolbar, Open from a node, and Apply to restart the browser node with it |
 | 9 Dec 2026 | SXML 1 | SXML mode: mode tabs with a document each, the diagram where the terminal is, Format XML, problems, Save diagram, and the terminal in the side panel |
 | 9 Dec 2026 | SXML 2 | Running charts: traces from every node kind to the diagram, the followed chart's states and fired transitions lit, and a click on a transition sending its event |
+| 9 Dec 2026 | SXML 3 | Editing in the diagram and the Inspector, Undo and Redo, direction, spacing and layout, and nested charts as documents |
 
 ## Serving
 

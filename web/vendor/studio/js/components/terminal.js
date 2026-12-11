@@ -254,6 +254,9 @@
           this.setState('waiting');
           return;
         }
+        // Before the terminal is mounted (its Teleport can mount it late),
+        // mounting starts it.
+        if (!this.term) return;
         if (!this.toplevel) {
           // Not while disconnected: only Reconnect starts again.
           if (this.state === 'waiting') this.start();

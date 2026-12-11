@@ -1,7 +1,7 @@
 /* Web Prolog Studio icons: <wp-icon name="...">. The SVG paths up to "vspace"
    are a selection copied unchanged from SXML Studio's js/studio-chrome.js
-   (see ../../css/PROVENANCE.json); the diagram-only ones are left out until
-   the SXML diagram is adopted. The rest are new here. */
+   (see ../../css/PROVENANCE.json), with its diagram editing icons (connect,
+   transition, inspect) after them. The rest are new here. */
 (function(root) {
   'use strict';
   var paths = {
@@ -36,6 +36,9 @@
     'flow-down': 'M4 3h5v5H4z M15 16h5v5h-5z M9 5.5h8.5V12',
     hspace: 'M4 4v16 M20 4v16 M8 12h8 M10.5 9.5L8 12l2.5 2.5 M13.5 9.5L16 12l-2.5 2.5',
     vspace: 'M4 4h16 M4 20h16 M12 8v8 M9.5 10.5L12 8l2.5 2.5 M9.5 13.5L12 16l2.5-2.5',
+    connect: 'M2 7h5v10H2z M17 7h5v10h-5z M7 12h10 M13 9l3 3-3 3',
+    transition: 'M11 5h11v14H11z M2 12h9 M7 8l4 4-4 4 M14 12h5 M16.5 9.5v5',
+    inspect: 'M4 5h16 M4 12h16 M4 19h16 M8 3v4 M16 10v4 M10 17v4',
     // New in Web Prolog Studio.
     terminal: 'M3 4h18v16H3z M7 9l3 3-3 3 M12 15h5',
     logger: 'M8 6h12 M8 12h12 M8 18h12 M4 6h.01 M4 12h.01 M4 18h.01',
@@ -70,7 +73,31 @@
     }
   };
 
+  // The same icon as a DOM element, for what is drawn without Vue: the
+  // diagram's state bar asks SXML Studio's chrome (SXMLChrome.icon) for its
+  // icons, which this page gives it from here.
+  function iconElement(name) {
+    var ns = 'http://www.w3.org/2000/svg';
+    var svg = root.document.createElementNS(ns, 'svg');
+    var path = root.document.createElementNS(ns, 'path');
+    var head;
+    [['viewBox', '0 0 24 24'], ['fill', 'none'], ['stroke', 'currentColor'], ['stroke-width', '1.7'], ['stroke-linecap', 'round'],
+      ['stroke-linejoin', 'round'], ['aria-hidden', 'true'], ['class', 'ui-icon']].forEach(function(a) { svg.setAttribute(a[0], a[1]); });
+    path.setAttribute('d', paths[name] || paths.state);
+    svg.appendChild(path);
+    if (arrowheads[name]) {
+      head = root.document.createElementNS(ns, 'path');
+      head.setAttribute('d', arrowheads[name]);
+      head.setAttribute('fill', 'currentColor');
+      head.setAttribute('stroke', 'none');
+      svg.appendChild(head);
+    }
+    return svg;
+  }
+
   root.WPStudio = root.WPStudio || {components: {}};
   root.WPStudio.iconPaths = paths;
+  root.WPStudio.iconElement = iconElement;
+  root.SXMLChrome = root.SXMLChrome || {icon: iconElement};
   root.WPStudio.components.WpIcon = WpIcon;
 }(typeof window !== 'undefined' ? window : this));

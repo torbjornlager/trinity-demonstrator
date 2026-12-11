@@ -226,3 +226,36 @@ body.light .wps-terminal-host .terminal-output .wps-terminal-timing,body.light .
 .wps-chart-run{display:inline-flex;align-items:center;gap:4px;min-width:0}
 .wps-diagram #chart-run{display:inline-flex;align-items:center;gap:6px;min-width:0;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--accent);font-size:calc(11px * var(--ui-font-scale,1))}
 .wps-chart-run-dot{flex:none;width:7px;height:7px;border-radius:50%;background:var(--active-stroke,var(--accent))}
+/* The diagram's layout panels: SXML Studio's spacing and Advanced layout
+   popovers, opened below their buttons in the diagram's toolbar. */
+.wps-diagram-layout{position:relative}
+.wps-diagram .chart-toolbar button[aria-expanded=true]{background:var(--accent-bg);color:var(--accent)}
+.wps-menu.wps-diagram-panel{left:0;right:auto;width:min(280px,calc(100vw - 24px));padding:14px 16px;font-size:calc(12px * var(--ui-font-scale,1))}
+.wps-diagram-panel h3{margin:0 0 10px;font-size:calc(14px * var(--ui-font-scale,1))}
+.wps-diagram-panel h4{margin:0;font-size:calc(13px * var(--ui-font-scale,1));font-weight:600;overflow-wrap:anywhere}
+.wps-diagram-panel section + section{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}
+.wps-diagram-panel label{display:block;margin:12px 0 4px}
+.wps-diagram-panel .spacing-control{margin:0}
+.wps-diagram-panel .spacing-control label{margin:0}
+.wps-diagram-panel select{width:100%;padding:5px 6px;background:var(--editor);color:var(--fg);border:1px solid var(--line);border-radius:4px;font:inherit}
+.wps-menu.wps-diagram-panel button{display:inline-flex;width:auto;margin-top:10px;padding:4px 8px;border:1px solid var(--line);background:var(--raised);font-size:calc(11px * var(--ui-font-scale,1))}
+.wps-diagram-panel .spacing-control button{grid-column:1 / -1;justify-self:start}
+.wps-diagram-panel .hint{margin:10px 0 0;color:var(--muted);font-size:calc(11px * var(--ui-font-scale,1));line-height:1.5}
+/* The Inspector tab, and its collapse button. */
+#side-panel .wps-side-inspector{overflow:auto}
+#inspector .wps-collapse{margin-top:14px}
+/* The way back from a nested chart to its parent, before its name. */
+#nested-back{flex:none;min-width:24px;height:26px;padding:0 6px;font-size:calc(16px * var(--ui-font-scale,1));line-height:1}
+/* The diagram's toolbar in a narrow pane: tighter, and the zoom level only
+   in the zoom buttons' titles. */
+.wps-diagram{container:wps-diagram / inline-size}
+@container wps-diagram (max-width:380px){
+  .wps-diagram .chart-toolbar{padding-inline:8px;gap:4px}
+  .wps-diagram #zoom{display:none}
+}
+/* Undo and Redo where the source toolbar has room for them on its row;
+   in a narrower source pane Ctrl or Command + Z (and Shift) remain. */
+.source-pane{container:wps-source / inline-size}
+@container wps-source (max-width:339px){
+  .source-toolbar .wps-undo-group{display:none}
+}

@@ -18,7 +18,17 @@
    node's shared database has its own editor to the left of all that, in the
    "shared" slot, with its own divider, and its own part of the tab strip
    (#shared-tab, which that editor fills); the Shared DB button shows and
-   hides it. */
+   hides it.
+   Undo and Redo in the toolbar act on the document shown. In SXML mode
+   the diagram edits the SXML document through applyChartEdit (each edit
+   one undoable change, so Undo and Redo take back edits made either way;
+   the diagram's Ctrl or Command + Z come here as chartHistory), marks its
+   selection in the gutter (markChartRange) and hears where the cursor is
+   (chart-cursor). An inline chart opens as a document of its own
+   (openNested), shown as "↳ title.sxml" with a way back to its parent; its
+   edits are written back into the parent's <spawn> as SXML Studio writes
+   them, and Save, Open, New and rename act on the parent, going back to it
+   first. */
 (function(root) {
   'use strict';
   var docs = root.WPStudio && root.WPStudio.documents;
@@ -33,6 +43,41 @@
   };
 
   function otherMode(mode) { return mode === 'statechart' ? 'prolog' : 'statechart'; }
+
+  // The spawn elements of inline charts, in document order.
+  function chartSpawns(doc) {
+    return Array.prototype.slice.call(doc.querySelectorAll('spawn')).filter(function(e) { return e.getAttribute('type') === 'statechart'; });
+  }
+
+  // A CodeMirror document's text changed to `text` with one edit: only the
+  // part between the common start and end is replaced, so the cursor and
+  // the marks elsewhere stay where they are.
+  function replaceText(doc, text, origin) {
+    var old = doc.getValue();
+    var start = 0;
+    var end = 0;
+    if (old === text) return false;
+    while (start < old.length && start < text.length && old[start] === text[start]) start++;
+    while (end < old.length - start && end < text.length - start && old[old.length - 1 - end] === text[text.length - 1 - end]) end++;
+    doc.replaceRange(text.slice(start, text.length - end), doc.posFromIndex(start), doc.posFromIndex(old.length - end), origin || undefined);
+    return true;
+  }
+
+  // A nested chart's text put into its <spawn> in the parent's text, as
+  // SXML Studio's writeBack; null when the parent no longer has it.
+  function nestedInto(parentText, index, text) {
+    var parsed = root.SXML.parse(parentText);
+    var el = parsed.doc ? chartSpawns(parsed.doc)[index] : null;
+    var snap;
+    var place;
+    if (!el) return null;
+    if (root.SXML.dedent(el.textContent) === root.SXML.dedent(text)) return parentText;
+    snap = root.SXML.snapshot(parentText, parsed.doc);
+    place = snap && snap.map.get(el);
+    root.SXML.setNested(parsed.doc, el, text, place ? place.indent : '        ');
+    return root.SXML.serialize(parsed.doc, {snapshot: snap,
+      spaceSlash: (parentText.match(/" \/>/g) || []).length > (parentText.match(/"\/>/g) || []).length});
+  }
 
   // A mode's document as kept from the last visit, or a new one.
   function storedDocument(mode, storage) {
@@ -70,8 +115,9 @@
     },
     // mode-changed: 'prolog' or 'statechart'. chart-text: the SXML document's
     // text, soon after it changes. show-problem: a problem was chosen.
+    // chart-cursor: the cursor's offset in the SXML document.
     emits: ['document-changed', 'set-view', 'set-split', 'resize-source', 'toggle-shared', 'resize-shared',
-      'mode-changed', 'chart-text', 'chart-name', 'show-problem'],
+      'mode-changed', 'chart-text', 'chart-name', 'show-problem', 'chart-cursor'],
     data: function() {
       var mode = MODES[this.initialMode] ? this.initialMode : 'prolog';
       return Object.assign(actions.data(MODES[mode]), {
@@ -79,6 +125,10 @@
         // The other mode's name and dirty mark, for its tab.
         otherName: '',
         otherDirty: false,
+        // The parents of the nested chart shown, outermost first: [{title}].
+        nestedPath: [],
+        // What the document shown can undo and redo.
+        history: {undo: 0, redo: 0},
         message: '',
         cursor: {line: 1, ch: 1},
         editor: null,
@@ -91,7 +141,9 @@
             {id: 'open', icon: 'folder', label: 'Open document', action: 'openDocument'},
             {id: 'save', icon: 'download', label: 'Save document', action: 'saveDocument'},
             {id: 'save-as', icon: 'copy', label: 'Save as', action: 'saveDocumentAs'}]}
-        ]
+        ],
+        undoTitle: 'Undo edit (Ctrl or Command + Z)',
+        redoTitle: 'Redo edit (Ctrl or Command + Shift + Z)'
       });
     },
     computed: {
@@ -100,8 +152,15 @@
       prologDirty: function() { return this.chartMode ? this.otherDirty : this.dirty; },
       chartDirty: function() { return this.chartMode ? this.dirty : this.otherDirty; },
       paneLabel: function() { return this.chartMode ? 'Diagram' : 'Terminal'; },
-      // The SXML document's name, whichever mode is shown.
-      chartName: function() { return this.chartMode ? this.name : this.otherName; },
+      // The SXML document's name, whichever mode is shown: a nested chart's
+      // own name while it is open.
+      chartName: function() { return this.chartMode ? this.shownName : this.otherName; },
+      nested: function() { return this.nestedPath.length > 0; },
+      shownName: function() { return this.nested ? '↳ ' + this.nestedPath[this.nestedPath.length - 1].title + '.sxml' : this.name; },
+      backTitle: function() {
+        var path = this.nestedPath;
+        return path.length ? 'Back to ' + (path.length > 1 ? '↳ ' + path[path.length - 2].title + '.sxml' : this.name) : '';
+      },
       problemsShown: function() { return this.chartMode && this.problems.length > 0; },
       kindLabel: function() { return this.kind === 'statechart' ? 'SXML' : 'Web Prolog'; },
       footText: function() {
@@ -173,7 +232,11 @@
         var at = self.editor.getCursor();
         self.cursor = {line: at.line + 1, ch: at.ch + 1};
         self.message = '';
+        if (self.chartMode && self.editor.hasFocus()) self.$emit('chart-cursor', self.editor.indexFromPos(at));
       });
+      // The parent documents of the nested chart shown: [{doc, index}], outermost first.
+      this.nest = [];
+      this.selectionLines = [];
       this.dirty = docs.isDirty(this.document(), active.text);
       if (migrated) {
         this.saveStash();
@@ -183,6 +246,7 @@
       if (active.draft) this.say('Recovered unsaved changes to ' + this.name);
       this.$emit('chart-text', chart.text);
       this.$emit('chart-name', this.chartName);
+      this.emitHistory();
       this.onPageHide = function() { self.saveRecovery(); };
       this.onBeforeUnload = function(event) {
         if (!self.saveRecovery() && self.dirty) { event.preventDefault(); event.returnValue = ''; }
@@ -212,7 +276,7 @@
       // document, which src_text(<editor>) sends, whichever mode is shown.
       modeDocument: function(mode) {
         if (!this.editor) return null;
-        if (mode === this.mode) return {label: this.name, kind: mode, text: this.editor.getValue()};
+        if (mode === this.mode) return {label: this.shownName, kind: mode, text: this.editor.getValue()};
         return {label: this.stash.name, kind: mode, text: this.stash.doc.getValue()};
       },
       programDocument: function() { return this.modeDocument('prolog'); },
@@ -221,6 +285,8 @@
       setMode: function(mode) {
         var shown;
         if (!MODES[mode] || mode === this.mode || !this.editor) return;
+        this.closeNested(true);
+        this.markChartRange(null);
         root.clearTimeout(this.recoveryTimer);
         // The marked line belongs to the document being put away.
         if (this.errorLine) this.editor.removeLineClass(this.errorLine, 'background', 'err-line');
@@ -242,6 +308,7 @@
         this.markErrorLine();
         this.message = '';
         this.$emit('mode-changed', mode);
+        this.emitHistory();
         this.refreshSoon();
       },
       // The other mode's recovery record, as setMode last left it.
@@ -255,17 +322,146 @@
       replaceDocument: function(name, text, handle) {
         var previous = this.mode;
         var replaced;
+        this.closeNested(true);
         this.setMode(docs.kindForName(name));
         replaced = actions.methods.replaceDocument.call(this, name, text, handle);
         if (!replaced) this.setMode(previous);
         else if (this.chartMode) this.emitChartText(true);
+        this.emitHistory();
         return replaced;
+      },
+      // The document actions act on a nested chart's parent: they go back to it first.
+      newDocument: function() { this.closeNested(true); return actions.methods.newDocument.call(this); },
+      openDocument: function() { this.closeNested(true); return actions.methods.openDocument.call(this); },
+      saveDocument: function() { this.closeNested(true); return actions.methods.saveDocument.call(this); },
+      saveDocumentAs: function() { this.closeNested(true); return actions.methods.saveDocumentAs.call(this); },
+      startRename: function() { this.closeNested(true); return actions.methods.startRename.call(this); },
+      // The recovery record and the dirty mark are the parent's while a nested chart is shown.
+      topText: function() { return this.nest && this.nest.length ? this.nest[0].doc.getValue() : this.editor.getValue(); },
+      markChanged: function() {
+        var self = this;
+        this.dirty = docs.isDirty(this.document(), this.topText());
+        root.clearTimeout(this.recoveryTimer);
+        this.recoveryTimer = root.setTimeout(function() { self.saveRecovery(); }, 400);
+      },
+      saveRecovery: function() {
+        if (this.nest && this.nest.length) this.writeBack();
+        try {
+          root.localStorage.setItem(this.documentOptions.recoveryKey, JSON.stringify(docs.recoveryRecord(this.document(), this.topText())));
+          return true;
+        } catch (error) {
+          this.say('Automatic recovery unavailable · Save your document before leaving');
+          return false;
+        }
+      },
+      // An inline chart of the SXML document shown, as a document of its own.
+      openNested: function(nested) {
+        if (!this.chartMode || !this.editor) return;
+        this.writeBack();
+        this.markChartRange(null);
+        if (this.errorLine) this.editor.removeLineClass(this.errorLine, 'background', 'err-line');
+        this.errorLine = null;
+        this.nest.push({doc: this.editor.swapDoc(root.CodeMirror.Doc(nested.text, this.editor.getOption('mode'))), index: nested.index});
+        this.nestedPath = this.nestedPath.concat([{title: nested.title}]);
+        this.say('Opened the nested chart ' + nested.title + ' · its edits go into ' + this.name);
+        this.emitChartText(true);
+        this.emitHistory();
+        this.refreshSoon();
+        this.focus();
+      },
+      // Back to the parent of the nested chart shown; all the way with `all`.
+      closeNested: function(all) {
+        var frame;
+        if (!this.nest || !this.nest.length) return;
+        this.writeBack();
+        this.markChartRange(null);
+        if (this.errorLine) this.editor.removeLineClass(this.errorLine, 'background', 'err-line');
+        this.errorLine = null;
+        do {
+          frame = this.nest.pop();
+          this.editor.swapDoc(frame.doc);
+          this.nestedPath = this.nestedPath.slice(0, -1);
+        } while (all && this.nest.length);
+        this.dirty = docs.isDirty(this.document(), this.topText());
+        this.emitChartText(true);
+        this.emitHistory();
+        this.refreshSoon();
+      },
+      // The nested chart's text, into its parent, and so on outwards.
+      writeBack: function() {
+        var text;
+        var i;
+        var next;
+        root.clearTimeout(this.writeBackTimer);
+        this.writeBackTimer = null;
+        if (!this.nest || !this.nest.length) return true;
+        text = this.editor.getValue();
+        for (i = this.nest.length - 1; i >= 0; i--) {
+          next = nestedInto(this.nest[i].doc.getValue(), this.nest[i].index, text);
+          if (next === null) {
+            this.say('The parent no longer has this nested chart · changes stay in this document only');
+            return false;
+          }
+          replaceText(this.nest[i].doc, next, '*nested');
+          text = next;
+        }
+        return true;
+      },
+      // An edit made in the diagram or the Inspector: one undoable change.
+      applyChartEdit: function(text, origin) {
+        var doc = this.chartMode ? this.editor.getDoc() : this.stash.doc;
+        var scroll = this.editor.getScrollInfo();
+        if (!replaceText(doc, text, origin)) return;
+        if (this.chartMode) this.editor.scrollTo(scroll.left, scroll.top);
+        else this.saveStash();
+      },
+      // Undo and Redo, of the document shown (each document has its own
+      // history): from the toolbar, or from the diagram's keys.
+      undoRedo: function(command) {
+        if (['undo', 'redo'].indexOf(command) < 0 || !this.editor.historySize()[command]) return;
+        this.editor[command]();
+      },
+      chartHistory: function(command) {
+        if (this.chartMode) this.undoRedo(command);
+      },
+      emitHistory: function() {
+        if (this.editor && this.editor.historySize) this.history = this.editor.historySize();
+      },
+      // The diagram's selection, marked in the gutter as SXML Studio marks
+      // it, and scrolled to when asked and none of it is in view.
+      markChartRange: function(range) {
+        var editor = this.editor;
+        var self = this;
+        var length;
+        var from;
+        var to;
+        var last;
+        var view;
+        var top;
+        var bottom;
+        if (!editor || (!range && !(this.selectionLines || []).length)) return;
+        editor.operation(function() {
+          self.selectionLines.forEach(function(line) { editor.removeLineClass(line, 'gutter', 'source-selection-gutter'); });
+          self.selectionLines = [];
+          if (!range || !self.chartMode) return;
+          length = editor.getValue().length;
+          from = editor.posFromIndex(Math.min(range.start, length));
+          to = editor.posFromIndex(Math.min(range.end, length));
+          last = to.line > from.line && to.ch === 0 ? to.line - 1 : to.line;
+          for (var line = from.line; line <= last; line++) self.selectionLines.push(editor.addLineClass(line, 'gutter', 'source-selection-gutter'));
+        });
+        if (!range || !range.scroll || !this.chartMode || editor.hasFocus()) return;
+        view = editor.getScrollInfo();
+        if (!view.clientHeight) return;
+        top = editor.charCoords(from, 'local').top;
+        bottom = editor.charCoords({line: last, ch: 0}, 'local').bottom;
+        if (bottom <= view.top || top >= view.top + view.clientHeight) editor.scrollTo(null, Math.max(0, top - Math.min(60, view.clientHeight / 4)));
       },
       emitChartText: function(now) {
         var self = this;
         root.clearTimeout(this.chartTimer);
         this.chartTimer = null;
-        if (now) { this.$emit('chart-text', this.editor.getValue()); return; }
+        if (now) { this.writeBack(); this.$emit('chart-text', this.editor.getValue()); return; }
         this.chartTimer = root.setTimeout(function() { self.emitChartText(true); }, 250);
       },
       // An edit not yet passed on goes now: before src_text(<editor>) sends
@@ -452,8 +648,12 @@
         if (!statechart && this.codeColoring === 'prolog') this.editor.addOverlay(overlay);
       },
       changed: function() {
+        if (this.chartMode) {
+          this.markChartRange(null);
+          this.emitChartText(false);
+        }
+        this.emitHistory();
         this.markChanged();
-        if (this.chartMode) this.emitChartText(false);
       },
       // Opens an example from the examples index, as a new document.
       openExample: function(example) {
@@ -484,8 +684,10 @@
         :tabindex="chartMode ? 0 : -1" title="SXML: a statechart and its diagram" @click="setMode(\'statechart\')">\
         <span class="wps-mode-label">SXML</span><span v-if="chartDirty" class="wps-mode-dirty" aria-label="Unsaved changes">*</span></button>\
     </div>\
-    <button id="filename" type="button" aria-haspopup="dialog" aria-controls="rename-document" title="Rename document"\
-      @click="startRename">{{ name }}</button>\
+    <button v-if="nested" id="nested-back" type="button" class="ui-button icon-only" :aria-label="backTitle" :title="backTitle"\
+      @click="closeNested(false)"><span aria-hidden="true">‹</span><span class="ui-button-label">{{ backTitle }}</span></button>\
+    <button id="filename" type="button" aria-haspopup="dialog" aria-controls="rename-document"\
+      :title="nested ? \'A nested chart of \' + name + \' · Rename \' + name : \'Rename document\'" @click="startRename">{{ shownName }}</button>\
     <span id="dirty" :aria-label="dirty ? \'Unsaved changes\' : null" :title="dirty ? \'Unsaved changes\' : null">{{ dirty ? \'*\' : \'\' }}</span>\
     <div class="view-switch wps-pane-switch" role="group" aria-label="Panes">\
       <button id="toggle-shared" type="button" class="ui-button" :aria-pressed="String(sharedVisible)" aria-controls="shared-db"\
@@ -524,6 +726,12 @@
           <button v-for="item in tool.items" :key="item.id" :id="item.id" type="button" class="ui-button icon-only"\
             :aria-label="item.label" :title="item.label" @click="run(item.action)">\
             <wp-icon :name="item.icon"></wp-icon><span class="ui-button-label">{{ item.label }}</span></button>\
+        </div>\
+        <div class="toolbar-group wps-undo-group" role="group" aria-label="Undo and redo edits">\
+          <button id="undo" type="button" class="ui-button icon-only" aria-label="Undo" :title="undoTitle" :disabled="!history.undo"\
+            @click="undoRedo(\'undo\')"><wp-icon name="undo"></wp-icon><span class="ui-button-label">Undo</span></button>\
+          <button id="redo" type="button" class="ui-button icon-only" aria-label="Redo" :title="redoTitle" :disabled="!history.redo"\
+            @click="undoRedo(\'redo\')"><wp-icon name="redo"></wp-icon><span class="ui-button-label">Redo</span></button>\
         </div>\
         <div class="toolbar-group" role="group" :aria-label="chartMode ? \'Source tools\' : \'Search tools\'">\
           <button id="source-search" type="button" class="ui-button icon-only" aria-label="Find and replace"\
