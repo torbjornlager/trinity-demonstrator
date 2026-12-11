@@ -983,7 +983,8 @@ decided; each is a potential addition.
    `DEVIATIONS.md`. Write it up as a plan section before building it.
    The local Prolog Web ([`LOCAL_WEB_PLAN.md`](LOCAL_WEB_PLAN.md), §7)
    proposes a way around it: start a new node with the document, and
-   restart a node to change its database.
+   restart a node to change its database. Its §13.4 records Erlang's two
+   generations of code as precedent for the generation scheme.
 5. **Several shared databases.** The pane holds one document. A list of
    recent shared databases in the Open menu would let you switch between
    them without going through files.

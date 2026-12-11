@@ -68,7 +68,8 @@ Where the local Prolog Web differs, and has something of its own to show:
 
 So the local web is close to what Erlang does with `epmd`, `peer` and
 `nodes()`. What it adds is the open web's trust model, discovery as a
-query, and the browser node.
+query, and the browser node. Section 13 goes further: the Erlang/OTP
+features that would work on the local or global Prolog Web.
 
 ## 2. What already exists
 
@@ -381,3 +382,201 @@ To decide before slices 2 and 3:
    and location wait.
 7. **Is the browser node in the network from the start** (thread 2), or
    only once traffic is drawn?
+
+Language decisions raised by section 13, for the spec or `DEVIATIONS.md`
+rather than this plan:
+
+8. **Two generations of a shared database** (§13.4), as an alternative to
+   restarting a node to change its database.
+9. **Node monitoring, groups across nodes and multicall** (§13.1–13.3):
+   whether they become built-ins of the language, or stay services a hub
+   or node offers.
+
+---
+
+## 13. Features from Erlang/OTP
+
+Recorded 12 December 2026. The Erlang facts are from general knowledge
+of Erlang/OTP and Elixir, not checked against their documentation; check
+them before building on them.
+
+Web Prolog already has many of Erlang's features: `spawn` with link and
+monitor options, `monitor/2`, `exit/2`, `register/2` and `whereis/2`,
+`Name@Node` services (Erlang's `{Name, Node}`), generic servers with
+`server_upgrade/2` (a small `code_change`), supervisors, statecharts (the
+counterpart of `gen_statem`), output sent back to whoever started an actor
+(group leaders), and the Studio's terminal on a remote node (`erl -remsh`).
+The features below go beyond those. Each says what Erlang does, what it
+would be on the Prolog Web, locally and globally, and whether it is a
+language decision.
+
+### 13.1 Monitoring a node
+
+**Erlang.** `monitor_node/2` sends `{nodedown, Node}`, and
+`net_kernel:monitor_nodes(true)` reports every node that joins or leaves.
+
+**Prolog Web.** The hub already knows when a node is up or down, so it
+can publish those changes as messages: a node, the Studio or a supervisor
+subscribes and reacts when another node goes down. Locally, this is the
+data the network view needs (§5) and the launcher-observed status of §3.4.
+Globally: "tell me when N2 goes down", subscribed through a hub.
+
+Small, and first among these. As a hub service it is not a language
+decision; as a built-in such as `monitor_node/2` it is (decision 9).
+
+### 13.2 Calling many nodes at once
+
+**Erlang.** `rpc:multicall/4` and `erpc:multicall` call one function on a
+list of nodes and collect the answers.
+
+**Prolog Web.** With discovery as a query, this gives **federated
+queries**: a question answered by every node that claims the predicate.
+
+```prolog
+?- findall(N, (node_provides(N, human/1), node_status(N, up)), Nodes),
+   multicall(Nodes, human(X), Answers).
+```
+
+`rpc/3`, `parallel/1` and the hub's register exist; what is new is the
+combination, and what the answer says about nodes that time out or
+refuse. It works the same locally and globally, and it needs `provides`
+from the hub plan's slice 2.
+
+### 13.3 Groups of actors across nodes
+
+**Erlang.** `pg` (OTP 23, replacing `pg2`) lets processes on any node
+join named groups, and `pg:get_members/1` returns them all: the basis of
+scatter-gather and pub/sub across a cluster.
+
+**Prolog Web.** Named groups of actors on several nodes; the pub/sub
+example service does this on one node. Locally, the home node holds the
+groups. Globally, a group needs a scope, such as one hub's groups, and a
+rule for who may join, which Erlang does not need because it trusts every
+node.
+
+### 13.4 Two generations of code, for changing a node's database
+
+**Erlang.** Two versions of a module can be loaded at once. A running
+process keeps the old one until it makes a fully qualified call, which
+moves it to the new version; `gen_server`'s `code_change` converts its
+state, and release upgrades (appup and relup) do this for a whole node.
+
+**Prolog Web.** This is the "generation scheme" in item 4 of the editor
+plan's shared database potential additions, with decades of production
+use behind it. A node holds two generations of its shared database: new
+actors start with the new one, running actors keep theirs until they end
+or are upgraded as `server_upgrade/2` upgrades a server, and the old
+generation goes when no actor uses it. It is the alternative to §7's
+"restart the node". **A language decision** (decision 8): Erlang is a
+precedent for the semantics, not a reason to skip the spec.
+
+### 13.5 Applications, releases and a boot server
+
+**Erlang.** An *application* bundles code, configuration, a supervision
+tree started at boot, and its dependencies; a *release* is the set of
+applications that make one node; `erl_boot_server` lets a node load its
+code from another node.
+
+**Prolog Web.** A launched node is more than a shared database. Its
+description (§4) can grow into an application: a shared database, a
+supervision tree started at boot (a counter and a pub/sub service, say),
+settings, and the services of other nodes it needs. The home node is the
+boot server, and nodes load their database from it with `src_uri/1`,
+which exists. Globally, a node's `/node_info` could describe its
+application, which is what discovery would like to read.
+
+### 13.6 Failover and takeover
+
+**Erlang.** A *distributed application* runs on one node of a list. When
+that node goes down it starts on the next (failover), and it moves back
+when the preferred node returns (takeover).
+
+**Prolog Web.** A named service that outlives its node, built from node
+monitoring (13.1) and supervisors. Locally, a lab: stop alpha, watch
+`counter@alpha` move to beta, start alpha and watch it move back.
+Globally, only between nodes with the same owner, because moving a name is
+a question of trust.
+
+### 13.7 Following messages across nodes
+
+**Erlang.** `seq_trace` puts a label on a message; every message sent
+because of it, on any node, carries the label and is reported to one
+tracer, which gives the causal chain. `sys:get_state`, `sys:trace` and
+`sys:suspend` inspect a running server, and `dbg` traces sends and
+receives.
+
+**Prolog Web.** `seq_trace` is the traffic thread (§10, thread 3): label
+a query in the Studio and draw what it causes, on every node, as a
+sequence diagram. `sys`-style inspection fits the Studio too: a server's
+state, or a server followed as the diagram follows a chart. Globally, you
+may follow only your own actors, and a node decides whether it passes
+labels on.
+
+### 13.8 Distribution as a documented protocol
+
+**Erlang.** The distribution protocol is documented, and programs in
+other languages speak it and look like Erlang nodes: C nodes through
+`erl_interface`, Java nodes through JInterface, and Elixir. The handshake
+exchanges capability flags rather than one version number. *Hidden
+nodes* connect without joining the mesh, and TLS and other carriers can
+be used.
+
+**Prolog Web.** The shape of the
+[distribution agenda](DISTRIBUTION_AGENDA.md). Trealla, GNU Prolog and
+ECLiPSe nodes are the "C nodes"; wire protocol 2 could negotiate
+capabilities when a connection opens, not only by profile; hidden nodes
+are the observers (the hub's probes, the Studio, monitoring) that connect
+without being part of the web.
+
+### 13.9 Beyond a full mesh
+
+**Erlang.** Standard distribution is a full mesh, which stops scaling at
+a few hundred nodes. Partisan uses partial-view overlays such as
+HyParView and gossip, Riak Core uses consistent hashing, and
+Phoenix.Presence tracks who is online across nodes with CRDTs and no
+central server.
+
+**Prolog Web.** The hub plan's slice 4, federation between hubs: hubs
+gossip their registers, presence ("who is up") is a CRDT so hubs agree
+without a master, and no hub is the only root. Global only.
+
+### 13.10 A precedent for the launcher: Livebook
+
+Elixir's Livebook can run a notebook on a node it starts, or attach it to
+a node that is running: the launcher of §3 and "connect the terminal to
+this node" of §5, in a tool people use. Worth studying before the admin
+panel is designed.
+
+### 13.11 Testing concurrency
+
+**Erlang.** QuickCheck and PropEr have state-machine testing, with PULSE
+for concurrency, and Concuerror explores how processes interleave.
+
+**Prolog Web.** Cross-node conformance (item 2 of the distribution
+agenda) as state-machine property tests run against every kind of node,
+with the model written as a statechart.
+
+### 13.12 What does not carry over
+
+- **The trust model.** Shared cookies, any node running any code (`rpc`
+  to `os:cmd`), and transitive full-mesh connections are wrong for an
+  open web. Every feature above needs a scope and a permission that
+  Erlang never needed.
+- **NIFs and ports as Erlang uses them.** They bring native code into a
+  node, which is not for nodes open to strangers. Web Prolog's way is
+  services such as JEV and the model service, reached as actors.
+- **Shared mutable tables (ETS).** They would change Web Prolog's model,
+  in which a node's shared database is fixed for its lifetime and state is
+  held in actors. Mnesia's replicated read-only tables fit better, and the
+  hub's generation-buffered replica already works that way.
+
+### 13.13 What to take first
+
+- **For the local web:** node monitoring (13.1) and failover (13.6), which
+  make the network view and its labs come alive, and applications (13.5),
+  where the `local_node/2` description grows.
+- **Local and global:** federated queries (13.2) and following messages
+  (13.7), which show Web Prolog's own strengths best.
+- **Language decisions:** two generations of a database (13.4) for
+  changing a node's database, and Erlang's protocol (13.8) as a model for
+  wire protocol 2.

@@ -211,6 +211,9 @@ passes item 2 with the others.
 - [THIRD_PARTY_SEND_PLAN.md](THIRD_PARTY_SEND_PLAN.md): the 24 November work
   and Phase 4 (monitor and exit parity).
 - [DISCOVERY_HUB_PLAN.md](DISCOVERY_HUB_PLAN.md): the planned registry node.
+- [LOCAL_WEB_PLAN.md](LOCAL_WEB_PLAN.md): a local Prolog Web on one
+  machine; its §13 compares Erlang/OTP's distribution, including its
+  documented protocol, capability flags and hidden nodes (§13.8).
 - [TURNKEY_NODE_REQUIREMENTS.md](TURNKEY_NODE_REQUIREMENTS.md): running a
   production node on the open web.
 - [OPEN_DECISIONS.md](OPEN_DECISIONS.md): decisions deliberately postponed.
