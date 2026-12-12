@@ -326,6 +326,8 @@ Not in the first slices, but worth designing for.
    loopback. The home node as a reverse proxy gives `alpha.localhost:3060`
    for port 3061, so nodes have names, and each is a separate origin, so
    cross-origin and WebSocket origin rules behave as between real sites.
+   **Not taken** (decision 10 in section 12): the port already makes each
+   node a separate origin, and the hub already names it.
 6. **Querying the network.** A goal such as
    `node_provides(N, human/1), node_status(N, up)` typed over the network
    lights the nodes that match: the hub plan's "filtering is query
@@ -743,7 +745,8 @@ opens no browser.
    choosing.
 2. **Names instead of ports**: thread 5's `alpha.localhost:3060`, so a
    goal reads `node('http://alpha.localhost:3060')`; until then, picking
-   a node in the node menu inserts its address.
+   a node in the node menu inserts its address. Dropped after slice 7:
+   ports stay (decision 10 in section 12).
 3. **A first lab**: a Studio tutorial section, "Your first local Prolog
    Web", with runnable goals (an rpc to alpha, a spawn on beta, alpha
    talking to beta) and what to watch in the network; the first of
@@ -871,8 +874,9 @@ launcher's items with the token, and opens the Network tab. The earlier
 menu checks read a node's name from its item. The unit test of
 `WPStudio.node.links()` checks the status, profile and port.
 
-**Then, in an order to decide:** chaos and labs (4), names per node (5),
-lifecycle as a statechart (1), the sequence diagram, and the rest.
+**Then, in an order to decide:** chaos and labs (4), lifecycle as a
+statechart (1), the sequence diagram, and the rest. Names per node (5)
+were dropped (decision 10 in section 12).
 
 ## 12. Decisions and open questions
 
@@ -901,6 +905,39 @@ To decide before slices 2 and 3:
    of it is open, or it has talked in the last two minutes** (section 11.4).
    The question was: is the browser node in the network from the start
    (thread 2), or only once traffic is drawn?
+
+Decided after slice 7 (13 December 2026):
+
+10. **A node is addressed by its port, not by a name.** Thread 5 proposed
+    `alpha.localhost:3060`, through a reverse proxy in the home node. The
+    port is enough:
+    - An origin is scheme, host and port, so each node is already a
+      separate origin, and the cross-origin and WebSocket origin rules
+      already apply between nodes as between real sites (hence the CORS
+      headers and `WP_WS_ALLOWED_ORIGINS` of slices 1 to 4).
+    - The hub already names each node: `node_url(alpha, Url)` finds its
+      address, and the Studio's Insert address and Find nodes write it.
+    - The description fixes each node's port, so the address is stable
+      across restarts.
+    - A proxy would put every call and WebSocket through the home node: an
+      extra hop, a single point of failure, and two addresses per node for
+      the traffic reporting and the CORS rules to know.
+
+    What names would have given is a cookie jar per node: cookies are
+    scoped by host, not by port, so the nodes on `localhost` share one.
+    Each node signs its anonymous visitor cookie, `wp_visitor`, with its
+    own secret and port, so it rejects the cookie another node set and
+    issues a new one in its place. Tried with alpha and beta: a call to
+    beta between alpha's first and next answers replaced alpha's cookie,
+    and alpha issued yet another, but its next answer was still right,
+    since a node never resumes another visitor's query and computes the
+    next answers again instead. So the shared jar costs recomputation and
+    an anonymous identity that keeps changing, not wrong answers. If it
+    matters later, the fix is upstream in swi-prolog-node
+    (`node_http_identity.pl`): a cookie name that includes the port on
+    plain http. Resolving `alpha.localhost` was no obstacle either: on
+    macOS it reaches loopback from SWI-Prolog's `http_open`, curl and
+    Python as well as from browsers.
 
 Language decisions raised by section 13, for the spec or `DEVIATIONS.md`
 rather than this plan:
