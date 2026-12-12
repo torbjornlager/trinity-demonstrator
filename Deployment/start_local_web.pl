@@ -3,7 +3,7 @@
 /** <file> start_local_web.pl — the home node of a local Prolog Web
 
 Starts the home node of a local Prolog Web on this machine
-(docs/LOCAL_WEB_PLAN.md, slices 1 and 2). The home node is a discovery
+(docs/LOCAL_WEB_PLAN.md, slices 1 to 3). The home node is a discovery
 hub that lists the nodes of this machine only, it serves Web Prolog
 Studio, which runs on the browser node, and it starts and stops other
 nodes on this machine:
@@ -36,9 +36,11 @@ does not set it already:
                                         (Deployment/local_web_studio.pl)
 
 It also loads the launcher (examples/services/local_web_launcher.pl),
-whose own settings are WP_LOCAL_WEB_DIR, the folder for the nodes' logs
-and the admin token (~/.local-prolog-web), and WP_LOCAL_WEB_PORTS, the
-ports for the nodes it starts (3061-3099).
+whose own settings are WP_LOCAL_WEB_DIR, the folder for the description
+of the local web (local_web.pl), the nodes' logs and the admin token
+(~/.local-prolog-web), and WP_LOCAL_WEB_PORTS, the ports for the nodes it
+starts (3061-3099). Once up, the home node starts the nodes local_web.pl
+describes, so the local web comes back after a restart.
 
 The node listens on every interface, as start_node.pl's nodes do: the
 native node cannot yet be bound to loopback alone (plan §8 and §9). The

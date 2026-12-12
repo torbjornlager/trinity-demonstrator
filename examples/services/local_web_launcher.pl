@@ -1,11 +1,17 @@
 :- module(local_web_launcher, [
     local_web_folder/1,           % -Dir
     local_web_admin_token/1,      % -Token
+    description_file/1,           % -File
+    parse_description/3,          % +Text, -Nodes, -Errors
+    apply_plan/3,                 % +Described, +Running, -Plan
     create_local_node/2,          % +Request, -Answer
     start_local_node/2,           % +Name, -Answer
     stop_local_node/2,            % +Name, -Answer
     restart_local_node/2,         % +Name, -Answer
     remove_local_node/2,          % +Name, -Answer
+    save_description/2,           % +Text, -Answer
+    apply_description/1,          % -Answer
+    update_shared_db/3,           % +Name, +Text, -Answer
     local_node/2,                 % ?Name, ?Options
     local_node_status/2,          % ?Name, -Dict
     admin_request_check/4,        % +Request, +HomePort, +Token, -Result
@@ -14,13 +20,29 @@
 
 /** <module> The launcher of a local Prolog Web
 
-The home node of a local Prolog Web (docs/LOCAL_WEB_PLAN.md §3, slice 2)
-starts and stops other nodes on this machine. Each node is a separate
-`swipl` process running Deployment/start_node.pl, as a node on another
-machine would be. The launcher:
+The home node of a local Prolog Web (docs/LOCAL_WEB_PLAN.md §3, slices 2
+and 3) starts and stops other nodes on this machine. Each node is a
+separate `swipl` process running Deployment/start_node.pl, as a node on
+another machine would be.
 
-  - records each node as a `local_node(Name, Options)` fact, the
-    description of slice 3 (plan §4);
+The web is **described** in a Prolog file, `<folder>/local_web.pl`, with
+one fact per node (plan §4):
+
+    local_node(alpha, [port(3061), profile(actor),
+                       description("Family relations"),
+                       shared_db('nodes/alpha/shared_db.pl')]).
+
+The description is a document: the hub page edits it as text, and Save
+keeps the text as written, comments included. **Apply** compares the
+description with what runs, and starts, stops or restarts nodes until
+the two match (apply_plan/3). The home node applies it when it starts,
+so the web comes back after a restart. The panel's Start and Remove
+edit the description and apply it for one node; Stop and Start on a
+described node only stop or start its process, so the network shows it
+as described but not running until it runs again.
+
+For each node the launcher:
+
   - starts the process with the node's settings from a fixed list of
     `WP_*` names (launch_environment/3), blanking every other setting
     start_node.pl reads, so that nothing of the home node's own
@@ -29,8 +51,11 @@ machine would be. The launcher:
     its name. The hub probes it and lists it as it would any node that
     opts in (plan §3.2): the node lists the hub in `discovery_hubs`;
   - watches the process, and when it exits tells the hub at once
-    (discovery_hub:node_exited/1), a launcher-observed status (§3.4);
-  - keeps each node's output in `<folder>/nodes/<name>/node.log`.
+    (discovery_hub:node_exited/1), a launcher-observed status (§3.4). A
+    node that is no longer described leaves the hub's register then;
+  - keeps its output in `<folder>/nodes/<name>/node.log`, and a shared
+    database sent from the Studio in `<folder>/nodes/<name>/shared_db.pl`
+    (plan §7).
 
 It is reached only through `POST /local-web/admin/<action>` (plan §8),
 never through /call. Every admin request must name the home node in its
@@ -40,11 +65,16 @@ in an `X-Local-Web-Token` header. The token is generated on the first
 start, kept in `<folder>/admin-token`, and printed in the console with
 a link that carries it. The actions:
 
-    status                       the nodes, the next free name and port
-    create {name, port, profile, description, shared_db}
+    status                       the nodes, what Apply would do, the next
+                                 free name and port
+    description                  the description's text and its errors
+    save {text}                  keep a new description, without applying it
+    apply                        make what runs match the description
+    create {name, port, profile, description, shared_db, shared_db_text}
                                  describe a node and start it
-    start {name}                 start a described node again
-    stop {name}, restart {name}, remove {name}
+    start {name}, stop {name}, restart {name}
+    remove {name}                no longer describe the node, and stop it
+    update_db {name, text}       restart a node with a new shared database
     log {name}                   the end of the node's log
 
 The folder is WP_LOCAL_WEB_DIR, by default ~/.local-prolog-web, and the
@@ -66,8 +96,10 @@ it uses the discovery hub of the same process (discovery_hub.pl).
 :- use_module(library(utf8)).
 
 :- dynamic
-    local_node/2,                 % Name, Options (in the order they were made)
+    description_text/1,           % the description, as text
+    local_node/2,                 % Name, Options: the description's facts, in order
     node_process/2,               % Name, Pid
+    started_with/2,               % Name, Options the running process was started with
     node_state/3,                 % Name, State, Detail
     node_hub_id/2,                % Name, Id in the hub's register
     stopping/1,                   % Name: a stop was asked for
@@ -87,6 +119,8 @@ user:node_started_hook(Port) :-
 
 profiles([isobase, isotope, actor]).
 
+max_shared_db_bytes(262144).
+
 
                 /*******************************
                 *        THE HOME NODE         *
@@ -95,7 +129,8 @@ profiles([isobase, isotope, actor]).
 %!  home_started(+Port) is det.
 %
 %   Called once the home node listens: remember its address, make sure
-%   the folder and the admin token exist, and print the links.
+%   the folder and the admin token exist, print the links, and bring the
+%   described web back.
 home_started(Port) :-
     home_url(Port, Url),
     retractall(home(_, _)),
@@ -108,7 +143,19 @@ home_started(Port) :-
     format("  Admin:   ~w/discovery-hub?token=~w~n", [Url, Token]),
     format("  (the admin link starts and stops nodes on this machine: keep it to yourself)~n"),
     format("  Folder:  ~w~n", [Dir]),
-    flush_output.
+    load_description(Errors),
+    description_file(File),
+    forall(member(E, Errors), report_description_error(File, E)),
+    aggregate_all(count, local_node(_, _), Count),
+    (   Count > 0
+    ->  format("  Starting the ~D node(s) ~w describes~n", [Count, File])
+    ;   true
+    ),
+    flush_output,
+    apply_description(_).
+
+report_description_error(File, error(Line, Reason, Detail)) :-
+    format(user_error, "  ~w:~w: ~w ~w~n", [File, Line, Reason, Detail]).
 
 home_url(Port, Url) :-
     (   getenv('WP_PUBLIC_URL', Url0), Url0 \== ''
@@ -176,13 +223,270 @@ port_range(Lo, Hi) :-
 
 
                 /*******************************
+                *        THE DESCRIPTION       *
+                *******************************/
+
+%!  description_file(-File) is det.
+description_file(File) :-
+    local_web_folder(Dir),
+    directory_file_path(Dir, 'local_web.pl', File).
+
+default_description("\c
+% The local Prolog Web on this machine (docs/LOCAL_WEB_PLAN.md, section 4).
+%
+% One local_node(Name, Options) fact per node. The home node starts the
+% nodes described here when it starts, and Apply on the hub page makes
+% what runs match this file. The options are port(Port), profile(Profile)
+% (isobase, isotope or actor), description(Text) and shared_db(File), a
+% Prolog file; a relative file name is in this folder. For example:
+%
+%   local_node(alpha, [port(3061), profile(actor),
+%                      description(\"Family relations\"),
+%                      shared_db('alpha_db.pl')]).
+
+").
+
+%!  load_description(-Errors) is det.
+%
+%   Read the description file, or make it, and describe the nodes it
+%   describes without errors.
+load_description(Errors) :-
+    description_file(File),
+    (   exists_file(File)
+    ->  read_file_to_string(File, Text, [encoding(utf8)])
+    ;   default_description(Text),
+        write_text(File, Text)
+    ),
+    parse_description(Text, Nodes, Errors),
+    with_mutex(local_web_launcher, set_description(Text, Nodes)).
+
+set_description(Text, Nodes) :-
+    retractall(description_text(_)),
+    assertz(description_text(Text)),
+    retractall(local_node(_, _)),
+    forall(member(node(Name, Options, _, _), Nodes),
+           assertz(local_node(Name, Options))).
+
+write_text(File, Text) :-
+    setup_call_cleanup(open(File, write, Out, [encoding(utf8)]),
+                       write(Out, Text),
+                       close(Out)).
+
+current_description(Text) :-
+    (   description_text(Text0)
+    ->  Text = Text0
+    ;   default_description(Text)
+    ).
+
+%!  parse_description(+Text, -Nodes, -Errors) is det.
+%
+%   Nodes are node(Name, Options, From, To), where From and To are the
+%   character offsets of the fact in Text, its full stop and line end
+%   included. Options are, in this order, port(Port), profile(Profile),
+%   description(Atom) and shared_db(File), File absolute or ''. Errors
+%   are error(Line, Reason, Detail); a fact with an error is not a node.
+%   Reading stops at the first syntax error.
+parse_description(Text, Nodes, Errors) :-
+    setup_call_cleanup(open_string(Text, In),
+                       read_terms(In, Text, Terms, SyntaxErrors),
+                       close(In)),
+    check_terms(Terms, [], [], Nodes, CheckErrors),
+    append(CheckErrors, SyntaxErrors, Errors).
+
+read_terms(In, Text, Terms, Errors) :-
+    catch(read_term(In, Term, [subterm_positions(Pos), term_position(TermPos),
+                               variable_names(_)]),
+          Error, true),
+    (   nonvar(Error)
+    ->  syntax_error_info(Error, Line, Detail),
+        Terms = [], Errors = [error(Line, syntax_error, Detail)]
+    ;   Term == end_of_file
+    ->  Terms = [], Errors = []
+    ;   stream_position_data(line_count, TermPos, Line),
+        position_range(Pos, From, To0),
+        clause_end(Text, To0, To),
+        Terms = [term(Term, Line, From, To)|Rest],
+        read_terms(In, Text, Rest, Errors)
+    ).
+
+syntax_error_info(error(syntax_error(What), Context), Line, Detail) :-
+    !,
+    ( Context = stream(_, Line, _, _) -> true ; Line = 0 ),
+    term_to_atom(What, Detail).
+syntax_error_info(Error, 0, Detail) :-
+    term_to_atom(Error, Detail).
+
+position_range(From-To, From, To) :- !.
+position_range(Pos, From, To) :-
+    compound(Pos),
+    arg(1, Pos, From),
+    arg(2, Pos, To).
+
+%   The offset just after the fact's full stop and the end of its line.
+%   A comment after the full stop, on the same line, belongs to the fact.
+clause_end(Text, To0, To) :-
+    (   sub_string(Text, Dot, 1, _, "."), Dot >= To0
+    ->  End0 is Dot + 1
+    ;   string_length(Text, End0)
+    ),
+    (   sub_string(Text, End0, _, 0, Rest),
+        sub_string(Rest, Nl, 1, _, "\n"),
+        sub_string(Rest, 0, Nl, _, Tail),
+        split_string(Tail, "", " \t", [Stripped]),
+        ( Stripped == "" ; sub_string(Stripped, 0, 1, _, "%") )
+    ->  To is End0 + Nl + 1
+    ;   To = End0
+    ).
+
+check_terms([], _, _, [], []).
+check_terms([term(Term, Line, From, To)|Terms], Names, Ports, Nodes, Errors) :-
+    check_term(Term, Names, Ports, Result),
+    (   Result = ok(Name, Options)
+    ->  Nodes = [node(Name, Options, From, To)|Nodes1],
+        memberchk(port(Port), Options),
+        check_terms(Terms, [Name|Names], [Port|Ports], Nodes1, Errors)
+    ;   Result = error(Reason, Detail),
+        Errors = [error(Line, Reason, Detail)|Errors1],
+        check_terms(Terms, Names, Ports, Nodes, Errors1)
+    ).
+
+%   Result is ok(Name, Options) or error(Reason, Detail).
+check_term(Term, Names, Ports, Result) :-
+    (   \+ ( compound(Term), Term = local_node(_, _) )
+    ->  term_to_atom(Term, Detail), Result = error(not_a_local_node, Detail)
+    ;   Term = local_node(Name, Options0),
+        (   \+ valid_name(Name)
+        ->  term_to_atom(Name, Detail), Result = error(bad_name, Detail)
+        ;   memberchk(Name, Names)
+        ->  Result = error(name_taken, Name)
+        ;   \+ is_list(Options0)
+        ->  term_to_atom(Options0, Detail), Result = error(options_not_a_list, Detail)
+        ;   node_options(Options0, Ports, Result0),
+            (   Result0 = ok(Options)
+            ->  Result = ok(Name, Options)
+            ;   Result = Result0
+            )
+        )
+    ).
+
+valid_name(Name) :-
+    discovery_hub:node_name(Name),
+    \+ discovery_hub:reserved_id(Name).
+
+%   Result is ok(Options) or error(Reason, Detail).
+node_options(Options0, Ports, Result) :-
+    (   member(O, Options0), \+ known_option(O)
+    ->  term_to_atom(O, Detail), Result = error(unknown_option, Detail)
+    ;   \+ memberchk(port(_), Options0)
+    ->  Result = error(missing_port, '')
+    ;   memberchk(port(Port), Options0),
+        (   \+ ( integer(Port), port_range(Lo, Hi), between(Lo, Hi, Port) )
+        ->  term_to_atom(Port, Detail), Result = error(port_out_of_range, Detail)
+        ;   memberchk(Port, Ports)
+        ->  Result = error(port_taken, Port)
+        ;   option_profile(Options0, Profile, R1),
+            option_description(Options0, Description, R2),
+            option_shared_db(Options0, SharedDb, R3),
+            (   member(refused(Reason), [R1, R2, R3])
+            ->  Result = error(Reason, '')
+            ;   Result = ok([port(Port), profile(Profile), description(Description),
+                             shared_db(SharedDb)])
+            )
+        )
+    ).
+
+known_option(port(_)).
+known_option(profile(_)).
+known_option(description(_)).
+known_option(shared_db(_)).
+
+option_profile(Options, Profile, Result) :-
+    (   memberchk(profile(P), Options)
+    ->  check_profile(P, Profile, Result)
+    ;   Profile = actor, Result = ok
+    ).
+
+option_description(Options, Description, Result) :-
+    (   memberchk(description(D), Options)
+    ->  check_description(D, Description, Result)
+    ;   Description = '', Result = ok
+    ).
+
+option_shared_db(Options, File, Result) :-
+    (   memberchk(shared_db(F), Options), F \== ''
+    ->  check_shared_db(F, File, Result)
+    ;   File = '', Result = ok
+    ).
+
+%!  format_node(+Name, +Options, -Fact) is det.
+%
+%   The fact as the description writes it, with its full stop and line
+%   end. A shared database in the folder is written relative to it.
+format_node(Name, Options, Fact) :-
+    option_value(port, Options, Port),
+    option_value(profile, Options, Profile),
+    option_value(description, Options, Description),
+    option_value(shared_db, Options, SharedDb),
+    format(string(Base), "port(~w), profile(~w)", [Port, Profile]),
+    (   Description == ''
+    ->  Parts1 = [Base]
+    ;   atom_string(Description, DS),
+        format(string(D), "description(~q)", [DS]),
+        Parts1 = [Base, D]
+    ),
+    (   SharedDb == ''
+    ->  Parts = Parts1
+    ;   folder_relative(SharedDb, Relative),
+        format(string(S), "shared_db(~q)", [Relative]),
+        append(Parts1, [S], Parts)
+    ),
+    atomic_list_concat(Parts, ', ', OptionsText),
+    format(string(Fact), "local_node(~q, [~w]).~n", [Name, OptionsText]).
+
+folder_relative(File, Relative) :-
+    local_web_folder(Dir),
+    atom_concat(Dir, '/', Prefix),
+    (   atom_concat(Prefix, Relative0, File)
+    ->  Relative = Relative0
+    ;   Relative = File
+    ).
+
+%   Edits of the description's text that keep the rest as written.
+append_fact(Text0, Fact, Text) :-
+    (   ( Text0 == "" ; string_concat(_, "\n", Text0) )
+    ->  string_concat(Text0, Fact, Text)
+    ;   atomics_to_string([Text0, "\n", Fact], Text)
+    ).
+
+replace_fact(Text0, Name, Fact, Text) :-
+    parse_description(Text0, Nodes, _),
+    memberchk(node(Name, _, From, To), Nodes),
+    sub_string(Text0, 0, From, _, Before),
+    sub_string(Text0, To, _, 0, After),
+    atomics_to_string([Before, Fact, After], Text).
+
+%   Keep a new text: parse it, and refuse it if it has errors.
+store_description(Text, Answer) :-
+    parse_description(Text, Nodes, Errors),
+    (   Errors \== []
+    ->  Answer = refused(invalid_description, Errors)
+    ;   description_file(File),
+        write_text(File, Text),
+        set_description(Text, Nodes),
+        Answer = ok
+    ).
+
+
+                /*******************************
                 *       DESCRIBING A NODE      *
                 *******************************/
 
 %!  create_local_node(+Request, -Answer) is det.
 %
 %   Request is a dict with the optional keys name, port, profile,
-%   description and shared_db. Answer is starting(Name, Port) or
+%   description, shared_db and shared_db_text: a shared database as text,
+%   kept as <folder>/nodes/<name>/shared_db.pl. The node is added to the
+%   description and started. Answer is starting(Name, Port) or
 %   refused(Reason).
 create_local_node(Request, Answer) :-
     with_mutex(local_web_launcher, create_(Request, Answer0)),
@@ -199,13 +503,27 @@ create_(Request, Answer) :-
         request_port(Request, Port, R2),
         request_profile(Request, Profile, R3),
         request_description(Request, Description, R4),
-        request_shared_db(Request, SharedDb, R5),
-        (   member(R, [R1, R2, R3, R4, R5]), R \== ok
+        request_shared_db_text(Request, DbText, R6),
+        (   DbText == none
+        ->  request_shared_db(Request, SharedDb, R5)
+        ;   R5 = ok
+        ),
+        (   member(R, [R1, R2, R3, R4, R5, R6]), R \== ok
         ->  Answer = R
-        ;   assertz(local_node(Name, [port(Port), profile(Profile),
-                                      description(Description), shared_db(SharedDb)])),
-            set_state(Name, stopped, ''),
-            Answer = starting(Name, Port)
+        ;   (   DbText == none
+            ->  true
+            ;   write_node_shared_db(Name, DbText, SharedDb)
+            ),
+            Options = [port(Port), profile(Profile), description(Description), shared_db(SharedDb)],
+            format_node(Name, Options, Fact),
+            current_description(Text0),
+            append_fact(Text0, Fact, Text),
+            store_description(Text, Stored),
+            (   Stored == ok
+            ->  set_state(Name, stopped, ''),
+                Answer = starting(Name, Port)
+            ;   Answer = refused(invalid_description)
+            )
         )
     ).
 
@@ -220,8 +538,7 @@ request_value(Request, Key, Value) :-
 request_name(Request, Name, Result) :-
     (   request_value(Request, name, Text)
     ->  (   text_atom(Text, Name),
-            discovery_hub:node_name(Name),
-            \+ discovery_hub:reserved_id(Name)
+            valid_name(Name)
         ->  ( local_node(Name, _) -> Result = refused(name_taken) ; Result = ok )
         ;   Result = refused(bad_name)
         )
@@ -233,6 +550,7 @@ next_name(Name) :-
     between(1, inf, K),
     format(atom(Name), 'node~w', [K]),
     \+ local_node(Name, _),
+    \+ node_process(Name, _),
     !.
 
 request_port(Request, Port, Result) :-
@@ -262,7 +580,9 @@ next_port(Port) :-
     !.
 
 port_described(Port) :-
-    local_node(_, Options),
+    (   local_node(_, Options)
+    ;   started_with(_, Options)
+    ),
     memberchk(port(Port), Options),
     !.
 
@@ -281,50 +601,80 @@ port_free(Port) :-
 
 request_profile(Request, Profile, Result) :-
     (   request_value(Request, profile, Text)
-    ->  (   text_atom(Text, Profile0),
-            downcase_atom(Profile0, Profile),
-            profiles(Profiles),
-            memberchk(Profile, Profiles)
-        ->  Result = ok
-        ;   Result = refused(bad_profile)
-        )
+    ->  check_profile(Text, Profile, Result)
     ;   Profile = actor,
         Result = ok
     ).
 
+check_profile(Text, Profile, Result) :-
+    (   text_atom(Text, Profile0),
+        downcase_atom(Profile0, Profile),
+        profiles(Profiles),
+        memberchk(Profile, Profiles)
+    ->  Result = ok
+    ;   Result = refused(bad_profile)
+    ).
+
 request_description(Request, Description, Result) :-
     (   request_value(Request, description, Text)
-    ->  (   ( string(Text) ; atom(Text) ),
-            atom_string(Description, Text),
-            atom_length(Description, Len), Len =< 160,
-            atom_codes(Description, Codes),
-            \+ ( member(C, Codes), C < 32 )
-        ->  Result = ok
-        ;   Result = refused(bad_description)
-        )
+    ->  check_description(Text, Description, Result)
     ;   Description = '',
         Result = ok
+    ).
+
+check_description(Text, Description, Result) :-
+    (   ( string(Text) ; atom(Text) ),
+        atom_string(Description, Text),
+        atom_length(Description, Len), Len =< 160,
+        atom_codes(Description, Codes),
+        \+ ( member(C, Codes), C < 32 )
+    ->  Result = ok
+    ;   Result = refused(bad_description)
     ).
 
 %   A Prolog file on this machine; a relative path is in the folder.
 request_shared_db(Request, File, Result) :-
     (   request_value(Request, shared_db, Text)
-    ->  (   ( string(Text) ; atom(Text) ),
-            atom_string(Path0, Text),
-            expand_file_name(Path0, [Path1|_]),
-            local_web_folder(Dir),
-            absolute_file_name(Path1, File, [relative_to(Dir)])
-        ->  (   \+ file_name_extension(_, pl, File)
-            ->  Result = refused(shared_db_not_prolog)
-            ;   \+ exists_file(File)
-            ->  Result = refused(no_such_file)
-            ;   Result = ok
-            )
-        ;   Result = refused(bad_shared_db)
-        )
+    ->  check_shared_db(Text, File, Result)
     ;   File = '',
         Result = ok
     ).
+
+check_shared_db(Text, File, Result) :-
+    (   ( string(Text) ; atom(Text) ),
+        atom_string(Path0, Text),
+        expand_file_name(Path0, [Path1|_]),
+        local_web_folder(Dir),
+        absolute_file_name(Path1, File, [relative_to(Dir)])
+    ->  (   \+ file_name_extension(_, pl, File)
+        ->  Result = refused(shared_db_not_prolog)
+        ;   \+ exists_file(File)
+        ->  Result = refused(no_such_file)
+        ;   Result = ok
+        )
+    ;   Result = refused(bad_shared_db)
+    ).
+
+%   A shared database sent as text (the Studio's document, plan §7).
+request_shared_db_text(Request, Text, Result) :-
+    (   is_dict(Request), get_dict(shared_db_text, Request, Value), Value \== null
+    ->  check_shared_db_text(Value, Text, Result)
+    ;   Text = none, Result = ok
+    ).
+
+check_shared_db_text(Value, Text, Result) :-
+    max_shared_db_bytes(Max),
+    (   string(Value), string_length(Value, Len), Len =< Max
+    ->  Text = Value, Result = ok
+    ;   string(Value)
+    ->  Text = none, Result = refused(shared_db_too_large)
+    ;   Text = none, Result = refused(bad_shared_db)
+    ).
+
+write_node_shared_db(Name, Text, File) :-
+    node_folder(Name, Dir),
+    directory_file_path(Dir, 'shared_db.pl', File),
+    write_text(File, Text).
 
 text_atom(Text, Atom) :-
     ( atom(Text) -> Atom = Text ; string(Text), atom_string(Atom, Text) ).
@@ -423,6 +773,11 @@ launch_(Name, Answer) :-
     ;   node_process(Name, _)
     ->  Answer = refused(already_running)
     ;   local_node(Name, Options),
+        option_value(port, Options, Port),
+        \+ port_free(Port)
+    ->  set_state(Name, failed, 'its port is in use'),
+        Answer = refused(port_in_use)
+    ;   local_node(Name, Options),
         launch_environment(Name, Options, Environment),
         node_folder(Name, Dir),
         node_log(Name, LogFile),
@@ -447,6 +802,8 @@ launch_(Name, Answer) :-
     ->  (   Started == true
         ->  retractall(stopping(Name)),
             assertz(node_process(Name, Pid)),
+            retractall(started_with(Name, _)),
+            assertz(started_with(Name, Options)),
             set_state(Name, starting, ''),
             thread_create(watch(Name, Pid), _, [detached(true)]),
             option_value(port, Options, Port),
@@ -501,27 +858,36 @@ wait_until_up(Health, Name, Pid, Tries) :-
     ).
 
 %   The process's life: when it exits, say so in the log and to the hub.
+%   A node that is no longer described is forgotten, and leaves the hub's
+%   register.
 watch(Name, Pid) :-
     catch(process_wait(Pid, Status), _, Status = unknown),
     with_mutex(local_web_launcher,
                ( retractall(node_process(Name, Pid)),
+                 retractall(started_with(Name, _)),
                  (   retract(stopping(Name))
                  ->  State = stopped, Detail = ''
                  ;   State = exited, exit_text(Status, Detail)
                  ),
                  (   local_node(Name, _)
-                 ->  set_state(Name, State, Detail)
-                 ;   retractall(node_state(Name, _, _))
-                 )
+                 ->  set_state(Name, State, Detail),
+                     Forget = false
+                 ;   retractall(node_state(Name, _, _)),
+                     Forget = true
+                 ),
+                 ( node_hub_id(Name, Id) -> true ; Id = none ),
+                 ( Forget == true -> retractall(node_hub_id(Name, _)) ; true )
                )),
     catch(( node_log(Name, LogFile),
             setup_call_cleanup(open(LogFile, append, Log),
                                format(Log, "--- ~w: ~w ---~n", [Name, Status]),
                                close(Log)) ),
           _, true),
-    (   node_hub_id(Name, Id)
-    ->  catch(discovery_hub:node_exited(Id), _, true)
-    ;   true
+    (   Id == none
+    ->  true
+    ;   Forget == true
+    ->  catch(discovery_hub:deregister_node(Id), _, true)
+    ;   catch(discovery_hub:node_exited(Id), _, true)
     ).
 
 exit_text(exit(Code), Text) :- !, format(atom(Text), 'exit code ~w', [Code]).
@@ -540,6 +906,8 @@ answer_text(Answer, Text) :-
                 *******************************/
 
 %!  start_local_node(+Name, -Answer) is det.
+%
+%   Start a described node that does not run.
 start_local_node(Name, Answer) :-
     launch(Name, Answer0),
     ( Answer0 == ok -> Answer = starting(Name) ; Answer = Answer0 ).
@@ -547,20 +915,20 @@ start_local_node(Name, Answer) :-
 %!  stop_local_node(+Name, -Answer) is det.
 %
 %   Ask the node's process to drain and exit (SIGTERM), and kill it if it
-%   is still there ten seconds later.
+%   is still there ten seconds later. A described node stays described.
 stop_local_node(Name, Answer) :-
     with_mutex(local_web_launcher, stop_(Name, Answer)).
 
 stop_(Name, Answer) :-
-    (   \+ local_node(Name, _)
-    ->  Answer = refused(no_such_node)
-    ;   node_process(Name, Pid)
+    (   node_process(Name, Pid)
     ->  ( stopping(Name) -> true ; assertz(stopping(Name)) ),
         set_state(Name, stopping, ''),
         catch(process_kill(Pid, term), _, true),
         thread_create(kill_if_still_there(Name, Pid, 10), _, [detached(true)]),
         Answer = stopping(Name)
-    ;   Answer = refused(not_running)
+    ;   local_node(Name, _)
+    ->  Answer = refused(not_running)
+    ;   Answer = refused(no_such_node)
     ).
 
 kill_if_still_there(Name, Pid, Seconds) :-
@@ -585,18 +953,23 @@ wait_for_any_exit(Name, Seconds) :-
 
 %!  restart_local_node(+Name, -Answer) is det.
 %
-%   Stop the node if it runs, then start it again with its options. The
-%   restart runs in its own thread; Answer is restarting(Name) or
-%   refused(Reason).
+%   Stop the node if it runs, then start it again with the options the
+%   description gives it. The restart runs in its own thread; Answer is
+%   restarting(Name) or refused(Reason).
 restart_local_node(Name, Answer) :-
     (   \+ local_node(Name, _)
     ->  Answer = refused(no_such_node)
-    ;   thread_create(restart_(Name), _, [detached(true)]),
+    ;   restart_(Name),
         Answer = restarting(Name)
     ).
 
+%   The stop is asked for at once, so that the status says "stopping";
+%   waiting for the exit and starting again run in their own thread.
 restart_(Name) :-
     stop_local_node(Name, _),
+    thread_create(launch_after_exit(Name), _, [detached(true)]).
+
+launch_after_exit(Name) :-
     (   wait_for_any_exit(Name, 15)
     ->  launch(Name, _)
     ;   true
@@ -604,26 +977,127 @@ restart_(Name) :-
 
 %!  remove_local_node(+Name, -Answer) is det.
 %
-%   Stop the node, forget it, and take it out of the hub's register. Its
-%   folder and log stay.
+%   Take the node out of the description and stop it; once it has
+%   stopped it leaves the hub's register. Its folder and log stay.
 remove_local_node(Name, Answer) :-
+    with_mutex(local_web_launcher, remove_(Name, Answer0)),
+    (   Answer0 == ok
+    ->  ( node_process(Name, _) -> stop_local_node(Name, _) ; forget_stopped(Name) ),
+        Answer = removed(Name)
+    ;   Answer = Answer0
+    ).
+
+remove_(Name, Answer) :-
     (   \+ local_node(Name, _)
     ->  Answer = refused(no_such_node)
-    ;   stop_local_node(Name, _),
-        wait_for_any_exit(Name, 15),
-        with_mutex(local_web_launcher,
-                   ( retractall(local_node(Name, _)),
-                     retractall(node_state(Name, _, _)),
-                     (   retract(node_hub_id(Name, Id))
-                     ->  true
-                     ;   Id = none
-                     ) )),
-        ( Id == none -> true ; catch(discovery_hub:deregister_node(Id), _, true) ),
-        Answer = removed(Name)
+    ;   current_description(Text0),
+        replace_fact(Text0, Name, "", Text),
+        store_description(Text, Stored),
+        ( Stored == ok -> Answer = ok ; Answer = refused(invalid_description) )
     ).
+
+%   A node that no longer runs nor is described: forget it, and take it
+%   out of the hub's register.
+forget_stopped(Name) :-
+    with_mutex(local_web_launcher,
+               ( retractall(node_state(Name, _, _)),
+                 ( retract(node_hub_id(Name, Id)) -> true ; Id = none ) )),
+    ( Id == none -> true ; catch(discovery_hub:deregister_node(Id), _, true) ).
 
 stop_all :-
     forall(node_process(_, Pid), catch(process_kill(Pid, term), _, true)).
+
+
+                /*******************************
+                *     SAVE, APPLY, DATABASES   *
+                *******************************/
+
+%!  save_description(+Text, -Answer) is det.
+%
+%   Keep Text as the description, without starting or stopping anything:
+%   saved(Plan), with what Apply would do, or
+%   refused(invalid_description, Errors).
+save_description(Text, Answer) :-
+    with_mutex(local_web_launcher, store_description(Text, Stored)),
+    (   Stored == ok
+    ->  current_plan(Plan),
+        Answer = saved(Plan)
+    ;   Answer = Stored
+    ).
+
+%!  apply_plan(+Described, +Running, -Plan) is det.
+%
+%   Described and Running are lists of Name-Options: the description,
+%   and the nodes that run with the options they were started with. Plan
+%   is what makes them match: stop(Name) for each running node that is
+%   not described, start(Name) for each described node that does not
+%   run, and restart(Name) for each that runs with other options.
+apply_plan(Described, Running, Plan) :-
+    findall(stop(Name),
+            ( member(Name-_, Running), \+ memberchk(Name-_, Described) ),
+            Stops),
+    findall(Action,
+            ( member(Name-Options, Described),
+              (   memberchk(Name-Was, Running)
+              ->  Was \== Options, Action = restart(Name)
+              ;   Action = start(Name)
+              ) ),
+            Others),
+    append(Stops, Others, Plan).
+
+current_plan(Plan) :-
+    findall(N-O, local_node(N, O), Described),
+    findall(N-O, ( node_process(N, _), \+ stopping(N), started_with(N, O) ), Running),
+    apply_plan(Described, Running, Plan).
+
+%!  apply_description(-Answer) is det.
+%
+%   Make what runs match the description: applied(Plan). Each action is
+%   asked for before the answer, so a status read after it shows the
+%   nodes starting or stopping.
+apply_description(applied(Plan)) :-
+    with_mutex(local_web_launcher, current_plan(Plan)),
+    forall(member(Action, Plan), apply_action(Action)).
+
+apply_action(stop(Name)) :-
+    stop_local_node(Name, _).
+apply_action(start(Name)) :-
+    (   node_process(Name, _)               % still stopping: start it once it has gone
+    ->  thread_create(launch_after_exit(Name), _, [detached(true)])
+    ;   launch(Name, _)
+    ).
+apply_action(restart(Name)) :-
+    restart_(Name).
+
+%!  update_shared_db(+Name, +Text, -Answer) is det.
+%
+%   Restart the described node Name with Text as its shared database,
+%   kept as <folder>/nodes/<name>/shared_db.pl (plan §7).
+update_shared_db(Name, Value, Answer) :-
+    with_mutex(local_web_launcher, update_shared_db_(Name, Value, Answer0)),
+    (   Answer0 == ok
+    ->  restart_local_node(Name, Answer)
+    ;   Answer = Answer0
+    ).
+
+update_shared_db_(Name, Value, Answer) :-
+    (   \+ local_node(Name, _)
+    ->  Answer = refused(no_such_node)
+    ;   check_shared_db_text(Value, _, Result), Result \== ok
+    ->  Answer = Result
+    ;   check_shared_db_text(Value, Text, ok),
+        write_node_shared_db(Name, Text, File),
+        local_node(Name, Options0),
+        (   option_value(shared_db, Options0, File)
+        ->  Answer = ok
+        ;   select(shared_db(_), Options0, shared_db(File), Options),
+            format_node(Name, Options, Fact),
+            current_description(Text0),
+            replace_fact(Text0, Name, Fact, Text1),
+            store_description(Text1, Stored),
+            ( Stored == ok -> Answer = ok ; Answer = refused(invalid_description) )
+        )
+    ).
 
 
                 /*******************************
@@ -631,18 +1105,32 @@ stop_all :-
                 *******************************/
 
 %!  local_node_status(?Name, -Dict) is nondet.
+%
+%   The described nodes, then the nodes that run but are no longer
+%   described.
 local_node_status(Name, Status) :-
-    local_node(Name, Options),
+    (   local_node(Name, Options),
+        Described = true
+    ;   started_with(Name, Options),
+        \+ local_node(Name, _),
+        Described = false
+    ),
     option_value(port, Options, Port),
     option_value(profile, Options, Profile),
     option_value(description, Options, Description),
-    option_value(shared_db, Options, SharedDb),
+    option_value(shared_db, Options, SharedDb0),
+    ( SharedDb0 == '' -> SharedDb = '' ; folder_relative(SharedDb0, SharedDb) ),
     format(atom(Url), 'http://localhost:~w', [Port]),
     ( node_state(Name, State, Detail) -> true ; State = stopped, Detail = '' ),
-    ( node_process(Name, Pid) -> PidValue = Pid ; PidValue = null ),
+    ( node_process(Name, Pid) -> PidValue = Pid, Running = true ; PidValue = null, Running = false ),
     ( node_hub_id(Name, Id) -> IdValue = Id ; IdValue = null ),
+    (   Described == true, started_with(Name, Was), Was \== Options
+    ->  Changed = true
+    ;   Changed = false
+    ),
     Status = _{name:Name, port:Port, url:Url, profile:Profile, description:Description,
-               shared_db:SharedDb, state:State, detail:Detail, pid:PidValue, hub_id:IdValue}.
+               shared_db:SharedDb, state:State, detail:Detail, pid:PidValue, hub_id:IdValue,
+               described:Described, running:Running, changed:Changed}.
 
 status_reply(Reply) :-
     findall(S, local_node_status(_, S), Nodes),
@@ -650,9 +1138,25 @@ status_reply(Reply) :-
     next_name(Name),
     ( next_port(Port) -> true ; Port = null ),
     local_web_folder(Dir),
+    description_file(File),
     profiles(Profiles),
+    current_plan(Plan),
+    maplist(plan_json, Plan, Pending),
     Reply = _{nodes:Nodes, ports:[Lo, Hi], next:_{name:Name, port:Port},
-              profiles:Profiles, folder:Dir}.
+              profiles:Profiles, folder:Dir, file:File, pending:Pending}.
+
+plan_json(Action, _{action:Kind, name:Name}) :-
+    Action =.. [Kind, Name].
+
+error_json(error(Line, Reason, Detail), _{line:Line, reason:Reason, detail:DetailText}) :-
+    ( atomic(Detail) -> DetailText = Detail ; term_to_atom(Detail, DetailText) ).
+
+description_reply(Reply) :-
+    current_description(Text),
+    parse_description(Text, _, Errors),
+    maplist(error_json, Errors, ErrorsJson),
+    description_file(File),
+    Reply = _{answer:description, text:Text, file:File, errors:ErrorsJson}.
 
 %   The end of the node's log, at most Max bytes, as text.
 log_tail(Name, Max, Text) :-
@@ -756,7 +1260,7 @@ admin_handler(Request) :-
     ),
     (   Check = refused(Code, Reason)
     ->  reply_json_dict(_{answer:refused, reason:Reason}, [status(Code)])
-    ;   memberchk(content_length(Len), Request), Len > 16384
+    ;   memberchk(content_length(Len), Request), Len > 600000
     ->  reply_json_dict(_{answer:refused, reason:request_too_large}, [status(413)])
     ;   memberchk(path_info(Path), Request),
         atom_concat('/', Action, Path),
@@ -770,11 +1274,36 @@ admin_handler(Request) :-
 
 admin_action(status, _, Reply) :- !,
     status_reply(Reply).
+admin_action(description, _, Reply) :- !,
+    description_reply(Reply).
+admin_action(save, Data, Reply) :- !,
+    (   get_dict(text, Data, Text), string(Text)
+    ->  save_description(Text, Answer),
+        (   Answer = saved(Plan)
+        ->  maplist(plan_json, Plan, Pending),
+            Reply = _{answer:saved, pending:Pending}
+        ;   Answer = refused(Reason, Errors)
+        ->  maplist(error_json, Errors, ErrorsJson),
+            Reply = _{answer:refused, reason:Reason, errors:ErrorsJson}
+        ;   answer_reply(Answer, Reply)
+        )
+    ;   Reply = _{answer:refused, reason:bad_request}
+    ).
+admin_action(apply, _, Reply) :- !,
+    apply_description(applied(Plan)),
+    maplist(plan_json, Plan, Actions),
+    Reply = _{answer:applied, actions:Actions}.
 admin_action(create, Data, Reply) :- !,
     create_local_node(Data, Answer),
     answer_reply(Answer, Reply).
+admin_action(update_db, Data, Reply) :- !,
+    (   data_name(Data, Name), get_dict(text, Data, Text)
+    ->  update_shared_db(Name, Text, Answer)
+    ;   Answer = refused(bad_request)
+    ),
+    answer_reply(Answer, Reply).
 admin_action(log, Data, Reply) :- !,
-    (   data_name(Data, Name), local_node(Name, _)
+    (   data_name(Data, Name), ( local_node(Name, _) ; node_state(Name, _, _) )
     ->  log_tail(Name, 32768, Text),
         Reply = _{answer:log, name:Name, log:Text}
     ;   Reply = _{answer:refused, reason:no_such_node}

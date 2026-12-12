@@ -1,5 +1,5 @@
 'use strict';
-// The local Prolog Web, slices 1 and 2 (docs/LOCAL_WEB_PLAN.md), in real
+// The local Prolog Web, slices 1 to 3 (docs/LOCAL_WEB_PLAN.md), in real
 // Chrome against real native nodes on this machine. It starts the home node
 // (Deployment/start_local_web.pl) and one more node that asks to be listed by
 // it, then checks that:
@@ -18,7 +18,15 @@
 //   - its log is shown, and Remove takes it out of the network;
 //   - an admin request without the token, from another Origin, for another
 //     Host, or that is no POST, is refused;
-//   - without the token the panel only says where the admin link is.
+//   - without the token the panel only says where the admin link is;
+// and, for the description (slice 3), that:
+//   - a node started from the panel is a fact in the description;
+//   - a node added to the description's text is drawn dashed until Apply
+//     starts it, and one taken out is stopped by Apply;
+//   - a description with errors is not saved, and the errors are shown;
+//   - the home node brings the described web back when it starts again;
+//   - the home node's Studio, opened from the panel, starts a node with its
+//     shared database document, and restarts it with a new version.
 //
 // Run it with the environment the test tiers use (tools/setup_swi.py --shell)
 // and Playwright, for example from eclipse-node:
@@ -45,6 +53,29 @@ const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'local-web-'));
 const rows = [];
 const children = [];
 let browser = null;
+let hubNode = null;
+
+function startHome() {
+  return start('start_local_web.pl', {WP_PORT: String(HOME), WP_LOCAL_WEB_DIR: folder,
+    WP_LOCAL_WEB_PORTS: (OTHER + 1) + '-' + (OTHER + 2)});
+}
+
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+// The hub's status for a node: up, down, … or '' when it is not listed.
+async function hubStatus(id) {
+  const query = home + '/call?' + new URLSearchParams({goal: 'node_status(' + id + ',S)', template: 'S', format: 'json'});
+  try { return ((await (await fetch(query)).json()).data[0] || {}).S || ''; } catch (e) { return ''; }
+}
+
+async function until(what, test, ms) {
+  const end = Date.now() + ms;
+  for (;;) {
+    if (await test()) return;
+    if (Date.now() > end) throw new Error('timed out: ' + what);
+    await sleep(200);
+  }
+}
 
 function row(text) { rows.push(text); console.log('  ok  ' + text); }
 
@@ -75,8 +106,7 @@ async function free(port) {
 
 async function main() {
   for (const port of [HOME, OTHER, OTHER + 1, OTHER + 2]) await free(port);
-  const hubNode = start('start_local_web.pl', {WP_PORT: String(HOME), WP_LOCAL_WEB_DIR: folder,
-    WP_LOCAL_WEB_PORTS: (OTHER + 1) + '-' + (OTHER + 2)});
+  hubNode = startHome();
   const otherNode = start('start_node.pl', {WP_PORT: String(OTHER), WP_PUBLIC_URL: other, WP_PROFILE: 'isobase',
     WP_AUTH: 'open', WP_ACK_PUBLIC: 'yes', WP_DISCOVERY_HUBS: home, WP_DESCRIPTION: 'A node that asks the local hub to list it.'});
   await up(home, hubNode);
@@ -271,12 +301,25 @@ async function launcher(context, errors) {
   assert.equal((await adminRequest(good)).status, 200);
   row('admin requests without the token, from another Origin or for another Host, or no POST, are refused');
 
-  // Remove: out of the panel and the network.
-  await page.click('.ln-row[data-name="alpha"] [data-ln-act="remove"]');
-  await page.waitForFunction(() => !document.querySelector('.ln-row[data-name="alpha"]') &&
-    !document.querySelector('#network .net-node[data-key="node:alpha"]'), null, {timeout: 30000});
+  await description(page, token);
+  await restore(token);
+  await page.reload();
+  await page.waitForFunction(() => /^running$/.test((document.querySelector('.ln-row[data-name="alpha"] .ln-state') || {}).textContent || ''),
+    null, {timeout: 30000});
+  await studioLaunch(context, errors, token);
+
+  // Remove: out of the panel, the description and the network.
+  await page.reload();
+  await page.waitForSelector('.ln-row[data-name="gamma"]');
+  for (const name of ['alpha', 'gamma']) {
+    await page.click('.ln-row[data-name="' + name + '"] [data-ln-act="remove"]');
+    await page.waitForFunction(n => !document.querySelector('.ln-row[data-name="' + n + '"]') &&
+      !document.querySelector('#network .net-node[data-key="node:' + n + '"]'), name, {timeout: 30000});
+  }
   await free(OTHER + 1);
-  row('Remove stops the node and takes it out of the network');
+  await free(OTHER + 2);
+  assert.doesNotMatch(fs.readFileSync(path.join(folder, 'local_web.pl'), 'utf8'), /^local_node\(/m);
+  row('Remove stops the node and takes it out of the description and the network');
 
   // Without the token, the panel only says where the admin link is.
   const plain = await context.newPage();
@@ -288,6 +331,103 @@ async function launcher(context, errors) {
   row('without the token the panel only says where the admin link is');
   await plain.close();
   await page.close();
+}
+
+// Slice 3: the description, Save and Apply, and dashed and fading nodes.
+async function description(page, token) {
+  const file = path.join(folder, 'local_web.pl');
+  const alphaFact = 'local_node(alpha, [port(' + (OTHER + 1) + '), profile(isotope), description("Started from the panel")]).';
+  assert.ok(fs.readFileSync(file, 'utf8').includes(alphaFact), fs.readFileSync(file, 'utf8'));
+  await page.click('#ln-desc-box > summary');
+  await page.waitForFunction(f => document.getElementById('ln-text').value.includes(f), alphaFact);
+  row('a node started from the panel is a fact in the description file');
+
+  // Add beta to the text: saved, then dashed in the network until Apply starts it.
+  const withBeta = (await page.inputValue('#ln-text')) + '% beta is added by hand\nlocal_node(beta, [port(' + (OTHER + 2) + ')]).\n';
+  await page.fill('#ln-text', withBeta);
+  await page.click('#ln-save');
+  await page.waitForFunction(() => /Saved\. Apply would start beta/.test(document.getElementById('ln-desc-result').textContent));
+  await page.waitForFunction(() => /start beta/.test(document.getElementById('launch-pending-text').textContent) &&
+    document.querySelector('#network .net-node.planned[data-key="node:beta"]') &&
+    document.querySelector('.ln-row.planned[data-name="beta"]'));
+  assert.equal(fs.readFileSync(file, 'utf8'), withBeta);
+  await page.click('#ln-apply-now');
+  await page.waitForFunction(() => /^beta, up/.test((document.querySelector('#network .net-node[data-key="node:beta"]') || {getAttribute() { return ''; }}).getAttribute('aria-label')) &&
+    !document.querySelector('#network .net-node.planned') && document.getElementById('launch-pending').hidden, null, {timeout: 60000});
+  row('a node added to the description is dashed in the network until Apply starts it');
+
+  // Errors: shown, and nothing saved.
+  await page.fill('#ln-text', withBeta + 'local_node(delta, [port(1)]).\n');
+  await page.click('#ln-save');
+  await page.waitForFunction(() => /port out of range/.test(document.getElementById('ln-errors').textContent) &&
+    document.getElementById('ln-desc-result').classList.contains('bad'));
+  assert.equal(fs.readFileSync(file, 'utf8'), withBeta);
+  row('a description with errors is not saved, and its errors are shown by line');
+
+  // Take beta out again: Save and apply stops it, and it leaves the network.
+  await page.fill('#ln-text', withBeta.replace(/% beta is added by hand\n.*\n$/, ''));
+  await page.click('#ln-apply');
+  await page.waitForFunction(() => /Applied: stop beta/.test(document.getElementById('ln-desc-result').textContent));
+  await page.waitForFunction(() => !document.querySelector('.ln-row[data-name="beta"]') &&
+    !document.querySelector('#network .net-node[data-key="node:beta"]'), null, {timeout: 30000});
+  await free(OTHER + 2);
+  assert.equal(await hubStatus('beta'), '');
+  row('a node taken out of the description is stopped by Apply, and leaves the register');
+}
+
+// Slice 3: the web comes back when the home node starts again.
+async function restore(token) {
+  hubNode.kill('SIGTERM');
+  await until('the home node stops', () => hubNode.exitCode !== null, 20000);
+  await until('alpha stops with it', async () => {
+    try { await fetch('http://localhost:' + (OTHER + 1) + '/healthz'); return false; } catch (e) { return true; }
+  }, 20000);
+  hubNode = startHome();
+  await up(home, hubNode);
+  assert.match(hubNode.log(), /Starting the 1 node\(s\)/);
+  await until('alpha is up again', async () => await hubStatus('alpha') === 'up', 60000);
+  row('the home node starts the described nodes again when it starts');
+}
+
+// Slice 3: the Studio starts a node with its shared database, then restarts it with a new one.
+async function studioLaunch(context, errors, token) {
+  const studio = await context.newPage();
+  studio.on('pageerror', e => errors.push(String(e)));
+  await studio.goto(home + '/studio?token=' + token);
+  assert.equal(studio.url(), home + '/studio', 'the token leaves the address bar');
+  await studio.waitForSelector('#shared-launch:not([disabled])', {timeout: 60000});
+  const setShared = text => studio.evaluate(t => document.querySelector('.wps-shared-host .CodeMirror').CodeMirror.setValue(t), text);
+  const gammaUrl = 'http://localhost:' + (OTHER + 2);
+  await setShared('colour(sky, blue).\n');
+  await studio.click('#shared-launch');
+  await studio.waitForSelector('#launch-node[open]');
+  await studio.fill('#launch-node-name', 'gamma');
+  await studio.click('#launch-node-go');
+  await studio.waitForFunction(() => /gamma runs on port/.test(document.getElementById('launch-node-result').textContent), null, {timeout: 60000});
+  assert.equal(await studio.getAttribute('#launch-node-result a', 'href'), gammaUrl + '/studio');
+  assert.match(await (await fetch(gammaUrl + '/')).text(), /colour\(sky, blue\)/);
+  assert.equal(await hubStatus('gamma'), 'up');
+  assert.match(fs.readFileSync(path.join(folder, 'local_web.pl'), 'utf8'), /local_node\(gamma, \[port\(\d+\), profile\(actor\), shared_db\('nodes\/gamma\/shared_db\.pl'\)\]\)\./);
+  await studio.click('#launch-node-cancel');
+  row('the home node\'s Studio starts a node with its shared database document');
+
+  await setShared('colour(sky, grey).\n');
+  await studio.click('#shared-launch');
+  await studio.waitForSelector('#launch-node[open]');
+  await studio.selectOption('#launch-node-target', 'gamma');
+  await studio.click('#launch-node-go');
+  await studio.waitForFunction(() => /gamma runs on port/.test(document.getElementById('launch-node-result').textContent), null, {timeout: 60000});
+  assert.match(await (await fetch(gammaUrl + '/')).text(), /colour\(sky, grey\)/);
+  await studio.click('#launch-node-cancel');
+  row('it restarts that node with a new version of the database');
+
+  // Without the token, the Studio does not offer it.
+  const plain = await context.newPage();
+  await plain.goto(home + '/studio');
+  await plain.waitForSelector('#shared-new', {timeout: 60000});
+  assert.equal(await plain.locator('#shared-launch').count(), 0);
+  await plain.close();
+  await studio.close();
 }
 
 main().catch(error => {

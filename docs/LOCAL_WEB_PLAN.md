@@ -8,8 +8,8 @@ user starts new nodes on new ports. The hub page shows them as a network
 of local nodes in place of the globe.
 
 Status: **a plan, recorded 12 December 2026, from a brainstorm. Slices 1
-and 2 are built** (12 December 2026, branch `claude-lw`; sections 11.1 and
-11.2 say what they are and what they decided). Section 1 is the idea as proposed. Everything
+to 3 are built** (12 December 2026, branch `claude-lw`; sections 11.1 to
+11.3 say what they are and what they decided). Section 1 is the idea as proposed. Everything
 after it is a proposal unless marked as decided or built, and section 12
 lists the decisions still to make.
 
@@ -84,6 +84,7 @@ Most of the parts are built or planned:
 | A registration option for local tests and demos: `allow_unsafe_addresses(true)` accepts http and private or loopback addresses | `discovery_hub.pl` | built, but wider than loopback |
 | `allow_unsafe_addresses(loopback)`, the home node, the network view and the Studio's local node menu | section 11.1 | slice 1 built |
 | The launcher, its admin routes and the admin panel | section 11.2 | slice 2 built |
+| The description with Save and Apply, the web restored at start, and "Start a node with this database" in the Studio | section 11.3 | slice 3 built |
 | The hub page, with the register on the left and the globe on the right | `web/discovery-hub.html` | built |
 | Web Prolog Studio on the browser node, with the shared database as a document | [`EDITOR_UI_PLAN.md`](EDITOR_UI_PLAN.md) | built |
 | "Deploy to a node", as a potential addition to the shared database document | `EDITOR_UI_PLAN.md`, "The browser node's shared database: potential additions", item 4 | not decided |
@@ -536,6 +537,62 @@ What slice 2 decided, or left for later:
 a document with Apply, dashed and fading nodes, the web restored at the
 next start, and "Start a node with this database" from the Studio.
 
+### 11.3 Slice 3 as built
+
+- **The description is a file**, `local_web.pl` in the launcher's folder,
+  with one `local_node(Name, Options)` fact per node. The options are
+  `port(Port)` (required), `profile(Profile)`, `description(Text)` and
+  `shared_db(File)`; a relative file is in the folder. The first start
+  writes a file with only a comment that says so. The launcher reads it
+  with `read_term/3`, so it is data and is never consulted.
+- **It is the source of truth** (question 4). The panel's Start a node
+  appends a fact and Remove deletes one. Both edit the text, keeping
+  comments and layout as written: a comment after a fact's full stop, on
+  the same line, goes with the fact. Both then apply the change for that
+  one node. Stop, Start and Restart on a row act on the process only,
+  so a stopped node stays described.
+- **The hub page edits it as text**, in "The description" under the
+  panel, with Save, Save and apply, and Read it again. Save refuses a
+  description with errors, and lists them by line: a bad name, a port
+  outside the range or used twice, an unknown option, a bad profile or
+  description, a missing shared database file, or a syntax error. A fact
+  with an error is left out when the home node reads the file at start;
+  the console names it.
+- **Apply** compares the description with what runs, then stops each
+  running node that is not described, starts each described node that
+  does not run, and restarts each that runs with other options
+  (`apply_plan/3`). Above the rows, a bar says what Apply would do
+  whenever the two differ, with an Apply button. Since Stop leaves a node
+  described, Apply starts a stopped node again: the description wins.
+- **The web is restored** (question 5): once the home node is up, it reads
+  the description and applies it. Stopping the home node stops its nodes,
+  as in slice 2.
+- **The network shows both sides.** A described node that does not run is
+  drawn dashed, with a dashed spoke, from the moment it is described,
+  before the hub lists it. A node that runs but is no longer described is
+  drawn faded until it stops; once it has stopped it leaves the hub's
+  register. The panel's rows are marked the same way, with a note for a
+  node Apply would restart or stop.
+- **Start a node with this database** is a button in the browser node's
+  shared database pane. It appears only on the home node's Studio opened
+  with the admin token: the panel links to `/studio?token=…`, and the
+  Studio, like the hub page, keeps the token for that tab and takes it
+  out of the address bar. The button opens a dialog. The dialog starts a
+  new node (name, port, profile, description), or restarts a described
+  node with the document. The launcher writes the document to
+  `nodes/<name>/shared_db.pl` (at most 256 KB) and sets the node's
+  `shared_db` to it. The round trip of section 7 is: Open in the pane
+  offers a node's shared database, then this dialog restarts that node
+  with the edited version.
+- **New admin actions:** `description`, `save {text}`, `apply`, and
+  `update_db {name, text}`; `create` also takes `shared_db_text`. `status`
+  now marks each node `described`, `running` and `changed`, and lists the
+  pending actions.
+
+Left for later: the description does not open in the Studio's Web Prolog
+tab yet (section 4 proposes it), since saving there would need the
+launcher's checks; auth, limits and location still wait (question 6).
+
 **Then, in an order to decide:** the browser node and traffic (threads 2
 and 3), chaos and labs (4), names per node (5), lifecycle as a statechart
 (1), and the rest.
@@ -553,10 +610,12 @@ Decided in slice 1 (section 11.1):
 
 To decide before slices 2 and 3:
 
-4. **Is the description the source of truth** (section 4), with the panel
+4. **Decided in slice 3: the description is the source of truth** (section 11.3).
+   The question was: is the description the source of truth (section 4), with the panel
    only editing it, or does the panel start nodes directly and the
    description record them?
-5. **Does the local web survive a restart**: brought back from the
+5. **Decided in slice 3: the local web is brought back from the description** (section 11.3).
+   The question was: does the local web survive a restart, brought back from the
    description, or empty each time?
 6. **What the admin panel offers first** (section 6), and whether limits
    and location wait. Slice 2 offers name, port, profile, description and

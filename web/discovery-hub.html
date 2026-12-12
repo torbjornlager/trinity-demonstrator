@@ -197,6 +197,11 @@ body.local-web .key.net-key{display:grid}
 .net-node .prof{font:650 10px var(--font-ui);fill:var(--muted);letter-spacing:.04em}
 .net-node .name{font:650 13px var(--font-ui);fill:var(--fg)}
 .net-node .addr{font:500 11px var(--font-mono);fill:var(--muted)}
+/* Slice 3: a described node that does not run is dashed; a node that runs but is no longer
+   described fades until Apply stops it (docs/LOCAL_WEB_PLAN.md §4). */
+.net-node.planned .body{stroke-dasharray:5 4;fill:color-mix(in srgb,var(--panel) 60%,transparent)}
+.net-spoke.planned{stroke-dasharray:5 5}
+.net-node.orphan,.net-spoke.orphan{opacity:.4;transition:opacity .4s}
 .net-empty{font:500 12px var(--font-ui);fill:var(--muted);text-anchor:middle}
 /* The launcher's panel, on a local hub opened with the admin link (docs/LOCAL_WEB_PLAN.md §6). */
 #open-launch[hidden]{display:none}
@@ -223,6 +228,22 @@ body.local-web .key.net-key{display:grid}
 .launch-log{margin-top:10px;border:1px solid var(--line);border-radius:7px;overflow:hidden}
 .launch-log-h{display:flex;align-items:center;gap:8px;padding:5px 9px;background:var(--raised);font-size:12px;font-weight:600}
 .launch-log-h .btn{margin-left:auto}
+.ln-row.planned .dot{background:none;border:2px dashed var(--c)}
+.ln-row.orphan{opacity:.6}
+.ln-note{font-size:11.5px;color:var(--muted)}
+.launch-desc{margin-top:12px;border:1px solid var(--line);border-radius:7px}
+.launch-desc>summary{cursor:pointer;padding:6px 10px;font-size:12.5px;font-weight:600;display:flex;align-items:center;gap:8px}
+.launch-desc>summary .ln-file{font:500 11px var(--font-mono);color:var(--muted);font-weight:400}
+.launch-desc-body{padding:0 10px 10px}
+#ln-text{width:100%;min-height:180px;box-sizing:border-box;resize:vertical;font:12px/1.5 var(--font-mono);color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:8px 10px;tab-size:4}
+.launch-desc-acts{display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap}
+#ln-desc-result{font-size:12px}
+#ln-desc-result.bad{color:var(--down)}
+#ln-errors{margin:6px 0 0;padding-left:18px;font-size:12px;color:var(--down)}
+#ln-errors:empty{display:none}
+.launch-pending{display:flex;align-items:center;gap:10px;margin-top:10px;padding:7px 10px;border-radius:7px;background:color-mix(in srgb,var(--maint) 14%,transparent);font-size:12.5px}
+.launch-pending[hidden]{display:none}
+.launch-pending .btn{margin-left:auto}
 .launch-log pre{margin:0;max-height:260px;overflow:auto;padding:8px 10px;font:11px/1.45 var(--font-mono);white-space:pre-wrap;word-break:break-word;background:var(--panel)}
 
 @media (max-width:900px){
@@ -282,7 +303,17 @@ body.local-web .key.net-key{display:grid}
           </div>
           <div class="launch-go"><button type="submit" class="primary" id="ln-go">Start the node</button><span id="launch-result" aria-live="polite"></span></div>
         </form>
+        <div class="launch-pending" id="launch-pending" hidden><span id="launch-pending-text"></span><button type="button" class="btn primary" id="ln-apply-now">Apply</button></div>
         <div id="launched"></div>
+        <details class="launch-desc" id="ln-desc-box" hidden>
+          <summary>The description <span class="ln-file" id="ln-file"></span></summary>
+          <div class="launch-desc-body">
+            <p class="launch-note">The local web as Prolog: one <code>local_node(Name, Options)</code> fact per node. The home node starts what it describes when it starts. Save keeps the text as written; Apply starts, stops and restarts nodes until what runs matches it.</p>
+            <textarea id="ln-text" spellcheck="false" aria-label="The description of the local web" autocomplete="off"></textarea>
+            <ul id="ln-errors"></ul>
+            <div class="launch-desc-acts"><button type="button" class="btn" id="ln-save">Save</button><button type="button" class="btn primary" id="ln-apply">Save and apply</button><button type="button" class="btn" id="ln-reload">Read it again</button><span id="ln-desc-result" aria-live="polite"></span></div>
+          </div>
+        </details>
         <div class="launch-log" id="launch-log" hidden>
           <div class="launch-log-h"><span id="launch-log-title"></span><button type="button" class="btn" id="launch-log-close">Close</button></div>
           <pre id="launch-log-text" tabindex="0"></pre>
@@ -1143,6 +1174,7 @@ function showInfo(d) {
       (l.from.demo || l.to.demo ? '<span style="margin-left:auto">' + tag("demo", "var(--muted)") + "</span>" : "") + "</div>";
   } else if (d.type === "node") {
     var r = d.r, st = STATUS[r.status] || STATUS.unknown, ok = r.status === "up" || r.status === "unreachable";
+    if (r._ln) st = LAUNCH_STATE[r._ln.state] || st;
     box.innerHTML = '<button type="button" class="x" aria-label="Close">✕</button><h4>' + esc(r.id.toUpperCase()) + " · " + esc([r.implementation, r.version].filter(Boolean).join(" ")) + "</h4>" +
       '<div class="place">' + esc(d.place) + "</div><p>" + esc(r.description) + "</p>" +
       (peersOf(r.id).length ? '<div class="peers" style="margin-bottom:8px">' + peersOf(r.id).map(function (l) {
@@ -1231,9 +1263,27 @@ var NET_SLOTS = {}, netNextSlot = 0, netKey = "";
 function isHubRow(r) { return r.id === "n0"; }
 function netSlot(id) { if (!(id in NET_SLOTS)) NET_SLOTS[id] = netNextSlot++; return NET_SLOTS[id]; }
 function netHost(url) { try { return new URL(url).host; } catch (e) { return url || ""; } }
+// With the admin link, the nodes the launcher knows are drawn too: a described node that does
+// not run is dashed, even before the hub lists it, and one that is no longer described fades.
+function netRows() {
+  var list = shown();
+  if (!adminOn()) return list;
+  LAUNCHED.forEach(function (n) {
+    if (n.hub_id && ALL.some(function (r) { return r.id === n.hub_id; })) return;
+    list.push({ id: n.name, url: n.url, status: n.state === "exited" || n.state === "failed" ? "down" : "unknown", profile: n.profile,
+      description: n.description || "", implementation: "", version: "", _ln: n });
+  });
+  return list;
+}
+function netLook(r) {
+  var n = launchedFor(r.id, r);
+  if (!n) return "";
+  if (!n.described) return "orphan";
+  return n.running && r.status === "up" ? "" : "planned";
+}
 function netPoints() {
   var stage = $("stage"), w = stage.clientWidth || 600, h = stage.clientHeight || 400, cx = w / 2, cy = h / 2;
-  var list = shown(), hub = list.filter(isHubRow)[0] || null;
+  var list = netRows(), hub = list.filter(isHubRow)[0] || null;
   var others = list.filter(function (r) { return !isHubRow(r); }).sort(function (a, b) { return netSlot(a.id) - netSlot(b.id); });
   var rad = Math.max(90, Math.min(w, h) / 2 - 80), pts = [];
   if (hub) pts.push({ type: "node", key: "node:" + hub.id, r: hub, hub: true, x: cx, y: cy, place: hub.url });
@@ -1247,7 +1297,7 @@ function updateNetwork() {
   $("n-nodes").textContent = shown().length;
   var svg = $("network"); if (svg.hasAttribute("hidden")) return;   // an SVG element has no .hidden
   var np = netPoints();
-  var key = np.w + "x" + np.h + "#" + np.pts.map(function (p) { return p.key + p.r.status + p.r.profile; }).join("|") + "#" + selectedKey + "#" + ALL.length;
+  var key = np.w + "x" + np.h + "#" + np.pts.map(function (p) { return p.key + p.r.status + p.r.profile + netLook(p.r); }).join("|") + "#" + selectedKey + "#" + ALL.length;
   if (key === netKey) return;
   netKey = key;
   var focused = document.activeElement && document.activeElement.closest && document.activeElement.closest(".net-node");
@@ -1255,14 +1305,18 @@ function updateNetwork() {
   var hub = np.pts.filter(function (p) { return p.hub; })[0], out = "";
   svg.setAttribute("viewBox", "0 0 " + np.w + " " + np.h);
   if (hub) np.pts.forEach(function (p) {
-    if (!p.hub) out += '<line class="net-spoke' + (p.r.status === "up" ? " up" : "") + '" x1="' + hub.x.toFixed(1) + '" y1="' + hub.y.toFixed(1) +
+    if (!p.hub) out += '<line class="net-spoke' + (p.r.status === "up" ? " up" : "") + (netLook(p.r) ? " " + netLook(p.r) : "") + '" x1="' + hub.x.toFixed(1) + '" y1="' + hub.y.toFixed(1) +
       '" x2="' + p.x.toFixed(1) + '" y2="' + p.y.toFixed(1) + '"/>';
   });
   np.pts.forEach(function (p) {
     var st = STATUS[p.r.status] || STATUS.unknown, R = p.hub ? 34 : 26, host = netHost(p.r.url);
     var prof = p.r.profile && p.r.profile !== "unknown" ? p.r.profile.toUpperCase() : "";
-    var name = p.hub ? p.r.id + " · hub" : p.r.id;
-    out += '<g class="net-node' + (p.hub ? " hub" : "") + (p.key === selectedKey ? " sel" : "") + '" data-key="' + esc(p.key) + '" transform="translate(' +
+    var name = p.hub ? p.r.id + " · hub" : p.r.id, look = netLook(p.r);
+    if (look) {
+      var ln = launchedFor(p.r.id, p.r), lst = (LAUNCH_STATE[ln.state] || { label: ln.state }).label;
+      st = { v: st.v, label: look === "orphan" ? st.label + " (no longer described)" : p.r._ln ? lst : st.label + " (" + lst + ")" };
+    }
+    out += '<g class="net-node' + (p.hub ? " hub" : "") + (look ? " " + look : "") + (p.key === selectedKey ? " sel" : "") + '" data-key="' + esc(p.key) + '" transform="translate(' +
       p.x.toFixed(1) + "," + p.y.toFixed(1) + ')" style="--c:var(' + st.v + ')" tabindex="0" role="button" aria-label="' +
       esc(name + ", " + st.label + (prof ? ", " + prof : "") + (host ? ", " + host : "")) + '">' +
       '<circle class="halo" r="' + (R + 6) + '"/><circle class="body" r="' + R + '"/>' +
@@ -1356,8 +1410,11 @@ var LAUNCH_REASONS = {
   no_such_node: "There is no such node here.",
   not_running: "The node is not running.",
   already_running: "The node is already running.",
-  bad_token: "The admin link has expired: open the one the home node printed when it last started."
+  bad_token: "The admin link has expired: open the one the home node printed when it last started.",
+  shared_db_too_large: "The shared database is too large to send.",
+  invalid_description: "The description has errors; nothing was saved."
 };
+var PLAN_VERB = { start: "start", stop: "stop", restart: "restart" };
 function adminOn() { return LOCAL && HUB === "" && !!ADMIN_TOKEN; }
 function admin(action, body) {
   return fetch("/local-web/admin/" + action, {
@@ -1378,7 +1435,10 @@ function forgetToken() {
   setupLaunch();
   $("launch-note").textContent = LAUNCH_REASONS.bad_token;
 }
-function launchedFor(id) { return LAUNCHED.filter(function (n) { return n.hub_id === id; })[0] || null; }
+function launchedFor(id, r) {
+  if (r && r._ln) return r._ln;
+  return LAUNCHED.filter(function (n) { return n.hub_id === id; })[0] || null;
+}
 function setupLaunch() {
   var box = $("launch");
   if (!LOCAL || HUB !== "") { box.hidden = true; $("open-launch").hidden = true; return; }
@@ -1386,13 +1446,19 @@ function setupLaunch() {
   if (!ADMIN_TOKEN) {
     $("launch-form").hidden = true; $("open-launch").hidden = true;
     $("launched").innerHTML = ""; $("launch-log").hidden = true; LAUNCHED = [];
+    $("ln-desc-box").hidden = true; $("launch-pending").hidden = true;
     $("launch-note").textContent = "To start nodes on this machine from here, open the admin link the home node printed in its console when it started.";
     return;
   }
-  $("launch-form").hidden = false; $("open-launch").hidden = false;
-  $("launch-note").textContent = "Each node is a process on this machine, started by the home node with the settings below. It asks this hub to list it, and appears in the network once the hub has probed it.";
+  $("launch-form").hidden = false; $("open-launch").hidden = false; $("ln-desc-box").hidden = false;
+  $("launch-note").innerHTML = "Each node is a process on this machine, started by the home node with the settings below and kept in the description below. " +
+    "It asks this hub to list it, and appears in the network once the hub has probed it. " +
+    '<a href="' + esc(studioWithToken()) + '" target="_blank" rel="noopener">The Studio</a> opened from here can start a node with its shared database.';
   refreshLaunched();
+  readDescription();
 }
+// The home node's Studio, with the admin token for that tab (it takes it out of the address bar).
+function studioWithToken() { return "/studio?token=" + encodeURIComponent(ADMIN_TOKEN); }
 function refreshLaunched() {
   if (!adminOn()) return Promise.resolve();
   clearTimeout(launchTimer);
@@ -1400,10 +1466,11 @@ function refreshLaunched() {
     if (!j || !Array.isArray(j.nodes)) return;
     LAUNCH_INFO = j; LAUNCHED = j.nodes;
     renderLaunched();
-    var states = LAUNCHED.map(function (n) { return n.name + ":" + n.state + ":" + n.hub_id; }).join("|");
+    var states = LAUNCHED.map(function (n) { return n.name + ":" + n.state + ":" + n.hub_id + ":" + n.described + ":" + n.changed; }).join("|");
     if (launchStates && states !== launchStates) setTimeout(tick, 300);
     launchStates = states;
     if (LAUNCHED.some(function (n) { return n.state === "starting" || n.state === "stopping"; })) launchTimer = setTimeout(refreshLaunched, 1000);
+    netKey = ""; updateNetwork();
     if (logName) showLog(logName, true);
   });
 }
@@ -1414,27 +1481,36 @@ function renderLaunched() {
     $("ln-port").placeholder = next.port == null ? "none free" : String(next.port);
   }
   if (LAUNCH_INFO && LAUNCH_INFO.ports) { $("ln-port").min = LAUNCH_INFO.ports[0]; $("ln-port").max = LAUNCH_INFO.ports[1]; }
+  if (LAUNCH_INFO && LAUNCH_INFO.file) $("ln-file").textContent = LAUNCH_INFO.file;
+  var pending = (LAUNCH_INFO && LAUNCH_INFO.pending) || [];
+  $("launch-pending").hidden = !pending.length;
+  $("launch-pending-text").textContent = pending.length
+    ? "What runs differs from the description. Apply would " + pending.map(function (a) { return (PLAN_VERB[a.action] || a.action) + " " + a.name; }).join(", ") + "."
+    : "";
   $("launched").innerHTML = LAUNCHED.map(function (n) {
     var st = LAUNCH_STATE[n.state] || { v: "--unknown", label: n.state }, live = n.state === "running" || n.state === "not_listed";
     var running = live || n.state === "starting";
-    return '<div class="ln-row" data-name="' + esc(n.name) + '" style="--c:var(' + st.v + ')"><i class="dot"></i><b>' + esc(n.name) + "</b>" +
+    var look = !n.described ? " orphan" : running ? "" : " planned";
+    var note = !n.described ? "no longer described: Apply stops it" : n.changed ? "described differently: Apply restarts it" : "";
+    return '<div class="ln-row' + look + '" data-name="' + esc(n.name) + '" style="--c:var(' + st.v + ')"><i class="dot"></i><b>' + esc(n.name) + "</b>" +
       '<span class="ln-port">:' + esc(n.port) + "</span>" + tag(String(n.profile).toUpperCase(), PROFILE_COLOR[n.profile] || "var(--muted)") +
       '<span class="ln-state">' + esc(st.label) + "</span>" + (n.detail ? '<span class="ln-detail">' + esc(n.detail) + "</span>" : "") +
+      (note ? '<span class="ln-note">' + esc(note) + "</span>" : "") +
       '<span class="acts">' +
       '<a class="btn' + (live ? "" : " disabled") + '" href="' + esc(n.url + "/studio") + '" target="_blank" rel="noopener">Studio</a>' +
       '<button type="button" class="btn" data-ln-act="log" data-ln-name="' + esc(n.name) + '">Log</button>' +
       (running || n.state === "stopping"
         ? '<button type="button" class="btn" data-ln-act="stop" data-ln-name="' + esc(n.name) + '"' + (n.state === "stopping" ? " disabled" : "") + ">Stop</button>"
         : '<button type="button" class="btn primary" data-ln-act="start" data-ln-name="' + esc(n.name) + '">Start</button>') +
-      '<button type="button" class="btn" data-ln-act="restart" data-ln-name="' + esc(n.name) + '">Restart</button>' +
-      '<button type="button" class="btn" data-ln-act="remove" data-ln-name="' + esc(n.name) + '" title="Stop the node and take it out of the register; its folder and log stay">Remove</button>' +
+      (n.described ? '<button type="button" class="btn" data-ln-act="restart" data-ln-name="' + esc(n.name) + '">Restart</button>' +
+      '<button type="button" class="btn" data-ln-act="remove" data-ln-name="' + esc(n.name) + '" title="Take the node out of the description and stop it; its folder and log stay">Remove</button>' : "") +
       "</span></div>";
   }).join("");
 }
 function localNodeActions(r) {
   if (!LOCAL) return "";
-  var n = launchedFor(r.id), hub = isHubRow(r), out = "";
-  if (hub || n) out += '<a class="btn" href="' + esc((hub ? r.url : n.url).replace(/\/$/, "") + "/studio") + '" target="_blank" rel="noopener">Studio</a>';
+  var n = launchedFor(r.id, r), hub = isHubRow(r), out = "";
+  if (hub || n) out += '<a class="btn" href="' + esc(hub && adminOn() ? studioWithToken() : (hub ? r.url : n.url).replace(/\/$/, "") + "/studio") + '" target="_blank" rel="noopener">Studio</a>';
   if (n && adminOn()) {
     var live = n.state === "running" || n.state === "not_listed" || n.state === "starting";
     out += '<button type="button" class="btn" data-ln-act="log" data-ln-name="' + esc(n.name) + '">Log</button>' +
@@ -1451,6 +1527,7 @@ function launchAction(act, name) {
     if (j.answer === "refused") { out.className = "bad"; out.textContent = name + ": " + reasonText(j); }
     else { out.className = ""; out.textContent = ""; }
     if (act === "remove" && logName === name) closeLog();
+    if (act === "remove") readDescription();
     if (selectedKey) showInfo(null);
     refreshLaunched().then(function () { setTimeout(tick, 300); });
   });
@@ -1468,6 +1545,44 @@ function showLog(name, quiet) {
   });
 }
 function closeLog() { logName = ""; $("launch-log").hidden = true; }
+// The description (slice 3): read it, save it, and apply it.
+var descSaved = "";
+function descResult(text, bad) { var o = $("ln-desc-result"); o.className = bad ? "bad" : ""; o.textContent = text; }
+function showErrors(errors) {
+  $("ln-errors").innerHTML = (errors || []).map(function (e) {
+    return "<li>Line " + esc(e.line) + ": " + esc(String(e.reason).replace(/_/g, " ")) + (e.detail ? " <code>" + esc(e.detail) + "</code>" : "") + "</li>";
+  }).join("");
+}
+function readDescription(force) {
+  if (!adminOn()) return Promise.resolve();
+  if (!force && $("ln-text").value !== descSaved) return Promise.resolve();   // keep what is being edited
+  return admin("description").then(function (j) {
+    if (j.answer !== "description") { descResult(reasonText(j), true); return; }
+    descSaved = j.text; $("ln-text").value = j.text; $("ln-file").textContent = j.file;
+    showErrors(j.errors);
+    descResult(j.errors.length ? "The file has errors: the facts with errors are left out." : "", j.errors.length > 0);
+  });
+}
+function saveDescription(andApply) {
+  var text = $("ln-text").value;
+  descResult("Saving…");
+  return admin("save", { text: text }).then(function (j) {
+    if (j.answer !== "saved") { showErrors(j.errors); descResult(reasonText(j), true); return; }
+    descSaved = text; showErrors([]);
+    if (!andApply) {
+      descResult(j.pending.length ? "Saved. Apply would " + j.pending.map(function (a) { return a.action + " " + a.name; }).join(", ") + "." : "Saved; what runs matches it.");
+      return refreshLaunched();
+    }
+    return applyDescription();
+  });
+}
+function applyDescription() {
+  return admin("apply").then(function (j) {
+    if (j.answer !== "applied") { descResult(reasonText(j), true); return; }
+    descResult(j.actions.length ? "Applied: " + j.actions.map(function (a) { return a.action + " " + a.name; }).join(", ") + "." : "Nothing to do: what runs matches the description.");
+    return refreshLaunched().then(function () { setTimeout(tick, 300); });
+  });
+}
 function launchNode(e) {
   e.preventDefault();
   var body = {}, out = $("launch-result");
@@ -1480,6 +1595,7 @@ function launchNode(e) {
     if (j.answer === "starting") {
       out.textContent = "Starting " + j.name + " on port " + j.port + "…";
       ["ln-name", "ln-port", "ln-desc", "ln-db"].forEach(function (id) { $(id).value = ""; });
+      readDescription();
     } else { out.className = "bad"; out.textContent = reasonText(j); }
     return refreshLaunched();
   }).then(function () { $("ln-go").disabled = false; });
@@ -1539,6 +1655,10 @@ $("launched").addEventListener("click", function (e) {
   var b = e.target.closest("[data-ln-act]"); if (b) launchAction(b.getAttribute("data-ln-act"), b.getAttribute("data-ln-name"));
 });
 $("launch-log-close").addEventListener("click", closeLog);
+$("ln-save").addEventListener("click", function () { saveDescription(false); });
+$("ln-apply").addEventListener("click", function () { saveDescription(true); });
+$("ln-apply-now").addEventListener("click", function () { $("ln-desc-box").open = true; applyDescription(); });
+$("ln-reload").addEventListener("click", function () { readDescription(true); });
 $("open-launch").addEventListener("click", function () {
   $("launch").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
   setTimeout(function () { $("ln-name").focus({ preventScroll: true }); }, 300);

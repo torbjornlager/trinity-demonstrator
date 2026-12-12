@@ -259,3 +259,14 @@ body.light .wps-terminal-host .terminal-output .wps-terminal-timing,body.light .
 @container wps-source (max-width:339px){
   .source-toolbar .wps-undo-group{display:none}
 }
+
+/* Start a node with this database (launch-node.js, docs/LOCAL_WEB_PLAN.md §7). */
+#launch-node{width:min(480px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto}
+#launch-node .wps-launch-lede{margin:0 0 14px;color:var(--muted);font-size:calc(12px * var(--ui-font-scale,1))}
+#launch-node select,#launch-node input{box-sizing:border-box;width:100%;min-width:0;min-height:var(--field-height);padding:var(--field-padding-block) 8px;line-height:var(--field-line-height);margin:4px 0 0;background:var(--editor);color:var(--fg);border:1px solid var(--line);border-radius:6px}
+#launch-node button{min-height:var(--field-height);padding:var(--field-padding-block) 10px;line-height:var(--field-line-height)}
+#launch-node .wps-launch-grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.8fr) minmax(0,1fr);gap:10px;margin-top:12px}
+#launch-node .wps-launch-grid .wide{grid-column:1/-1}
+#launch-node .wps-launch-result{min-height:1.4em;margin:14px 0;font-size:calc(12px * var(--ui-font-scale,1))}
+#launch-node .wps-launch-result a{margin-left:6px}
+#launch-node .wps-launch-bad{color:var(--error)}

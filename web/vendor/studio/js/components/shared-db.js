@@ -14,7 +14,11 @@
    toplevel.js), and the badge says whether the document is what runs. The
    name, the badge and Apply sit in the pane's part of the editor's tab
    strip (#shared-tab), level with the program's name. The page keeps what runs between visits (sharedDbStore), and the
-   browser node starts with it. */
+   browser node starts with it.
+
+   On the home node of a local Prolog Web, opened with the admin token, the
+   pane also offers Start a node with this database (launch-node.js,
+   docs/LOCAL_WEB_PLAN.md §7). */
 (function(root) {
   'use strict';
 
@@ -87,11 +91,14 @@
       // Whether the browser node can be restarted now.
       canRestart: {type: Boolean, default: false},
       // Nodes whose shared database Open from node offers: {label, url, credentials}.
-      sources: {type: Array, default: function() { return []; }}
+      sources: {type: Array, default: function() { return []; }},
+      // Whether the home node's launcher can start a node with the document.
+      launcher: {type: Boolean, default: false}
     },
     // apply: {text, label}, text null for the browser node's own.
     // message: a line for the editor's status line.
-    emits: ['apply', 'message'],
+    // launch: {text, name}, to start a node with the document.
+    emits: ['apply', 'message', 'launch'],
     data: function() {
       return Object.assign(actions.data({recoveryKey: DOCUMENT_KEY, defaultName: OWN_NAME, newName: 'untitled_shared.pl'}), {
         status: 'waiting', own: null, error: '', matchesRunning: true, openMenu: false
@@ -105,6 +112,7 @@
       heading: function() { return this.node && !this.node.browser ? 'Shared DB · ' + this.nodeLabel : 'Shared DB'; },
       runningText: function() { return this.running === null ? this.own : this.running; },
       canApply: function() { return this.editable && this.canRestart && !this.matchesRunning; },
+      canLaunch: function() { return this.browserNode && this.launcher; },
       badge: function() {
         if (this.status === 'waiting' || this.status === 'loading') return 'loading';
         if (this.status === 'error') return 'unavailable';
@@ -263,7 +271,10 @@
         text = this.editor.getValue();
         this.$emit('apply', {text: text === this.own ? null : text, label: this.name});
       },
-      reload: function() { if (this.url) this.load(); }
+      reload: function() { if (this.url) this.load(); },
+      launch: function() {
+        if (this.editable && this.launcher) this.$emit('launch', {text: this.editor.getValue(), name: this.name});
+      }
     }),
     template: '\
 <div class="wps-shared">\
@@ -305,6 +316,11 @@
         title="Save shared database" @click="saveDocument"><wp-icon name="download"></wp-icon><span class="ui-button-label">Save shared database</span></button>\
       <button id="shared-save-as" type="button" class="ui-button icon-only" :disabled="!editable" aria-label="Save shared database as"\
         title="Save shared database as" @click="saveDocumentAs"><wp-icon name="copy"></wp-icon><span class="ui-button-label">Save shared database as</span></button>\
+    </div>\
+    <div v-if="canLaunch" class="toolbar-group" role="group" aria-label="Local Prolog Web">\
+      <button id="shared-launch" type="button" class="ui-button icon-only" :disabled="!editable"\
+        aria-label="Start a node with this database" title="Start a node on this machine with this shared database, or restart one with it"\
+        @click="launch"><wp-icon name="node"></wp-icon><span class="ui-button-label">Start a node with this database</span></button>\
     </div>\
     <div v-else class="toolbar-group" role="group" aria-label="Shared database">\
       <button id="shared-reload" type="button" class="ui-button icon-only" :disabled="!node"\

@@ -62,6 +62,7 @@
 <script src="/vendor/studio/js/components/editor.js"></script>
 <script src="/vendor/studio/js/components/diagram.js"></script>
 <script src="/vendor/studio/js/components/shared-db.js"></script>
+<script src="/vendor/studio/js/components/launch-node.js"></script>
 <script src="/vendor/studio/js/components/terminal.js"></script>
 <script src="/vendor/studio/js/components/logger.js"></script>
 <script src="/vendor/studio/js/components/settings.js"></script>
@@ -105,7 +106,8 @@
       @toggle-shared="toggleShared" @resize-shared="resizeShared">
       <template #shared>
         <wp-shared-db ref="sharedDb" :node="terminalNode" :code-coloring="codeColoring" :running="sharedDbRunning"
-          :can-restart="terminalCanRestart" :sources="sharedDbSources" @apply="applySharedDb" @message="editorMessage"></wp-shared-db>
+          :can-restart="terminalCanRestart" :sources="sharedDbSources" :launcher="launcherOn" @apply="applySharedDb" @message="editorMessage"
+          @launch="launchNode"></wp-shared-db>
       </template>
       <template #terminal>
         <!-- In SXML mode the same terminal, with its session, moves to the side panel's Terminal tab. -->
@@ -158,6 +160,7 @@
   <button type="button" class="drawer-dismiss" aria-label="Close side panel" @click="drawerOpen = false"></button>
   <wp-welcome :open="welcomeOpen" :dismissed="welcomeDismissed" brand-src="/img/spider-agent.png"
     demonstrator-href="/demonstrator" @close="welcomeOpen = false" @set-dismissed="setWelcomeDismissed"></wp-welcome>
+  <wp-launch-node v-if="launcherOn" ref="launchNode" @message="editorMessage" @launched="refreshLocalNodes"></wp-launch-node>
 </script>
 
 <script>
@@ -224,6 +227,8 @@
           nodeState: null,
           // The nodes the local hub lists, when the page is on a local Prolog Web's home node.
           localNodes: [],
+          // Whether this page is the home node's Studio, opened with the launcher's admin token.
+          launcherOn: window.WPStudio.localWebAdmin.available(window.TrinityHost),
           // The transport chosen in the Profile menu of a WORKBENCH node; null for the node's own.
           transportChoice: null,
           // Whether /admin would let this visitor in (the demonstrator's probe).
@@ -375,6 +380,10 @@
           });
         },
         // Apply in the shared database pane; the terminal asks first.
+        // Start a node with the shared database document (docs/LOCAL_WEB_PLAN.md §7).
+        launchNode: function(change) {
+          if (this.$refs.launchNode) this.$refs.launchNode.open(change);
+        },
         applySharedDb: function(change) {
           if (this.$refs.terminal) this.$refs.terminal.applySharedDb(change.text, change.label);
         },

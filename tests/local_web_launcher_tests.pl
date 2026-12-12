@@ -1,8 +1,9 @@
-/*  The local web's launcher (docs/LOCAL_WEB_PLAN.md, slice 2):
+/*  The local web's launcher (docs/LOCAL_WEB_PLAN.md, slices 2 and 3):
     examples/services/local_web_launcher.pl.
 
-    Units only: the admin routes' checks, a launched node's settings, and
-    what a request to describe a node may say. No process is started here;
+    Units only: the admin routes' checks, a launched node's settings, what
+    a request to describe a node may say, and the description: reading it,
+    editing it as text, and what Apply does. No process is started here;
     tests/wasm/local_web_browser.cjs starts real nodes from the hub page.
 
     Run (from the repo root, with the environment of tools/test.sh):
@@ -20,7 +21,8 @@
 :- use_module('../examples/services/local_web_launcher.pl').
 
 run :-
-    run_tests([local_web_admin_checks, local_web_settings, local_web_requests]).
+    run_tests([local_web_admin_checks, local_web_settings, local_web_requests,
+               local_web_description]).
 
 token('0123456789abcdef0123456789abcdef0123456789abcdef').
 
@@ -104,9 +106,6 @@ pairs_keys_values_eq(Env, Keys) :- findall(K, member(K=_, Env), Keys).
 
 :- end_tests(local_web_settings).
 
-:- begin_tests(local_web_requests,
-               [ setup(requests_setup), cleanup(requests_cleanup) ]).
-
 requests_setup :-
     tmp_file(lw, Dir),
     make_directory_path(Dir),
@@ -124,6 +123,9 @@ requests_cleanup :-
     catch(delete_directory_and_contents(Dir), _, true),
     unsetenv('WP_LOCAL_WEB_DIR'),
     unsetenv('WP_LOCAL_WEB_PORTS').
+
+:- begin_tests(local_web_requests,
+               [ setup(requests_setup), cleanup(requests_cleanup) ]).
 
 test(names, Rs == [ok-beta, ok-node1, refused(name_taken), refused(bad_name),
                    refused(bad_name), refused(bad_name), refused(bad_name)]) :-
@@ -171,3 +173,86 @@ test(the_folder_holds_a_private_token) :-
     retractall(local_web_launcher:admin_token_cache(_)).
 
 :- end_tests(local_web_requests).
+
+:- begin_tests(local_web_description,
+               [ setup(requests_setup), cleanup(requests_cleanup) ]).
+
+description_text("\c
+% My local web
+local_node(alpha, [port(3061), profile(isotope),
+                   description(\"Family relations\")]).   % the first
+
+% beta has a database
+local_node(beta, [port(3062), shared_db('db.pl')]).
+").
+
+test(a_description_with_comments) :-
+    description_text(Text),
+    parse_description(Text, Nodes, Errors),
+    assertion(Errors == []),
+    getenv('WP_LOCAL_WEB_DIR', Dir),
+    directory_file_path(Dir, 'db.pl', Db),
+    assertion(Nodes = [ node(alpha, [port(3061), profile(isotope), description('Family relations'), shared_db('')], _, _),
+                        node(beta, [port(3062), profile(actor), description(''), shared_db(Db)], _, _) ]).
+
+test(each_fact_with_its_errors, Reasons == [bad_name, port_out_of_range, name_taken, port_taken,
+                                            unknown_option, bad_profile, missing_port,
+                                            not_a_local_node, no_such_file]) :-
+    Text = "local_node('Alpha', [port(3061)]).
+local_node(a, [port(80)]).
+local_node(b, [port(3063)]).
+local_node(b, [port(3064)]).
+local_node(c, [port(3063)]).
+local_node(d, [port(3065), color(red)]).
+local_node(e, [port(3066), profile(relation)]).
+local_node(f, []).
+hello.
+local_node(g, [port(3067), shared_db('nope.pl')]).
+",
+    parse_description(Text, Nodes, Errors),
+    findall(R, member(error(_, R, _), Errors), Reasons),
+    assertion(Nodes = [node(b, _, _, _)]),
+    assertion(Errors = [error(1, _, _)|_]).
+
+test(a_syntax_error_stops_reading) :-
+    parse_description("local_node(a, [port(3061)]).\nlocal_node(b, [port(\n", Nodes, Errors),
+    assertion(Nodes = [node(a, _, _, _)]),
+    assertion(Errors = [error(_, syntax_error, _)]).
+
+test(adding_and_removing_keeps_the_rest_as_written) :-
+    description_text(Text0),
+    local_web_launcher:format_node(gamma, [port(3063), profile(actor), description('A "quoted" one'),
+                                           shared_db('')], Fact),
+    local_web_launcher:append_fact(Text0, Fact, Text1),
+    parse_description(Text1, Nodes1, []),
+    assertion(Nodes1 = [_, _, node(gamma, [port(3063), profile(actor), description('A "quoted" one'), shared_db('')], _, _)]),
+    local_web_launcher:replace_fact(Text1, alpha, "", Text2),
+    assertion(sub_string(Text2, 0, _, _, "% My local web\n\n% beta has a database\n")),
+    parse_description(Text2, Nodes2, []),
+    findall(N, member(node(N, _, _, _), Nodes2), Names),
+    assertion(Names == [beta, gamma]).
+
+test(a_shared_db_in_the_folder_is_written_relative_to_it) :-
+    getenv('WP_LOCAL_WEB_DIR', Dir),
+    directory_file_path(Dir, 'db.pl', Db),
+    local_web_launcher:format_node(beta, [port(3062), profile(actor), description(''), shared_db(Db)], Fact),
+    assertion(Fact == "local_node(beta, [port(3062), profile(actor), shared_db('db.pl')]).\n").
+
+test(what_apply_does, Plan == [stop(old), start(new), restart(changed)]) :-
+    A = [port(3061), profile(actor), description(''), shared_db('')],
+    B = [port(3062), profile(actor), description(''), shared_db('')],
+    C = [port(3063), profile(isotope), description(''), shared_db('')],
+    apply_plan([same-A, new-B, changed-C], [same-A, old-B, changed-A], Plan).
+
+test(a_description_with_errors_is_not_saved) :-
+    description_file(File),
+    ( exists_file(File) -> delete_file(File) ; true ),
+    local_web_launcher:load_description(Errors0),
+    assertion(Errors0 == []),
+    assertion(exists_file(File)),
+    save_description("local_node(a, [port(1)]).\n", Answer),
+    assertion(Answer = refused(invalid_description, [error(1, port_out_of_range, _)])),
+    read_file_to_string(File, Kept, []),
+    assertion(sub_string(Kept, 0, _, _, "% The local Prolog Web")).
+
+:- end_tests(local_web_description).
