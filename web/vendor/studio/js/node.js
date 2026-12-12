@@ -215,8 +215,12 @@
       discoveryHub: host.localWebHub ? host.localWebHub + '/discovery-hub' : host.discoveryHubUrl || DISCOVERY_HUB,
       // On a local hub, its nodes (localNodes()); else N1 to N4.
       local: !!host.localWebHub,
+      // On a local hub each node also says its status, profile and port, for the menu (slice 7).
       nodes: host.localWebHub ? (local || []).map(function(node) {
-        return {label: node.id, href: node.url + '/studio', active: !browser && here === node.url};
+        var port = '';
+        try { port = new URL(node.url).port; } catch (error) { port = ''; }
+        return {label: node.id, href: node.url + '/studio', active: !browser && here === node.url,
+          status: node.status || 'unknown', profile: node.profile || '', port: port};
       }) : SWI_NODES.map(function(label) {
         return {
           label: label,

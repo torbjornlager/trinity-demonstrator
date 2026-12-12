@@ -8,8 +8,8 @@ user starts new nodes on new ports. The hub page shows them as a network
 of local nodes in place of the globe.
 
 Status: **a plan, recorded 12 December 2026, from a brainstorm. Slices 1
-to 6 are built** (12 December 2026, branch `claude-lw`; sections 11.1 to
-11.6 say what they are and what they decided). Section 1 is the idea as proposed. Everything
+to 7 are built** (12 December 2026, branch `claude-lw`; sections 11.1 to
+11.7 say what they are and what they decided). Section 1 is the idea as proposed. Everything
 after it is a proposal unless marked as decided or built, and section 12
 lists the decisions still to make.
 
@@ -88,6 +88,7 @@ Most of the parts are built or planned:
 | The browser node in the network, and the traffic between nodes reported to the hub and drawn as moving dots | section 11.4 | slice 4 built |
 | The first start: the browser opens by itself, and a new local web has two nodes | section 11.5 | slice 5 built |
 | The Studio's Network tab: the network, a card per node, and its actions | section 11.6 | slice 6 built |
+| Find nodes, a query of the hub built in the Network tab, and the node menu's status, port and profile | section 11.7 | slice 7 built |
 | The hub page, with the register on the left and the globe on the right | `web/discovery-hub.html` | built |
 | Web Prolog Studio on the browser node, with the shared database as a document | [`EDITOR_UI_PLAN.md`](EDITOR_UI_PLAN.md) | built |
 | "Deploy to a node", as a potential addition to the shared database document | `EDITOR_UI_PLAN.md`, "The browser node's shared database: potential additions", item 4 | not decided |
@@ -790,9 +791,85 @@ the token it shows the log, stops and starts a node, and New node asks the
 launcher; a launched node's Studio has the tab, and its asking the hub is
 not traffic. The hub page's own checks run unchanged on the shared script.
 
-Left for later: query building from the tab (item 2 of the next steps:
-filters that write `rpc(Hub, ...)` goals into the terminal, and light the
-nodes that match), and the node menu's status, port and New node (item 3).
+Left for slice 7: query building from the tab (filters that write
+`rpc(Hub, ...)` goals into the terminal, and light the nodes that match),
+and the node menu's status, port and New node.
+
+Since then, nodes shrink with the network's width (full size from 640
+pixels, to at most 55 %), a network much taller than wide stretches its
+ring upwards, and the address under each node is gone: the port is in the
+ring, and the address in the card and the node's accessible name.
+
+### 11.7 Slice 7 as built
+
+Discovery as a query, shown in the Studio, and a richer node menu (the
+two items slice 6 left), on branch `claude-lw`.
+
+- **Find nodes**, below the network in the Network tab. Three filters,
+  Profile (ISOBASE or more, ISOTOPE or more, ACTOR), Status (up, down) and
+  Provides (a predicate such as `human/1`, suggested from what the nodes
+  provide, or a service name), build a conjunction of the hub's own
+  relations, as the hub page's filters do: `node_profile_at_least/2`,
+  `node_status/2`, `node_provides/2` or `node_service/2`. The tab shows
+  the goal it will run:
+
+  ```prolog
+  ?- rpc('http://localhost:3060',
+         (node_profile_at_least(Id, actor), node_provides(Id, 'human/1'),
+          node_url(Id, Url))).
+  ```
+
+  The tab asks the hub the conjunction itself as the filters change, says
+  how many nodes match and which, and lights them in the network while the
+  others fade.
+- **Run in terminal** runs that goal in the terminal on the browser node,
+  at once when the terminal is ready, or leaves it on the command line
+  when it is busy. The answers are ordinary bindings of `Id` and `Url`, so
+  the user can go on from them: discovery is a query, and the tab only
+  writes it.
+- **The node menu**, on a local Prolog Web: each local node shows a status
+  dot, its port and its profile (`alpha  :3061 · ACTOR`), and its
+  accessible name says the same. Below the nodes, **Show the network**
+  opens the Network tab, and with the admin token **New node** starts a
+  node with the next free name and port, and **Start a node with this
+  database…** opens the shared database pane's dialog. `WPStudio.node.links()`
+  gives each local node its status, profile and port for this.
+
+- **A node calling itself pulses.** An `rpc/2` to a node's own address,
+  as from that node's own Studio, used to be dropped, since the network
+  has no line from a node to itself, so nothing showed. The node now
+  reports it with itself at both ends, and the network draws a ring that
+  widens from the node and fades: violet for the call, green for the
+  answer just after.
+
+- **The browser node in a launched node's own Studio.** alpha's Studio
+  switched to SWI-WASM (`/studio?node=swi-wasm`, from the node menu) is a
+  browser node too, but its calls to alpha come from alpha's own origin,
+  so they were taken for alpha's own pages and left out, and no browser
+  node was drawn. A browser sends no Origin to its own origin, so alpha
+  now knows such an rpc by its Referer (its `/studio` with `node=swi-wasm`)
+  and the browser node's remote actors by their WebSocket subprotocol,
+  `web-prolog-sync-v1`, which the Studio's own terminal on alpha does not
+  ask for; the terminal is still left out. A Studio on the browser node
+  draws its own browser node whichever node served it, and every browser
+  in the network is labelled a browser node, with the node that served
+  its page.
+- **Links bend around nodes.** A talk link that would pass through
+  another node, as the browser node's to alpha does in the narrow Studio
+  panel, is bent to the side just enough to clear it, and the dots follow
+  the curve.
+
+**Tests.** The Chrome test adds four checks: a node calling itself is
+reported and pulses (with the unit test changed to match); the browser
+node in alpha's own Studio is drawn, and its rpc to alpha is reported (a
+unit test covers the Referer, the subprotocol and the terminal left out);
+Find nodes builds the goal
+above, lights alpha and fades the hub, runs the goal in the terminal
+(`Id = alpha`), says when no node matches, and Clear brings the network
+back; and the node menu shows alpha's port and profile, has the
+launcher's items with the token, and opens the Network tab. The earlier
+menu checks read a node's name from its item. The unit test of
+`WPStudio.node.links()` checks the status, profile and port.
 
 **Then, in an order to decide:** chaos and labs (4), names per node (5),
 lifecycle as a statechart (1), the sequence diagram, and the rest.

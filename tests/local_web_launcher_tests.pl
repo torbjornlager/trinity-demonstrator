@@ -314,13 +314,34 @@ test(a_nodes_own_pages_are_not_traffic) :-
     assertion(local_web_traffic:other_origin('http://localhost:3060')),
     assertion(local_web_traffic:other_origin('http://localhost:30610')).
 
+%   The browser node in a node's own Studio talks to the node from the
+%   node's own origin: an rpc is known by its Referer, a remote actor by
+%   its WebSocket subprotocol. The Studio's own terminal on the node is not.
+test(the_browser_node_in_a_nodes_own_studio_is_traffic) :-
+    retractall(local_web_traffic:self_url_cache(_)),
+    Own = 'http://localhost:3061',
+    assertion(local_web_traffic:call_browser([referer('http://localhost:3061/studio?node=swi-wasm')], Own)),
+    assertion(local_web_traffic:call_browser([origin("http://localhost:3060")], 'http://localhost:3060')),
+    assertion(\+ local_web_traffic:call_browser([referer('http://localhost:3061/studio')], _)),
+    assertion(\+ local_web_traffic:call_browser([referer('http://localhost:3061/?node=swi-wasm')], _)),
+    assertion(\+ local_web_traffic:call_browser([referer('http://localhost:3062/studio?node=swi-wasm')], _)),
+    assertion(\+ local_web_traffic:call_browser([origin("http://localhost:3061")], _)),
+    local_web_traffic:note_ws_origin([origin("http://localhost:3061"), sec_websocket_protocol('web-prolog-sync-v1')]),
+    assertion(nb_getval(local_web_ws_origin, Own)),
+    local_web_traffic:note_ws_origin([origin("http://localhost:3061")]),
+    assertion(nb_getval(local_web_ws_origin, none)),
+    local_web_traffic:note_ws_origin([origin("http://localhost:3060")]),
+    assertion(nb_getval(local_web_ws_origin, 'http://localhost:3060')).
+
+%   A node calling itself is noted too: the network draws it as a pulse.
 test(events_are_noted_once_per_message) :-
     retractall(local_web_traffic:pending(_, _)),
     local_web_traffic:traffic_event(self, 'http://localhost:3062/call?x', rpc, req),
-    local_web_traffic:traffic_event(self, self, rpc, req),
+    local_web_traffic:traffic_event(self, 'http://localhost:3061/call?x', rpc, req),
     findall(F-T-K-D, local_web_traffic:pending(_, event(F, T, K, D, _)), Es),
     retractall(local_web_traffic:pending(_, _)),
-    assertion(Es == ['http://localhost:3061'-'http://localhost:3062'-rpc-req]).
+    assertion(Es == ['http://localhost:3061'-'http://localhost:3062'-rpc-req,
+                     'http://localhost:3061'-'http://localhost:3061'-rpc-req]).
 
 test(the_home_node_keeps_the_latest) :-
     numlist(1, 2005, Ns),

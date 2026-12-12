@@ -303,3 +303,19 @@ body.light .wps-network{--up:#1f9d55;--unreach:#d08a00;--maint:#456bc2;--down:#c
   font:calc(11px * var(--ui-font-scale,1))/1.45 var(--font-mono);white-space:pre-wrap}
 .wps-network-result{margin:4px 10px 8px;color:var(--muted);font-size:calc(12px * var(--ui-font-scale,1))}
 .wps-network-result.wps-network-bad{color:var(--error)}
+/* Find nodes in the Network tab, and the node menu's local nodes (docs/LOCAL_WEB_PLAN.md §11.7). */
+.wps-network-find{margin:0;padding:8px 10px;border-top:1px solid var(--line)}
+.wps-network-find-head{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.wps-network-clear{margin-left:auto;padding:1px 8px}
+.wps-network-filters{display:grid;grid-template-columns:1fr 1fr;gap:6px 8px}
+.wps-network-filters label{display:flex;flex-direction:column;gap:2px;color:var(--muted);font-size:calc(11px * var(--ui-font-scale,1))}
+.wps-network-filters label.wide{grid-column:1 / -1}
+.wps-network-filters select,.wps-network-filters input{padding:4px 6px;border:1px solid var(--line);border-radius:5px;background:var(--editor);color:var(--fg)}
+.wps-network-goal{margin:8px 0 0;padding:6px 8px;border:1px solid var(--line);border-radius:5px;background:var(--editor);
+  font:calc(11.5px * var(--ui-font-scale,1))/1.45 var(--font-mono);white-space:pre-wrap;word-break:break-word}
+.wps-network-matches{color:var(--muted);font-size:calc(12px * var(--ui-font-scale,1))}
+.wps-menu-dot{width:8px;height:8px;border-radius:50%;flex:none;background:#7d8b90}
+.wps-menu-dot-up{background:#6fd39a}.wps-menu-dot-down{background:#ff8f87}.wps-menu-dot-unreachable{background:#f2c14e}
+body.light .wps-menu-dot-up{background:#1f9d55}body.light .wps-menu-dot-down{background:#c43c3c}body.light .wps-menu-dot-unreachable{background:#d08a00}
+.wps-menu-node{flex:1}
+.wps-menu-facts{color:var(--muted);font-size:calc(11px * var(--ui-font-scale,1))}

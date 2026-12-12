@@ -12,7 +12,10 @@
    its log.
 
    The hub is asked with queries, as the hub page asks it: discovery is a
-   query against the hub's stateless API. */
+   query against the hub's stateless API. Find nodes (slice 7) shows it: its
+   filters build a goal, the nodes that match it are lit in the network, and
+   Run in terminal runs it there as an rpc/2 to the hub, so the answers are
+   ordinary bindings a user can go on with. */
 (function(root) {
   'use strict';
 
@@ -35,11 +38,28 @@
     return s;
   }
 
+  function prologAtom(v) {
+    return "'" + String(v).replace(/\\/g, '\\\\').replace(/'/g, "''").replace(/\n/g, '\\n') + "'";
+  }
+
+  // The filters as a conjunction of the hub's relations, as the hub page builds it.
+  function filterGoal(f) {
+    var conj = [];
+    if (f.profile) conj.push('node_profile_at_least(Id, ' + f.profile + ')');
+    if (f.status) conj.push('node_status(Id, ' + f.status + ')');
+    if (f.provides) conj.push(f.provides.indexOf('/') >= 0 ? 'node_provides(Id, ' + prologAtom(f.provides) + ')'
+      : 'node_service(Id, ' + prologAtom(f.provides) + ')');
+    return conj;
+  }
+
   function callJSON(hub, goal) {
     var qs = new URLSearchParams({goal: '(' + goal + ')', template: '(' + goal + ')', format: 'json', offset: '0', limit: '2000'});
     return root.fetch(hub + '/call?' + qs.toString(), {credentials: 'omit', cache: 'no-store', headers: {Accept: 'application/json'}})
       .then(function(response) { return response.ok ? response.json() : null; })
-      .then(function(json) { return json && json.type === 'success' && Array.isArray(json.data) ? json.data : null; })
+      .then(function(json) {
+        if (json && json.type === 'failure') return [];   // no solutions
+        return json && json.type === 'success' && Array.isArray(json.data) ? json.data : null;
+      })
       .catch(function() { return null; });
   }
 
@@ -50,16 +70,37 @@
       hub: {type: String, required: true},
       visible: {type: Boolean, default: false},
       admin: {type: Boolean, default: false},   // opened with the launcher's admin token
-      home: {type: Boolean, default: false}      // this is the home node's Studio: it runs the browser node
+      browserNode: {type: Boolean, default: false}   // this Studio runs on the browser node, whichever node served it
     },
     // insert: text for the terminal's cursor. open-shared: {label, url, credentials} for the
     // shared database pane. message: a line for the status line. launched: a node was started.
-    emits: ['insert', 'open-shared', 'message', 'launched'],
+    // query: a goal to run in the terminal.
+    emits: ['insert', 'open-shared', 'message', 'launched', 'query'],
     data: function() {
       return {rows: [], launched: [], answered: false, offline: false, selectedKey: '', tick: 0,
-        busy: false, result: '', bad: false, log: '', logName: ''};
+        busy: false, result: '', bad: false, log: '', logName: '',
+        profile: '', status: '', provides: '', matches: null, matchError: false};
     },
     computed: {
+      filtering: function() { return filterGoal(this.filters).length > 0; },
+      filters: function() { return {profile: this.profile, status: this.status, provides: this.provides.trim()}; },
+      // What Run in terminal runs: the filters and each node's address, asked of the hub.
+      query: function() {
+        var conj = filterGoal(this.filters).concat(['node_url(Id, Url)']);
+        return 'rpc(' + prologAtom(this.hub) + ', (' + conj.join(', ') + ')).';
+      },
+      provided: function() {
+        var all = {};
+        this.rows.forEach(function(r) { (r.provides || []).forEach(function(p) { all[p] = true; }); });
+        return Object.keys(all).sort();
+      },
+      matchText: function() {
+        if (!this.filtering) return 'No filter: every node the hub lists.';
+        if (this.matchError) return 'The hub could not answer this filter.';
+        if (!this.matches) return 'Asking the hub…';
+        return this.matches.length ? this.matches.length + (this.matches.length === 1 ? ' node matches: ' : ' nodes match: ') +
+          this.matches.join(', ') : 'No node matches.';
+      },
       hubPage: function() { return this.hub + '/discovery-hub'; },
       summary: function() {
         var nodes = this.rows.filter(function(r) { return r.id !== 'n0'; });
@@ -75,7 +116,7 @@
         var point = this.net.points().pts.filter(function(p) { return p.key === key; })[0];
         return point ? this.cardFor(point) : null;
       },
-      canOpenShared: function() { return !!this.card && this.card.node && this.home; },
+      canOpenShared: function() { return !!this.card && this.card.node && this.browserNode; },
       canAct: function() { return !!this.card && !!this.card.launched; },
       running: function() { return this.canAct && this.card.launched.running; },
       described: function() { return this.canAct && this.card.launched.described; }
@@ -87,7 +128,8 @@
         this.refresh();
         this.$nextTick(function() { if (self.net) self.net.update(true); });
       },
-      selectedKey: function() { this.log = ''; this.logName = ''; if (this.net) this.net.update(); }
+      selectedKey: function() { this.log = ''; this.logName = ''; if (this.net) this.net.update(); },
+      filters: function() { this.findMatches(); }
     },
     mounted: function() {
       var self = this;
@@ -103,9 +145,10 @@
         trafficOn: function() { return self.visible; },
         trafficUrl: this.hub + '/local-web/traffic',
         home: Net.origin(this.hub),
-        self: this.home,
+        self: function() { return self.browserNode; },
         emptyText: function() { return self.offline ? 'The local hub does not answer.' : 'Asking the hub…'; },
-        onChange: function() { self.tick++; }
+        onChange: function() { self.tick++; },
+        highlight: function() { return self.filtering && self.matches ? self.matches : null; }
       }));
       this.net.start();
       this.refresh();
@@ -234,7 +277,26 @@
           } else self.say(admin.reason(answer || {reason: 'no answer'}), true);
         });
       },
-      close: function() { this.selectedKey = ''; }
+      close: function() { this.selectedKey = ''; },
+      // The nodes the filters match, asked of the hub, lit in the network.
+      findMatches: function() {
+        var self = this, conj = filterGoal(this.filters), asked;
+        root.clearTimeout(this.findTimer);
+        this.matches = null; this.matchError = false;
+        if (!conj.length) { if (this.net) this.net.update(); return; }
+        this.findTimer = root.setTimeout(function() {
+          asked = self.findAsked = conj.join(', ');
+          callJSON(self.hub, asked).then(function(rows) {
+            if (asked !== self.findAsked) return;   // the filters changed meanwhile
+            self.matchError = !rows;
+            self.matches = rows ? rows.map(function(d) { return unq(d.Id); })
+              .filter(function(id, i, all) { return all.indexOf(id) === i; }) : [];
+            if (self.net) self.net.update();
+          });
+        }, 250);
+      },
+      clearFilters: function() { this.profile = ''; this.status = ''; this.provides = ''; },
+      runQuery: function() { this.$emit('query', this.query); }
     },
     template: '\
 <div class="wps-network">\
@@ -249,6 +311,23 @@
     <svg ref="traffic" id="studio-net-traffic" class="lwn-traffic" aria-hidden="true" hidden></svg>\
     <div ref="count" class="lwn-count" id="studio-net-count" aria-live="off" hidden></div>\
   </div>\
+  <section class="wps-network-find" aria-labelledby="network-find-title">\
+    <div class="wps-network-find-head"><b id="network-find-title">Find nodes</b>\
+      <button v-if="filtering" type="button" class="wps-network-clear" id="network-clear" @click="clearFilters">Clear</button></div>\
+    <div class="wps-network-filters">\
+      <label>Profile<select id="network-profile" v-model="profile"><option value="">any</option>\
+        <option value="isobase">ISOBASE or more</option><option value="isotope">ISOTOPE or more</option><option value="actor">ACTOR</option></select></label>\
+      <label>Status<select id="network-status" v-model="status"><option value="">any</option><option value="up">up</option>\
+        <option value="down">down</option></select></label>\
+      <label class="wide">Provides<input id="network-provides" v-model="provides" type="text" list="network-provided"\
+        placeholder="a predicate, e.g. human/1, or a service" autocomplete="off" spellcheck="false"></label>\
+      <datalist id="network-provided"><option v-for="p in provided" :key="p" :value="p"></option></datalist>\
+    </div>\
+    <pre class="wps-network-goal" id="network-goal">?- {{ query }}</pre>\
+    <div class="wps-network-actions"><button type="button" class="primary" id="network-run" @click="runQuery"\
+      title="Run this goal in the terminal: an rpc/2 to the hub, whose answers are the nodes and their addresses">Run in terminal</button>\
+      <span class="wps-network-matches" id="network-matches" aria-live="polite">{{ matchText }}</span></div>\
+  </section>\
   <div class="wps-network-key" aria-hidden="true"><span><i class="up"></i>node (colour = status)</span>\
     <span><i class="spoke"></i>listed by the hub</span><span><i class="talk"></i>talking: violet out, green back</span></div>\
   <p class="wps-network-hint" v-if="!card">Choose a node for what the hub knows of it.</p>\

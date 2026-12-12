@@ -53,6 +53,10 @@
     '.lwn-traffic[hidden]{display:none}',
     '.lwn-traffic .dot.req{fill:var(--link)}',
     '.lwn-traffic .dot.rep{fill:var(--accent)}',
+    // A node calling itself: a ring that widens from the node and fades.
+    '.lwn-traffic .pulse{fill:none;stroke-width:3}',
+    '.lwn-traffic .pulse.req{stroke:var(--link)}',
+    '.lwn-traffic .pulse.rep{stroke:var(--accent)}',
     '.lwn-traffic text{font:650 10px var(--font-ui);fill:var(--fg);text-anchor:middle}',
     '.lwn-count{position:absolute;left:14px;top:12px;font-size:11.5px;color:var(--muted);' +
       'background:color-mix(in srgb,var(--panel) 85%,transparent);padding:3px 8px;border-radius:6px}',
@@ -62,7 +66,11 @@
     '.net-node.planned .body{stroke-dasharray:5 4;fill:color-mix(in srgb,var(--panel) 60%,transparent)}',
     '.net-spoke.planned{stroke-dasharray:5 5}',
     '.net-node.orphan,.net-spoke.orphan{opacity:.4;transition:opacity .4s}',
-    '.net-empty{font:500 12px var(--font-ui);fill:var(--muted);text-anchor:middle}'
+    '.net-empty{font:500 12px var(--font-ui);fill:var(--muted);text-anchor:middle}',
+    // The nodes a query matched are lit; the others fade.
+    '.net-node.match .halo{opacity:.35;stroke:var(--accent)}',
+    '.net-node.dim{opacity:.3}',
+    '.net-spoke.dim{opacity:.3}'
   ].join('\n');
 
   function injectStyle(doc) {
@@ -101,13 +109,14 @@
   //   trafficOn()      whether to ask for the traffic now
   //   trafficUrl       where (default /local-web/traffic)
   //   home             the home node's origin: its pages run the browser node
-  //   self             this page is a Studio on the home node: its browser node is here
+  //   self()           this page is a Studio on the browser node, from whichever node: its browser node is here
   //   listen           listen for Studios saying they are open (BroadcastChannel)
   //   emptyText()      what to say when there is nothing to draw
   //   onChange()       called after each drawing (optional)
+  //   highlight()      the ids a query matched, lit while the others fade; null for none (optional)
   function create(o) {
     var doc = o.svg.ownerDocument, win = doc.defaultView || root;
-    var homeOrigin = o.home || win.location.origin;
+    var homeOrigin = o.home || win.location.origin, ownOrigin = win.location.origin;
     var slots = {}, nextSlot = 0, drawn = '', talk = {}, browsers = {}, np = null;
     var dots = [], frame = 0, recent = [], last = -1, timer = 0, stopped = false;
     var look = o.look || function() { return ''; };
@@ -120,19 +129,19 @@
 
     function browserRows() {
       var now = Date.now(), rows = [];
-      if (o.self) {
-        browsers[homeOrigin] = browsers[homeOrigin] || {};
-        browsers[homeOrigin].present = now;
+      if (typeof o.self === 'function' ? o.self() : o.self) {
+        browsers[ownOrigin] = browsers[ownOrigin] || {};
+        browsers[ownOrigin].present = now;
       }
       Object.keys(browsers).sort().forEach(function(org) {
         var b = browsers[org], present = now - (b.present || 0) < PRESENT_MS, talked = now - (b.last || 0) < BROWSER_MS;
         if (!present && !talked) return;
         var isHome = org === homeOrigin;
+        // A page that talks to the nodes is a Studio on the browser node: the home node's, or a node's own.
         rows.push({id: 'browser:' + org, url: org, browser: true, home: isHome, status: 'up', profile: '',
-          implementation: isHome ? 'SWI-WASM' : '', version: '', quiet: now - (b.last || 0) > 10000,
-          description: isHome
-            ? 'The browser node: SWI-Prolog in WebAssembly, in a Studio tab of the home node. Nothing can connect to it; it connects to the nodes.'
-            : 'A browser page served by ' + host(org) + ', talking to the nodes of this machine.'});
+          implementation: 'SWI-WASM', version: '', quiet: now - (b.last || 0) > 10000,
+          description: 'The browser node: SWI-Prolog in WebAssembly, in a Studio tab ' +
+            (isHome ? 'of the home node' : 'served by ' + host(org)) + '. Nothing can connect to it; it connects to the nodes.'});
       });
       return rows;
     }
@@ -181,6 +190,34 @@
       if (ep.indexOf('browser:') === 0) return p.pts.filter(function(q) { return q.r.id === ep; })[0] || null;
       return p.pts.filter(function(q) { return !q.browser && origin(q.r.url) === ep; })[0] || null;
     }
+    // A point on the curve from a to b through control point c, at f from 0 to 1.
+    function onCurve(a, c, b, f) {
+      var g = 1 - f;
+      return {x: g * g * a.x + 2 * g * f * c.x + f * f * b.x, y: g * g * a.y + 2 * g * f * c.y + f * f * b.y};
+    }
+    // The control point of the link from a to b: straight, unless that passes through another
+    // node; then bent to the side, as little as clears them all.
+    function bend(p, a, b) {
+      var mid = {x: (a.x + b.x) / 2, y: (a.y + b.y) / 2}, dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy) || 1;
+      var nx = -dy / len, ny = dx / len, s = p.scale || 1, others = p.pts.filter(function(q) { return q !== a && q !== b; });
+      var clear = function(c) {
+        for (var i = 1; i < 20; i++) {
+          var at = onCurve(a, c, b, i / 20);
+          for (var j = 0; j < others.length; j++) {
+            if (Math.hypot(at.x - others[j].x, at.y - others[j].y) < ((others[j].hub ? 34 : 26) + 22) * s) return false;
+          }
+        }
+        return true;
+      };
+      for (var k = 0; k <= 8; k++) {
+        var tries = k ? [k, -k] : [0];
+        for (var t = 0; t < tries.length; t++) {
+          var c = {x: mid.x + nx * tries[t] * 40 * s, y: mid.y + ny * tries[t] * 40 * s};
+          if (clear(c)) return c;
+        }
+      }
+      return mid;
+    }
     function talkLinks(p) {
       var now = Date.now(), out = [];
       Object.keys(talk).forEach(function(k) {
@@ -201,14 +238,14 @@
     function num(x) { return (Math.round(x * 10) / 10).toString(); }
     // A browser node is a small screen; it shrinks as the nodes do.
     function browserMark(p, sel, s) {
-      var r = p.r, name = r.home ? 'browser node' : 'browser', h = host(r.url), W = 30 * s, H = 20 * s, m = 6 * s;
+      var r = p.r, name = 'browser node', h = host(r.url), W = 30 * s, H = 20 * s, m = 6 * s;
       return '<g class="net-node browser' + (r.quiet ? ' quiet' : '') + (sel ? ' sel' : '') + '" data-key="' + esc(p.key) +
         '" transform="translate(' + p.x.toFixed(1) + ',' + p.y.toFixed(1) + ')" style="--c:var(--link)" tabindex="0" role="button" aria-label="' +
-        esc(name + ', ' + (r.quiet ? 'quiet' : 'talking') + ', pages of ' + h) + '">' +
+        esc(name + ', ' + (r.quiet ? 'quiet' : 'talking') + ', in a Studio tab from ' + h) + '">' +
         '<rect class="halo" x="' + num(-W - m) + '" y="' + num(-H - m) + '" width="' + num(2 * (W + m)) + '" height="' + num(2 * (H + m)) + '" rx="' + num(9 * s) + '"/>' +
         '<rect class="body" x="' + num(-W) + '" y="' + num(-H) + '" width="' + num(2 * W) + '" height="' + num(2 * H) + '" rx="' + num(6 * s) + '"/>' +
         '<rect class="bar" x="' + num(-W) + '" y="' + num(-H) + '" width="' + num(2 * W) + '" height="' + num(9 * s) + '" rx="' + num(3 * s) + '"/>' +
-        '<text class="prof" y="' + num(9 * s) + '" style="font-size:' + num(Math.max(7, 10 * s)) + 'px">' + (r.home ? 'WASM' : 'PAGE') + '</text>' +
+        '<text class="prof" y="' + num(9 * s) + '" style="font-size:' + num(Math.max(7, 10 * s)) + 'px">' + 'WASM' + '</text>' +
         '<text class="name" y="' + num(H + 16) + '" style="font-size:' + num(Math.max(11, 13 * s)) + 'px">' + esc(name) + '</text></g>';
     }
 
@@ -218,9 +255,12 @@
       var svg = o.svg;
       if (svg.hasAttribute('hidden') || !o.stage.clientWidth) return;
       var p = points(), links = talkLinks(p), selected = o.selected ? o.selected() : '';
+      var lit = o.highlight ? o.highlight() : null;
+      var mark = function(r) { return !lit || r.browser ? '' : lit.indexOf(r.id) >= 0 ? ' match' : ' dim'; };
       var key = p.w + 'x' + p.h + '#' + p.pts.map(function(q) {
         return q.key + q.r.status + q.r.profile + q.r.url + look(q.r) + (q.r.quiet ? 'q' : '');
-      }).join('|') + '#' + selected + '#' + links.map(function(l) { return l.key; }).join(',') + '#' + (o.emptyText ? o.emptyText() : '');
+      }).join('|') + '#' + selected + '#' + links.map(function(l) { return l.key; }).join(',') + '#' + (o.emptyText ? o.emptyText() : '') +
+        '#' + (lit ? lit.join(',') : '-');
       np = p;
       sizeTraffic(p);
       if (key === drawn) return;
@@ -230,13 +270,14 @@
       var hub = p.pts.filter(function(q) { return q.hub; })[0], out = '';
       svg.setAttribute('viewBox', '0 0 ' + p.w + ' ' + p.h);
       links.forEach(function(l) {
-        out += '<line class="net-link" data-link="' + esc(l.key) + '" x1="' + l.a.x.toFixed(1) + '" y1="' + l.a.y.toFixed(1) +
-          '" x2="' + l.b.x.toFixed(1) + '" y2="' + l.b.y.toFixed(1) + '"/>';
+        var c = bend(p, l.a, l.b);
+        out += '<path class="net-link" data-link="' + esc(l.key) + '" d="M' + l.a.x.toFixed(1) + ',' + l.a.y.toFixed(1) +
+          ' Q' + c.x.toFixed(1) + ',' + c.y.toFixed(1) + ' ' + l.b.x.toFixed(1) + ',' + l.b.y.toFixed(1) + '"/>';
       });
       if (hub) p.pts.forEach(function(q) {
         if (q.hub || q.browser) return;
         var lk = look(q.r);
-        out += '<line class="net-spoke' + (q.r.status === 'up' ? ' up' : '') + (lk ? ' ' + lk : '') + '" x1="' + hub.x.toFixed(1) +
+        out += '<line class="net-spoke' + (q.r.status === 'up' ? ' up' : '') + (lk ? ' ' + lk : '') + (mark(q.r) === ' dim' ? ' dim' : '') + '" x1="' + hub.x.toFixed(1) +
           '" y1="' + hub.y.toFixed(1) + '" x2="' + q.x.toFixed(1) + '" y2="' + q.y.toFixed(1) + '"/>';
       });
       p.pts.forEach(function(q) {
@@ -244,7 +285,7 @@
         var s = p.scale, lk = look(q.r), st = statusOf(q.r, lk), R = (q.hub ? 34 : 26) * s, h = host(q.r.url);
         var prof = q.r.profile && q.r.profile !== 'unknown' ? String(q.r.profile).toUpperCase() : '', pt = port(q.r.url);
         var name = q.hub ? q.r.id + ' · hub' : q.r.id;
-        out += '<g class="net-node' + (q.hub ? ' hub' : '') + (lk ? ' ' + lk : '') + (q.key === selected ? ' sel' : '') + '" data-key="' +
+        out += '<g class="net-node' + (q.hub ? ' hub' : '') + (lk ? ' ' + lk : '') + mark(q.r) + (q.key === selected ? ' sel' : '') + '" data-key="' +
           esc(q.key) + '" transform="translate(' + q.x.toFixed(1) + ',' + q.y.toFixed(1) + ')" style="--c:var(' + st.v +
           ')" tabindex="0" role="button" aria-label="' + esc(name + ', ' + st.label + (prof ? ', ' + prof : '') + (h ? ', ' + h : '')) + '">' +
           '<circle class="halo" r="' + num(R + 6 * s) + '"/><circle class="body" r="' + num(R) + '"/>' +
@@ -324,7 +365,10 @@
       Object.keys(groups).forEach(function(k) {
         var g = groups[k], a = endpoint(np, g.e.from), b = endpoint(np, g.e.to);
         if (!a || !b || dots.length > 80) return;
-        dots.push({a: a, b: b, dir: g.e.dir, n: g.n, kind: g.e.kind, start: now + Math.min(450, g.t - t0), dur: reduce ? 1 : 750});
+        // A node calling itself pulses; the answer's ring follows the call's.
+        var self = a === b, R = (a.hub ? 34 : 26) * (np.scale || 1);
+        dots.push({a: a, b: b, c: self ? a : bend(np, a, b), dir: g.e.dir, n: g.n, kind: g.e.kind, self: self, R: R,
+          start: now + Math.min(450, g.t - t0) + (self ? (g.e.dir === 'rep' ? 350 : 0) : 0), dur: reduce ? 1 : self ? 900 : 750});
       });
       if (!frame) frame = win.requestAnimationFrame(drawDots);
     }
@@ -335,7 +379,13 @@
       dots.forEach(function(d) {
         if (ts < d.start) return;
         var f = Math.max(0, Math.min(1, (ts - d.start) / d.dur));
-        var x = d.a.x + (d.b.x - d.a.x) * f, y = d.a.y + (d.b.y - d.a.y) * f;
+        if (d.self) {
+          out += '<circle class="pulse ' + (d.dir === 'rep' ? 'rep' : 'req') + '" data-kind="' + esc(d.kind) + '" cx="' + d.a.x.toFixed(1) +
+            '" cy="' + d.a.y.toFixed(1) + '" r="' + (d.R + 4 + 22 * f).toFixed(1) + '" opacity="' + (0.9 * (1 - f)).toFixed(2) + '"/>' +
+            (d.n > 1 ? '<text x="' + d.a.x.toFixed(1) + '" y="' + (d.a.y - d.R - 10).toFixed(1) + '">×' + d.n + '</text>' : '');
+          return;
+        }
+        var at = onCurve(d.a, d.c, d.b, f), x = at.x, y = at.y;
         out += '<circle r="4.5" class="dot ' + (d.dir === 'rep' ? 'rep' : 'req') + '" data-kind="' + esc(d.kind) +
           '" cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '"/>' +
           (d.n > 1 ? '<text x="' + x.toFixed(1) + '" y="' + (y - 8).toFixed(1) + '">×' + d.n + '</text>' : '');

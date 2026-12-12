@@ -19,7 +19,12 @@ A node observes, without changing what happens:
     down signals and messages, and rpc answers;
   - what browser pages send it, such as the browser node's remote spawns
     and rpc calls, and what it sends back to them. A browser is known by
-    its Origin.
+    its Origin. The node's own pages talking to it are left out, except
+    the browser node in the node's own Studio (/studio?node=swi-wasm): an
+    rpc from it is known by its Referer, since a browser sends no Origin
+    to its own origin, and its remote actors by their WebSocket
+    subprotocol, web-prolog-sync-v1, which the Studio's own terminal on
+    the node does not ask for.
 
 The observers are wrappers (library(prolog_wrap)) around the native
 node's own predicates for these steps, installed only on the nodes of a
@@ -52,6 +57,7 @@ public nodes.
 :- use_module(library(http/json)).
 :- use_module(library(lists)).
 :- use_module(library(apply)).
+:- use_module(library(uri)).
 
 :- dynamic
     pending/2,                    % Seq, event(From, To, Kind, Dir, TimeMs)
@@ -69,14 +75,15 @@ max_batch(400).
 
 %!  traffic_event(+From, +To, +Kind, +Dir) is det.
 %
-%   Note one event. From and To are node URLs or browser:Origin.
+%   Note one event. From and To are node URLs or browser:Origin. A node
+%   calling itself (an rpc/2 to its own address) is noted too, with From
+%   and To the same: the network draws it as a pulse on the node.
 traffic_event(From0, To0, Kind0, Dir) :-
     ignore(catch(traffic_event_(From0, To0, Kind0, Dir), _, true)).
 
 traffic_event_(From0, To0, Kind0, Dir) :-
     endpoint(From0, From),
     endpoint(To0, To),
-    From \== To,
     text_atom(Kind0, Kind),
     get_time(Now),
     Time is round(Now * 1000),
@@ -234,19 +241,28 @@ reply_event(Node, Dict) :-
 %   The WebSocket upgrade and the reader loop run in the request's
 %   thread: remember the page's Origin there until the connection's
 %   first command names its queue.
+%   A page of another origin, or the browser node's remote actors from
+%   this node's own Studio.
 note_ws_origin(Request) :-
-    (   memberchk(origin(Origin0), Request)
-    ->  atom_string(Origin, Origin0),
-        nb_setval(local_web_ws_origin, Origin)
+    (   memberchk(origin(Origin0), Request),
+        atom_string(Origin, Origin0),
+        (   other_origin(Origin)
+        ->  true
+        ;   browser_node_socket(Request)
+        )
+    ->  nb_setval(local_web_ws_origin, Origin)
     ;   nb_setval(local_web_ws_origin, none)
     ).
+
+browser_node_socket(Request) :-
+    memberchk(sec_websocket_protocol(Protocols), Request),
+    sub_atom(Protocols, _, _, _, 'web-prolog-sync').
 
 queue_browser(Queue, Origin) :-
     (   queue_origin(Queue, Origin0)
     ->  Origin = Origin0
     ;   nb_current(local_web_ws_origin, Origin0),
         Origin0 \== none,
-        other_origin(Origin0),
         forget_closed_queues,
         assertz(queue_origin(Queue, Origin0)),
         Origin = Origin0
@@ -272,15 +288,35 @@ browser_reply_event(Queue, Message) :-
 
 browser_call_event(Request, Dir) :-
     (   \+ home_node,
-        memberchk(origin(Origin0), Request),
-        atom_string(Origin, Origin0),
-        other_origin(Origin)
+        call_browser(Request, Origin)
     ->  (   Dir == req
         ->  traffic_event(browser(Origin), self, call, req)
         ;   traffic_event(self, browser(Origin), answer, rep)
         )
     ;   true
     ).
+
+%   The page a /call comes from, when it is traffic: a page of another
+%   origin, or the browser node in this node's own Studio.
+call_browser(Request, Origin) :-
+    (   memberchk(origin(Origin0), Request)
+    ->  atom_string(Origin, Origin0),
+        other_origin(Origin)
+    ;   memberchk(referer(Referer), Request),
+        own_studio_browser_node(Referer, Origin)
+    ).
+
+%   The Studio this node serves, running on the browser node.
+own_studio_browser_node(Referer, Origin) :-
+    uri_components(Referer, uri_components(Scheme, Authority, Path, Search, _)),
+    atom(Scheme), atom(Authority), atom(Search),
+    Path == '/studio',
+    uri_query_components(Search, Query),
+    memberchk(node=Node, Query),
+    memberchk(Node, ['swi-wasm', 'swi-wasm-2']),
+    format(atom(Origin), '~w://~w', [Scheme, Authority]),
+    loopback_origin(Origin),
+    \+ other_origin(Origin).
 
 %   The home node is the hub: pages that ask it which nodes there are (a
 %   launched node's Studio, its Network tab and node menu) are discovery,

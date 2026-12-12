@@ -93,7 +93,9 @@
     @help="welcomeOpen = true">
     <template #node>
       <wp-node-menu :label="nodeMenuLabel" :links="nodeLinks" :notes="nodeNotes" :admin="nodeIsAdmin"
-        @sign-out="signOut" @reconnect="reconnect" @open="refreshLocalNodes"></wp-node-menu>
+        :network="localWeb" :launcher="launcherOn"
+        @sign-out="signOut" @reconnect="reconnect" @open="refreshLocalNodes"
+        @show-network="selectTab('network')" @new-node="newNodeFromMenu" @launch-db="launchDbFromMenu"></wp-node-menu>
     </template>
   </wp-studio-header>
   <main class="studio" :class="{'with-examples': examplesVisible}" :style="studioStyle">
@@ -149,8 +151,8 @@
         v-show="activeSideTab === 'terminal'"><div id="side-terminal" class="wps-side-terminal-host"></div></div>
       <div v-if="localWeb" id="side-network-panel" class="side-view wps-side-network" role="tabpanel" aria-labelledby="tab-network"
         v-show="activeSideTab === 'network'">
-        <wp-local-network ref="network" :hub="localWebHub" :visible="networkVisible" :admin="launcherOn" :home="onHomeNode"
-          @insert="insertInTerminal" @open-shared="openSharedFrom" @message="editorMessage" @launched="refreshLocalNodes"></wp-local-network>
+        <wp-local-network ref="network" :hub="localWebHub" :visible="networkVisible" :admin="launcherOn" :browser-node="onBrowserNode"
+          @insert="insertInTerminal" @open-shared="openSharedFrom" @query="runInTerminal" @message="editorMessage" @launched="refreshLocalNodes"></wp-local-network>
       </div>
       <div id="logger" class="side-view" role="tabpanel" aria-labelledby="tab-logger" v-show="activeSideTab === 'logger'">
         <wp-logger :entries="logEntries" :filters="logFilters" :visible-kinds="logKinds"
@@ -267,12 +269,11 @@
         sidePanelLabel: function() {
           return (this.chartMode ? "Inspector, terminal, " : "") + (this.localWeb ? "network, " : "") + "logger and settings";
         },
-        // The page's node belongs to a local Prolog Web: its hub, and whether this is the home node.
+        // The page's node belongs to a local Prolog Web, and its hub.
         localWeb: function() { return !!host.localWebHub; },
         localWebHub: function() { return host.localWebHub || ""; },
-        onHomeNode: function() {
-          try { return !!host.localWebHub && new URL(host.localWebHub).origin === window.location.origin; } catch (error) { return false; }
-        },
+        // The page runs on the browser node, whichever node served it.
+        onBrowserNode: function() { return !!this.nodeState && this.nodeState.kind === "browser"; },
         networkVisible: function() { return this.activeSideTab === "network"; },
         tabOrder: function() {
           return this.tabs.map(function(tab) { return tab.id; }).concat("settings");
@@ -424,6 +425,30 @@
           term.insert(text);
           term.focus();
           this.editorMessage("Inserted " + text + " at the terminal's cursor.");
+        },
+        // From the Network tab's Find nodes: a goal to run in the terminal, at once when it is idle.
+        runInTerminal: function(goal) {
+          var term = this.$refs.terminal && this.$refs.terminal.term;
+          if (!term) return;
+          if (this.terminalState === "query") {
+            term.exec(goal);
+            this.editorMessage("Asked the hub, in the terminal.");
+          } else {
+            term.set_command(goal);
+            this.editorMessage("The goal is on the terminal's command line; run it when the terminal is ready.");
+          }
+          term.focus();
+        },
+        // From the node menu: the Network tab, and with the token its New node.
+        newNodeFromMenu: function() {
+          var self = this;
+          this.selectTab("network");
+          this.$nextTick(function() { if (self.$refs.network) self.$refs.network.newNode(); });
+        },
+        launchDbFromMenu: function() {
+          var self = this;
+          if (!this.sharedVisible) this.toggleShared();
+          this.$nextTick(function() { if (self.$refs.sharedDb) self.$refs.sharedDb.launch(); });
         },
         // From the Network tab: a node's shared database, opened in the shared database pane.
         openSharedFrom: function(source) {

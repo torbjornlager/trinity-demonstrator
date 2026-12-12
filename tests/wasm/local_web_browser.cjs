@@ -1,5 +1,5 @@
 'use strict';
-// The local Prolog Web, slices 1 to 6 (docs/LOCAL_WEB_PLAN.md), in real
+// The local Prolog Web, slices 1 to 7 (docs/LOCAL_WEB_PLAN.md), in real
 // Chrome against real native nodes on this machine. It starts the home node
 // (Deployment/start_local_web.pl) and one more node that asks to be listed by
 // it, then checks that:
@@ -189,9 +189,11 @@ async function main() {
   await studio.waitForFunction(() => document.querySelector('#node-menu') && /SWI-WASM/.test(document.querySelector('#node-menu').textContent),
     null, {timeout: 60000});
   await studio.click('#node-menu');
-  await studio.waitForFunction(n => [...document.querySelectorAll('#node-menu-list a')].some(a => a.textContent.trim() === n), id);
+  // A local node's item names it, then says its port and profile (slice 7).
+  await studio.waitForFunction(n => [...document.querySelectorAll('#node-menu-list a')]
+    .some(a => (a.querySelector('.wps-menu-node') || a).textContent.trim() === n), id);
   const menu = await studio.$$eval('#node-menu-list .wps-menu-title, #node-menu-list a', els =>
-    els.map(e => e.textContent.trim() + (e.getAttribute('href') ? ' ' + e.getAttribute('href') : '')));
+    els.map(e => (e.querySelector('.wps-menu-node') || e).textContent.trim() + (e.getAttribute('href') ? ' ' + e.getAttribute('href') : '')));
   assert.deepEqual(menu.slice(0, 5), ['Browser node', 'SWI-WASM ?node=swi-wasm', 'Local nodes',
     'Local hub ' + home + '/discovery-hub', id + ' ' + other + '/studio']);
   row('the Studio on the home node runs on the browser node and lists the local hub\'s nodes');
@@ -260,9 +262,10 @@ async function launcher(context, errors) {
   await studio.goto(alphaUrl + '/studio');
   await studio.waitForFunction(() => /ISOTOPE|localhost/.test((document.querySelector('#node-menu') || {}).textContent || ''), null, {timeout: 60000});
   await studio.click('#node-menu');
-  await studio.waitForFunction(() => [...document.querySelectorAll('#node-menu-list a')].some(a => a.textContent.trim() === 'alpha'), null, {timeout: 20000});
+  await studio.waitForFunction(() => [...document.querySelectorAll('#node-menu-list a')]
+    .some(a => (a.querySelector('.wps-menu-node') || a).textContent.trim() === 'alpha'), null, {timeout: 20000});
   const menu = await studio.$$eval('#node-menu-list .wps-menu-title, #node-menu-list a', els =>
-    els.map(e => e.textContent.trim() + (e.getAttribute('href') ? ' ' + e.getAttribute('href') : '')));
+    els.map(e => (e.querySelector('.wps-menu-node') || e).textContent.trim() + (e.getAttribute('href') ? ' ' + e.getAttribute('href') : '')));
   assert.ok(menu.includes('Local hub ' + home + '/discovery-hub'), JSON.stringify(menu));
   assert.ok(menu.includes('alpha ' + alphaUrl + '/studio'), JSON.stringify(menu));
   assert.ok(!(await studio.textContent('#node-menu')).includes('SWI-WASM'), 'on alpha, not on the browser node');
@@ -542,6 +545,18 @@ async function traffic(context, errors, page) {
   const own = (await since(after)).events.filter(e => (e.from === 'browser:' + alpha && e.to === alpha) || (e.from === alpha && e.to === 'browser:' + alpha));
   assert.deepEqual(own, [], 'alpha\'s own Studio talking to alpha is not traffic between nodes');
   row('alpha\'s rpc and remote spawn on gamma are reported by alpha, and the two get a link');
+
+  // A node calling itself: reported with the same node at both ends, and drawn as a pulse on it.
+  after = (await since(0)).last;
+  const pulses = page.waitForFunction(() => document.querySelector('#net-traffic circle.pulse.req') && document.querySelector('#net-traffic circle.pulse.rep'),
+    null, {timeout: 20000, polling: 50});
+  assert.equal((await call("rpc('" + alpha + "', p(X), [src_list([p(a)])]), ok = ok")).type, 'success');
+  await until('alpha reports calling itself', async () => {
+    const events = await seen(after, () => true);
+    return has(events, alpha, alpha, ['rpc'], 'req') && has(events, alpha, alpha, ['answer'], 'rep');
+  }, 10000);
+  await pulses;
+  row('a node calling itself is reported, and pulses in the network');
   await alphaStudio.close();
   await studio.close();
 }
@@ -557,7 +572,9 @@ async function studioNetwork(context, errors, token) {
   await studio.click('#tab-network');
   await studio.waitForFunction(n => n.every(s => document.querySelector(s)) && document.querySelector('#studio-network .net-node.browser'),
     [node('n0'), node('alpha'), node('gamma')], {timeout: 30000});
-  assert.match(await studio.textContent('#network-summary'), /^2 nodes on this machine, 2 up$/);
+  // The hub decides status by probing every 30 s: a node restarted earlier may not be up yet.
+  await studio.waitForFunction(() => /^2 nodes on this machine, 2 up$/.test(document.getElementById('network-summary').textContent), null, {timeout: 35000})
+    .catch(async () => assert.match(await studio.textContent('#network-summary'), /^2 nodes on this machine, 2 up$/));
   row('the Studio\'s Network tab draws the local web, with its browser node');
 
   await studio.click(node('alpha'));
@@ -593,6 +610,34 @@ async function studioNetwork(context, errors, token) {
   await studio.waitForFunction(() => /No port in the launcher's range is free/.test(document.querySelector('.wps-network-result').textContent));
   row('with the token, the card shows a node\'s log, stops and starts it, and New node asks the launcher');
 
+  // Slice 7: Find nodes builds a hub query, lights the matches and runs the query in the terminal.
+  await studio.selectOption('#network-profile', 'actor');
+  await studio.fill('#network-provides', 'human/1');
+  await studio.waitForFunction(() => /match/.test(document.getElementById('network-matches').textContent), null, {timeout: 15000});
+  assert.equal(await studio.textContent('#network-goal'), "?- rpc('" + home + "', (node_profile_at_least(Id, actor), node_provides(Id, 'human/1'), node_url(Id, Url))).");
+  assert.match(await studio.textContent('#network-matches'), /alpha/);
+  assert.ok(await studio.$(node('alpha') + '.match'), 'alpha is lit');
+  assert.ok(await studio.$(node('n0') + '.dim'), 'the hub is not an ACTOR node and fades');
+  await studio.click('#network-run');
+  await studio.waitForFunction(() => /Id = alpha,/.test(jQuery('.wps-terminal-host').terminal().get_output()), null, {timeout: 30000});
+  if (/^More answers/.test(await studio.textContent('#terminal-state'))) await studio.keyboard.press('Enter');
+  await ready(studio);
+  await studio.fill('#network-provides', 'no_such_predicate/9');
+  await studio.waitForFunction(() => /No node matches/.test(document.getElementById('network-matches').textContent), null, {timeout: 15000});
+  await studio.click('#network-clear');
+  assert.equal(await studio.evaluate(() => document.querySelectorAll('#studio-network .net-node.dim').length), 0);
+  row('Find nodes builds a query of the hub, lights the nodes it matches, and runs it in the terminal');
+
+  // Slice 7: the node menu says each node's port and profile, and leads to the network.
+  await studio.click('#tab-logger');
+  await studio.click('#node-menu');
+  const menu = await studio.innerText('#node-menu-list');
+  assert.match(menu, new RegExp('alpha\\s+:' + (OTHER + 1) + ' · ACTOR'));
+  assert.ok(await studio.$('#node-menu-new-node') && await studio.$('#node-menu-launch-db'), 'the launcher\'s items, with the token');
+  await studio.click('#node-menu-network');
+  await studio.waitForSelector('#side-network-panel', {state: 'visible', timeout: 10000});
+  row('the node menu shows each local node\'s port and profile, and opens the Network tab');
+
   // alpha's own Studio has the tab too; its asking the hub is discovery, not traffic.
   const after = (await (await fetch(home + '/local-web/traffic?after=0')).json()).last;
   const other = await context.newPage();
@@ -607,6 +652,26 @@ async function studioNetwork(context, errors, token) {
   assert.deepEqual(events.filter(e => e.from === 'browser:' + alpha || e.to === 'browser:' + alpha), [], 'asking the hub is not traffic');
   row('a launched node\'s Studio has the Network tab too, and its asking the hub is not traffic');
   await other.close();
+
+  // The browser node in alpha's own Studio calls alpha: alpha reports it, and the network draws that browser node.
+  const own = await context.newPage();
+  own.on('pageerror', e => errors.push(String(e)));
+  await own.goto(alpha + '/studio?node=swi-wasm');
+  await ready(own);
+  await own.click('#tab-network');
+  await own.waitForSelector('#studio-network .net-node.browser[data-key="node:browser:' + alpha + '"]', {timeout: 15000});
+  const before = (await (await fetch(home + '/local-web/traffic?after=0')).json()).last;
+  await own.evaluate(g => jQuery('.wps-terminal-host').terminal().exec(g), "rpc('" + alpha + "', X = own).");
+  await own.waitForFunction(() => /X = own/.test(jQuery('.wps-terminal-host').terminal().get_output()), null, {timeout: 30000});
+  await until('alpha reports its own Studio\'s browser node', async () => {
+    const events = (await (await fetch(home + '/local-web/traffic?after=' + before)).json()).events;
+    return events.some(e => e.from === 'browser:' + alpha && e.to === alpha && e.kind === 'call') &&
+      events.some(e => e.from === alpha && e.to === 'browser:' + alpha && e.kind === 'answer');
+  }, 10000);
+  await studio.click('#tab-network');
+  await studio.waitForSelector('#studio-network .net-node.browser[data-key="node:browser:' + alpha + '"]', {timeout: 15000});
+  row('the browser node in a launched node\'s own Studio is drawn, and its rpc to that node is reported');
+  await own.close();
   await studio.close();
 }
 

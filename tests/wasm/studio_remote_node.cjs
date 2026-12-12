@@ -322,7 +322,8 @@ async function main() {
   assert.equal(new URL(asked).searchParams.get('goal'), '(node_directory_row(Id,Status,Profile,_,_,_,Url,_,_,_))');
   const homeMenu = studioNode.links({kind: 'browser'}, home, client.nodeInfo, 'http://localhost:3060', listed);
   assert.deepEqual(plain([homeMenu.local, homeMenu.discoveryHub, homeMenu.nodes]),
-    [true, 'http://localhost:3060/discovery-hub', [{label: 'localhost:3061', href: 'http://localhost:3061/studio', active: false}]]);
+    [true, 'http://localhost:3060/discovery-hub', [{label: 'localhost:3061', href: 'http://localhost:3061/studio', active: false,
+      status: 'up', profile: 'actor', port: '3061'}]]);
   assert.deepEqual(plain(studioNode.links({kind: 'browser'}, home, client.nodeInfo, 'http://localhost:3060').nodes), [], 'none before the hub answers');
   assert.deepEqual(plain(studioNode.sharedDbSources(home, client.nodeInfo, 'http://localhost:3060', listed)).map(s => [s.url, s.credentials]),
     [['http://localhost:3060/', 'same-origin'], ['http://localhost:3061/', 'omit']]);
