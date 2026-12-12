@@ -47,6 +47,7 @@ run :-
     set_setting(node_http_identity:anonymous_visitors, true),
     load_config_file,
     resolve_config(Config),
+    resolve_discovery_admit(Admit),
     memberchk(public_url-PublicURL, Config),
     public_url_settings(PublicURL, _),
     env_atom('WP_TOKENS_FILE', '', TokensFile),
@@ -59,6 +60,7 @@ run :-
     env_int('WP_AUTO_BAN_SECONDS', 900, AutoBanSeconds),
     (   getenv('WP_CHECK', '1')
     ->  print_config(Config),
+        print_discovery_admit(Admit),
         print_tokens_config(TokensFile),
         print_default_caps(DefaultCaps),
         print_ip_lists(IpBlock, IpAllow),
@@ -69,6 +71,7 @@ run :-
         memberchk(port-Port, Config),
         memberchk(options-Options, Config),
         print_config(Config),
+        print_discovery_admit(Admit),
         print_tokens_config(TokensFile),
         print_default_caps(DefaultCaps),
         print_ip_lists(IpBlock, IpAllow),
@@ -83,7 +86,7 @@ run :-
         set_setting(node_ip_policy:auto_ban_window_seconds, AutoBanWindow),
         set_setting(node_ip_policy:auto_ban_seconds, AutoBanSeconds),
         node(Port, Options),
-        maybe_attach_discovery_hub(Port),
+        maybe_attach_discovery_hub(Port, Admit),
         install_drain_on_signal(Port),
         format("~nNode up on port ~w.~n", [Port]),
         flush_output,
@@ -116,17 +119,24 @@ drain_signal(_Signal) :-
     ( drain_port(Port) -> catch(node_runtime_state:set_node_maintenance(Port, true), _, true) ; true ),
     catch(thread_send_message(main, drain), _, true).
 
-%!  maybe_attach_discovery_hub(+Port) is det.
+%!  maybe_attach_discovery_hub(+Port, +Admit) is det.
 %
 %   In discovery-hub mode, load the owner-local hub bootstrap and attach
 %   the registry custodian to the node we just started (whose shared
 %   database is already discovery_directory.pl).  A seed file
 %   (WP_DISCOVERY_SEED_FILE — plain `seed_node/2.` facts) overrides the
-%   built-in public seed.  No-op when the mode is off.
-maybe_attach_discovery_hub(Port) :-
+%   built-in public seed; one without seed_node/2 facts lists the hub
+%   alone.  Admit (WP_DISCOVERY_ADMIT) is `public`, the default, or
+%   `loopback` for a local hub that lists nodes on this machine only
+%   (docs/LOCAL_WEB_PLAN.md §3.3).  No-op when the mode is off.
+maybe_attach_discovery_hub(Port, Admit) :-
     ( discovery_hub_enabled
     ->  discovery_hub_path(HubFile),
         use_module(HubFile),
+        (   Admit == loopback
+        ->  discovery_hub:set_registration_options([allow_unsafe_addresses(loopback)])
+        ;   true
+        ),
         ( env_atom('WP_DISCOVERY_SEED_FILE', '', SeedFile), SeedFile \== ''
         ->  discovery_hub:load_seed_file(SeedFile),
             format("  discovery seed: ~w~n", [SeedFile])
@@ -134,6 +144,20 @@ maybe_attach_discovery_hub(Port) :-
         ),
         discovery_hub:attach_discovery_hub(Port),
         format("Discovery hub registry attached on port ~w.~n", [Port])
+    ;   true
+    ).
+
+%!  resolve_discovery_admit(-Admit) is det.
+%
+%   WP_DISCOVERY_ADMIT: which addresses a discovery hub admits.  `public`
+%   (the default): https addresses of public machines; `loopback`: the
+%   addresses of this machine only, http allowed, for a local hub.
+resolve_discovery_admit(Admit) :-
+    one_of('WP_DISCOVERY_ADMIT', [public, loopback], public, Admit).
+
+print_discovery_admit(Admit) :-
+    (   discovery_hub_enabled
+    ->  format("  discovery_admit: ~w~n", [Admit])
     ;   true
     ).
 

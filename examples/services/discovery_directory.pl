@@ -15,6 +15,7 @@
 
 :- dynamic node_record_gen/3.        % Gen, Id, Record (status-free dict)
 :- dynamic current_gen/1.            % the live generation pointer
+:- dynamic hub_scope_fact/1.         % local | public, set by the hub
 
 
 % --- RELATION profile: the advertised public query surface ----------
@@ -44,6 +45,21 @@ relation_filter(node_tier(_, _)).
 relation_filter(node_location(_, _, _)).
 relation_filter(node_place(_, _)).
 relation_filter(node_registered_at(_, _)).
+relation_filter(hub_scope(_)).
+
+
+%!  hub_scope(-Scope) is det.
+%
+%   `local` when this hub lists the nodes of one machine only (it admits
+%   loopback addresses only; docs/LOCAL_WEB_PLAN.md §3.3), else `public`.
+%   The hub page asks this to choose between the network view and the
+%   globe.
+
+hub_scope(Scope) :-
+    (   hub_scope_fact(Scope0)
+    ->  Scope = Scope0
+    ;   Scope = public
+    ).
 
 
 %!  node_record(?Id, -Record) is nondet.

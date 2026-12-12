@@ -58,6 +58,13 @@ hub in `discovery_hubs` and reports the nominated `self_url`, and the
 address answers /call.  Registered nodes form their own tier, get
 hub-derived ids, and leave when they withdraw the opt-in or stay down
 for 7 days.
+
+A local hub (docs/LOCAL_WEB_PLAN.md §3.3) admits nodes on this machine
+only: set_registration_options([allow_unsafe_addresses(loopback)]) makes
+the hub accept http and https addresses that resolve to loopback and
+nothing else, and the hub then publishes hub_scope(local) in its
+directory, so the hub page shows a network of local nodes in place of
+the globe.
 */
 
 :- use_module(library(web_prolog)).
@@ -74,6 +81,7 @@ for 7 days.
 :- dynamic seed_node/2.            % Id, public URL
 :- dynamic seed_probe_url/2.        % Id, internal probe URL (optional)
 :- dynamic seed_location/4.         % Id, Lat, Lng, Place (optional)
+:- dynamic seed_configured/0.       % set_seed/1 or load_seed_file/1 ran
 :- dynamic hub_context/3.           % SharedModule, HubUrl, RegistryPid
 :- dynamic control_token/1.         % capability for mutating messages
 :- dynamic registration_option/2.   % Key, Value (set_registration_options/1)
@@ -129,7 +137,8 @@ attach_discovery_hub(Port, RegistryPid) :-
     register_service(registry, RegistryPid),
     retractall(hub_context(_, _, _)),
     canonical_url(SelfUrl, HubUrl),
-    assertz(hub_context(SharedModule, HubUrl, RegistryPid)).
+    assertz(hub_context(SharedModule, HubUrl, RegistryPid)),
+    publish_scope.
 
 %!  localize_probe_url(+Port, +Node0, -Node) is det.
 %
@@ -197,10 +206,13 @@ hub_self_url(Port, Url) :-
 %   Replace the seed.  Each term is seed_node(Id, Url) or
 %   seed_probe_url(Id, ProbeUrl).  n0 (the hub's own card) is supplied
 %   automatically at start if absent, so a seed need only list the
-%   peers.
+%   peers.  A configured seed with no peers (set_seed([]) or a seed file
+%   without seed_node/2 facts) lists the hub alone, as a local hub does;
+%   only a hub whose seed was never configured gets the default seed.
 
 set_seed(SeedTerms) :-
     clear_seed,
+    assertz(seed_configured),
     forall(member(Term, SeedTerms), assert_seed_term(Term)).
 
 %!  load_seed_file(+File) is det.
@@ -219,6 +231,7 @@ set_seed(SeedTerms) :-
 load_seed_file(File) :-
     read_seed_terms(File, Terms),
     clear_seed,
+    assertz(seed_configured),
     forall(member(Term, Terms), assert_seed_term(Term)).
 
 %   Seed files are UTF-8 whatever the locale (a container often has none),
@@ -272,6 +285,7 @@ legacy_seed_warning(PI) :-
                           from each node's /node_info)", [PI])).
 
 clear_seed :-
+    retractall(seed_configured),
     retractall(seed_node(_, _)),
     retractall(seed_probe_url(_, _)),
     retractall(seed_location(_, _, _, _)).
@@ -283,7 +297,7 @@ clear_seed :-
 %   plan §7); if the configured seed already names n0, respect it.
 
 ensure_seed(SelfUrl) :-
-    (   seed_node(_, _)
+    (   ( seed_node(_, _) ; seed_configured )
     ->  true
     ;   default_seed
     ),
@@ -713,18 +727,51 @@ node_tier(Node, Tier) :-
 %     - evict_after(Seconds): remove a registered node down this long (7 days)
 %     - nominations_per_window(N), nomination_window(Seconds): rate limit
 %       per client (10 per 600 s)
-%     - allow_unsafe_addresses(Bool): accept http and private or loopback
-%       addresses (false; only for local tests and demos)
+%     - allow_unsafe_addresses(Value): false (the default) admits only
+%       https addresses that resolve to public machines; true also
+%       accepts http and private or loopback addresses (only for local
+%       tests and demos); loopback accepts http and https addresses that
+%       resolve to loopback and nothing else, which makes this a local
+%       hub (hub_scope/1)
 
 set_registration_options(Options) :-
     must_be(list, Options),
     forall(member(Opt, Options),
            ( Opt =.. [Key, Value],
              registration_default(Key, _)
-           ->  retractall(registration_option(Key, _)),
+           ->  registration_value(Key, Value),
+               retractall(registration_option(Key, _)),
                assertz(registration_option(Key, Value))
            ;   throw(error(domain_error(registration_option, Opt), _))
-           )).
+           )),
+    publish_scope.
+
+registration_value(allow_unsafe_addresses, Value) :-
+    !,
+    (   atom(Value), memberchk(Value, [true, false, loopback])
+    ->  true
+    ;   throw(error(domain_error(oneof([true, false, loopback]), Value), _))
+    ).
+registration_value(_, _).
+
+%!  hub_scope(-Scope) is det.
+%
+%   `local` for a hub that admits loopback addresses only (a local
+%   Prolog Web on one machine), else `public`.  Published into the
+%   directory as hub_scope/1, so clients ask the hub which it is.  Not
+%   exported: the directory's hub_scope/1 is the one clients query.
+hub_scope(local) :-
+    reg_option(allow_unsafe_addresses, loopback),
+    !.
+hub_scope(public).
+
+publish_scope :-
+    (   hub_context(Module, _, _)
+    ->  hub_scope(Scope),
+        retractall(Module:hub_scope_fact(_)),
+        assertz(Module:hub_scope_fact(Scope))
+    ;   true
+    ).
 
 registration_default(max_registered, 200).
 registration_default(evict_after, 604800).
@@ -905,7 +952,8 @@ url_host(Url, Host) :-
 %   https only, and the host must resolve to a public address: never
 %   loopback, private, link-local, carrier-grade NAT, multicast or
 %   reserved ranges, and never an IPv6 literal.  allow_unsafe_addresses
-%   lifts this for local tests.  The check is repeated before every probe
+%   lifts this for local tests (true), or turns it round for a local hub
+%   (loopback: loopback addresses only, http allowed).  The check is repeated before every probe
 %   of a registered node; a name that is re-pointed between the check and
 %   the fetch is the remaining (narrow) window.
 address_is_safe(Url) :-
@@ -919,6 +967,10 @@ address_is_safe(Url) :-
 address_check(_Url, safe) :-
     reg_option(allow_unsafe_addresses, true),
     !.
+address_check(Url, Result) :-
+    reg_option(allow_unsafe_addresses, loopback),
+    !,
+    loopback_check(Url, Result).
 address_check(Url, Result) :-
     (   uri_components(Url, uri_components(https, Authority, _, _, _)),
         uri_authority_components(Authority, uri_authority(_, _, Host, _)),
@@ -942,6 +994,28 @@ resolve_all(Host, Addresses) :-
                     get_dict(address, Sock, A) ), _, fail),
             As0),
     sort(As0, Addresses).
+
+%   A local hub's check: http or https, and every address the host
+%   resolves to is loopback (127.0.0.0/8, ::1, or ::ffff:127.0.0.0/104).
+loopback_check(Url, Result) :-
+    (   uri_components(Url, uri_components(Scheme, Authority, _, _, _)),
+        memberchk(Scheme, [http, https]),
+        nonvar(Authority),
+        uri_authority_components(Authority, uri_authority(_, _, Host, _)),
+        atom(Host), Host \== ''
+    ->  resolve_all(Host, Addresses),
+        (   Addresses == []
+        ->  Result = unresolved
+        ;   forall(member(A, Addresses), loopback_address(A))
+        ->  Result = safe
+        ;   Result = unsafe
+        )
+    ;   Result = unsafe
+    ).
+
+loopback_address(ip(127, _, _, _)).
+loopback_address(ip(0, 0, 0, 0, 0, 0, 0, 1)).
+loopback_address(ip(0, 0, 0, 0, 0, 0xffff, G, _)) :- G >> 8 =:= 127.
 
 public_address(ip(A, B, _, _)) :-
     !,

@@ -10,7 +10,11 @@
    chosen on a WORKBENCH node, notes() what the node menu says about the node,
    links() the node menu's links, as the
    demonstrator's header offers them, to the nodes' /studio pages; and
-   probeAdmin() the demonstrator's admin-access probe. No DOM and no Vue. */
+   probeAdmin() the demonstrator's admin-access probe. On the home node of a
+   local Prolog Web (TrinityHost.localWebHub, docs/LOCAL_WEB_PLAN.md) the
+   browser node is the default, and localNodes() reads the nodes the local hub
+   lists, which the node menu and Open from node offer in place of N1 to N4.
+   No DOM and no Vue. */
 (function(root, factory) {
   var api = factory(root);
   if (typeof module === 'object' && module.exports) module.exports = api;
@@ -159,12 +163,42 @@
   var SWI_NODES = ['N1', 'N2', 'N3', 'N4'];
   var DISCOVERY_HUB = 'https://n0.elfenbenstornet.se/discovery-hub';
 
+  // A /call answer's value as text: atoms that need quotes, and strings, arrive quoted.
+  function unquote(value) {
+    var text = value === null || value === undefined ? '' : String(value);
+    if (text.length >= 2 && (text[0] === "'" || text[0] === '"') && text[text.length - 1] === text[0])
+      text = text.slice(1, -1).replace(/\\(.)/g, '$1');
+    return text;
+  }
+
+  // The nodes a local hub lists, except the hub itself: [{id, url, status, profile}]
+  // in the hub's order, or [] when the page is not on a local hub or the hub does
+  // not answer.
+  function localNodes(host, fetchJson) {
+    var hub = host.localWebHub;
+    var get = fetchJson || function(url, init) { return fetch(url, init); };
+    var goal = '(node_directory_row(Id,Status,Profile,_,_,_,Url,_,_,_))';
+    var query;
+    if (!hub) return Promise.resolve([]);
+    query = new URLSearchParams({goal: goal, template: goal, format: 'json', offset: '0', limit: '500'});
+    return get(hub + '/call?' + query.toString(), {credentials: 'omit', headers: {Accept: 'application/json'}})
+      .then(function(response) { return response.ok ? response.json() : null; })
+      .then(function(json) {
+        if (!json || json.type !== 'success' || !Array.isArray(json.data)) return [];
+        return json.data.map(function(row) {
+          return {id: unquote(row.Id), url: unquote(row.Url).replace(/\/$/, ''),
+            status: unquote(row.Status), profile: unquote(row.Profile)};
+        }).filter(function(node) { return node.url && node.url !== hub && node.id !== 'n0'; });
+      })
+      .catch(function() { return []; });
+  }
+
   // The node menu, as the demonstrator's header: the browser node, the
   // Discovery Hub and N1 to N4 (their /studio pages; N5 to N7 come in phase 8),
   // the node's shared database, sign-in and sign-out on a static page, and the
   // admin console for an admin. The page's node is its announced address,
   // else its configured node, else the page's origin.
-  function links(state, host, nodeInfo, origin) {
+  function links(state, host, nodeInfo, origin, local) {
     var browser = !state || state.kind === 'browser';
     var current = (!browser && state.selfUrl) || host.nodeBase || origin;
     var currentLabel = browser ? '' : nodeInfo.nodeLabelForUrl(current);
@@ -174,10 +208,15 @@
       if (SWI_NODES.indexOf(node.label) >= 0) byLabel[node.label] = node;
     });
     normalized = nodeInfo.portalHrefForNodeUrl(current, '/').replace(/\/$/, '');
+    var here = String(current || '').replace(/\/$/, '');
     return {
       browser: {label: 'SWI-WASM', href: '?node=swi-wasm', active: browser},
-      discoveryHub: host.discoveryHubUrl || DISCOVERY_HUB,
-      nodes: SWI_NODES.map(function(label) {
+      discoveryHub: host.localWebHub ? host.localWebHub + '/discovery-hub' : host.discoveryHubUrl || DISCOVERY_HUB,
+      // On a local hub, its nodes (localNodes()); else N1 to N4.
+      local: !!host.localWebHub,
+      nodes: host.localWebHub ? (local || []).map(function(node) {
+        return {label: node.id, href: node.url + '/studio', active: !browser && here === node.url};
+      }) : SWI_NODES.map(function(label) {
         return {
           label: label,
           href: byLabel[label] ? byLabel[label].href
@@ -197,7 +236,7 @@
   // the node menu lists them. A node serves its shared database at its root.
   // Other origins are read without credentials: the deployed nodes allow
   // any origin to read it, but not with credentials.
-  function sharedDbSources(host, nodeInfo, origin) {
+  function sharedDbSources(host, nodeInfo, origin, local) {
     var sources = [];
     var seen = {};
     function add(label, url, credentials) {
@@ -206,7 +245,7 @@
       sources.push({label: label, url: url, credentials: credentials});
     }
     if (host.nodeBase) add(nodeInfo.nodeLabelForUrl(host.nodeBase), host.endpoint('/'), host.credentials);
-    links({kind: 'browser'}, host, nodeInfo, origin).nodes.forEach(function(node) {
+    links({kind: 'browser'}, host, nodeInfo, origin, local).nodes.forEach(function(node) {
       add(node.label, nodeInfo.portalHrefForNodeUrl(node.href, '/'), 'omit');
     });
     return sources;
@@ -222,5 +261,5 @@
   }
 
   return {BROWSER_NODES: BROWSER_NODES, choose: choose, announce: announce, describe: describe, forTerminal: forTerminal,
-    notes: notes, links: links, sharedDbSources: sharedDbSources, probeAdmin: probeAdmin};
+    notes: notes, links: links, sharedDbSources: sharedDbSources, probeAdmin: probeAdmin, localNodes: localNodes};
 }));

@@ -31,6 +31,7 @@
     if (!url.href.startsWith(nodeBase)) throw new Error('Node endpoint escapes the configured service');
     return url.href;
   }
+  var localWebHub = config.localWebHub ? base(config.localWebHub).replace(/\/$/, '') : null;
   var remoteNodes = (config.remoteNodes || []).map(function(node) {
     if (['swi', 'trealla', 'gprolog', 'eclipse'].indexOf(node.runtime) < 0)
       throw new Error('Remote nodes require an explicit supported runtime');
@@ -41,9 +42,12 @@
     credentials: credentials, loginUrl: sessionUrl(config.loginPath), logoutUrl: sessionUrl(config.logoutPath),
     remoteNodes: Object.freeze(remoteNodes),
     discoveryHubUrl: config.discoveryHubUrl ? base(config.discoveryHubUrl).replace(/\/$/, '') : null,
+    // The local hub, when the page is served by the home node of a local Prolog
+    // Web (docs/LOCAL_WEB_PLAN.md); its pages then run on the browser node.
+    localWebHub: localWebHub,
     ownerLogin: config.ownerLogin === true,
     interactionLogging: config.interactionLogging !== false,
-    defaultNode: isStatic && !nodeBase ? 'swi-wasm' : null,
+    defaultNode: (isStatic && !nodeBase) || localWebHub ? 'swi-wasm' : null,
     asset: asset, endpoint: endpoint,
     websocket: function() {
       var url = new URL(endpoint('/ws'));

@@ -89,7 +89,7 @@
     @help="welcomeOpen = true">
     <template #node>
       <wp-node-menu :label="nodeMenuLabel" :links="nodeLinks" :notes="nodeNotes" :admin="nodeIsAdmin"
-        @sign-out="signOut" @reconnect="reconnect"></wp-node-menu>
+        @sign-out="signOut" @reconnect="reconnect" @open="refreshLocalNodes"></wp-node-menu>
     </template>
   </wp-studio-header>
   <main class="studio" :class="{'with-examples': examplesVisible}" :style="studioStyle">
@@ -222,6 +222,8 @@
           welcomeDismissed: stored.welcomeDismissed(),
           // {kind: 'browser'} or the remote node's announced state; null until known.
           nodeState: null,
+          // The nodes the local hub lists, when the page is on a local Prolog Web's home node.
+          localNodes: [],
           // The transport chosen in the Profile menu of a WORKBENCH node; null for the node's own.
           transportChoice: null,
           // Whether /admin would let this visitor in (the demonstrator's probe).
@@ -264,7 +266,7 @@
         },
         // Where the browser node's shared database pane can start from.
         sharedDbSources: function() {
-          return studioNode.sharedDbSources(host, nodeInfo, window.location.origin);
+          return studioNode.sharedDbSources(host, nodeInfo, window.location.origin, this.localNodes);
         },
         nodeDescription: function() {
           return this.nodeState ? studioNode.describe(this.nodeState, host, nodeInfo) : null;
@@ -274,7 +276,7 @@
           return studioNode.forTerminal(this.nodeDescription, this.nodeState, this.transportChoice, nodeInfo);
         },
         nodeLinks: function() {
-          return this.nodeState ? studioNode.links(this.nodeState, host, nodeInfo, window.location.origin) : null;
+          return this.nodeState ? studioNode.links(this.nodeState, host, nodeInfo, window.location.origin, this.localNodes) : null;
         },
         nodeMenuLabel: function() {
           var node = this.nodeDescription;
@@ -327,6 +329,7 @@
       },
       mounted: function() {
         var self = this;
+        this.refreshLocalNodes();
         stored.onSystemChange(function() {
           if (self.theme === "system") self.applyAppearance();
         });
@@ -523,6 +526,12 @@
           this.$refs.terminal.disconnect(message);
           this.nodeState = Object.assign({}, this.nodeState, {principalId: "anonymous", principalExecution: false});
           this.nodeIsAdmin = false;
+        },
+        // On a local Prolog Web's home node: ask the local hub which nodes it lists.
+        refreshLocalNodes: function() {
+          var self = this;
+          if (!host.localWebHub) return;
+          studioNode.localNodes(host).then(function(nodes) { self.localNodes = nodes; });
         },
         signOut: function() {
           this.log("ui", "Signed out of the node.");

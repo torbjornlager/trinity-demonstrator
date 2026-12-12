@@ -7,10 +7,11 @@ writing a shared database and choosing settings in an admin panel, the
 user starts new nodes on new ports. The hub page shows them as a network
 of local nodes in place of the globe.
 
-Status: **a plan, recorded 12 December 2026, from a brainstorm.** Nothing
-here is built. Section 1 is the idea as proposed. Everything after it is a
-proposal unless marked as decided, and section 12 lists the decisions
-still to make.
+Status: **a plan, recorded 12 December 2026, from a brainstorm. Slice 1 is
+built** (12 December 2026, branch `claude-lw`; section 11.1 says what it
+is and what it decided). Section 1 is the idea as proposed. Everything
+after it is a proposal unless marked as decided or built, and section 12
+lists the decisions still to make.
 
 ---
 
@@ -81,6 +82,7 @@ Most of the parts are built or planned:
 | Self-registration by node opt-in: a node lists the hub in `discovery_hubs` in its `/node_info`, and the hub admits it after a probe | §5.1 there, `POST /discovery/nominate` | hub side built |
 | Hub mode and node settings from the environment: `WP_DISCOVERY_HUB`, `WP_DISCOVERY_SEED_FILE`, `WP_DISCOVERY_HUBS`, `WP_PUBLIC_URL`, `WP_PORT`, `WP_PROFILE`, `WP_AUTH`, `WP_SHARED_DB_FILE`, `WP_DESCRIPTION` and the limits | `Deployment/start_node.pl` | built |
 | A registration option for local tests and demos: `allow_unsafe_addresses(true)` accepts http and private or loopback addresses | `discovery_hub.pl` | built, but wider than loopback |
+| `allow_unsafe_addresses(loopback)`, the home node, the network view and the Studio's local node menu | section 11.1 | slice 1 built |
 | The hub page, with the register on the left and the globe on the right | `web/discovery-hub.html` | built |
 | Web Prolog Studio on the browser node, with the shared database as a document | [`EDITOR_UI_PLAN.md`](EDITOR_UI_PLAN.md) | built |
 | "Deploy to a node", as a potential addition to the shared database document | `EDITOR_UI_PLAN.md`, "The browser node's shared database: potential additions", item 4 | not decided |
@@ -343,6 +345,83 @@ the loopback mode admits `http://localhost:<port>` and still refuses
 private addresses; the page shows the network view in local mode and the
 globe otherwise.
 
+### 11.1 Slice 1 as built
+
+Run it with:
+
+```bash
+swipl Deployment/start_local_web.pl
+```
+
+and open `http://localhost:3060/studio` and
+`http://localhost:3060/discovery-hub`.
+
+- **`Deployment/start_local_web.pl`** sets the home node's defaults and
+  then loads `start_node.pl`. A `WP_*` variable or a config file entry
+  overrides any of them. The defaults: port 3060, `WP_PUBLIC_URL` on
+  `localhost`, the RELATION profile, open auth, the IP allowlist
+  `127.0.0.0/8`, hub mode with `WP_DISCOVERY_ADMIT=loopback`, and the seed
+  `Deployment/discovery-seed.local.pl`, which has no facts.
+- **`WP_DISCOVERY_ADMIT`** (`public` or `loopback`) is a new
+  `start_node.pl` setting for hub mode. `loopback` sets
+  `allow_unsafe_addresses(loopback)`.
+- **`allow_unsafe_addresses(loopback)`** in `discovery_hub.pl` admits an
+  http or https address only if every address it resolves to is a loopback
+  address (127.0.0.0/8, `::1`, or IPv4-mapped 127). Private, link-local
+  and public addresses are refused as `unsafe_address`. Other values than
+  `true`, `false` and `loopback` are a domain error.
+- **`hub_scope/1`** is a new relation of the hub's register. It answers
+  `local` when the hub admits loopback addresses only, and `public`
+  otherwise. It is how the hub page chooses its view (section 5).
+- **An empty configured seed** now means the hub alone. Before, an empty
+  seed file fell back to the default n0 to n4.
+- **The hub page** asks the hub `hub_scope(S)`. For `local` it shows the
+  network: the hub in the centre, the other nodes on a circle round it
+  with a spoke each, in the hub page's status colours, and "No other
+  nodes yet" when there are none. A click or Enter shows a node's details,
+  as on the globe. The page is titled "Local Prolog Web", its texts speak
+  of this machine, and Add your node suggests `http://localhost:3061`. For
+  `public`, or with no answer, it shows the globe as before.
+- **The Studio** is served at `/studio` by `Deployment/local_web_studio.pl`,
+  which injects `localWebHub` into `window.WEB_PROLOG_HOST`. With
+  `localWebHub` the page runs on the browser node by default, and the node
+  menu lists "Local nodes": the local hub's page and the nodes the hub
+  lists, each as its `/studio` page. The menu asks the hub again each time
+  it opens. Open from node in the shared database pane offers the same
+  nodes.
+- **Tests:** `tests/discovery_hub_tests.pl` (the loopback mode, the domain
+  check, `hub_scope/1` on a running hub, the empty seed),
+  `tools/test-trinity-host.cjs` and `tests/wasm/studio_remote_node.cjs`
+  (`localWebHub`, `localNodes()`, the local node menu), and
+  `tests/wasm/local_web_browser.cjs`. That last one runs real Chrome
+  against a home node and one more node, so it is run by hand, as the
+  other Chrome tests are:
+
+  ```bash
+  NODE_PATH=~/eclipse-node/node_modules node tests/wasm/local_web_browser.cjs
+  ```
+
+What slice 1 decided, or left for later:
+
+- **Port 3060**, as proposed (question 1).
+- **The narrow surface is kept** (question 2): the home node runs the
+  RELATION profile, as n0 does, so only the register's relations are
+  callable. The Studio's own queries run on the browser node.
+- **The network view is on the hub page only** for now (question 3).
+- **Binding to loopback** needs the node to take a host in its port
+  setting, which `swi-prolog-node` does not offer today. Until it does, the
+  home node listens on all interfaces, and the IP allowlist stops other
+  machines from running goals but not from fetching pages. This is an
+  upstream change (section 9).
+- **`/studio` on the home node** is a stopgap in this repository until
+  `swi-prolog-node` serves `/studio` itself (phase 7 of the editor plan).
+  Other nodes do not serve `/studio` yet, so the node menu's links to them
+  need that, or another way in, before slice 2 is useful.
+- **Registered ids are `host:port`**, such as `localhost:3061`, as the hub
+  derives them. Names per node are thread 5.
+- **The hub's liveness probe** is still every 30 seconds, so a stopped
+  node shows as down only after that (section 3.4).
+
 **Slice 2 — starting a node.** The launcher, its admin routes and token,
 the Origin and Host checks, and the admin panel with the fields of
 section 6. Start writes a `local_node/2` fact, starts the process and
@@ -361,15 +440,14 @@ and 3), chaos and labs (4), names per node (5), lifecycle as a statechart
 
 ## 12. Decisions and open questions
 
-To decide before slice 1:
+Decided in slice 1 (section 11.1):
 
-1. **The home node's port** and the launched nodes' range: 3060 and 3061
-   to 3099 are proposals.
-2. **Is the hub's narrow public surface kept** in the local web, or may the
-   home node also take queries as an ACTOR node does? The hub plan decided
-   the narrow surface for n0; a local home node may not need it.
-3. **Where the network view lives**: on the hub page only, or also as a
-   side tab in the Studio.
+1. **The home node's port** is 3060. The launched nodes' range, 3061 to
+   3099, is still a proposal.
+2. **The hub's narrow public surface is kept**: the home node runs the
+   RELATION profile, as n0 does.
+3. **The network view lives on the hub page** for now. A side tab in the
+   Studio is still possible.
 
 To decide before slices 2 and 3:
 

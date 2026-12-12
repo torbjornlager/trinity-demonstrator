@@ -9,7 +9,9 @@
    IDEA: the hub's register on the left; the same register placed on Earth on the right.
    PICTURE: a slowly turning globe with live nodes and the world's Prolog sites.
    COLOUR and TYPE: SXML Studio tokens (white panels, #147e6c accent), system UI + monospace for Prolog.
-   LAYOUT: topbar, two panes with a draggable divider, status bar; stacks under 900px. */
+   LAYOUT: topbar, two panes with a draggable divider, status bar; stacks under 900px.
+   LOCAL: on a local hub (hub_scope(local), docs/LOCAL_WEB_PLAN.md §5) the right pane is a
+   network of the nodes on this machine, drawn round the hub, in place of the globe. */
 :root{
   --font-ui:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
   --font-mono:ui-monospace,"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
@@ -177,6 +179,25 @@ input::placeholder{color:var(--muted);opacity:.8;font-weight:400}
 .key i.bx{border-radius:2px;width:7px;height:7px}
 .key i.sq{border-radius:2px;transform:rotate(45deg);width:7px;height:7px}
 .noglobe{position:absolute;inset:0;display:grid;place-items:center;padding:30px;text-align:center;color:var(--muted)}
+/* local web: the nodes of one machine as a network round the hub, in place of the globe */
+#network{position:absolute;inset:0;width:100%;height:100%;display:block}
+#network[hidden],.key.net-key{display:none}
+body.local-web #globe,body.local-web .layers,body.local-web .find,body.local-web .ctrls,body.local-web .key.globe-key{display:none}
+body.local-web .key.net-key{display:grid}
+.key i.spoke{width:16px;height:0;border-radius:0;border-top:2px solid color-mix(in srgb,var(--up) 45%,var(--line));background:none}
+.net-spoke{stroke:var(--line);stroke-width:2}
+.net-spoke.up{stroke:color-mix(in srgb,var(--up) 45%,var(--line))}
+.net-node{cursor:pointer;outline:none}
+.net-node .body{fill:var(--panel);stroke:var(--c);stroke-width:3}
+.net-node.hub .body{stroke-width:4}
+.net-node .halo{fill:none;stroke:var(--c);stroke-width:8;opacity:0;transition:opacity .12s}
+.net-node:hover .halo,.net-node:focus-visible .halo{opacity:.22}
+.net-node.sel .halo{opacity:.4}
+.net-node text{text-anchor:middle;pointer-events:none}
+.net-node .prof{font:650 10px var(--font-ui);fill:var(--muted);letter-spacing:.04em}
+.net-node .name{font:650 13px var(--font-ui);fill:var(--fg)}
+.net-node .addr{font:500 11px var(--font-mono);fill:var(--muted)}
+.net-empty{font:500 12px var(--font-ui);fill:var(--muted);text-anchor:middle}
 
 @media (max-width:900px){
   body{height:auto;min-height:100dvh;overflow:auto}
@@ -199,7 +220,7 @@ input::placeholder{color:var(--muted);opacity:.8;font-weight:400}
     <a href="https://trinity.elfenbenstornet.se" title="Trinity homepage" aria-label="Trinity homepage">
       <img class="brand-mark" id="logo" src="/img/spider-agent.png" data-fallback="https://trinity.elfenbenstornet.se/sxml-studio/img/spider-agent.png" width="42" height="42" alt="">
     </a>
-    <span>Trinity <strong>Discovery Hub</strong></span>
+    <span>Trinity <strong id="brand-name">Discovery Hub</strong></span>
   </div>
   <div class="top-actions">
     <div class="seg theme" id="theme" role="group" aria-label="Colour theme">
@@ -219,7 +240,7 @@ input::placeholder{color:var(--muted);opacity:.8;font-weight:400}
       <button type="button" class="primary ui-button add-btn" id="open-addnode" aria-controls="addnode"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add your node</button>
     </div>
     <div class="scroll-y" id="left-scroll">
-      <p class="intro">The live register of Prolog Web nodes. The hub probes each node and publishes the result; discovery is a query against its stateless API.</p>
+      <p class="intro" id="intro">The live register of Prolog Web nodes. The hub probes each node and publishes the result; discovery is a query against its stateless API.</p>
       <div id="alert" role="status"></div>
       <div class="box">
         <div class="filters">
@@ -240,12 +261,12 @@ input::placeholder{color:var(--muted);opacity:.8;font-weight:400}
       <div class="cards" id="cards"><div class="empty">Asking the hub…</div></div>
       <details class="box addnode" id="addnode">
         <summary>Add your node</summary>
-        <p>Run a Web Prolog node somewhere public? It can join this register in two steps.</p>
+        <p id="addnode-lede">Run a Web Prolog node somewhere public? It can join this register in two steps.</p>
         <ol>
           <li>Make its <code>/node_info</code> ask to be listed by this hub:
             <pre class="goal" id="optin-snippet">"discovery_hubs": ["https://n0.elfenbenstornet.se"]</pre>
-            Its <code>self_url</code> must be the address you enter below. Optionally add
-            <code>"location": {"lat": 57.70, "lng": 11.97, "place": "Gothenburg, Sweden"}</code> to appear in the right place on the globe.</li>
+            Its <code>self_url</code> must be the address you enter below.<span id="optin-location"> Optionally add
+            <code>"location": {"lat": 57.70, "lng": 11.97, "place": "Gothenburg, Sweden"}</code> to appear in the right place on the globe.</span></li>
           <li>Enter the node's address and let the hub check it.</li>
         </ol>
         <form id="nominate-form" class="nominate">
@@ -262,9 +283,9 @@ input::placeholder{color:var(--muted);opacity:.8;font-weight:400}
 
   <div class="divider" id="divider" role="separator" aria-orientation="vertical" aria-label="Resize panes" tabindex="0"></div>
 
-  <section class="right" aria-label="Globe">
+  <section class="right" id="right" aria-label="Globe">
     <div class="pane-head">
-      <span class="pane-title"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg>Globe</span>
+      <span class="pane-title" id="right-title"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg>Globe</span>
       <div class="layers">
         <label class="chip" style="--c:var(--up)"><input type="checkbox" id="ly-nodes" checked><i class="sw"></i>Nodes <b id="n-nodes">0</b></label>
         <label class="chip" style="--c:var(--dev)"><input type="checkbox" id="ly-dev" checked><i class="sw"></i>Developed <b id="n-dev">0</b></label>
@@ -277,13 +298,18 @@ input::placeholder{color:var(--muted);opacity:.8;font-weight:400}
     </div>
     <div class="stage" id="stage">
       <div id="globe"></div>
+      <svg id="network" role="group" aria-label="The local nodes, round the hub" hidden></svg>
       <div class="ctrls">
         <button type="button" id="spin" aria-pressed="true" title="Spin the globe" aria-label="Spin the globe"><svg class="i" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v4h-4"/></svg></button>
         <button type="button" id="zin" title="Zoom in" aria-label="Zoom in"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
         <button type="button" id="zout" title="Zoom out" aria-label="Zoom out"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
         <button type="button" id="home" title="Fit all nodes" aria-label="Fit all nodes"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
       </div>
-      <div class="key" aria-hidden="true">
+      <div class="key net-key" aria-hidden="true">
+        <span><i style="--c:var(--up)"></i>Node on this machine (colour = status)</span>
+        <span><i class="spoke"></i>Listed by the hub</span>
+      </div>
+      <div class="key globe-key" aria-hidden="true">
         <span><i style="--c:var(--up)"></i>Trinity node (colour = status)</span>
         <span><i style="--c:var(--dev)"></i>Prolog developed here</span>
         <span><i class="bx" style="--c:var(--lp)"></i>LP system developed here</span>
@@ -326,13 +352,15 @@ window.FrameGate = (function () {
 {
 // ---------------------------------------------------------------- config
 // The hub. Same origin when served from n0; otherwise the public hub (it sends CORS headers).
-// Override with ?hub=https://… when deploying elsewhere.
-var HUB = (function () {
-  var q = null; try { q = new URLSearchParams(location.search).get("hub"); } catch (e) {}
-  if (q) return q.replace(/\/$/, "");
-  return /^n0\.elfenbenstornet\.se$/.test(location.hostname) ? "" : "https://n0.elfenbenstornet.se";
-})();
+// Override with ?hub=https://… when deploying elsewhere. A page on this machine (localhost)
+// first asks its own node: a local hub serves this page from the home node of a local
+// Prolog Web (docs/LOCAL_WEB_PLAN.md), and then the page is about that hub.
+var HUB_PARAM = (function () { try { return new URLSearchParams(location.search).get("hub"); } catch (e) { return null; } })();
+var HUB = HUB_PARAM ? HUB_PARAM.replace(/\/$/, "") : /^n0\.elfenbenstornet\.se$/.test(location.hostname) ? "" : "https://n0.elfenbenstornet.se";
 var POLL_MS = 10000;
+// True when the hub answers hub_scope(local): it lists the nodes of one machine, and the
+// right pane shows them as a network round the hub in place of the globe.
+var LOCAL = false;
 
 // Where nodes sit on the globe. The hub has no location relation yet: if it ever answers
 // node_location(Id, Lat, Lng), those values win. Otherwise NODE_LOCATIONS, then NODE_HOME.
@@ -465,6 +493,24 @@ function callJSON(goal) {
   });
 }
 function successful(j) { return j && j.type === "success"; }
+function loopbackHost(h) { return h === "localhost" || h === "127.0.0.1" || h === "[::1]" || /\.localhost$/.test(h); }
+// What a hub says it is: "local", "public", or null when it does not say (an older hub,
+// a node that is no hub, or no answer within three seconds).
+function askScope(base) {
+  var qs = new URLSearchParams({ goal: "hub_scope(S)", template: "S", format: "json" });
+  var answer = fetch(base + "/call?" + qs.toString(), { headers: { Accept: "application/json" } })
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (j) { return successful(j) && j.data && j.data[0] ? unq(j.data[0].S) : null; })
+    .catch(function () { return null; });
+  return Promise.race([answer, new Promise(function (done) { setTimeout(function () { done(null); }, 3000); })]);
+}
+function chooseView() {
+  var own = !HUB_PARAM && HUB !== "" && loopbackHost(location.hostname)
+    ? askScope(location.origin).then(function (scope) { if (scope) HUB = ""; return scope; })
+    : Promise.resolve(null);
+  return own.then(function (scope) { return scope || askScope(HUB || location.origin); })
+    .then(function (scope) { LOCAL = scope === "local"; });
+}
 function optionalCall(goal) { return callJSON(goal).catch(function (e) { return { type: "error", data: e.message || String(e) }; }); }
 function prologAtom(v) {
   return "'" + String(v).replace(/\\/g, "\\\\").replace(/'/g, "''").replace(/\n/g, "\\n").replace(/\r/g, "\\r").replace(/\t/g, "\\t") + "'";
@@ -545,7 +591,7 @@ function nodeCard(r) {
     "</div>" +
     '<div class="card-f"><span>' + esc(seen) + "</span>" +
       '<span class="acts">' +
-        '<button type="button" class="btn" data-locate="' + esc(r.id) + '" title="Show on the globe (' + esc(loc.place) + ')"><svg class="i" viewBox="0 0 24 24" style="width:13px;height:13px"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.3"/></svg>Locate</button>' +
+        '<button type="button" class="btn" data-locate="' + esc(r.id) + '" title="' + (LOCAL ? "Show in the network" : "Show on the globe (" + esc(loc.place) + ")") + '"><svg class="i" viewBox="0 0 24 24" style="width:13px;height:13px"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.3"/></svg>' + (LOCAL ? "Show" : "Locate") + '</button>' +
         (r.url && r.id !== "n7" ? '<a class="btn' + dis + '" href="' + esc(r.url) + '" target="_blank" rel="noopener" title="Shared data and programs">Data</a>' : "") +
         (r.url && r.tier !== "registered" ? '<a class="btn primary' + dis + '" href="' + esc(shellUrl) + '" target="_blank" rel="noopener" title="Open a shell against this node">Shell</a>' : "") +
       "</span></div></article>";
@@ -581,10 +627,16 @@ function setAlert(html) { $("alert").innerHTML = html; }
 function setMode(m) {
   MODE = m;
   $("hub-dot").className = "dot " + (m === "live" ? "live" : m === "snapshot" ? "snap" : m === "offline" ? "off" : "");
-  $("hub-label").textContent = m === "live" ? "n0 · live" : m === "snapshot" ? "n0 · snapshot" : m === "offline" ? "n0 · unreachable" : "n0 · connecting…";
+  var name = LOCAL ? "local hub" : "n0";
+  $("hub-label").textContent = name + (m === "live" ? " · live" : m === "snapshot" ? " · snapshot" : m === "offline" ? " · unreachable" : " · connecting…");
 }
 function setStatus() {
   var list = shown(), up = list.filter(function (r) { return r.status === "up"; }).length;
+  if (LOCAL) {
+    $("status").textContent = "● " + (MODE === "live" ? "Live" : MODE === "offline" ? "Hub unreachable" : "Ready") + " · local Prolog Web · " +
+      list.length + " node" + (list.length === 1 ? "" : "s") + " shown, " + up + " up";
+    return;
+  }
   $("status").textContent = "● " + (MODE === "live" ? "Live" : MODE === "snapshot" ? "Snapshot " + SNAPSHOT_DATE : "Ready") +
     " · " + list.length + " node" + (list.length === 1 ? "" : "s") + " shown, " + up + " up · " + links().length + " link" + (links().length === 1 ? "" : "s") + " · " + SITES.length + " logic programming sites";
 }
@@ -638,7 +690,8 @@ function tick() {
     var partial = res.slice(1, 4).some(function (j) { return !successful(j); });
     setAlert(partial ? "<strong>Directory loaded.</strong> Node details are temporarily incomplete." : "");
   }).catch(function (e) {
-    if (!RAW.length || MODE === "snapshot") {
+    // A local hub's nodes are on this machine: a snapshot of the public nodes would mislead.
+    if (!LOCAL && (!RAW.length || MODE === "snapshot")) {
       RAW = SNAPSHOT.map(function (r) { return Object.assign({}, r); });
       recompute();
       if (MODE !== "snapshot") { setMode("snapshot"); if (!demoTouched) setDemo(true); else { rebuildCapList(); rebuildPlaces(); render(); } }
@@ -646,7 +699,8 @@ function tick() {
         " can't be reached from here (" + esc(e.message) + "). Filters run locally; live status returns when the hub answers.");
     } else {
       setMode("offline");
-      setAlert("<strong>Hub unreachable.</strong> " + esc(e.message) + " — showing the last known register.");
+      setAlert("<strong>Hub unreachable.</strong> " + esc(e.message) + (RAW.length ? " — showing the last known register." : ""));
+      if (!RAW.length) render();
     }
   });
 }
@@ -678,13 +732,16 @@ var REASONS = {
   cannot_resolve: "The hub could not resolve that host name.",
   no_call_endpoint: "/node_info was fine, but /call did not answer in the Web Prolog format."
 };
+var LOCAL_REASONS = {
+  unsafe_address: "This local hub lists nodes on this machine only. Enter an address such as http://localhost:3061."
+};
 function hubBase() { return HUB || location.origin; }
 function nominationMessage(a, url) {
   var hub = hubBase();
   if (a.answer === "listed") return { ok: true, html: "✓ Listed as <b>" + esc(a.id) + "</b>. It appears in the register within a few seconds." };
   if (a.answer === "not_opted_in") return { ok: false, html: "The node answered, but its <code>/node_info</code> does not list this hub. Add <code>\"discovery_hubs\": [\"" + esc(hub) + "\"]</code> and try again." };
   if (a.answer === "self_url_mismatch") return { ok: false, html: a.reported ? "The node reports its address as <code>" + esc(a.reported) + "</code>. Enter that address, or correct <code>self_url</code>." : "The node's <code>/node_info</code> has no <code>self_url</code>." };
-  var why = REASONS[a.reason] || ("The hub refused: " + esc(a.reason || a.answer) + ".");
+  var why = (LOCAL && LOCAL_REASONS[a.reason]) || REASONS[a.reason] || ("The hub refused: " + esc(a.reason || a.answer) + ".");
   return { ok: false, html: why };
 }
 function nominate(e) {
@@ -706,7 +763,8 @@ function nominate(e) {
     })
     .then(function () { $("nominate-go").disabled = false; });
 }
-$("optin-snippet").textContent = '"discovery_hubs": ["' + hubBase() + '"]';
+function setOptinSnippet() { $("optin-snippet").textContent = '"discovery_hubs": ["' + hubBase() + '"]'; }
+setOptinSnippet();
 
 // ---------------------------------------------------------------- filter controls
 function buildProfileControl() {
@@ -848,6 +906,7 @@ function setDemo(on) {
   if (on) setTimeout(fitAll, 300);
 }
 function updateGlobe() {
+  if (LOCAL) { updateNetwork(); return; }
   $("n-nodes").textContent = shown().length;
   if (!globe) return;
   var list = $("ly-nodes").checked ? shown() : [];
@@ -1117,6 +1176,93 @@ function initGlobe() {
   themeGlobe();
 }
 
+// ---------------------------------------------------------------- network (a local hub)
+// A local hub lists the nodes of one machine. They are drawn round the hub, each with a
+// spoke to it for its listing, in the order the page first saw them, so a node keeps its
+// place among the others as nodes come and go.
+var NET_SLOTS = {}, netNextSlot = 0, netKey = "";
+function isHubRow(r) { return r.id === "n0"; }
+function netSlot(id) { if (!(id in NET_SLOTS)) NET_SLOTS[id] = netNextSlot++; return NET_SLOTS[id]; }
+function netHost(url) { try { return new URL(url).host; } catch (e) { return url || ""; } }
+function netPoints() {
+  var stage = $("stage"), w = stage.clientWidth || 600, h = stage.clientHeight || 400, cx = w / 2, cy = h / 2;
+  var list = shown(), hub = list.filter(isHubRow)[0] || null;
+  var others = list.filter(function (r) { return !isHubRow(r); }).sort(function (a, b) { return netSlot(a.id) - netSlot(b.id); });
+  var rad = Math.max(90, Math.min(w, h) / 2 - 80), pts = [];
+  if (hub) pts.push({ type: "node", key: "node:" + hub.id, r: hub, hub: true, x: cx, y: cy, place: hub.url });
+  others.forEach(function (r, i) {
+    var a = -Math.PI / 2 + (i / others.length) * 2 * Math.PI, rr = hub ? rad : others.length > 1 ? rad : 0;
+    pts.push({ type: "node", key: "node:" + r.id, r: r, hub: false, x: cx + rr * Math.cos(a), y: cy + rr * Math.sin(a), place: r.url });
+  });
+  return { pts: pts, w: w, h: h, cx: cx, cy: cy };
+}
+function updateNetwork() {
+  $("n-nodes").textContent = shown().length;
+  var svg = $("network"); if (svg.hasAttribute("hidden")) return;   // an SVG element has no .hidden
+  var np = netPoints();
+  var key = np.w + "x" + np.h + "#" + np.pts.map(function (p) { return p.key + p.r.status + p.r.profile; }).join("|") + "#" + selectedKey + "#" + ALL.length;
+  if (key === netKey) return;
+  netKey = key;
+  var focused = document.activeElement && document.activeElement.closest && document.activeElement.closest(".net-node");
+  var focusKey = focused ? focused.getAttribute("data-key") : "";
+  var hub = np.pts.filter(function (p) { return p.hub; })[0], out = "";
+  svg.setAttribute("viewBox", "0 0 " + np.w + " " + np.h);
+  if (hub) np.pts.forEach(function (p) {
+    if (!p.hub) out += '<line class="net-spoke' + (p.r.status === "up" ? " up" : "") + '" x1="' + hub.x.toFixed(1) + '" y1="' + hub.y.toFixed(1) +
+      '" x2="' + p.x.toFixed(1) + '" y2="' + p.y.toFixed(1) + '"/>';
+  });
+  np.pts.forEach(function (p) {
+    var st = STATUS[p.r.status] || STATUS.unknown, R = p.hub ? 34 : 26, host = netHost(p.r.url);
+    var prof = p.r.profile && p.r.profile !== "unknown" ? p.r.profile.toUpperCase() : "";
+    var name = p.hub ? p.r.id + " · hub" : p.r.id;
+    out += '<g class="net-node' + (p.hub ? " hub" : "") + (p.key === selectedKey ? " sel" : "") + '" data-key="' + esc(p.key) + '" transform="translate(' +
+      p.x.toFixed(1) + "," + p.y.toFixed(1) + ')" style="--c:var(' + st.v + ')" tabindex="0" role="button" aria-label="' +
+      esc(name + ", " + st.label + (prof ? ", " + prof : "") + (host ? ", " + host : "")) + '">' +
+      '<circle class="halo" r="' + (R + 6) + '"/><circle class="body" r="' + R + '"/>' +
+      '<text class="prof" y="4">' + esc(prof || "?") + "</text>" +
+      '<text class="name" y="' + (R + 18) + '">' + esc(name) + "</text>" +
+      (host && host !== p.r.id ? '<text class="addr" y="' + (R + 33) + '">' + esc(host) + "</text>" : "") + "</g>";
+  });
+  if (hub && np.pts.length === 1) {
+    out += '<text class="net-empty" x="' + hub.x.toFixed(1) + '" y="' + (hub.y + 112).toFixed(1) + '">No other nodes yet. A node on this machine joins the network</text>' +
+      '<text class="net-empty" x="' + hub.x.toFixed(1) + '" y="' + (hub.y + 129).toFixed(1) + '">once its /node_info lists this hub and it is added.</text>';
+  }
+  if (!np.pts.length) out += '<text class="net-empty" x="' + np.cx.toFixed(1) + '" y="' + np.cy.toFixed(1) + '">' +
+    (ALL.length ? "No nodes match this filter." : MODE === "offline" ? "The local hub does not answer." : "Asking the hub…") + "</text>";
+  svg.innerHTML = out;
+  if (focusKey) { var again = svg.querySelector('[data-key="' + CSS.escape(focusKey) + '"]'); if (again) again.focus(); }
+}
+function netPoint(id) { return netPoints().pts.filter(function (p) { return p.r.id === id; })[0] || null; }
+function initNetwork() {
+  var svg = $("network");
+  svg.removeAttribute("hidden");
+  svg.addEventListener("click", function (e) {
+    var g = e.target.closest(".net-node");
+    if (!g) { if (selectedKey) showInfo(null); return; }
+    var key = g.getAttribute("data-key"), d = netPoints().pts.filter(function (p) { return p.key === key; })[0];
+    if (d) { showInfo(d); flashCard(d.r.id); }
+  });
+  svg.addEventListener("keydown", function (e) {
+    var g = e.target.closest && e.target.closest(".net-node");
+    if (g && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); g.dispatchEvent(new MouseEvent("click", { bubbles: true })); }
+  });
+  new ResizeObserver(function () { netKey = ""; updateNetwork(); }).observe($("stage"));
+}
+// The page's words for a local Prolog Web.
+function applyLocalMode() {
+  document.body.classList.add("local-web");
+  document.title = "Trinity Local Prolog Web";
+  $("brand-name").textContent = "Local Prolog Web";
+  $("right").setAttribute("aria-label", "Network");
+  $("right-title").innerHTML = '<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><circle cx="5" cy="5" r="2"/><circle cx="19" cy="5" r="2"/>' +
+    '<circle cx="12" cy="20.5" r="1.8"/><path d="M9.8 9.8 6.4 6.4M14.2 9.8l3.4-3.4M12 15v3.7"/></svg>Network';
+  $("intro").textContent = "The nodes of the local Prolog Web on this machine. The hub probes each node and publishes the result; discovery is a query against its stateless API.";
+  $("addnode-lede").textContent = "Run a Web Prolog node on this machine? It can join this local web in two steps.";
+  $("optin-location").hidden = true;
+  $("nominate-url").placeholder = "http://localhost:3061";
+  $("status-r").textContent = "Click a node for its details";
+}
+
 // ---------------------------------------------------------------- places search
 function rebuildPlaces() {
   var opts = ALL.map(function (r) { return "Node " + r.id.toUpperCase() + " — " + locOf(r.id).place; })
@@ -1179,6 +1325,11 @@ $("clear").addEventListener("click", function () {
 $("cards").addEventListener("click", function (e) {
   var b = e.target.closest("[data-locate]"); if (!b) return;
   var id = b.getAttribute("data-locate"), r = ALL.filter(function (x) { return x.id === id; })[0]; if (!r) return;
+  if (LOCAL) {
+    var p = netPoint(id); if (p) showInfo(p);
+    if (innerWidth <= 900) $("stage").scrollIntoView({ behavior: "smooth", block: "center" });
+    return;
+  }
   if (!$("ly-nodes").checked) { $("ly-nodes").checked = true; globeKey = ""; updateGlobe(); }
   var d = nodePoints(shown()).pts.filter(function (p) { return p.r.id === id; })[0] || nodePoints([r]).pts[0];
   showInfo(d); flyTo(d.lat, d.lng, 0.35);
@@ -1229,13 +1380,18 @@ setInterval(function () {
   else if (MODE === "snapshot") $("updated").textContent = "snapshot · " + SNAPSHOT_DATE;
 }, 1000);
 initDivider();
-initGlobe();
-if (location.hash === "#demo") { demoTouched = true; setDemo(true); }
-rebuildPlaces();
 renderGoal();
-setStatus();
-tick();
-setInterval(function () { if (!document.hidden) tick(); }, POLL_MS);
+// The hub says whether it is local before the right pane is built: a network round the hub,
+// or the globe.
+chooseView().then(function () {
+  if (LOCAL) { applyLocalMode(); initNetwork(); setMode(MODE); } else initGlobe();
+  setOptinSnippet();
+  if (!LOCAL && location.hash === "#demo") { demoTouched = true; setDemo(true); }
+  rebuildPlaces();
+  setStatus();
+  tick();
+  setInterval(function () { if (!document.hidden) tick(); }, POLL_MS);
+});
 document.addEventListener("visibilitychange", function () {
   if (!document.hidden && MODE === "live" && Date.now() - lastFetch > POLL_MS) tick();
 });

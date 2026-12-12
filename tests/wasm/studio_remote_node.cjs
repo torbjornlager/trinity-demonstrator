@@ -289,7 +289,7 @@ async function main() {
   let menu = studioNode.links({kind: 'remote', selfUrl: 'https://n3.elfenbenstornet.se'}, served, client.nodeInfo, 'http://localhost:3053');
   assert.deepEqual(plain(menu), {
     browser: {label: 'SWI-WASM', href: '?node=swi-wasm', active: false},
-    discoveryHub: 'https://n0.elfenbenstornet.se/discovery-hub',
+    discoveryHub: 'https://n0.elfenbenstornet.se/discovery-hub', local: false,
     nodes: ['N1', 'N2', 'N3', 'N4'].map(label => ({label, href: 'https://' + label.toLowerCase() + '.elfenbenstornet.se/studio', active: label === 'N3'})),
     sharedDb: 'https://n3.elfenbenstornet.se', signIn: '', signOut: '', admin: 'http://localhost:3053/admin'});
   menu = studioNode.links({kind: 'remote', selfUrl: ''}, served, client.nodeInfo, 'http://localhost:3053');
@@ -305,6 +305,30 @@ async function main() {
   assert.deepEqual([menu.signIn, menu.signOut, menu.discoveryHub, menu.nodes.find(n => n.active).label],
     ['https://n2.elfenbenstornet.se/oauth2/sign_in', 'https://n2.elfenbenstornet.se/oauth2/sign_out', 'https://hub.example.org', 'N2']);
   assert.equal(studioNode.links({kind: 'browser'}, signed, client.nodeInfo, 'https://pages.example.org').signIn, '', 'not for the browser node');
+
+  // On the home node of a local Prolog Web (docs/LOCAL_WEB_PLAN.md): the browser
+  // node by default, and the nodes the local hub lists in place of N1 to N4.
+  const home = hostFor({localWebHub: 'http://localhost:3060/'}, 'http://localhost:3060/studio');
+  assert.deepEqual([home.localWebHub, home.defaultNode, studioNode.choose(home, '')], ['http://localhost:3060', 'swi-wasm', 'browser']);
+  const hubRows = [{Id: 'n0', Status: 'up', Profile: 'relation', Url: "'http://localhost:3060'"},
+    {Id: "'localhost:3061'", Status: 'up', Profile: 'actor', Url: "'http://localhost:3061'"}];
+  let asked = '';
+  const listed = await studioNode.localNodes(home, url => {
+    asked = url;
+    return Promise.resolve({ok: true, json: () => Promise.resolve({type: 'success', data: hubRows})});
+  });
+  assert.deepEqual(plain(listed), [{id: 'localhost:3061', url: 'http://localhost:3061', status: 'up', profile: 'actor'}], 'the hub itself is left out');
+  assert.equal(new URL(asked).origin + new URL(asked).pathname, 'http://localhost:3060/call');
+  assert.equal(new URL(asked).searchParams.get('goal'), '(node_directory_row(Id,Status,Profile,_,_,_,Url,_,_,_))');
+  const homeMenu = studioNode.links({kind: 'browser'}, home, client.nodeInfo, 'http://localhost:3060', listed);
+  assert.deepEqual(plain([homeMenu.local, homeMenu.discoveryHub, homeMenu.nodes]),
+    [true, 'http://localhost:3060/discovery-hub', [{label: 'localhost:3061', href: 'http://localhost:3061/studio', active: false}]]);
+  assert.deepEqual(plain(studioNode.links({kind: 'browser'}, home, client.nodeInfo, 'http://localhost:3060').nodes), [], 'none before the hub answers');
+  assert.deepEqual(plain(studioNode.sharedDbSources(home, client.nodeInfo, 'http://localhost:3060', listed)).map(s => [s.url, s.credentials]),
+    [['http://localhost:3060/', 'same-origin'], ['http://localhost:3061/', 'omit']]);
+  assert.deepEqual(plain(await studioNode.localNodes(home, () => Promise.reject(new Error('down')))), [], 'a hub that does not answer');
+  assert.deepEqual(plain(await studioNode.localNodes(home, () => Promise.resolve({ok: false}))), []);
+  assert.deepEqual(plain(await studioNode.localNodes(served, fetchFail())), [], 'not on a local hub');
 
   // Open from node in the browser node's shared database pane: the page's
   // own node first, with its credentials, then the others, without.
@@ -451,7 +475,8 @@ async function main() {
   assert.equal(nm.open, false, 'a click elsewhere closes it');
   nm.toggle(); nm.signOut();
   nm.toggle(); nm.reconnect();
-  assert.deepEqual([menuEmitted, nm.open], [[['sign-out'], ['reconnect']], false]);
+  assert.deepEqual([menuEmitted.filter(e => e[0] !== 'open'), nm.open], [[['sign-out'], ['reconnect']], false]);
+  assert.equal(menuEmitted.filter(e => e[0] === 'open').length, 4, 'each opening is reported, for a local hub\'s nodes');
   nm.admin = true;
   assert.equal(nm.adminLink, 'https://n2.elfenbenstornet.se/admin', 'for an admin, on the configured node');
   nm.links = studioNode.links({kind: 'remote', selfUrl: 'https://n3.elfenbenstornet.se'}, served, client.nodeInfo, 'http://localhost:3053');

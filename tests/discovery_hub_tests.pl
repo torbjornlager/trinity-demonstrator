@@ -807,6 +807,55 @@ test(published_record_drops_seed_location) :-
     assertion(\+ get_dict(seed_location, Rec, _)),
     assertion(\+ get_dict(probe_url, Rec, _)).
 
+%  A local hub (docs/LOCAL_WEB_PLAN.md §3.3) turns the check round: http
+%  and https to loopback only, never a private or public address.
+test(loopback_mode_admits_loopback_only,
+     Rs == [safe, safe, safe, unsafe, unsafe, unsafe, unsafe, unresolved]) :-
+    setup_call_cleanup(
+        ( retractall(discovery_hub:registration_option(_, _)),
+          set_registration_options([allow_unsafe_addresses(loopback)]) ),
+        findall(R,
+                ( member(U, [ 'http://localhost:3061',
+                              'https://127.0.0.1',
+                              'http://[::1]:3061',
+                              'http://10.0.0.1',
+                              'http://192.168.1.20:3061',
+                              'https://93.184.216.34',      % public literal
+                              'gopher://localhost',
+                              'http://no-such-host.invalid' ]),
+                  discovery_hub:address_check(U, R) ),
+                Rs),
+        retractall(discovery_hub:registration_option(_, _))).
+
+test(admission_values_are_checked, error(domain_error(oneof([true, false, loopback]), maybe), _)) :-
+    set_registration_options([allow_unsafe_addresses(maybe)]).
+
+test(hub_scope_follows_admission, Scopes == [public, local, public]) :-
+    setup_call_cleanup(
+        retractall(discovery_hub:registration_option(_, _)),
+        ( discovery_hub:hub_scope(S1),
+          set_registration_options([allow_unsafe_addresses(loopback)]),
+          discovery_hub:hub_scope(S2),
+          set_registration_options([allow_unsafe_addresses(true)]),
+          discovery_hub:hub_scope(S3),
+          Scopes = [S1, S2, S3] ),
+        retractall(discovery_hub:registration_option(_, _))).
+
+%  A configured seed without peers lists the hub alone; an unconfigured
+%  one still gets the default public seed.
+test(configured_empty_seed_lists_the_hub_alone,
+     [Alone, Default] == [[n0-'http://localhost:3060'], [n0, n1, n2, n3, n4]]) :-
+    setup_call_cleanup(
+        true,
+        ( set_seed([]),
+          discovery_hub:ensure_seed('http://localhost:3060'),
+          findall(I-U, discovery_hub:seed_node(I, U), Alone),
+          clear_seed,
+          discovery_hub:ensure_seed('http://localhost:3060'),
+          findall(I, discovery_hub:seed_node(I, _), Default0),
+          msort(Default0, Default) ),
+        clear_seed).
+
 :- end_tests(registration_units).
 
 
@@ -944,6 +993,18 @@ test(capacity_cap_refuses_new_nodes) :-
         ( nominate('http://localhost:3985', A),
           assertion(A == refused(capacity)) ),
         set_registration_options([max_registered(200)])).
+
+test(running_hub_publishes_its_scope, Scopes == [public, local, public]) :-
+    reg_hub_url(Hub),
+    rpc(Hub, hub_scope(S1)),
+    setup_call_cleanup(
+        set_registration_options([allow_unsafe_addresses(loopback)]),
+        ( rpc(Hub, hub_scope(S2)),
+          nominate('http://localhost:3985', A),
+          assertion(A = listed(_)) ),
+        set_registration_options([allow_unsafe_addresses(true)])),
+    rpc(Hub, hub_scope(S3)),
+    Scopes = [S1, S2, S3].
 
 test(curated_node_cannot_be_deregistered) :-
     reg_hub_url(Hub),

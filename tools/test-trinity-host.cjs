@@ -33,6 +33,13 @@ assert.equal(catalog.remoteNodes[0].runtime,'gprolog');
 assert.equal(catalog.remoteNodes[0].url,'http://localhost:3057/');
 assert.ok(Object.isFrozen(catalog.remoteNodes) && Object.isFrozen(catalog.remoteNodes[0]));
 assert.equal(catalog.discoveryHubUrl,'http://localhost:3058/discovery-hub');
+assert.equal(catalog.localWebHub,null);
+// The home node of a local Prolog Web: its hub, and the browser node by default.
+const home=create({localWebHub:'http://localhost:3060/'},new URL('http://localhost:3060/studio'));
+assert.equal(home.localWebHub,'http://localhost:3060');
+assert.equal(home.defaultNode,'swi-wasm');
+assert.equal(home.nodeBase,'http://localhost:3060/');
+assert.throws(()=>create({localWebHub:'javascript:alert(1)'},location));
 assert.throws(()=>create({remoteNodes:[{url:'http://localhost:3057',runtime:'gprolog'}]},location));
 assert.throws(()=>create({remoteNodes:[{url:'https://node.example',runtime:'unknown'}]},location));
 console.log('Host configuration: legacy defaults, static assets, endpoint separation and URL validation passed');

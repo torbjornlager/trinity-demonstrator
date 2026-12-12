@@ -2,7 +2,9 @@
    demonstrator header's node links (the browser node, the Discovery Hub and
    N1 to N4, opened as their /studio pages), the node's shared database, the
    admin console for an admin, and on a static page Sign in, Sign out and
-   Reconnect. The links come from WPStudio.node.links(). */
+   Reconnect. On the home node of a local Prolog Web the nodes are the ones
+   the local hub lists, and the menu says when it opens, so the page can
+   ask the hub again. The links come from WPStudio.node.links(). */
 (function(root) {
   'use strict';
   root.WPStudio = root.WPStudio || {components: {}};
@@ -16,7 +18,7 @@
       notes: {type: Array, default: function() { return []; }},
       admin: {type: Boolean, default: false}
     },
-    emits: ['sign-out', 'reconnect'],
+    emits: ['sign-out', 'reconnect', 'open'],
     data: function() { return {open: false}; },
     computed: {
       // Templates avoid "&&": the page's Vue build decodes entities in such attributes.
@@ -40,7 +42,10 @@
       root.document.removeEventListener('keydown', this.onDocument);
     },
     methods: {
-      toggle: function() { this.open = !this.open; },
+      toggle: function() {
+        this.open = !this.open;
+        if (this.open) this.$emit('open');
+      },
       close: function() { this.open = false; },
       signOut: function() { this.close(); this.$emit('sign-out'); },
       reconnect: function() { this.close(); this.$emit('reconnect'); }
@@ -55,8 +60,9 @@
     <div class="wps-menu-title">Browser node</div>\
     <a role="menuitem" :href="links.browser.href" :aria-current="links.browser.active ? \'page\' : null"\
       @click="close">{{ links.browser.label }}</a>\
-    <div class="wps-menu-title">Remote SWI nodes</div>\
-    <a role="menuitem" :href="links.discoveryHub" target="_blank" rel="noopener noreferrer" @click="close">Discovery Hub</a>\
+    <div class="wps-menu-title">{{ links.local ? \'Local nodes\' : \'Remote SWI nodes\' }}</div>\
+    <a role="menuitem" :href="links.discoveryHub" target="_blank" rel="noopener noreferrer" @click="close">{{ links.local ? \'Local hub\' : \'Discovery Hub\' }}</a>\
+    <p v-if="links.local ? !links.nodes.length : false" class="wps-menu-note">No other nodes yet</p>\
     <a v-for="node in links.nodes" :key="node.label" role="menuitem" :href="node.href" target="_blank"\
       rel="noopener noreferrer" :aria-current="node.active ? \'page\' : null" :aria-label="\'Open \' + node.label + \' in Web Prolog Studio\'"\
       @click="close">{{ node.label }}</a>\
