@@ -22,8 +22,8 @@
 
 /** <module> The launcher of a local Prolog Web
 
-The home node of a local Prolog Web (docs/LOCAL_WEB_PLAN.md §3, slices 2
-and 3) starts and stops other nodes on this machine. Each node is a
+The home node of a local Prolog Web (docs/LOCAL_WEB_PLAN.md §3, slices 2,
+3 and 5) starts and stops other nodes on this machine. Each node is a
 separate `swipl` process running Deployment/start_node.pl, as a node on
 another machine would be.
 
@@ -79,6 +79,17 @@ a link that carries it. The actions:
     update_db {name, text}       restart a node with a new shared database
     log {name}                   the end of the node's log
 
+**The first start** (slice 5): when the folder has no description yet,
+the home node writes one with two ACTOR nodes, alpha and beta, on the
+first two free ports, so a new local web has something to talk to. They
+are ordinary facts: Remove, or deleting the lines, takes them away.
+
+**The browser**: once up, the home node opens the admin link in the
+browser, as `jupyter notebook` does, so nobody has to copy it from the
+console. WP_LOCAL_WEB_OPEN=yes or no decides; by default it opens only
+when the console is a terminal, so a node started by a script or a test
+opens nothing.
+
 The folder is WP_LOCAL_WEB_DIR, by default ~/.local-prolog-web, and the
 ports WP_LOCAL_WEB_PORTS, by default 3061-3099.
 
@@ -96,6 +107,7 @@ it uses the discovery hub of the same process (discovery_hub.pl).
 :- use_module(library(lists)).
 :- use_module(library(apply)).
 :- use_module(library(utf8)).
+:- use_module(library(www_browser)).
 
 :- dynamic
     description_text/1,           % the description, as text
@@ -136,30 +148,92 @@ max_traffic(2000).
 %!  home_started(+Port) is det.
 %
 %   Called once the home node listens: remember its address, make sure
-%   the folder and the admin token exist, print the links, and bring the
-%   described web back.
+%   the folder and the admin token exist (and, on the first start, a
+%   description with two nodes), print the links, open the admin link in
+%   the browser, and bring the described web back.
 home_started(Port) :-
     home_url(Port, Url),
     retractall(home(_, _)),
     assertz(home(Port, Url)),
     local_web_folder(Dir),
     local_web_admin_token(Token),
+    format(atom(Admin), '~w/discovery-hub?token=~w', [Url, Token]),
     format("~nLocal Prolog Web~n"),
     format("  Studio:  ~w/studio~n", [Url]),
     format("  Network: ~w/discovery-hub~n", [Url]),
-    format("  Admin:   ~w/discovery-hub?token=~w~n", [Url, Token]),
+    format("  Admin:   ~w~n", [Admin]),
     format("  (the admin link starts and stops nodes on this machine: keep it to yourself)~n"),
     format("  Folder:  ~w~n", [Dir]),
-    load_description(Errors),
     description_file(File),
+    first_start(File, First),
+    load_description(Errors),
     forall(member(E, Errors), report_description_error(File, E)),
     aggregate_all(count, local_node(_, _), Count),
+    (   First == true, Count > 0
+    ->  format("  First start: ~w describes ~D nodes to begin with~n", [File, Count])
+    ;   true
+    ),
     (   Count > 0
     ->  format("  Starting the ~D node(s) ~w describes~n", [Count, File])
     ;   true
     ),
+    (   open_browser
+    ->  format("  Opening the admin link in your browser~n"),
+        open_in_browser(Admin)
+    ;   true
+    ),
     flush_output,
     apply_description(_).
+
+%!  open_browser is semidet.
+%
+%   WP_LOCAL_WEB_OPEN=yes or no; otherwise only when the console is a
+%   terminal, so that a home node started by a script or a test opens no
+%   browser.
+open_browser :-
+    (   getenv('WP_LOCAL_WEB_OPEN', Value0), Value0 \== ''
+    ->  downcase_atom(Value0, Value),
+        memberchk(Value, [yes, true, '1', on])
+    ;   stream_property(user_output, tty(true))
+    ).
+
+%   In a thread of its own: the browser may take its time, and the home
+%   node goes on to start the described nodes.
+open_in_browser(Url) :-
+    thread_create(catch(www_open_url(Url), Error,
+                        print_message(warning, local_web(no_browser(Error)))),
+                  _, [detached(true), alias(local_web_open_browser)]).
+
+:- multifile prolog:message//1.
+prolog:message(local_web(no_browser(Error))) -->
+    [ 'Could not open the browser (~p); open the admin link above.'-[Error] ].
+
+%!  first_start(+File, -First) is det.
+%
+%   On the first start, when there is no description yet, write one that
+%   describes two ACTOR nodes on the first two free ports (plan §11.5),
+%   so a new local web has something to talk to.
+first_start(File, First) :-
+    (   exists_file(File)
+    ->  First = false
+    ;   first_description(Text),
+        write_text(File, Text),
+        First = true
+    ).
+
+first_description(Text) :-
+    default_description(Header),
+    port_range(Lo, Hi),
+    findall(Port, limit(2, ( between(Lo, Hi, Port), port_free(Port) )), Ports),
+    (   Ports = [P1, P2]
+    ->  format(string(Text),
+               "~s% Two nodes to begin with. Remove them on the hub page, or delete the\n\c
+                % lines here and Save and apply.\n\n\c
+                local_node(alpha, [port(~w), profile(actor), description(\"A first node\")]).\n\c
+                local_node(beta, [port(~w), profile(actor), description(\"A second node\")]).\n",
+               [Header, P1, P2])
+    ;   Text = Header
+    ).
 
 report_description_error(File, error(Line, Reason, Detail)) :-
     format(user_error, "  ~w:~w: ~w ~w~n", [File, Line, Reason, Detail]).

@@ -1,5 +1,5 @@
 'use strict';
-// The local Prolog Web, slices 1 to 4 (docs/LOCAL_WEB_PLAN.md), in real
+// The local Prolog Web, slices 1 to 5 (docs/LOCAL_WEB_PLAN.md), in real
 // Chrome against real native nodes on this machine. It starts the home node
 // (Deployment/start_local_web.pl) and one more node that asks to be listed by
 // it, then checks that:
@@ -32,7 +32,10 @@
 //   - the browser node's rpc and remote spawn on a node are reported by that
 //     node, drawn as a link and moving dots, and its answers come back;
 //   - a node's rpc and remote spawn on another node are reported by the
-//     sender, and the two nodes get a link of their own.
+//     sender, and the two nodes get a link of their own;
+// and, for the first start (slice 5), that a home node in a new folder
+// describes two nodes and starts them, and opens no browser when its console
+// is not a terminal.
 //
 // Run it with the environment the test tiers use (tools/setup_swi.py --shell)
 // and Playwright, for example from eclipse-node:
@@ -56,13 +59,17 @@ const OTHER = HOME + 1;
 const home = 'http://localhost:' + HOME;
 const other = 'http://localhost:' + OTHER;
 const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'local-web-'));
+const firstFolder = fs.mkdtempSync(path.join(os.tmpdir(), 'local-web-first-'));
+// Most checks start from an empty web: a description with no nodes keeps the
+// first start's two nodes out (firstStart checks those).
+fs.writeFileSync(path.join(folder, 'local_web.pl'), '% The local Prolog Web of this test: no nodes at first.\n');
 const rows = [];
 const children = [];
 let browser = null;
 let hubNode = null;
 
-function startHome() {
-  return start('start_local_web.pl', {WP_PORT: String(HOME), WP_LOCAL_WEB_DIR: folder,
+function startHome(dir = folder) {
+  return start('start_local_web.pl', {WP_PORT: String(HOME), WP_LOCAL_WEB_DIR: dir,
     WP_LOCAL_WEB_PORTS: (OTHER + 1) + '-' + (OTHER + 2)});
 }
 
@@ -195,6 +202,7 @@ async function main() {
   row('a hub that is not local: the globe, as before');
 
   await launcher(context, errors);
+  await firstStart(context, errors);
 
   assert.deepEqual(errors, []);
   await browser.close();
@@ -532,6 +540,30 @@ async function traffic(context, errors, page) {
   await studio.close();
 }
 
+// Slice 5: the first start, in a folder with no description yet.
+async function firstStart(context, errors) {
+  hubNode.kill('SIGTERM');
+  await until('the home node stops', () => hubNode.exitCode !== null, 20000);
+  hubNode = startHome(firstFolder);
+  await up(home, hubNode);
+  const log = hubNode.log();
+  assert.match(log, /First start: .*local_web\.pl describes 2 nodes to begin with/);
+  assert.match(log, /Starting the 2 node\(s\)/);
+  assert.doesNotMatch(log, /Opening the admin link/, 'no browser without a terminal');
+  const text = fs.readFileSync(path.join(firstFolder, 'local_web.pl'), 'utf8');
+  assert.match(text, new RegExp('^local_node\\(alpha, \\[port\\(' + (OTHER + 1) + '\\), profile\\(actor\\)', 'm'));
+  assert.match(text, new RegExp('^local_node\\(beta, \\[port\\(' + (OTHER + 2) + '\\), profile\\(actor\\)', 'm'));
+  const page = await context.newPage();
+  page.on('pageerror', e => errors.push(String(e)));
+  await page.goto(home + '/discovery-hub');
+  await page.waitForFunction(() => ['alpha', 'beta'].every(n => {
+    const g = document.querySelector('#network .net-node[data-key="node:' + n + '"]');
+    return g && /^\w+, up, ACTOR/.test(g.getAttribute('aria-label')) && !g.classList.contains('planned');
+  }), null, {timeout: 60000});
+  row('a first start describes two ACTOR nodes, alpha and beta, starts them, and opens no browser without a terminal');
+  await page.close();
+}
+
 main().catch(error => {
   console.error(error);
   for (const child of children) if (child.exitCode !== null && child.exitCode !== 0) console.error(child.log());
@@ -539,5 +571,8 @@ main().catch(error => {
 }).finally(async () => {
   if (browser) await browser.close().catch(() => {});
   for (const child of children) if (child.exitCode === null) child.kill('SIGTERM');
-  setTimeout(() => fs.rmSync(folder, {recursive: true, force: true}), 3000);
+  setTimeout(() => {
+    fs.rmSync(folder, {recursive: true, force: true});
+    fs.rmSync(firstFolder, {recursive: true, force: true});
+  }, 3000);
 });

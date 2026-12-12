@@ -3,20 +3,25 @@
 /** <file> start_local_web.pl — the home node of a local Prolog Web
 
 Starts the home node of a local Prolog Web on this machine
-(docs/LOCAL_WEB_PLAN.md, slices 1 to 3). The home node is a discovery
+(docs/LOCAL_WEB_PLAN.md, slices 1 to 5). The home node is a discovery
 hub that lists the nodes of this machine only, it serves Web Prolog
 Studio, which runs on the browser node, and it starts and stops other
 nodes on this machine:
 
     swipl Deployment/start_local_web.pl
 
-then open
+Once up, it opens the admin link in the browser: the hub page with the
+admin token, which only that link carries, where the local web is a
+network and nodes are started and stopped. The console prints the link
+too, with these:
 
     http://localhost:3060/studio           Web Prolog Studio
     http://localhost:3060/discovery-hub    the local web, as a network
 
-and, to start nodes, the admin link the home node prints once it is up:
-the hub page with the admin token, which only that link carries.
+WP_LOCAL_WEB_OPEN=no keeps the browser closed; by default it opens only
+when the console is a terminal. On the first start, the description of
+the local web describes two nodes, alpha and beta, and the home node
+starts them.
 
 It is Deployment/start_node.pl with these settings, each used only when
 the environment or the config file (WP_CONFIG, else ./web-prolog.conf)

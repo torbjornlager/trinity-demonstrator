@@ -8,8 +8,8 @@ user starts new nodes on new ports. The hub page shows them as a network
 of local nodes in place of the globe.
 
 Status: **a plan, recorded 12 December 2026, from a brainstorm. Slices 1
-to 4 are built** (12 December 2026, branch `claude-lw`; sections 11.1 to
-11.4 say what they are and what they decided). Section 1 is the idea as proposed. Everything
+to 5 are built** (12 December 2026, branch `claude-lw`; sections 11.1 to
+11.5 say what they are and what they decided). Section 1 is the idea as proposed. Everything
 after it is a proposal unless marked as decided or built, and section 12
 lists the decisions still to make.
 
@@ -86,6 +86,7 @@ Most of the parts are built or planned:
 | The launcher, its admin routes and the admin panel | section 11.2 | slice 2 built |
 | The description with Save and Apply, the web restored at start, and "Start a node with this database" in the Studio | section 11.3 | slice 3 built |
 | The browser node in the network, and the traffic between nodes reported to the hub and drawn as moving dots | section 11.4 | slice 4 built |
+| The first start: the browser opens by itself, and a new local web has two nodes | section 11.5 | slice 5 built |
 | The hub page, with the register on the left and the globe on the right | `web/discovery-hub.html` | built |
 | Web Prolog Studio on the browser node, with the shared database as a document | [`EDITOR_UI_PLAN.md`](EDITOR_UI_PLAN.md) | built |
 | "Deploy to a node", as a potential addition to the shared database document | `EDITOR_UI_PLAN.md`, "The browser node's shared database: potential additions", item 4 | not decided |
@@ -655,8 +656,8 @@ loopback origin with CORS headers, as slice 3 began.
 
 **The hub page.**
 
-- **The browser node** is drawn at the left edge, as a small screen with
-  no spoke, while a Studio of that origin is open or has talked in the
+- **The browser node** is drawn in a centred row along the bottom (one
+  per page origin), as a small screen with no spoke, while a Studio of that origin is open or has talked in the
   last two minutes. The home node's Studio says it is open over a
   `BroadcastChannel` (`local-web-presence.js`), every four seconds and on
   request, and that it has gone when its tab closes. Other origins
@@ -691,6 +692,60 @@ is not traffic.
 Left for later: the sequence diagram of the same events (thread 3's
 second view, and `seq_trace` labels, §13.7); monitor and link signals
 other than `down`; traffic between nodes on other machines.
+
+### 11.5 Slice 5 as built
+
+The first two minutes, on branch `claude-lw`. Trying slices 1 to 4 by
+hand showed too many steps before anything happens: a link with a token
+to copy from the console, a form to fill in, and an empty network. This
+slice cuts the start to one command.
+
+- **The browser opens by itself.** Once up, the home node opens the admin
+  link (the hub page with the token) in the browser, as `jupyter
+  notebook` and Livebook do, through SWI-Prolog's `www_open_url/1`. The
+  console still prints the link, for opening it again. The page takes
+  the token out of the address bar, as before, so the protection of
+  section 8 is unchanged. `WP_LOCAL_WEB_OPEN=yes` or `no` decides; by
+  default the browser opens only when the console is a terminal, so a
+  home node started by a script or a test opens nothing.
+- **A new local web has two nodes.** On the first start, when the folder
+  has no `local_web.pl`, the home node writes one that describes two
+  ACTOR nodes, `alpha` and `beta`, on the first two free ports, and
+  starts them. They are ordinary facts, with a comment saying how to
+  take them away (Remove on the hub page, or delete the lines and Save
+  and apply). A folder that already has a description, even an empty
+  one, is left as it is.
+
+The network's layout was also tidied: the key is top right, the message
+count top left, the spokes are shorter, a node's circle shows its port
+rather than its profile (the profile stays in the register and the info
+box), and on a stage much wider than tall the ring stretches sideways so
+nodes sit beside the hub.
+
+The browser opens the hub page rather than the Studio: until the network
+is in the Studio (idea 3 below), the hub page is where the web is seen
+and changed, and it links to the Studio with the token.
+
+**Tests.** The unit tests check that the first start describes alpha and
+beta as ACTOR nodes, that a second start leaves the file alone, and that
+`WP_LOCAL_WEB_OPEN` decides. The Chrome test starts its usual home node
+from an empty description, and ends by starting one in a new folder: it
+describes and starts alpha and beta, which come up in the network, and
+opens no browser.
+
+**Next, from the same review of the first two minutes:**
+
+1. **Everything in the Studio**: the network as a Studio pane beside the
+   terminal (question 3), and **New node** in the Studio's node menu,
+   one click with the next free name and port. Today's form stays for
+   choosing.
+2. **Names instead of ports**: thread 5's `alpha.localhost:3060`, so a
+   goal reads `node('http://alpha.localhost:3060')`; until then, picking
+   a node in the node menu inserts its address.
+3. **A first lab**: a Studio tutorial section, "Your first local Prolog
+   Web", with runnable goals (an rpc to alpha, a spawn on beta, alpha
+   talking to beta) and what to watch in the network; the first of
+   thread 4's labs.
 
 **Then, in an order to decide:** chaos and labs (4), names per node (5),
 lifecycle as a statechart (1), the sequence diagram, and the rest.

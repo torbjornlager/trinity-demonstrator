@@ -3,7 +3,8 @@
 
     Units only: the admin routes' checks, a launched node's settings, what
     a request to describe a node may say, the description (reading it,
-    editing it as text, and what Apply does), and the traffic the nodes
+    editing it as text, what Apply does, and the first start's), whether
+    the home node opens the browser, and the traffic the nodes
     report (slice 4). No process is started here;
     tests/wasm/local_web_browser.cjs starts real nodes from the hub page.
 
@@ -266,6 +267,30 @@ test(a_description_with_errors_is_not_saved) :-
     assertion(Answer = refused(invalid_description, [error(1, port_out_of_range, _)])),
     read_file_to_string(File, Kept, []),
     assertion(sub_string(Kept, 0, _, _, "% The local Prolog Web")).
+
+test(the_first_start_describes_two_nodes) :-
+    description_file(File),
+    ( exists_file(File) -> delete_file(File) ; true ),
+    local_web_launcher:first_start(File, First),
+    assertion(First == true),
+    read_file_to_string(File, Text, []),
+    local_web_launcher:parse_description(Text, Nodes, Errors),
+    assertion(Errors == []),
+    findall(Name-Profile, ( member(node(Name, Options, _, _), Nodes),
+                            memberchk(profile(Profile), Options) ), Described),
+    assertion(Described == [alpha-actor, beta-actor]),
+    local_web_launcher:first_start(File, Again),
+    assertion(Again == false),
+    read_file_to_string(File, Kept, []),
+    assertion(Kept == Text),
+    delete_file(File).
+
+test(the_browser_opens_when_asked) :-
+    call_cleanup(( setenv('WP_LOCAL_WEB_OPEN', yes),
+                   assertion(local_web_launcher:open_browser),
+                   setenv('WP_LOCAL_WEB_OPEN', 'No'),
+                   assertion(\+ local_web_launcher:open_browser) ),
+                 unsetenv('WP_LOCAL_WEB_OPEN')).
 
 :- end_tests(local_web_description).
 
