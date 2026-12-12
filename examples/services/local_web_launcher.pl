@@ -15,7 +15,9 @@
     local_node/2,                 % ?Name, ?Options
     local_node_status/2,          % ?Name, -Dict
     admin_request_check/4,        % +Request, +HomePort, +Token, -Result
-    launch_environment/3          % +Name, +Options, -Environment
+    launch_environment/3,         % +Name, +Options, -Environment
+    traffic_add/3,                % +Source, +Events, +Dropped
+    traffic_since/3               % +After, -Last, -Events
 ]).
 
 /** <module> The launcher of a local Prolog Web
@@ -105,11 +107,14 @@ it uses the discovery hub of the same process (discovery_hub.pl).
     stopping/1,                   % Name: a stop was asked for
     home/2,                       % Port, Url of the home node
     admin_token_cache/1,
-    launcher_dir/1.
+    launcher_dir/1,
+    report_token/2,               % Name, Token the node reports its traffic with
+    traffic/2.                    % Seq, Event dict: the latest traffic
 
 :- prolog_load_context(directory, Dir), asserta(launcher_dir(Dir)).
 
 :- http_handler(root('local-web'/admin), admin_handler, [prefix, id(local_web_admin)]).
+:- http_handler(root('local-web'/traffic), traffic_handler, [id(local_web_traffic)]).
 
 :- multifile user:node_started_hook/1.
 user:node_started_hook(Port) :-
@@ -120,6 +125,8 @@ user:node_started_hook(Port) :-
 profiles([isobase, isotope, actor]).
 
 max_shared_db_bytes(262144).
+
+max_traffic(2000).
 
 
                 /*******************************
@@ -701,6 +708,8 @@ launch_environment(Name, Options, Environment) :-
     option_value(description, Options, Description),
     option_value(shared_db, Options, SharedDb),
     format(atom(Url), 'http://localhost:~w', [Port]),
+    home_page_origins(PageOrigins),
+    node_report_token(Name, ReportToken),
     Own = [ 'WP_PORT'=Port,
             'WP_PUBLIC_URL'=Url,
             'WP_PROFILE'=Profile,
@@ -712,11 +721,42 @@ launch_environment(Name, Options, Environment) :-
             'WP_DESCRIPTION'=Description,
             'WP_SHARED_DB_FILE'=SharedDb,
             'WP_DRAIN_GRACE_SECONDS'='1',
-            'WP_LOCAL_NODE_NAME'=Name
+            'WP_LOCAL_NODE_NAME'=Name,
+            'WP_WS_ALLOWED_ORIGINS'=PageOrigins,
+            'WP_LOCAL_WEB_REPORT_TOKEN'=ReportToken
           ],
     start_node_settings(Names),
     findall(N='', ( member(N, Names), \+ memberchk(N=_, Own) ), Blank),
     append(Own, Blank, Environment).
+
+%   The browser node runs in the home node's pages: let them open the
+%   node's WebSocket, as the node's own pages may.
+home_page_origins(Origins) :-
+    (   home(Port, _)
+    ->  true
+    ;   hub_url(Hub), url_port_number(Hub, Port)
+    ->  true
+    ;   Port = 3060
+    ),
+    format(atom(Origins), 'http://localhost:~w,http://127.0.0.1:~w', [Port, Port]).
+
+url_port_number(Url, Port) :-
+    atom_string(Url, S),
+    split_string(S, ":/", "", Parts),
+    reverse(Parts, Rev),
+    member(P, Rev), P \== "",
+    number_string(Port, P),
+    !.
+
+%   A token per node, for its traffic reports; made when it is first started.
+node_report_token(Name, Token) :-
+    (   report_token(Name, Token0)
+    ->  Token = Token0
+    ;   crypto_n_random_bytes(16, Bytes),
+        hex_bytes(Hex, Bytes),
+        atom_string(Token, Hex),
+        assertz(report_token(Name, Token))
+    ).
 
 option_value(Key, Options, Value) :-
     Term =.. [Key, Value],
@@ -1180,35 +1220,99 @@ drop_continuation(Bs, Bs).
 
 
                 /*******************************
-                *   THE REGISTER FOR THE NODES  *
+                *            TRAFFIC           *
                 *******************************/
 
-%   The Studio a launched node serves lists the local hub's nodes, which
-%   it reads from the hub's /call: a request from another origin. In
-%   production the edge proxy allows that for n0 (Deployment/Caddyfile);
-%   on this machine there is no proxy, so the home node allows its
-%   register's GET /call to the pages of the nodes on this machine, and to
-%   no other page. The header is written before the handler's own, as
-%   library(http/http_cors) does.
-:- http_request_expansion(local_web_cors, 50).
+%!  traffic_add(+Source, +Events, +Dropped) is det.
+%
+%   Keep the events a node reported (local_web_traffic.pl): terms
+%   event(From, To, Kind, Dir, TimeMs). Only the latest max_traffic/1
+%   are kept.
+traffic_add(Source, Events, Dropped) :-
+    with_mutex(local_web_traffic_store,
+               ( forall(member(event(From, To, Kind, Dir, T), Events),
+                        ( flag(local_web_traffic_store, Seq0, Seq0 + 1),
+                          Seq is Seq0 + 1,
+                          assertz(traffic(Seq, _{seq:Seq, from:From, to:To, kind:Kind, dir:Dir, t:T,
+                                                 source:Source})) )),
+                 (   Dropped > 0
+                 ->  flag(local_web_traffic_dropped, D, D + Dropped)
+                 ;   true
+                 ),
+                 prune_traffic )).
 
-local_web_cors(Request, Request, _Options) :-
-    memberchk(method(get), Request),
-    memberchk(path('/call'), Request),
-    memberchk(origin(Origin), Request),
-    loopback_origin(Origin),
-    !,
-    format("Access-Control-Allow-Origin: ~w~n", [Origin]),
-    format("Vary: Origin~n").
-local_web_cors(Request, Request, _Options).
+prune_traffic :-
+    max_traffic(Max),
+    flag(local_web_traffic_store, Last, Last),
+    Keep is Last - Max,
+    forall(( traffic(S, _), S =< Keep ), retractall(traffic(S, _))).
 
-loopback_origin(Origin) :-
-    atom_string(Origin, S),
-    member(Prefix, ["http://localhost:", "http://127.0.0.1:", "http://[::1]:"]),
-    string_concat(Prefix, PortS, S),
-    number_string(Port, PortS),
-    integer(Port),
-    !.
+%!  traffic_since(+After, -Last, -Events) is det.
+traffic_since(After, Last, Events) :-
+    flag(local_web_traffic_store, Last, Last),
+    findall(E, ( traffic(S, E), S > After ), Events).
+
+%   POST: a node's report, with its report token. GET ?after=N: the
+%   events since N, for the hub page. Both from this machine only.
+traffic_handler(Request) :-
+    (   \+ loopback_request(Request)
+    ->  reply_json_dict(_{answer:refused, reason:bad_host}, [status(403)])
+    ;   memberchk(method(post), Request)
+    ->  traffic_report(Request)
+    ;   memberchk(method(get), Request)
+    ->  (   memberchk(search(Search), Request), memberchk(after=A, Search),
+            catch(atom_number(A, After), _, fail), integer(After)
+        ->  true
+        ;   After = 0
+        ),
+        traffic_since(After, Last, Events),
+        flag(local_web_traffic_dropped, Dropped, Dropped),
+        reply_json_dict(_{last:Last, events:Events, dropped:Dropped})
+    ;   reply_json_dict(_{answer:refused, reason:method_not_allowed}, [status(405)])
+    ).
+
+loopback_request(Request) :-
+    memberchk(host(Host), Request),
+    loopback_name(Host),
+    (   memberchk(peer(Peer), Request)
+    ->  loopback_peer(Peer)
+    ;   true
+    ).
+
+loopback_peer(ip(127, _, _, _)) :- !.
+loopback_peer(ip(0, 0, 0, 0, 0, 0, 0, 1)) :- !.
+loopback_peer(ip(0, 0, 0, 0, 0, 0xffff, A, _)) :- A >> 8 =:= 127.
+
+traffic_report(Request) :-
+    (   memberchk(x_local_web_report(Given), Request),
+        atom_string(Given, GivenS),
+        report_token(Name, Token), atom_string(Token, GivenS)
+    ->  (   catch(http_read_json_dict(Request, Data), _, fail),
+            is_dict(Data),
+            get_dict(events, Data, Json), is_list(Json)
+        ->  ( get_dict(dropped, Data, Dropped), integer(Dropped) -> true ; Dropped = 0 ),
+            include(valid_event, Json, Valid),
+            maplist(json_event, Valid, Events),
+            traffic_add(Name, Events, Dropped),
+            reply_json_dict(_{answer:ok})
+        ;   reply_json_dict(_{answer:refused, reason:bad_request}, [status(400)])
+        )
+    ;   reply_json_dict(_{answer:refused, reason:bad_token}, [status(403)])
+    ).
+
+valid_event(E) :-
+    is_dict(E),
+    forall(member(K, [from, to, kind, dir]),
+           ( get_dict(K, E, V), string(V), string_length(V, L), L =< 200 )),
+    get_dict(dir, E, Dir), memberchk(Dir, ["req", "rep"]),
+    get_dict(t, E, T), integer(T).
+
+json_event(E, event(From, To, Kind, Dir, T)) :-
+    atom_string(From, E.from),
+    atom_string(To, E.to),
+    atom_string(Kind, E.kind),
+    atom_string(Dir, E.dir),
+    get_dict(t, E, T).
 
 
                 /*******************************

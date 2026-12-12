@@ -19,11 +19,16 @@ Deployment/start_local_web.pl and the local web's launcher do.
 swi-prolog-node has no /studio route yet (docs/EDITOR_UI_PLAN.md, Serving
 and phase 7); when it has one, only the host configuration remains for
 this module to add.
+
+It also loads local_web_traffic.pl, so every node of a local web reports
+its traffic to the home node and lets the pages of this machine read its
+/call (slice 4).
 */
 
 :- use_module(library(http/http_dispatch)).
 :- use_module(library(json)).
 :- use_module(library(readutil)).
+:- use_module(local_web_traffic, []).
 
 :- http_handler(root(studio), studio_page, [id(local_web_studio)]).
 

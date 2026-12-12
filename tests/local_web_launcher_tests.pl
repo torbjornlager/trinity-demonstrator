@@ -2,8 +2,9 @@
     examples/services/local_web_launcher.pl.
 
     Units only: the admin routes' checks, a launched node's settings, what
-    a request to describe a node may say, and the description: reading it,
-    editing it as text, and what Apply does. No process is started here;
+    a request to describe a node may say, the description (reading it,
+    editing it as text, and what Apply does), and the traffic the nodes
+    report (slice 4). No process is started here;
     tests/wasm/local_web_browser.cjs starts real nodes from the hub page.
 
     Run (from the repo root, with the environment of tools/test.sh):
@@ -19,10 +20,11 @@
 :- use_module(library(filesex)).
 :- use_module('../examples/services/discovery_hub.pl').
 :- use_module('../examples/services/local_web_launcher.pl').
+:- use_module('../Deployment/local_web_traffic.pl', []).
 
 run :-
     run_tests([local_web_admin_checks, local_web_settings, local_web_requests,
-               local_web_description]).
+               local_web_description, local_web_traffic]).
 
 token('0123456789abcdef0123456789abcdef0123456789abcdef').
 
@@ -69,17 +71,27 @@ test(another_token, R == refused(403, bad_token)) :-
     check([set(x_local_web_token(wrong))], R).
 
 test(the_register_for_the_pages_of_this_machine) :-
-    assertion(local_web_launcher:loopback_origin('http://localhost:3061')),
-    assertion(local_web_launcher:loopback_origin('http://127.0.0.1:3099')),
-    assertion(\+ local_web_launcher:loopback_origin('http://evil.example:3061')),
-    assertion(\+ local_web_launcher:loopback_origin('http://localhost.evil.example:3061')),
-    assertion(\+ local_web_launcher:loopback_origin('http://localhost')).
+    assertion(local_web_traffic:loopback_origin('http://localhost:3061')),
+    assertion(local_web_traffic:loopback_origin('http://127.0.0.1:3099')),
+    assertion(\+ local_web_traffic:loopback_origin('http://evil.example:3061')),
+    assertion(\+ local_web_traffic:loopback_origin('http://localhost.evil.example:3061')),
+    assertion(\+ local_web_traffic:loopback_origin('http://localhost')).
 
 :- end_tests(local_web_admin_checks).
 
 :- begin_tests(local_web_settings,
                [ setup(assertz(local_web_launcher:home(3060, 'http://localhost:3060'))),
                  cleanup(retractall(local_web_launcher:home(_, _))) ]).
+
+test(a_launched_node_lets_the_browser_node_in_and_reports_its_traffic) :-
+    launch_environment(alpha, [port(3061), profile(actor), description(''), shared_db('')], Env),
+    assertion(memberchk('WP_WS_ALLOWED_ORIGINS'='http://localhost:3060,http://127.0.0.1:3060', Env)),
+    memberchk('WP_LOCAL_WEB_REPORT_TOKEN'=Token, Env),
+    atom_length(Token, 32),
+    launch_environment(alpha, [port(3061), profile(actor), description(''), shared_db('')], Env2),
+    assertion(memberchk('WP_LOCAL_WEB_REPORT_TOKEN'=Token, Env2)),
+    launch_environment(beta, [port(3062), profile(actor), description(''), shared_db('')], Env3),
+    assertion(\+ memberchk('WP_LOCAL_WEB_REPORT_TOKEN'=Token, Env3)).
 
 test(a_launched_node_gets_its_own_settings) :-
     launch_environment(alpha, [port(3061), profile(isotope), description('Family relations'),
@@ -256,3 +268,57 @@ test(a_description_with_errors_is_not_saved) :-
     assertion(sub_string(Kept, 0, _, _, "% The local Prolog Web")).
 
 :- end_tests(local_web_description).
+
+:- begin_tests(local_web_traffic,
+               [ setup(( retractall(local_web_launcher:traffic(_, _)),
+                         flag(local_web_traffic_store, _, 0),
+                         setenv('WP_PUBLIC_URL', 'http://localhost:3061/') )),
+                 cleanup(( retractall(local_web_launcher:traffic(_, _)),
+                           retractall(local_web_traffic:self_url_cache(_)),
+                           unsetenv('WP_PUBLIC_URL') )) ]).
+
+test(endpoints, Es == ['http://localhost:3062', 'http://localhost:3062', 'browser:http://localhost:3060', 'http://localhost:3061']) :-
+    retractall(local_web_traffic:self_url_cache(_)),
+    findall(E, ( member(X, ['http://localhost:3062/call?goal=x', "http://localhost:3062", browser('http://localhost:3060'), self]),
+                 local_web_traffic:endpoint(X, E) ), Es).
+
+test(a_nodes_own_pages_are_not_traffic) :-
+    retractall(local_web_traffic:self_url_cache(_)),
+    assertion(\+ local_web_traffic:other_origin('http://localhost:3061')),
+    assertion(\+ local_web_traffic:other_origin('http://127.0.0.1:3061')),
+    assertion(local_web_traffic:other_origin('http://localhost:3060')),
+    assertion(local_web_traffic:other_origin('http://localhost:30610')).
+
+test(events_are_noted_once_per_message) :-
+    retractall(local_web_traffic:pending(_, _)),
+    local_web_traffic:traffic_event(self, 'http://localhost:3062/call?x', rpc, req),
+    local_web_traffic:traffic_event(self, self, rpc, req),
+    findall(F-T-K-D, local_web_traffic:pending(_, event(F, T, K, D, _)), Es),
+    retractall(local_web_traffic:pending(_, _)),
+    assertion(Es == ['http://localhost:3061'-'http://localhost:3062'-rpc-req]).
+
+test(the_home_node_keeps_the_latest) :-
+    numlist(1, 2005, Ns),
+    findall(event('http://localhost:3061', 'http://localhost:3062', send, req, N), member(N, Ns), Events),
+    traffic_add(alpha, Events, 3),
+    traffic_since(0, Last, Kept),
+    assertion(Last == 2005),
+    length(Kept, Len),
+    assertion(Len == 2000),
+    traffic_since(2003, _, [E1, E2]),
+    assertion(E1.seq == 2004), assertion(E2.t == 2005), assertion(E2.source == alpha).
+
+test(a_report_is_checked) :-
+    assertion(local_web_launcher:valid_event(_{from:"a", to:"b", kind:"send", dir:"req", t:1})),
+    assertion(\+ local_web_launcher:valid_event(_{from:"a", to:"b", kind:"send", dir:"sideways", t:1})),
+    assertion(\+ local_web_launcher:valid_event(_{from:"a", to:"b", kind:"send", dir:"req"})),
+    assertion(\+ local_web_launcher:valid_event(_{from:1, to:"b", kind:"send", dir:"req", t:1})),
+    local_web_launcher:json_event(_{from:"a", to:"b", kind:"send", dir:"req", t:7}, E),
+    assertion(E == event(a, b, send, req, 7)).
+
+test(only_this_machine_reads_the_traffic) :-
+    assertion(local_web_launcher:loopback_request([host(localhost), peer(ip(127,0,0,1))])),
+    assertion(\+ local_web_launcher:loopback_request([host('evil.example'), peer(ip(127,0,0,1))])),
+    assertion(\+ local_web_launcher:loopback_request([host(localhost), peer(ip(192,168,1,5))])).
+
+:- end_tests(local_web_traffic).

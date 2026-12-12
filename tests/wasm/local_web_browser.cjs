@@ -1,5 +1,5 @@
 'use strict';
-// The local Prolog Web, slices 1 to 3 (docs/LOCAL_WEB_PLAN.md), in real
+// The local Prolog Web, slices 1 to 4 (docs/LOCAL_WEB_PLAN.md), in real
 // Chrome against real native nodes on this machine. It starts the home node
 // (Deployment/start_local_web.pl) and one more node that asks to be listed by
 // it, then checks that:
@@ -26,7 +26,13 @@
 //   - a description with errors is not saved, and the errors are shown;
 //   - the home node brings the described web back when it starts again;
 //   - the home node's Studio, opened from the panel, starts a node with its
-//     shared database document, and restarts it with a new version.
+//     shared database document, and restarts it with a new version;
+// and, for traffic (slice 4), that:
+//   - a Studio on the home node puts the browser node in the network;
+//   - the browser node's rpc and remote spawn on a node are reported by that
+//     node, drawn as a link and moving dots, and its answers come back;
+//   - a node's rpc and remote spawn on another node are reported by the
+//     sender, and the two nodes get a link of their own.
 //
 // Run it with the environment the test tiers use (tools/setup_swi.py --shell)
 // and Playwright, for example from eclipse-node:
@@ -307,6 +313,7 @@ async function launcher(context, errors) {
   await page.waitForFunction(() => /^running$/.test((document.querySelector('.ln-row[data-name="alpha"] .ln-state') || {}).textContent || ''),
     null, {timeout: 30000});
   await studioLaunch(context, errors, token);
+  await traffic(context, errors, page);
 
   // Remove: out of the panel, the description and the network.
   await page.reload();
@@ -427,6 +434,101 @@ async function studioLaunch(context, errors, token) {
   await plain.waitForSelector('#shared-new', {timeout: 60000});
   assert.equal(await plain.locator('#shared-launch').count(), 0);
   await plain.close();
+  await studio.close();
+}
+
+// The Studio's terminal is idle when its status says Ready (or offers more answers).
+function ready(studio) {
+  return studio.waitForFunction(() => {
+    const label = document.querySelector('#terminal-state');
+    return typeof jQuery !== 'undefined' && document.querySelector('.wps-terminal-host .cmd') && label && /^(Ready|More answers)/.test(label.textContent);
+  }, null, {timeout: 60000});
+}
+
+// Slice 4: the browser node in the network, and traffic between the nodes.
+async function traffic(context, errors, page) {
+  const alpha = 'http://localhost:' + (OTHER + 1), gamma = 'http://localhost:' + (OTHER + 2);
+  const since = async after => (await (await fetch(home + '/local-web/traffic?after=' + after)).json());
+  const seen = async (after, test) => { const j = await since(after); return j.events.filter(test); };
+  const has = (events, from, to, kinds, dir) => events.some(e => e.from === from && e.to === to && kinds.includes(e.kind) && e.dir === dir);
+
+  // alpha runs ISOTOPE, which has no actors: describe it as ACTOR, and Apply restarts it.
+  await page.evaluate(() => { document.getElementById('ln-desc-box').open = true; });
+  await Promise.all([page.waitForResponse(r => r.url().endsWith('/local-web/admin/description')), page.click('#ln-reload')]);
+  await page.waitForFunction(() => /profile\(isotope\)/.test(document.getElementById('ln-text').value) &&
+    /local_node\(gamma/.test(document.getElementById('ln-text').value));
+  await page.fill('#ln-text', (await page.inputValue('#ln-text')).replace('profile(isotope)', 'profile(actor)'));
+  await page.click('#ln-save');
+  await page.waitForFunction(() => /Apply would restart alpha/.test(document.getElementById('ln-desc-result').textContent) &&
+    /described differently/.test((document.querySelector('.ln-row[data-name="alpha"] .ln-note') || {}).textContent || ''));
+  await page.click('#ln-apply-now');
+  await page.waitForFunction(() => /^alpha, up, ACTOR/.test((document.querySelector('#network .net-node[data-key="node:alpha"]') || {getAttribute() { return ''; }}).getAttribute('aria-label')) &&
+    document.getElementById('launch-pending').hidden, null, {timeout: 60000});
+  row('Apply restarts a node whose options changed in the description');
+
+  // A Studio on the home node: the browser node appears at the edge.
+  const studio = await context.newPage();
+  studio.on('pageerror', e => errors.push(String(e)));
+  await studio.goto(home + '/studio');
+  await ready(studio);
+  const browserKey = 'node:browser:' + home;
+  await page.waitForFunction(k => document.querySelector('#network .net-node.browser[data-key="' + k + '"]'), browserKey, {timeout: 15000});
+  row('a Studio on the home node puts the browser node in the network');
+
+  // The browser node calls alpha: alpha reports it, and its answer.
+  const exec = goal => studio.evaluate(g => { const t = jQuery('.wps-terminal-host').terminal(); t.exec(g); }, goal);
+  const output = () => studio.evaluate(() => jQuery('.wps-terminal-host').terminal().get_output());
+  let after = (await since(0)).last;
+  await exec("rpc('" + alpha + "', X = traffic).");
+  await studio.waitForFunction(() => /X = traffic/.test(jQuery('.wps-terminal-host').terminal().get_output()), null, {timeout: 60000});
+  await ready(studio);
+  await until('alpha reports the browser node\'s rpc', async () => {
+    const events = await seen(after, () => true);
+    return has(events, 'browser:' + home, alpha, ['call'], 'req') && has(events, alpha, 'browser:' + home, ['answer'], 'rep');
+  }, 10000);
+  await page.waitForFunction(() => document.querySelector('#network .net-link'), null, {timeout: 10000});
+  row('the browser node\'s rpc to alpha is reported by alpha, with its answer, and drawn as a link');
+
+  after = (await since(0)).last;
+  const dots = page.waitForFunction(() => document.querySelector('#net-traffic circle.dot.req') && document.querySelector('#net-traffic circle.dot.rep'),
+    null, {timeout: 20000, polling: 50});
+  await exec("spawn((receive({hi(F) -> F ! ho})), P, [node('" + alpha + "')]), self(S), P ! hi(S), receive({ho -> true}).");
+  await studio.waitForTimeout(300);
+  await ready(studio);
+  assert.match(await studio.evaluate(() => jQuery('.wps-terminal-host').terminal().get_output().split('?-').pop()), /P = \d+@/);
+  await dots;
+  await until('alpha reports the remote spawn and send', async () => {
+    const events = await seen(after, () => true);
+    return events.some(e => e.from === 'browser:' + home && e.to === alpha && /spawn/.test(e.kind)) &&
+      has(events, 'browser:' + home, alpha, ['send'], 'req') && events.some(e => e.from === alpha && e.to === 'browser:' + home && e.dir === 'rep');
+  }, 10000).catch(async e => {
+    console.error('events', JSON.stringify((await since(after)).events.map(x => [x.from, x.to, x.kind, x.dir])));
+    console.error('terminal', await studio.evaluate(() => jQuery('.wps-terminal-host').terminal().get_output()));
+    throw e;
+  });
+  row('the browser node\'s remote spawn and send on alpha are reported, and dots move both ways');
+
+  // Node to node: alpha calls gamma, and spawns an actor there.
+  after = (await since(0)).last;
+  const call = goal => fetch(alpha + '/call?' + new URLSearchParams({goal, template: 'ok', format: 'json'})).then(r => r.json());
+  assert.equal((await call("rpc('" + gamma + "', true), ok = ok")).type, 'success');
+  const alphaStudio = await context.newPage();
+  alphaStudio.on('pageerror', e => errors.push(String(e)));
+  await alphaStudio.goto(alpha + '/studio');
+  await ready(alphaStudio);
+  await alphaStudio.evaluate(g => jQuery('.wps-terminal-host').terminal().exec(g),
+    "spawn((receive({hi(F) -> F ! ho})), P, [node('" + gamma + "')]), self(S), P ! hi(S), receive({ho -> true}).");
+  await until('alpha reports its traffic with gamma', async () => {
+    const events = await seen(after, () => true);
+    return has(events, alpha, gamma, ['rpc'], 'req') && has(events, gamma, alpha, ['answer'], 'rep') &&
+      events.some(e => e.from === alpha && e.to === gamma && /spawn/.test(e.kind)) && has(events, alpha, gamma, ['send'], 'req');
+  }, 30000);
+  const link = [alpha, gamma].sort().join('|');
+  await page.waitForFunction(l => document.querySelector('#network .net-link[data-link="' + l + '"]'), link, {timeout: 10000});
+  const own = (await since(after)).events.filter(e => (e.from === 'browser:' + alpha && e.to === alpha) || (e.from === alpha && e.to === 'browser:' + alpha));
+  assert.deepEqual(own, [], 'alpha\'s own Studio talking to alpha is not traffic between nodes');
+  row('alpha\'s rpc and remote spawn on gamma are reported by alpha, and the two get a link');
+  await alphaStudio.close();
   await studio.close();
 }
 

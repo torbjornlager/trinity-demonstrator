@@ -32,6 +32,8 @@ does not set it already:
     WP_DISCOVERY_SEED_FILE=Deployment/discovery-seed.local.pl  (no peers)
     WP_DESCRIPTION=Home node of a local Prolog Web …
     WP_DRAIN_GRACE_SECONDS=1
+    WP_MAX_CALLS_PER_WINDOW=6000   all of this machine is one client
+    WP_MAX_INFLIGHT=16
     WP_LOCAL_WEB_HUB=<the public URL>   so start_node.pl adds /studio
                                         (Deployment/local_web_studio.pl)
 
@@ -108,6 +110,12 @@ local_web_defaults :-
     local_web_default('WP_DESCRIPTION',
                       'Home node of a local Prolog Web: the discovery hub for the nodes on this machine, and Web Prolog Studio.'),
     local_web_default('WP_DRAIN_GRACE_SECONDS', '1'),
+    % Every page and node on this machine asks the hub as one anonymous
+    % client at 127.0.0.1: the hub page, each Studio's node menu, and the
+    % launcher. A public node's limits (120 calls a minute, 3 at a time)
+    % would leave the pages with a stale register.
+    local_web_default('WP_MAX_CALLS_PER_WINDOW', '6000'),
+    local_web_default('WP_MAX_INFLIGHT', '16'),
     getenv('WP_PUBLIC_URL', Hub),
     local_web_default('WP_LOCAL_WEB_HUB', Hub).
 

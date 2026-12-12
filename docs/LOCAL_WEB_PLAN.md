@@ -8,8 +8,8 @@ user starts new nodes on new ports. The hub page shows them as a network
 of local nodes in place of the globe.
 
 Status: **a plan, recorded 12 December 2026, from a brainstorm. Slices 1
-to 3 are built** (12 December 2026, branch `claude-lw`; sections 11.1 to
-11.3 say what they are and what they decided). Section 1 is the idea as proposed. Everything
+to 4 are built** (12 December 2026, branch `claude-lw`; sections 11.1 to
+11.4 say what they are and what they decided). Section 1 is the idea as proposed. Everything
 after it is a proposal unless marked as decided or built, and section 12
 lists the decisions still to make.
 
@@ -85,6 +85,7 @@ Most of the parts are built or planned:
 | `allow_unsafe_addresses(loopback)`, the home node, the network view and the Studio's local node menu | section 11.1 | slice 1 built |
 | The launcher, its admin routes and the admin panel | section 11.2 | slice 2 built |
 | The description with Save and Apply, the web restored at start, and "Start a node with this database" in the Studio | section 11.3 | slice 3 built |
+| The browser node in the network, and the traffic between nodes reported to the hub and drawn as moving dots | section 11.4 | slice 4 built |
 | The hub page, with the register on the left and the globe on the right | `web/discovery-hub.html` | built |
 | Web Prolog Studio on the browser node, with the shared database as a document | [`EDITOR_UI_PLAN.md`](EDITOR_UI_PLAN.md) | built |
 | "Deploy to a node", as a potential addition to the shared database document | `EDITOR_UI_PLAN.md`, "The browser node's shared database: potential additions", item 4 | not decided |
@@ -593,9 +594,106 @@ Left for later: the description does not open in the Studio's Web Prolog
 tab yet (section 4 proposes it), since saving there would need the
 launcher's checks; auth, limits and location still wait (question 6).
 
-**Then, in an order to decide:** the browser node and traffic (threads 2
-and 3), chaos and labs (4), names per node (5), lifecycle as a statechart
-(1), and the rest.
+### 11.4 Slice 4 as built
+
+The browser node and traffic (threads 2 and 3), on branch `claude-lw`.
+
+**Who reports what.** The node that sends or receives a message notes it,
+and reports it to the hub. Each message is reported once, by the node
+that sees it:
+
+- **Between two native nodes** the sender notes its rpc, remote spawn,
+  send and other remote commands, and the replies that come back to it
+  (the answer to an rpc, `spawn_reply`, messages and `down` from the
+  remote node). The receiving node notes none of these.
+- **The browser node** reports nothing: a page cannot reach the hub's
+  report endpoint with a secret, and the browser runtime belongs
+  upstream. The native node it talks to reports instead: a WebSocket
+  from a page of another origin (its remote spawn, send and commands, and
+  what goes back to it), and `/call` or `/toplevel_call` from such a page
+  (its rpc and the answer). The browser node is `browser:<origin>`, so
+  each page origin is its own browser node; the home node's Studio is
+  `browser:http://localhost:3060`.
+- **A node's own pages are not traffic:** its own Studio talking to it is
+  a client and its server, not two nodes. A page counts as another node
+  only when its origin is not the node's own (by URL, or a loopback name
+  on the same port).
+
+**How a node notes it, with no change upstream.**
+`Deployment/local_web_traffic.pl` wraps a few predicates of the native
+pack with `library(prolog_wrap)`: the remote spawn, send, command and
+reply handling of `distribution`, the answer reading of `rpc`, the
+WebSocket open, dispatch and relay of `node_ws`, and the `/call` and
+`/toplevel_call` controllers of `node`. Each wrapper notes the event in
+`ignore(catch(...))` and then calls the wrapped predicate, so it changes
+no answer and no error. The wrapping is installed only when
+`WP_LOCAL_WEB_HUB` is set, that is on the home node and on the nodes it
+launches; a public node loads nothing of it. A missing predicate is
+warned about and skipped. This leans on internal predicates of the
+pinned pack, so a pack update may move them: the Chrome test catches
+that. The clean form is an upstream hook in `distribution`, `rpc` and
+`node_ws` that reports each message, as charts report traces; that hook
+belongs to swi-prolog-node and would make this file a subscriber.
+
+**How a node reports it.** A reporter thread collects events (at most 400
+waiting, the rest counted as dropped) and, every quarter second, posts
+them to `<hub>/local-web/traffic` with a token the launcher gave that
+node (`WP_LOCAL_WEB_REPORT_TOKEN`, 16 random bytes per name). The home
+node adds its own events directly. The hub keeps the latest 2000, and
+the hub page reads them with `GET /local-web/traffic?after=N`. Both
+directions are for this machine only: a request must name a loopback
+host and come from a loopback address, and a report must carry its
+node's token. An event is `{from, to, kind, dir, t}`: two endpoints, the
+message's kind (`rpc`, `spawn`, `send`, `answer`, `down`, ...), `req` or
+`rep`, and the time in milliseconds.
+
+**What a launched node also gets.** The browser node's remote spawn opens
+a WebSocket from the home node's origin, which a node refuses by
+default. The launcher therefore sets `WP_WS_ALLOWED_ORIGINS` to the home
+node's two loopback origins, and only those. `GET /call` answers a
+loopback origin with CORS headers, as slice 3 began.
+
+**The hub page.**
+
+- **The browser node** is drawn at the left edge, as a small screen with
+  no spoke, while a Studio of that origin is open or has talked in the
+  last two minutes. The home node's Studio says it is open over a
+  `BroadcastChannel` (`local-web-presence.js`), every four seconds and on
+  request, and that it has gone when its tab closes. Other origins
+  appear when their pages talk. A browser node that is open and silent is
+  drawn faint.
+- **A link** joins two nodes that talked in the last 30 seconds, dashed
+  and violet: a node and another node, or the browser node and a node.
+  The hub and a node already have their spoke.
+- **Dots** move along the link: violet for a request, green for a reply,
+  one dot per pair and direction in each poll (with "×n" when several
+  messages went the same way), staggered by the events' times. A count
+  under the network says how many messages went in the last ten seconds.
+  Clicking the browser node says what it is and links to the Studio.
+
+**Also fixed.** Every page and node on this machine asks the hub as one
+anonymous client at 127.0.0.1, so the home node's public-node limits
+(120 calls a minute, 3 at a time) left the pages' register stale once a
+few pages were open; this was the occasional failure in the slice 3
+test. The home node now allows 6000 calls a minute and 16 at a time.
+
+**Tests.** `tests/local_web_launcher_tests.pl` adds a `local_web_traffic`
+unit (endpoints, a node's own pages, one event per message, the store
+keeping the latest, report checks, loopback only) and checks the two new
+settings of a launched node. The Chrome test adds: Apply restarts a node
+whose options changed; a home Studio puts the browser node in the
+network; the browser node's rpc to a node is reported by that node with
+its answer, and drawn as a link; its remote spawn and send are reported
+and dots move both ways; a node's rpc and remote spawn on another node
+are reported by the sender, and the two get a link; a node's own Studio
+is not traffic.
+
+Left for later: the sequence diagram of the same events (thread 3's
+second view, and `seq_trace` labels, §13.7); monitor and link signals
+other than `down`; traffic between nodes on other machines.
+
+**Then, in an order to decide:** chaos and labs (4), names per node (5),
+lifecycle as a statechart (1), the sequence diagram, and the rest.
 
 ## 12. Decisions and open questions
 
@@ -620,8 +718,10 @@ To decide before slices 2 and 3:
 6. **What the admin panel offers first** (section 6), and whether limits
    and location wait. Slice 2 offers name, port, profile, description and
    shared database; auth, limits and location wait (section 11.2).
-7. **Is the browser node in the network from the start** (thread 2), or
-   only once traffic is drawn?
+7. **Decided in slice 4: the browser node is in the network while a Studio
+   of it is open, or it has talked in the last two minutes** (section 11.4).
+   The question was: is the browser node in the network from the start
+   (thread 2), or only once traffic is drawn?
 
 Language decisions raised by section 13, for the spec or `DEVIATIONS.md`
 rather than this plan:
