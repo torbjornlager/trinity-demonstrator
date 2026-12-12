@@ -270,3 +270,36 @@ body.light .wps-terminal-host .terminal-output .wps-terminal-timing,body.light .
 #launch-node .wps-launch-result{min-height:1.4em;margin:14px 0;font-size:calc(12px * var(--ui-font-scale,1))}
 #launch-node .wps-launch-result a{margin-left:6px}
 #launch-node .wps-launch-bad{color:var(--error)}
+
+/* The Network tab on a local Prolog Web (components/local-network.js; docs/LOCAL_WEB_PLAN.md §11.6).
+   The network itself is drawn and styled by local-web-network.js, in these colours. */
+#side-panel .wps-side-network{display:flex;flex-direction:column;overflow:hidden}
+.wps-network{--up:#6fd39a;--unreach:#f2c14e;--maint:#98c7e8;--down:#ff8f87;--unknown:#7d8b90;--link:#c9a0f0;
+  display:flex;flex-direction:column;flex:1;min-height:0;overflow:auto}
+body.light .wps-network{--up:#1f9d55;--unreach:#d08a00;--maint:#456bc2;--down:#c43c3c;--unknown:#8b98a5;--link:#8b4fc9}
+.wps-network-bar{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--line)}
+.wps-network-summary{flex:1;color:var(--muted);font-size:calc(12px * var(--ui-font-scale,1))}
+.wps-network-bar button{padding:3px 9px}
+.wps-network-hub,.wps-network-link{color:var(--accent);text-decoration:none;font-size:calc(12px * var(--ui-font-scale,1))}
+.wps-network-hub:hover,.wps-network-link:hover{text-decoration:underline}
+.wps-network-stage{position:relative;flex:1 0 300px;min-height:300px}
+.wps-network-key{display:flex;flex-wrap:wrap;gap:4px 12px;padding:6px 10px;color:var(--muted);font-size:calc(11px * var(--ui-font-scale,1));border-top:1px solid var(--line)}
+.wps-network-key span{display:flex;align-items:center;gap:6px}
+.wps-network-key i{display:inline-block;width:14px;height:0;border-top:2px solid color-mix(in srgb,var(--up) 45%,var(--line))}
+.wps-network-key i.up{width:8px;height:8px;border:0;border-radius:50%;background:var(--up)}
+.wps-network-key i.talk{border-top:2px dashed var(--link)}
+.wps-network-hint{margin:8px 10px;color:var(--muted);font-size:calc(12px * var(--ui-font-scale,1))}
+.wps-network-card{margin:8px 10px;padding:9px 11px;border:1px solid var(--line);border-radius:7px;background:var(--panel)}
+.wps-network-card p{margin:6px 0}
+.wps-network-card-head{display:flex;align-items:baseline;gap:8px}
+.wps-network-status{font-size:calc(12px * var(--ui-font-scale,1))}
+.wps-network-close{margin-left:auto;padding:0 6px;border:0;background:none;color:var(--muted)}
+.wps-network-addr{font:calc(12px * var(--ui-font-scale,1)) var(--font-mono);color:var(--muted)}
+.wps-network-facts{color:var(--muted);font-size:calc(12px * var(--ui-font-scale,1))}
+.wps-network-provides code{font-family:var(--font-mono);font-size:calc(11.5px * var(--ui-font-scale,1))}
+.wps-network-actions{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}
+.wps-network-actions button{padding:3px 9px}
+.wps-network-log{max-height:220px;overflow:auto;margin:8px 0 0;padding:6px 8px;background:var(--editor);border:1px solid var(--line);border-radius:5px;
+  font:calc(11px * var(--ui-font-scale,1))/1.45 var(--font-mono);white-space:pre-wrap}
+.wps-network-result{margin:4px 10px 8px;color:var(--muted);font-size:calc(12px * var(--ui-font-scale,1))}
+.wps-network-result.wps-network-bad{color:var(--error)}

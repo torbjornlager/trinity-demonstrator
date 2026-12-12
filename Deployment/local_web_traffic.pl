@@ -271,16 +271,22 @@ browser_reply_event(Queue, Message) :-
     ).
 
 browser_call_event(Request, Dir) :-
-    (   memberchk(origin(Origin0), Request),
+    (   \+ home_node,
+        memberchk(origin(Origin0), Request),
         atom_string(Origin, Origin0),
         other_origin(Origin)
-    ->  
-(   Dir == req
+    ->  (   Dir == req
         ->  traffic_event(browser(Origin), self, call, req)
         ;   traffic_event(self, browser(Origin), answer, rep)
         )
     ;   true
     ).
+
+%   The home node is the hub: pages that ask it which nodes there are (a
+%   launched node's Studio, its Network tab and node menu) are discovery,
+%   not traffic between nodes. Its own pages are left out in any case.
+home_node :-
+    current_predicate(local_web_launcher:traffic_add/3).
 
 %   A page this node did not serve. A node's own pages talking to it
 %   (its Studio's terminal, the hub page asking its hub) are not traffic
@@ -357,7 +363,11 @@ event_json(event(From, To, Kind, Dir, Time),
 
 local_web_cors(Request, Request, _Options) :-
     memberchk(method(get), Request),
-    memberchk(path('/call'), Request),
+    memberchk(path(Path), Request),
+    % /call, the traffic (a launched node's Studio draws it too), and the
+    % node's root, where it serves its shared database (the Studio's
+    % Network tab and Open from node read it).
+    memberchk(Path, ['/call', '/local-web/traffic', '/']),
     memberchk(origin(Origin), Request),
     loopback_origin(Origin),
     !,

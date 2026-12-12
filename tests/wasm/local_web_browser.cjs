@@ -1,5 +1,5 @@
 'use strict';
-// The local Prolog Web, slices 1 to 5 (docs/LOCAL_WEB_PLAN.md), in real
+// The local Prolog Web, slices 1 to 6 (docs/LOCAL_WEB_PLAN.md), in real
 // Chrome against real native nodes on this machine. It starts the home node
 // (Deployment/start_local_web.pl) and one more node that asks to be listed by
 // it, then checks that:
@@ -33,6 +33,11 @@
 //     node, drawn as a link and moving dots, and its answers come back;
 //   - a node's rpc and remote spawn on another node are reported by the
 //     sender, and the two nodes get a link of their own;
+// for the Studio's Network tab (slice 6), that it draws the local web and the
+// browser node, that a node's card inserts its address at the terminal's
+// cursor, opens its shared database, shows its log, stops and starts it, and
+// that a launched node's Studio has the tab too, whose asking the hub is not
+// traffic;
 // and, for the first start (slice 5), that a home node in a new folder
 // describes two nodes and starts them, and opens no browser when its console
 // is not a terminal.
@@ -322,6 +327,7 @@ async function launcher(context, errors) {
     null, {timeout: 30000});
   await studioLaunch(context, errors, token);
   await traffic(context, errors, page);
+  await studioNetwork(context, errors, token);
 
   // Remove: out of the panel, the description and the network.
   await page.reload();
@@ -537,6 +543,70 @@ async function traffic(context, errors, page) {
   assert.deepEqual(own, [], 'alpha\'s own Studio talking to alpha is not traffic between nodes');
   row('alpha\'s rpc and remote spawn on gamma are reported by alpha, and the two get a link');
   await alphaStudio.close();
+  await studio.close();
+}
+
+// Slice 6: the Studio's Network tab, with alpha (ACTOR) and gamma running.
+async function studioNetwork(context, errors, token) {
+  const alpha = 'http://localhost:' + (OTHER + 1);
+  const studio = await context.newPage();
+  studio.on('pageerror', e => errors.push(String(e)));
+  await studio.goto(home + '/studio?token=' + token);
+  await ready(studio);
+  const node = n => '#studio-network .net-node[data-key="node:' + n + '"]';
+  await studio.click('#tab-network');
+  await studio.waitForFunction(n => n.every(s => document.querySelector(s)) && document.querySelector('#studio-network .net-node.browser'),
+    [node('n0'), node('alpha'), node('gamma')], {timeout: 30000});
+  assert.match(await studio.textContent('#network-summary'), /^2 nodes on this machine, 2 up$/);
+  row('the Studio\'s Network tab draws the local web, with its browser node');
+
+  await studio.click(node('alpha'));
+  await studio.waitForSelector('#network-card');
+  const card = await studio.innerText('#network-card');
+  assert.match(card, new RegExp(alpha.replace(/[.]/g, '\\.')));
+  assert.match(card, /ACTOR/);
+  assert.match(card, /Provides .*human\/1/);
+  await studio.evaluate(() => { const t = jQuery('.wps-terminal-host').terminal(); t.set_command('rpc(, X = 1).'); t.cmd().position(4); });
+  await studio.click('#network-insert');
+  assert.equal(await studio.evaluate(() => jQuery('.wps-terminal-host').terminal().get_command()), "rpc('" + alpha + "', X = 1).");
+  await studio.evaluate(() => { const t = jQuery('.wps-terminal-host').terminal(); t.exec(t.get_command()); t.set_command(''); });
+  await studio.waitForFunction(() => /X = 1\./.test(jQuery('.wps-terminal-host').terminal().get_output()), null, {timeout: 30000});
+  row('a node\'s card says what the hub knows of it, and inserts its address at the terminal\'s cursor');
+
+  // The pane still holds the document an earlier check edited: discarding it is asked first.
+  studio.once('dialog', d => d.accept());
+  await studio.click('#network-shared');
+  await studio.waitForFunction(() => /shared_db_alpha\.pl/.test(document.querySelector('#shared-tab').textContent), null, {timeout: 20000});
+  assert.match(await studio.evaluate(() => document.querySelector('.wps-shared-host .CodeMirror').CodeMirror.getValue()), /human\(/);
+  row('the card opens the node\'s shared database in the shared database pane');
+
+  await studio.click('#network-log');
+  await studio.waitForFunction(() => /Node up on port/.test((document.querySelector('#network-log-text') || {}).textContent || ''));
+  await studio.click(node('gamma'));
+  await studio.click('#network-stop');
+  await studio.waitForFunction(s => /stopped/.test((document.querySelector(s) || {getAttribute() { return ''; }}).getAttribute('aria-label')) &&
+    document.querySelector('#network-start'), node('gamma'), {timeout: 30000});
+  await studio.click('#network-start');
+  await studio.waitForFunction(s => /^gamma, up/.test((document.querySelector(s) || {getAttribute() { return ''; }}).getAttribute('aria-label')),
+    node('gamma'), {timeout: 60000});
+  await studio.click('#network-new-node');
+  await studio.waitForFunction(() => /No port in the launcher's range is free/.test(document.querySelector('.wps-network-result').textContent));
+  row('with the token, the card shows a node\'s log, stops and starts it, and New node asks the launcher');
+
+  // alpha's own Studio has the tab too; its asking the hub is discovery, not traffic.
+  const after = (await (await fetch(home + '/local-web/traffic?after=0')).json()).last;
+  const other = await context.newPage();
+  other.on('pageerror', e => errors.push(String(e)));
+  await other.goto(alpha + '/studio');
+  await other.waitForSelector('#tab-network', {timeout: 60000});
+  await other.click('#tab-network');
+  await other.waitForFunction(n => n.every(s => document.querySelector(s)), [node('n0'), node('alpha'), node('gamma')], {timeout: 30000});
+  assert.equal(await other.evaluate(() => !!document.querySelector('#studio-network .net-node.browser:not(.quiet)')), false);
+  await other.waitForTimeout(3500);
+  const events = (await (await fetch(home + '/local-web/traffic?after=' + after)).json()).events;
+  assert.deepEqual(events.filter(e => e.from === 'browser:' + alpha || e.to === 'browser:' + alpha), [], 'asking the hub is not traffic');
+  row('a launched node\'s Studio has the Network tab too, and its asking the hub is not traffic');
+  await other.close();
   await studio.close();
 }
 

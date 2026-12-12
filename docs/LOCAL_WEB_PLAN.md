@@ -8,8 +8,8 @@ user starts new nodes on new ports. The hub page shows them as a network
 of local nodes in place of the globe.
 
 Status: **a plan, recorded 12 December 2026, from a brainstorm. Slices 1
-to 5 are built** (12 December 2026, branch `claude-lw`; sections 11.1 to
-11.5 say what they are and what they decided). Section 1 is the idea as proposed. Everything
+to 6 are built** (12 December 2026, branch `claude-lw`; sections 11.1 to
+11.6 say what they are and what they decided). Section 1 is the idea as proposed. Everything
 after it is a proposal unless marked as decided or built, and section 12
 lists the decisions still to make.
 
@@ -87,6 +87,7 @@ Most of the parts are built or planned:
 | The description with Save and Apply, the web restored at start, and "Start a node with this database" in the Studio | section 11.3 | slice 3 built |
 | The browser node in the network, and the traffic between nodes reported to the hub and drawn as moving dots | section 11.4 | slice 4 built |
 | The first start: the browser opens by itself, and a new local web has two nodes | section 11.5 | slice 5 built |
+| The Studio's Network tab: the network, a card per node, and its actions | section 11.6 | slice 6 built |
 | The hub page, with the register on the left and the globe on the right | `web/discovery-hub.html` | built |
 | Web Prolog Studio on the browser node, with the shared database as a document | [`EDITOR_UI_PLAN.md`](EDITOR_UI_PLAN.md) | built |
 | "Deploy to a node", as a potential addition to the shared database document | `EDITOR_UI_PLAN.md`, "The browser node's shared database: potential additions", item 4 | not decided |
@@ -746,6 +747,52 @@ opens no browser.
    Web", with runnable goals (an rpc to alpha, a spawn on beta, alpha
    talking to beta) and what to watch in the network; the first of
    thread 4's labs.
+
+### 11.6 Slice 6 as built
+
+The discovery information in the Studio (item 1 of the next steps above),
+on branch `claude-lw`.
+
+- **One network, two pages.** The network drawing and its traffic moved
+  out of the hub page into `web/vendor/studio/js/local-web-network.js`,
+  which the hub page and the Studio both use. A page gives it the
+  elements, the rows the hub lists (and, with the token, the launcher's),
+  and what a click does; it lays them out, draws them, asks the home node
+  for the traffic and moves the dots. It brings its own styles, in the
+  page's colour variables, since the Studio's stylesheet folder holds only
+  the copies from SXML Studio and `wp-studio.css`.
+- **A Network tab** in the Studio's side panel, before the Logger, on a
+  page whose node belongs to a local Prolog Web: the home node's Studio
+  and the Studios of the nodes it launched. It asks the hub with the same
+  queries as the hub page (`node_directory_row/10`, `node_provides/2`),
+  every three seconds while shown. On the home node it draws the browser
+  node too: the Studio is it.
+- **A card per node**, on a click: its status, address, profile, auth,
+  implementation, description and what it provides. Its actions:
+  - **Insert address** puts `'http://localhost:3061'` at the terminal's
+    cursor, for `rpc/2` or a `node/1` option.
+  - **Shared database** opens the node's shared database in the shared
+    database pane (on the browser node), as Open from node does.
+  - **Studio** opens the node's Studio.
+  - With the admin token: **Stop** or **Start**, **Restart** and **Log**,
+    and **New node** above the network, which starts a node with the next
+    free name and port and the ACTOR profile.
+- **For the node's side:** a launched node's root, where it serves its
+  shared database, and the home node's `/local-web/traffic` now answer
+  loopback origins with CORS headers, as `/call` did; and the home node
+  no longer reports pages that ask it, the hub, as traffic: that is
+  discovery, and a launched node's Studio asks every few seconds.
+
+**Tests.** The Chrome test adds: the tab draws the local web and the
+browser node; a card says what the hub knows and inserts the address at
+the cursor (the goal then runs); it opens the node's shared database; with
+the token it shows the log, stops and starts a node, and New node asks the
+launcher; a launched node's Studio has the tab, and its asking the hub is
+not traffic. The hub page's own checks run unchanged on the shared script.
+
+Left for later: query building from the tab (item 2 of the next steps:
+filters that write `rpc(Hub, ...)` goals into the terminal, and light the
+nodes that match), and the node menu's status, port and New node (item 3).
 
 **Then, in an order to decide:** chaos and labs (4), names per node (5),
 lifecycle as a statechart (1), the sequence diagram, and the rest.

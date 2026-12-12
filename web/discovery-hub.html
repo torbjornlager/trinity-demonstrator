@@ -180,43 +180,12 @@ input::placeholder{color:var(--muted);opacity:.8;font-weight:400}
 .key i.sq{border-radius:2px;transform:rotate(45deg);width:7px;height:7px}
 .noglobe{position:absolute;inset:0;display:grid;place-items:center;padding:30px;text-align:center;color:var(--muted)}
 /* local web: the nodes of one machine as a network round the hub, in place of the globe */
-#network{position:absolute;inset:0;width:100%;height:100%;display:block}
+/* local web: the network is drawn by /vendor/studio/js/local-web-network.js, which brings its own styles */
 #network[hidden],.key.net-key{display:none}
 body.local-web #globe,body.local-web .layers,body.local-web .find,body.local-web .ctrls,body.local-web .key.globe-key{display:none}
 body.local-web .key.net-key{display:grid;left:auto;bottom:auto;top:12px;right:12px}
 .key i.spoke{width:16px;height:0;border-radius:0;border-top:2px solid color-mix(in srgb,var(--up) 45%,var(--line));background:none}
-.net-spoke{stroke:var(--line);stroke-width:2}
-.net-spoke.up{stroke:color-mix(in srgb,var(--up) 45%,var(--line))}
-.net-node{cursor:pointer;outline:none}
-.net-node .body{fill:var(--panel);stroke:var(--c);stroke-width:3}
-.net-node.hub .body{stroke-width:4}
-.net-node .halo{fill:none;stroke:var(--c);stroke-width:8;opacity:0;transition:opacity .12s}
-.net-node:hover .halo,.net-node:focus-visible .halo{opacity:.22}
-.net-node.sel .halo{opacity:.4}
-.net-node text{text-anchor:middle;pointer-events:none}
-.net-node .prof{font:650 10px var(--font-ui);fill:var(--muted);letter-spacing:.04em}
-.net-node .port{font:650 12px var(--font-ui);fill:var(--muted);font-variant-numeric:tabular-nums}
-.net-node .name{font:650 13px var(--font-ui);fill:var(--fg)}
-.net-node .addr{font:500 11px var(--font-mono);fill:var(--muted)}
-/* Slice 4: the browser node, the nodes that talk, and their messages (docs/LOCAL_WEB_PLAN.md §10, threads 2 and 3). */
-.net-node.browser .body{fill:var(--panel);stroke:var(--link);stroke-width:2.5}
-.net-node.browser .bar{fill:var(--link);opacity:.35}
-.net-node.browser.quiet{opacity:.55}
-.net-link{stroke:var(--link);stroke-width:1.6;stroke-dasharray:3 5;opacity:.7;fill:none}
-#net-traffic{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-#net-traffic[hidden]{display:none}
-#net-traffic .dot.req{fill:var(--link)}
-#net-traffic .dot.rep{fill:var(--accent)}
-#net-traffic text{font:650 10px var(--font-ui);fill:var(--fg);text-anchor:middle}
-.net-traffic-count{position:absolute;left:14px;top:12px;font-size:11.5px;color:var(--muted);background:color-mix(in srgb,var(--panel) 85%,transparent);padding:3px 8px;border-radius:6px}
-.net-traffic-count[hidden]{display:none}
 .key i.talk{width:16px;height:0;border-radius:0;border-top:2px dashed var(--link);background:none}
-/* Slice 3: a described node that does not run is dashed; a node that runs but is no longer
-   described fades until Apply stops it (docs/LOCAL_WEB_PLAN.md §4). */
-.net-node.planned .body{stroke-dasharray:5 4;fill:color-mix(in srgb,var(--panel) 60%,transparent)}
-.net-spoke.planned{stroke-dasharray:5 5}
-.net-node.orphan,.net-spoke.orphan{opacity:.4;transition:opacity .4s}
-.net-empty{font:500 12px var(--font-ui);fill:var(--muted);text-anchor:middle}
 /* The launcher's panel, on a local hub opened with the admin link (docs/LOCAL_WEB_PLAN.md §6). */
 #open-launch[hidden]{display:none}
 .launch{margin-bottom:14px}
@@ -389,9 +358,9 @@ body.local-web .key.net-key{display:grid;left:auto;bottom:auto;top:12px;right:12
     </div>
     <div class="stage" id="stage">
       <div id="globe"></div>
-      <svg id="network" role="group" aria-label="The local nodes, round the hub" hidden></svg>
-      <svg id="net-traffic" aria-hidden="true" hidden></svg>
-      <div class="net-traffic-count" id="net-traffic-count" aria-live="off" hidden></div>
+      <svg id="network" class="lwn-net" role="group" aria-label="The local nodes, round the hub" hidden></svg>
+      <svg id="net-traffic" class="lwn-traffic" aria-hidden="true" hidden></svg>
+      <div class="lwn-count" id="net-traffic-count" aria-live="off" hidden></div>
       <div class="ctrls">
         <button type="button" id="spin" aria-pressed="true" title="Spin the globe" aria-label="Spin the globe"><svg class="i" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v4h-4"/></svg></button>
         <button type="button" id="zin" title="Zoom in" aria-label="Zoom in"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
@@ -441,6 +410,7 @@ window.FrameGate = (function () {
 })();
 </script>
 <script src="/vendor/globe.gl.min.js"></script>
+<script src="/vendor/studio/js/local-web-network.js"></script>
 <script>window.Globe || document.write('<script src="https://cdn.jsdelivr.net/npm/globe.gl@2.46.2/dist/globe.gl.min.js"><\/script>');</script>
 <script>
 {
@@ -1278,21 +1248,17 @@ function initGlobe() {
 }
 
 // ---------------------------------------------------------------- network (a local hub)
-// A local hub lists the nodes of one machine. They are drawn round the hub, each with a
-// spoke to it for its listing, in the order the page first saw them, so a node keeps its
-// place among the others as nodes come and go.
-var NET_SLOTS = {}, netNextSlot = 0, netKey = "";
+// A local hub lists the nodes of one machine. /vendor/studio/js/local-web-network.js draws them
+// round the hub with a spoke each, the browser nodes in a row along the bottom, and the
+// traffic between them (docs/LOCAL_WEB_PLAN.md, slices 1 and 4); Web Prolog Studio's Network
+// tab draws the same with it (slice 6). This page gives it the rows and says what a click does.
+var NET = null;
 function isHubRow(r) { return r.id === "n0"; }
-function netSlot(id) { if (!(id in NET_SLOTS)) NET_SLOTS[id] = netNextSlot++; return NET_SLOTS[id]; }
-function netHost(url) { try { return new URL(url).host; } catch (e) { return url || ""; } }
-// The port a node listens on, as drawn in its circle: the explicit one, else the scheme's.
-function netPort(url) {
-  try { var u = new URL(url); return u.port || (u.protocol === "https:" ? "443" : u.protocol === "http:" ? "80" : ""); } catch (e) { return ""; }
-}
+function netHost(url) { return LocalWebNetwork.host(url); }
 // With the admin link, the nodes the launcher knows are drawn too: a described node that does
 // not run is dashed, even before the hub lists it, and one that is no longer described fades.
 function netRows() {
-  var list = shown().concat(browserRows());
+  var list = shown().slice();
   if (!adminOn()) return list;
   LAUNCHED.forEach(function (n) {
     if (n.hub_id && ALL.some(function (r) { return r.id === n.hub_id; })) return;
@@ -1308,232 +1274,28 @@ function netLook(r) {
   if (!n.described) return "orphan";
   return n.running && r.status === "up" ? "" : "planned";
 }
-function netPoints() {
-  var stage = $("stage"), w = stage.clientWidth || 600, h = stage.clientHeight || 400;
-  var list = netRows(), hub = list.filter(isHubRow)[0] || null;
-  var others = list.filter(function (r) { return !isHubRow(r) && !r.browser; }).sort(function (a, b) { return netSlot(a.id) - netSlot(b.id); });
-  var browsers = list.filter(function (r) { return r.browser; });
-  // The browsers' row takes the bottom of the stage; the ring is centred in the rest.
-  var row = browsers.length ? 96 : 0, cx = w / 2, cy = (h - row) / 2;
-  var avail = h - row, rad = Math.max(70, (Math.min(w, avail) / 2 - 70) * 0.8), pts = [];
-  // A stage much wider than it is tall stretches the ring sideways and starts it at the left,
-  // so that nodes sit beside the hub rather than on its labels or the browsers' row.
-  var wide = w > 1.3 * avail, rx = wide ? Math.max(rad, Math.min((w / 2 - 90) * 0.8, rad * 2.2)) : rad, ry = rad;
-  var start = wide ? Math.PI : -Math.PI / 2;
-  // Its nodes then share the hub's height: keep that below the key, top right.
-  var keyEl = document.querySelector(".key.net-key");
-  if (wide && keyEl && keyEl.offsetHeight) {
-    var keyBottom = keyEl.getBoundingClientRect().bottom - stage.getBoundingClientRect().top;
-    cy = Math.min(Math.max(cy, keyBottom + 40), avail - 90);
-  }
-  if (hub) pts.push({ type: "node", key: "node:" + hub.id, r: hub, hub: true, x: cx, y: cy, place: hub.url });
-  others.forEach(function (r, i) {
-    var a = start + (i / others.length) * 2 * Math.PI, k = hub || others.length > 1 ? 1 : 0;
-    pts.push({ type: "node", key: "node:" + r.id, r: r, hub: false, x: cx + k * rx * Math.cos(a), y: cy + k * ry * Math.sin(a), place: r.url });
-  });
-  // Browsers sit in a row along the bottom, centred: nothing connects to them.
-  var gap = Math.min(150, (w - 40) / Math.max(1, browsers.length));
-  browsers.forEach(function (r, i) {
-    pts.push({ type: "node", key: "node:" + r.id, r: r, hub: false, browser: true, x: cx + (i - (browsers.length - 1) / 2) * gap, y: h - 66, place: r.url });
-  });
-  return { pts: pts, w: w, h: h, cx: cx, cy: cy };
+function netStatus(r, look, st) {
+  if (!look) return st;
+  var ln = launchedFor(r.id, r), lst = (LAUNCH_STATE[ln.state] || { label: ln.state }).label;
+  return { v: st.v, label: look === "orphan" ? st.label + " (no longer described)" : r._ln ? lst : st.label + " (" + lst + ")" };
 }
-function updateNetwork() {
-  $("n-nodes").textContent = shown().length;
-  var svg = $("network"); if (svg.hasAttribute("hidden")) return;   // an SVG element has no .hidden
-  var np = netPoints();
-  var links = talkLinks(np);
-  var key = np.w + "x" + np.h + "#" + np.pts.map(function (p) { return p.key + p.r.status + p.r.profile + p.r.url + netLook(p.r) + (p.r.quiet ? "q" : ""); }).join("|") + "#" + selectedKey + "#" + ALL.length +
-    "#" + links.map(function (l) { return l.key; }).join(",");
-  if (key === netKey) return;
-  netKey = key;
-  var focused = document.activeElement && document.activeElement.closest && document.activeElement.closest(".net-node");
-  var focusKey = focused ? focused.getAttribute("data-key") : "";
-  var hub = np.pts.filter(function (p) { return p.hub; })[0], out = "";
-  svg.setAttribute("viewBox", "0 0 " + np.w + " " + np.h);
-  links.forEach(function (l) {
-    out += '<line class="net-link" data-link="' + esc(l.key) + '" x1="' + l.a.x.toFixed(1) + '" y1="' + l.a.y.toFixed(1) + '" x2="' + l.b.x.toFixed(1) + '" y2="' + l.b.y.toFixed(1) + '"/>';
-  });
-  if (hub) np.pts.forEach(function (p) {
-    if (!p.hub && !p.browser) out += '<line class="net-spoke' + (p.r.status === "up" ? " up" : "") + (netLook(p.r) ? " " + netLook(p.r) : "") + '" x1="' + hub.x.toFixed(1) + '" y1="' + hub.y.toFixed(1) +
-      '" x2="' + p.x.toFixed(1) + '" y2="' + p.y.toFixed(1) + '"/>';
-  });
-  np.pts.forEach(function (p) {
-    if (p.browser) { out += browserMark(p); return; }
-    var st = STATUS[p.r.status] || STATUS.unknown, R = p.hub ? 34 : 26, host = netHost(p.r.url);
-    var prof = p.r.profile && p.r.profile !== "unknown" ? p.r.profile.toUpperCase() : "", port = netPort(p.r.url);
-    var name = p.hub ? p.r.id + " · hub" : p.r.id, look = netLook(p.r);
-    if (look) {
-      var ln = launchedFor(p.r.id, p.r), lst = (LAUNCH_STATE[ln.state] || { label: ln.state }).label;
-      st = { v: st.v, label: look === "orphan" ? st.label + " (no longer described)" : p.r._ln ? lst : st.label + " (" + lst + ")" };
-    }
-    out += '<g class="net-node' + (p.hub ? " hub" : "") + (look ? " " + look : "") + (p.key === selectedKey ? " sel" : "") + '" data-key="' + esc(p.key) + '" transform="translate(' +
-      p.x.toFixed(1) + "," + p.y.toFixed(1) + ')" style="--c:var(' + st.v + ')" tabindex="0" role="button" aria-label="' +
-      esc(name + ", " + st.label + (prof ? ", " + prof : "") + (host ? ", " + host : "")) + '">' +
-      '<circle class="halo" r="' + (R + 6) + '"/><circle class="body" r="' + R + '"/>' +
-      '<text class="port" y="4">' + esc(port || "?") + "</text>" +
-      '<text class="name" y="' + (R + 18) + '">' + esc(name) + "</text>" +
-      (host && host !== p.r.id ? '<text class="addr" y="' + (R + 33) + '">' + esc(host) + "</text>" : "") + "</g>";
-  });
-  if (hub && np.pts.length === 1) {
-    out += '<text class="net-empty" x="' + hub.x.toFixed(1) + '" y="' + (hub.y + 112).toFixed(1) + '">No other nodes yet. A node on this machine joins the network</text>' +
-      '<text class="net-empty" x="' + hub.x.toFixed(1) + '" y="' + (hub.y + 129).toFixed(1) + '">once its /node_info lists this hub and it is added.</text>';
-  }
-  if (!np.pts.length) out += '<text class="net-empty" x="' + np.cx.toFixed(1) + '" y="' + np.cy.toFixed(1) + '">' +
-    (ALL.length ? "No nodes match this filter." : MODE === "offline" ? "The local hub does not answer." : "Asking the hub…") + "</text>";
-  svg.innerHTML = out;
-  sizeTraffic(np);
-  if (focusKey) { var again = svg.querySelector('[data-key="' + CSS.escape(focusKey) + '"]'); if (again) again.focus(); }
-}
-function netPoint(id) { return netPoints().pts.filter(function (p) { return p.r.id === id; })[0] || null; }
-function initNetwork() {
-  var svg = $("network");
-  svg.removeAttribute("hidden");
-  svg.addEventListener("click", function (e) {
-    var g = e.target.closest(".net-node");
-    if (!g) { if (selectedKey) showInfo(null); return; }
-    var key = g.getAttribute("data-key"), d = netPoints().pts.filter(function (p) { return p.key === key; })[0];
-    if (d) { showInfo(d); flashCard(d.r.id); }
-  });
-  svg.addEventListener("keydown", function (e) {
-    var g = e.target.closest && e.target.closest(".net-node");
-    if (g && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); g.dispatchEvent(new MouseEvent("click", { bubbles: true })); }
-  });
-  new ResizeObserver(function () { netKey = ""; updateNetwork(); }).observe($("stage"));
-}
-// ---------------------------------------------------------------- traffic (slice 4)
-// The home node collects what the nodes of this machine send each other and what browser
-// pages send them (Deployment/local_web_traffic.pl); this page asks for the latest every half
-// second and sends a dot along the edge for each: violet for a request or message, green
-// for what comes back. Nodes that talked in the last 30 seconds get a dashed line between
-// them, which makes the star a web. The browser node, which nothing can connect to, sits
-// at the edge: it is drawn while a Studio on the home node is open (it says so on a
-// BroadcastChannel) and while it talks.
-var TRAFFIC_LAST = -1, TRAFFIC_TIMER = 0, TALK = {}, BROWSERS = {}, NET_NP = null, DOTS = [], dotFrame = 0, RECENT = [];
-var TALK_MS = 30000, BROWSER_MS = 120000, PRESENT_MS = 12000;
 function trafficOn() { return LOCAL && HUB === ""; }
-function originOf(url) { try { return new URL(url).origin; } catch (e) { return String(url || "").replace(/\/+$/, ""); } }
-function browserRows() {
-  var now = Date.now(), rows = [];
-  Object.keys(BROWSERS).sort().forEach(function (origin) {
-    var b = BROWSERS[origin], present = now - (b.present || 0) < PRESENT_MS, talked = now - (b.last || 0) < BROWSER_MS;
-    if (!present && !talked) return;
-    var home = origin === location.origin;
-    rows.push({ id: "browser:" + origin, url: origin, browser: true, home: home, status: "up", profile: "", implementation: home ? "SWI-WASM" : "",
-      version: "", quiet: now - (b.last || 0) > 10000, description: home
-        ? "The browser node: SWI-Prolog in WebAssembly, in a Studio tab of the home node. Nothing can connect to it; it connects to the nodes."
-        : "A browser page served by " + netHost(origin) + ", talking to the nodes of this machine." });
+function updateNetwork(force) {
+  $("n-nodes").textContent = shown().length;
+  if (NET) NET.update(force);
+}
+function netPoint(id) { return NET ? NET.point(id) : null; }
+function initNetwork() {
+  NET = LocalWebNetwork.create({
+    stage: $("stage"), svg: $("network"), traffic: $("net-traffic"), count: $("net-traffic-count"),
+    key: document.querySelector(".key.net-key"),
+    rows: netRows, look: netLook, statusOf: netStatus,
+    selected: function () { return selectedKey; },
+    onSelect: function (d) { if (!d) { showInfo(null); return; } showInfo(d); flashCard(d.r.id); },
+    trafficOn: trafficOn, listen: trafficOn(),
+    emptyText: function () { return ALL.length ? "No nodes match this filter." : MODE === "offline" ? "The local hub does not answer." : "Asking the hub…"; }
   });
-  return rows;
-}
-function browserMark(p) {
-  var r = p.r, name = r.home ? "browser node" : "browser", host = netHost(r.url);
-  return '<g class="net-node browser' + (r.quiet ? " quiet" : "") + (p.key === selectedKey ? " sel" : "") + '" data-key="' + esc(p.key) + '" transform="translate(' +
-    p.x.toFixed(1) + "," + p.y.toFixed(1) + ')" style="--c:var(--link)" tabindex="0" role="button" aria-label="' +
-    esc(name + ", " + (r.quiet ? "quiet" : "talking") + ", pages of " + host) + '">' +
-    '<rect class="halo" x="-36" y="-26" width="72" height="52" rx="9"/><rect class="body" x="-30" y="-20" width="60" height="40" rx="6"/>' +
-    '<rect class="bar" x="-30" y="-20" width="60" height="9" rx="3"/>' +
-    '<text class="prof" y="9">' + (r.home ? "WASM" : "PAGE") + "</text>" +
-    '<text class="name" y="38">' + esc(name) + "</text>" +
-    '<text class="addr" y="53">' + esc(host) + "</text></g>";
-}
-// The point an event's endpoint is drawn at: a browser by its origin, a node by its address.
-function endpointPoint(np, ep) {
-  if (!np) return null;
-  if (ep.indexOf("browser:") === 0) return np.pts.filter(function (p) { return p.r.id === ep; })[0] || null;
-  return np.pts.filter(function (p) { return !p.browser && originOf(p.r.url) === ep; })[0] || null;
-}
-function talkLinks(np) {
-  var now = Date.now(), out = [];
-  Object.keys(TALK).forEach(function (k) {
-    if (now - TALK[k] > TALK_MS) { delete TALK[k]; return; }
-    var ends = k.split("|"), a = endpointPoint(np, ends[0]), b = endpointPoint(np, ends[1]);
-    if (!a || !b || a === b) return;
-    if ((a.hub && !b.browser) || (b.hub && !a.browser)) return;   // the spoke already joins them
-    out.push({ key: k, a: a, b: b });
-  });
-  return out.sort(function (x, y) { return x.key < y.key ? -1 : 1; });
-}
-function sizeTraffic(np) {
-  NET_NP = np;
-  var svg = $("net-traffic");
-  svg.setAttribute("viewBox", "0 0 " + np.w + " " + np.h);
-  if (trafficOn()) svg.removeAttribute("hidden");
-}
-function noteTalk(e) {
-  var now = Date.now();
-  [e.from, e.to].forEach(function (ep) {
-    if (ep.indexOf("browser:") === 0) { var o = ep.slice(8); BROWSERS[o] = BROWSERS[o] || {}; BROWSERS[o].last = now; }
-  });
-  TALK[[e.from, e.to].sort().join("|")] = now;
-}
-function pollTraffic() {
-  clearTimeout(TRAFFIC_TIMER);
-  if (!trafficOn()) return;
-  if (document.hidden) { TRAFFIC_TIMER = setTimeout(pollTraffic, 1500); return; }
-  fetch("/local-web/traffic?after=" + Math.max(0, TRAFFIC_LAST), { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
-    if (j && Array.isArray(j.events)) {
-      var first = TRAFFIC_LAST < 0, now = Date.now(), before = Object.keys(TALK).join(",") + "#" + browserRows().map(function (r) { return r.id + r.quiet; }).join(",");
-      TRAFFIC_LAST = j.last;
-      // On the first answer, only what is still recent counts, and nothing moves.
-      var events = first ? j.events.filter(function (e) { return now - e.t < TALK_MS; }) : j.events;
-      events.forEach(noteTalk);
-      RECENT = RECENT.concat(events.map(function (e) { return now; })).filter(function (t) { return now - t < 10000; });
-      var after = Object.keys(TALK).join(",") + "#" + browserRows().map(function (r) { return r.id + r.quiet; }).join(",");
-      if (after !== before) { netKey = ""; updateNetwork(); }
-      if (!first) sendDots(events);
-      showTrafficCount();
-    }
-  }).catch(function () {}).then(function () { TRAFFIC_TIMER = setTimeout(pollTraffic, 500); });
-}
-function showTrafficCount() {
-  var el = $("net-traffic-count"), n = RECENT.length;
-  el.hidden = !trafficOn();
-  el.textContent = n ? n + (n === 1 ? " message" : " messages") + " in the last 10 s" : "No messages in the last 10 s";
-}
-// One dot per sender, receiver and direction in a batch, staggered as the events were.
-function sendDots(events) {
-  if (!events.length || !NET_NP) return;
-  var groups = {}, t0 = Math.min.apply(null, events.map(function (e) { return e.t; }));
-  events.forEach(function (e) {
-    var k = e.from + "|" + e.to + "|" + e.dir;
-    (groups[k] = groups[k] || { e: e, n: 0, t: e.t }).n++;
-  });
-  var reduce = matchMedia("(prefers-reduced-motion: reduce)").matches, now = performance.now();
-  Object.keys(groups).forEach(function (k) {
-    var g = groups[k], a = endpointPoint(NET_NP, g.e.from), b = endpointPoint(NET_NP, g.e.to);
-    if (!a || !b || DOTS.length > 80) return;
-    DOTS.push({ a: a, b: b, dir: g.e.dir, n: g.n, kind: g.e.kind, start: now + Math.min(450, g.t - t0), dur: reduce ? 1 : 750 });
-  });
-  if (!dotFrame) dotFrame = requestAnimationFrame(drawDots);
-}
-function drawDots(ts) {
-  dotFrame = 0;
-  var out = "";
-  DOTS = DOTS.filter(function (d) { return ts < d.start + d.dur + 120; });
-  DOTS.forEach(function (d) {
-    var f = Math.max(0, Math.min(1, (ts - d.start) / d.dur));
-    if (ts < d.start) return;
-    var x = d.a.x + (d.b.x - d.a.x) * f, y = d.a.y + (d.b.y - d.a.y) * f;
-    out += '<circle r="4.5" class="dot ' + (d.dir === "rep" ? "rep" : "req") + '" data-kind="' + esc(d.kind) + '" cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '"/>' +
-      (d.n > 1 ? '<text x="' + x.toFixed(1) + '" y="' + (y - 8).toFixed(1) + '">×' + d.n + "</text>" : "");
-  });
-  $("net-traffic").innerHTML = out;
-  if (DOTS.length) dotFrame = requestAnimationFrame(drawDots);
-}
-// A Studio on the home node says it is open; it runs the browser node.
-function listenForStudios() {
-  if (typeof BroadcastChannel !== "function") return;
-  var ch = new BroadcastChannel("local-prolog-web");
-  ch.onmessage = function (e) {
-    var m = e.data || {};
-    if (m.type !== "studio") return;
-    var o = location.origin, b = BROWSERS[o] = BROWSERS[o] || {}, was = Date.now() - (b.present || 0) < PRESENT_MS;
-    b.present = m.open === false ? 0 : Date.now();
-    if (was !== (m.open !== false)) { netKey = ""; updateNetwork(); }
-  };
-  ch.postMessage({ type: "hello" });
-  setInterval(function () { netKey = ""; updateNetwork(); }, 5000);   // a closed tab's browser node goes away
+  NET.start();
 }
 
 // The page's words for a local Prolog Web.
@@ -1657,7 +1419,7 @@ function refreshLaunched() {
     if (launchStates && states !== launchStates) setTimeout(tick, 300);
     launchStates = states;
     if (LAUNCHED.some(function (n) { return n.state === "starting" || n.state === "stopping"; })) launchTimer = setTimeout(refreshLaunched, 1000);
-    netKey = ""; updateNetwork();
+    updateNetwork(true);
     if (logName) showLog(logName, true);
   });
 }
@@ -1923,7 +1685,7 @@ renderGoal();
 // The hub says whether it is local before the right pane is built: a network round the hub,
 // or the globe.
 chooseView().then(function () {
-  if (LOCAL) { applyLocalMode(); initNetwork(); setMode(MODE); setupLaunch(); listenForStudios(); pollTraffic(); } else initGlobe();
+  if (LOCAL) { applyLocalMode(); initNetwork(); setMode(MODE); setupLaunch(); } else initGlobe();
   setOptinSnippet();
   if (!LOCAL && location.hash === "#demo") { demoTouched = true; setDemo(true); }
   rebuildPlaces();
