@@ -903,13 +903,14 @@ registration_setup :-
     stub_start(3983, _{self_url:"http://elsewhere.example", discovery_hubs:[Hub]}),
     opted_in_info(3984, D), stub_start(3984, D),
     opted_in_info(3985, E), stub_start(3985, E),
+    opted_in_info(3986, F), stub_start(3986, F),
     set_seed([seed_node(n1, 'http://localhost:3999')]),
     reg_hub_port(P),
     start_discovery_hub(P).
 
 registration_cleanup :-
     catch(stop_discovery_hub, _, true),
-    forall(member(P, [3980, 3981, 3982, 3983, 3984, 3985]),
+    forall(member(P, [3980, 3981, 3982, 3983, 3984, 3985, 3986]),
            catch(http_stop_server(P, []), _, true)),
     retractall(stub_info(_, _)),
     retractall(discovery_hub:registration_option(_, _)),
@@ -1005,6 +1006,30 @@ test(running_hub_publishes_its_scope, Scopes == [public, local, public]) :-
         set_registration_options([allow_unsafe_addresses(true)])),
     rpc(Hub, hub_scope(S3)),
     Scopes = [S1, S2, S3].
+
+%   The local web's launcher (docs/LOCAL_WEB_PLAN.md, slice 2) names the
+%   nodes it starts, asks for a probe once one is back, and reports a
+%   process that exited, which shows the node as down at once.
+test(a_launcher_names_its_node, A == listed(alpha)) :-
+    nominate('http://localhost:3986', [id(alpha)], A).
+
+test(a_name_must_be_a_node_name, As == [refused(bad_id), refused(bad_id), refused(bad_id)]) :-
+    findall(A, ( member(Id, [n7, 'Alpha', 'a b']),
+                 nominate('http://localhost:3986', [id(Id)], A) ), As).
+
+test(an_exit_the_launcher_saw_is_down_at_once) :-
+    reg_hub_url(Hub),
+    nominate('http://localhost:3986', [id(alpha)], listed(Id)),
+    assertion(Id == alpha),
+    assertion(wait_until(rpc(Hub, node_status(Id, up)), 25)),
+    node_exited(Id),
+    rpc(Hub, node_status(Id, Down)),
+    assertion(Down == down),
+    rpc(Hub, node_exited_at(Id, When)),
+    assertion(integer(When)),
+    sleep(1.1),                       % a probe in a later second than the exit
+    probe_node(Id),
+    assertion(wait_until(rpc(Hub, node_status(Id, up)), 25)).
 
 test(curated_node_cannot_be_deregistered) :-
     reg_hub_url(Hub),

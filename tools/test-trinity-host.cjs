@@ -40,6 +40,11 @@ assert.equal(home.localWebHub,'http://localhost:3060');
 assert.equal(home.defaultNode,'swi-wasm');
 assert.equal(home.nodeBase,'http://localhost:3060/');
 assert.throws(()=>create({localWebHub:'javascript:alert(1)'},location));
+// Another node of the same local web: its own node, and the hub for the menu.
+const launched=create({localWebHub:'http://localhost:3060'},new URL('http://localhost:3061/studio'));
+assert.equal(launched.localWebHub,'http://localhost:3060');
+assert.equal(launched.defaultNode,null);
+assert.equal(launched.nodeBase,'http://localhost:3061/');
 assert.throws(()=>create({remoteNodes:[{url:'http://localhost:3057',runtime:'gprolog'}]},location));
 assert.throws(()=>create({remoteNodes:[{url:'https://node.example',runtime:'unknown'}]},location));
 console.log('Host configuration: legacy defaults, static assets, endpoint separation and URL validation passed');

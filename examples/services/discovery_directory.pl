@@ -45,6 +45,7 @@ relation_filter(node_tier(_, _)).
 relation_filter(node_location(_, _, _)).
 relation_filter(node_place(_, _)).
 relation_filter(node_registered_at(_, _)).
+relation_filter(node_exited_at(_, _)).
 relation_filter(hub_scope(_)).
 
 
@@ -89,7 +90,10 @@ record_with_status(Rec0, Record) :-
     ->  true
     ;   Maintenance = false
     ),
-    node_live_status(Now, Seen, Err, Maintenance, Status),
+    (   get_dict(exited_at, Rec0, Exited), Exited >= Seen
+    ->  Status = down                     % a launcher saw its process exit
+    ;   node_live_status(Now, Seen, Err, Maintenance, Status)
+    ),
     put_dict(status, Rec0, Status, Record).
 
 %!  node_live_status(+Now, +LastSeen, +LastError, +Maintenance, -Status) is det.
@@ -299,3 +303,12 @@ node_place(Id, Place) :-
 node_registered_at(Id, Time) :-
     node_record(Id, Record),
     get_dict(registered_at, Record, Time).
+
+%!  node_exited_at(?Id, -Time) is nondet.
+%
+%   When a launcher on the hub's machine last saw the node's process exit
+%   (launcher-observed; Unix seconds; docs/LOCAL_WEB_PLAN.md §3.4).  Such
+%   a node is down until a probe finds it again.
+node_exited_at(Id, Time) :-
+    node_record(Id, Record),
+    get_dict(exited_at, Record, Time).

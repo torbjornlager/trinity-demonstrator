@@ -198,6 +198,32 @@ body.local-web .key.net-key{display:grid}
 .net-node .name{font:650 13px var(--font-ui);fill:var(--fg)}
 .net-node .addr{font:500 11px var(--font-mono);fill:var(--muted)}
 .net-empty{font:500 12px var(--font-ui);fill:var(--muted);text-anchor:middle}
+/* The launcher's panel, on a local hub opened with the admin link (docs/LOCAL_WEB_PLAN.md §6). */
+#open-launch[hidden]{display:none}
+.launch{margin-bottom:14px}
+.launch h2{margin:0 0 4px;font-size:13.5px}
+.launch-note{margin:0 0 10px;font-size:12px;color:var(--muted);max-width:70ch}
+.launch-grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.8fr) minmax(0,1fr);gap:8px 10px}
+.launch-grid label{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--muted)}
+.launch-grid label.wide{grid-column:1/-1}
+.launch-grid input,.launch-grid select{height:30px;color:var(--fg)}
+.launch-grid input[type=number]{border:1px solid var(--line);border-radius:6px;background:var(--panel);padding:3px 8px;font-size:12.5px}
+.launch-go{display:flex;align-items:center;gap:10px;margin-top:10px}
+#launch-result{font-size:12px}
+#launch-result.bad{color:var(--down)}
+#launched{display:flex;flex-direction:column;gap:6px;margin-top:12px}
+#launched:empty{display:none}
+.ln-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:7px 9px;border:1px solid var(--line);border-radius:7px;background:var(--raised);font-size:12px}
+.ln-row .dot{width:8px;height:8px;border-radius:50%;background:var(--c);flex:none}
+.ln-row .ln-port{font:11px var(--font-mono);color:var(--muted)}
+.ln-row .ln-state{color:var(--c)}
+.ln-row .ln-detail{color:var(--muted);font-size:11px}
+.ln-row .acts{margin-left:auto;display:flex;flex-wrap:wrap;gap:4px}
+.ln-row .btn{padding:2px 8px}
+.launch-log{margin-top:10px;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.launch-log-h{display:flex;align-items:center;gap:8px;padding:5px 9px;background:var(--raised);font-size:12px;font-weight:600}
+.launch-log-h .btn{margin-left:auto}
+.launch-log pre{margin:0;max-height:260px;overflow:auto;padding:8px 10px;font:11px/1.45 var(--font-mono);white-space:pre-wrap;word-break:break-word;background:var(--panel)}
 
 @media (max-width:900px){
   body{height:auto;min-height:100dvh;overflow:auto}
@@ -237,11 +263,31 @@ body.local-web .key.net-key{display:grid}
     <div class="pane-head">
       <span class="pane-title"><svg class="i" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Register</span>
       <span class="impl" id="updated" style="margin-left:auto">—</span>
+      <button type="button" class="primary ui-button add-btn" id="open-launch" aria-controls="launch" hidden><svg class="i" viewBox="0 0 24 24"><path d="M7 5l11 7-11 7z"/></svg>Start a node</button>
       <button type="button" class="primary ui-button add-btn" id="open-addnode" aria-controls="addnode"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add your node</button>
     </div>
     <div class="scroll-y" id="left-scroll">
       <p class="intro" id="intro">The live register of Prolog Web nodes. The hub probes each node and publishes the result; discovery is a query against its stateless API.</p>
       <div id="alert" role="status"></div>
+      <section class="box launch" id="launch" aria-labelledby="launch-title" hidden>
+        <h2 id="launch-title">Nodes on this machine</h2>
+        <p class="launch-note" id="launch-note"></p>
+        <form id="launch-form" class="launch-form" hidden>
+          <div class="launch-grid">
+            <label>Name<input type="text" id="ln-name" autocomplete="off" spellcheck="false" maxlength="32"></label>
+            <label>Port<input type="number" id="ln-port" min="1" max="65535"></label>
+            <label>Profile<select id="ln-profile"><option value="actor">ACTOR</option><option value="isotope">ISOTOPE</option><option value="isobase">ISOBASE</option></select></label>
+            <label class="wide">Description<input type="text" id="ln-desc" maxlength="160" autocomplete="off" placeholder="one line, shown on the node's card"></label>
+            <label class="wide">Shared database<input type="text" id="ln-db" autocomplete="off" spellcheck="false" placeholder="the node's default; or a .pl file on this machine"></label>
+          </div>
+          <div class="launch-go"><button type="submit" class="primary" id="ln-go">Start the node</button><span id="launch-result" aria-live="polite"></span></div>
+        </form>
+        <div id="launched"></div>
+        <div class="launch-log" id="launch-log" hidden>
+          <div class="launch-log-h"><span id="launch-log-title"></span><button type="button" class="btn" id="launch-log-close">Close</button></div>
+          <pre id="launch-log-text" tabindex="0"></pre>
+        </div>
+      </section>
       <div class="box">
         <div class="filters">
           <div class="field"><label class="lbl" id="prof-l">Profile</label><div class="seg" id="profile" role="group" aria-labelledby="prof-l"></div></div>
@@ -1105,7 +1151,8 @@ function showInfo(d) {
       }).join("") + "</div>" : "") +
       '<div class="row">' + tag(st.label, "var(" + st.v + ")") + (r.profile ? tag(r.profile.toUpperCase(), PROFILE_COLOR[r.profile] || "var(--muted)") : "") +
       '<span style="margin-left:auto;display:flex;gap:5px"><button type="button" class="btn" data-card="' + esc(r.id) + '">Card</button>' +
-      (r.url ? '<a class="btn primary' + (ok ? "" : " disabled") + '" href="' + esc(r.url.replace(/\/$/, "") + `/demonstrator`) + '" target="_blank" rel="noopener">Shell</a>' : "") + "</span></div>";
+      (r.url ? '<a class="btn primary' + (ok ? "" : " disabled") + '" href="' + esc(r.url.replace(/\/$/, "") + `/demonstrator`) + '" target="_blank" rel="noopener">Shell</a>' : "") + "</span></div>" +
+      localNodeActions(r);
   } else {
     box.innerHTML = '<button type="button" class="x" aria-label="Close">✕</button><h4>' + esc(d.name) + "</h4>" +
       '<div class="place">' + esc(d.place) + "</div><p>" + esc(d.note) + "</p>" +
@@ -1263,6 +1310,181 @@ function applyLocalMode() {
   $("status-r").textContent = "Click a node for its details";
 }
 
+// ---------------------------------------------------------------- the launcher
+// On the home node of a local Prolog Web (docs/LOCAL_WEB_PLAN.md, slice 2) the hub page
+// can start and stop nodes on this machine. The admin link the home node prints carries a
+// token (?token=…): the page keeps it for this tab only, takes it out of the address bar,
+// and sends it with each admin request. The home node refuses requests without it, and
+// requests from any other page.
+var ADMIN_TOKEN = (function () {
+  var t = null;
+  try { t = new URLSearchParams(location.search).get("token"); } catch (e) {}
+  try {
+    if (t) {
+      sessionStorage.setItem("localWebToken", t);
+      var u = new URL(location.href); u.searchParams.delete("token");
+      history.replaceState(null, "", u.pathname + u.search + u.hash);
+    } else t = sessionStorage.getItem("localWebToken");
+  } catch (e) {}
+  return t || "";
+})();
+var LAUNCHED = [], LAUNCH_INFO = null, launchTimer = 0, logName = "", launchStates = "";
+var LAUNCH_STATE = {
+  running:    { v: "--up",      label: "running" },
+  starting:   { v: "--maint",   label: "starting…" },
+  stopping:   { v: "--maint",   label: "stopping…" },
+  stopped:    { v: "--unknown", label: "stopped" },
+  exited:     { v: "--down",    label: "exited" },
+  failed:     { v: "--down",    label: "could not start" },
+  not_listed: { v: "--unreach", label: "running, not listed" }
+};
+var LAUNCH_REASONS = {
+  name_taken: "Another node here has that name.",
+  bad_name: "A name is a lower-case letter, then up to 31 lower-case letters, digits, _ or -, and not n followed by digits only.",
+  bad_port: "The port must be a number.",
+  port_out_of_range: "The port must be in the launcher's range.",
+  port_taken: "Another node here has that port.",
+  port_in_use: "Something on this machine already listens on that port.",
+  no_free_port: "No port in the launcher's range is free.",
+  bad_profile: "The profile must be ISOBASE, ISOTOPE or ACTOR.",
+  bad_description: "A description is one line of at most 160 characters.",
+  bad_shared_db: "That is not a file name.",
+  shared_db_not_prolog: "The shared database must be a .pl file.",
+  no_such_file: "There is no such file on this machine.",
+  hub_not_running: "The local hub is not running.",
+  cannot_start: "The process could not be started; the home node's console says why.",
+  no_such_node: "There is no such node here.",
+  not_running: "The node is not running.",
+  already_running: "The node is already running.",
+  bad_token: "The admin link has expired: open the one the home node printed when it last started."
+};
+function adminOn() { return LOCAL && HUB === "" && !!ADMIN_TOKEN; }
+function admin(action, body) {
+  return fetch("/local-web/admin/" + action, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/json", "X-Local-Web-Token": ADMIN_TOKEN },
+    body: JSON.stringify(body || {})
+  }).then(function (r) {
+    return r.json().catch(function () { return { answer: "refused", reason: "HTTP " + r.status }; }).then(function (j) {
+      if (r.status === 403 && j.reason === "bad_token") forgetToken();
+      return j;
+    });
+  }).catch(function (e) { return { answer: "refused", reason: e.message || String(e) }; });
+}
+function reasonText(j) { return LAUNCH_REASONS[j.reason] || "Refused: " + j.reason; }
+function forgetToken() {
+  ADMIN_TOKEN = "";
+  try { sessionStorage.removeItem("localWebToken"); } catch (e) {}
+  setupLaunch();
+  $("launch-note").textContent = LAUNCH_REASONS.bad_token;
+}
+function launchedFor(id) { return LAUNCHED.filter(function (n) { return n.hub_id === id; })[0] || null; }
+function setupLaunch() {
+  var box = $("launch");
+  if (!LOCAL || HUB !== "") { box.hidden = true; $("open-launch").hidden = true; return; }
+  box.hidden = false;
+  if (!ADMIN_TOKEN) {
+    $("launch-form").hidden = true; $("open-launch").hidden = true;
+    $("launched").innerHTML = ""; $("launch-log").hidden = true; LAUNCHED = [];
+    $("launch-note").textContent = "To start nodes on this machine from here, open the admin link the home node printed in its console when it started.";
+    return;
+  }
+  $("launch-form").hidden = false; $("open-launch").hidden = false;
+  $("launch-note").textContent = "Each node is a process on this machine, started by the home node with the settings below. It asks this hub to list it, and appears in the network once the hub has probed it.";
+  refreshLaunched();
+}
+function refreshLaunched() {
+  if (!adminOn()) return Promise.resolve();
+  clearTimeout(launchTimer);
+  return admin("status").then(function (j) {
+    if (!j || !Array.isArray(j.nodes)) return;
+    LAUNCH_INFO = j; LAUNCHED = j.nodes;
+    renderLaunched();
+    var states = LAUNCHED.map(function (n) { return n.name + ":" + n.state + ":" + n.hub_id; }).join("|");
+    if (launchStates && states !== launchStates) setTimeout(tick, 300);
+    launchStates = states;
+    if (LAUNCHED.some(function (n) { return n.state === "starting" || n.state === "stopping"; })) launchTimer = setTimeout(refreshLaunched, 1000);
+    if (logName) showLog(logName, true);
+  });
+}
+function renderLaunched() {
+  var next = LAUNCH_INFO && LAUNCH_INFO.next;
+  if (next) {
+    $("ln-name").placeholder = next.name;
+    $("ln-port").placeholder = next.port == null ? "none free" : String(next.port);
+  }
+  if (LAUNCH_INFO && LAUNCH_INFO.ports) { $("ln-port").min = LAUNCH_INFO.ports[0]; $("ln-port").max = LAUNCH_INFO.ports[1]; }
+  $("launched").innerHTML = LAUNCHED.map(function (n) {
+    var st = LAUNCH_STATE[n.state] || { v: "--unknown", label: n.state }, live = n.state === "running" || n.state === "not_listed";
+    var running = live || n.state === "starting";
+    return '<div class="ln-row" data-name="' + esc(n.name) + '" style="--c:var(' + st.v + ')"><i class="dot"></i><b>' + esc(n.name) + "</b>" +
+      '<span class="ln-port">:' + esc(n.port) + "</span>" + tag(String(n.profile).toUpperCase(), PROFILE_COLOR[n.profile] || "var(--muted)") +
+      '<span class="ln-state">' + esc(st.label) + "</span>" + (n.detail ? '<span class="ln-detail">' + esc(n.detail) + "</span>" : "") +
+      '<span class="acts">' +
+      '<a class="btn' + (live ? "" : " disabled") + '" href="' + esc(n.url + "/studio") + '" target="_blank" rel="noopener">Studio</a>' +
+      '<button type="button" class="btn" data-ln-act="log" data-ln-name="' + esc(n.name) + '">Log</button>' +
+      (running || n.state === "stopping"
+        ? '<button type="button" class="btn" data-ln-act="stop" data-ln-name="' + esc(n.name) + '"' + (n.state === "stopping" ? " disabled" : "") + ">Stop</button>"
+        : '<button type="button" class="btn primary" data-ln-act="start" data-ln-name="' + esc(n.name) + '">Start</button>') +
+      '<button type="button" class="btn" data-ln-act="restart" data-ln-name="' + esc(n.name) + '">Restart</button>' +
+      '<button type="button" class="btn" data-ln-act="remove" data-ln-name="' + esc(n.name) + '" title="Stop the node and take it out of the register; its folder and log stay">Remove</button>' +
+      "</span></div>";
+  }).join("");
+}
+function localNodeActions(r) {
+  if (!LOCAL) return "";
+  var n = launchedFor(r.id), hub = isHubRow(r), out = "";
+  if (hub || n) out += '<a class="btn" href="' + esc((hub ? r.url : n.url).replace(/\/$/, "") + "/studio") + '" target="_blank" rel="noopener">Studio</a>';
+  if (n && adminOn()) {
+    var live = n.state === "running" || n.state === "not_listed" || n.state === "starting";
+    out += '<button type="button" class="btn" data-ln-act="log" data-ln-name="' + esc(n.name) + '">Log</button>' +
+      (live ? '<button type="button" class="btn" data-ln-act="stop" data-ln-name="' + esc(n.name) + '">Stop</button>'
+            : '<button type="button" class="btn primary" data-ln-act="start" data-ln-name="' + esc(n.name) + '">Start</button>') +
+      '<button type="button" class="btn" data-ln-act="restart" data-ln-name="' + esc(n.name) + '">Restart</button>';
+  }
+  return out ? '<div class="row" style="margin-top:6px">' + out + "</div>" : "";
+}
+function launchAction(act, name) {
+  if (act === "log") { showLog(name); return; }
+  admin(act, { name: name }).then(function (j) {
+    var out = $("launch-result");
+    if (j.answer === "refused") { out.className = "bad"; out.textContent = name + ": " + reasonText(j); }
+    else { out.className = ""; out.textContent = ""; }
+    if (act === "remove" && logName === name) closeLog();
+    if (selectedKey) showInfo(null);
+    refreshLaunched().then(function () { setTimeout(tick, 300); });
+  });
+}
+function showLog(name, quiet) {
+  logName = name;
+  admin("log", { name: name }).then(function (j) {
+    if (j.answer !== "log") { if (!quiet) closeLog(); return; }
+    var pre = $("launch-log-text"), atEnd = pre.scrollTop + pre.clientHeight >= pre.scrollHeight - 4;
+    $("launch-log-title").textContent = "Log of " + name;
+    pre.textContent = j.log || "(empty)";
+    $("launch-log").hidden = false;
+    if (!quiet || atEnd) pre.scrollTop = pre.scrollHeight;
+    if (!quiet) $("launch-log").scrollIntoView({ behavior: "auto", block: "nearest" });
+  });
+}
+function closeLog() { logName = ""; $("launch-log").hidden = true; }
+function launchNode(e) {
+  e.preventDefault();
+  var body = {}, out = $("launch-result");
+  [["name", "ln-name"], ["port", "ln-port"], ["profile", "ln-profile"], ["description", "ln-desc"], ["shared_db", "ln-db"]].forEach(function (f) {
+    var v = $(f[1]).value.trim(); if (v) body[f[0]] = f[0] === "port" ? Number(v) : v;
+  });
+  out.className = ""; out.textContent = "Starting…";
+  $("ln-go").disabled = true;
+  admin("create", body).then(function (j) {
+    if (j.answer === "starting") {
+      out.textContent = "Starting " + j.name + " on port " + j.port + "…";
+      ["ln-name", "ln-port", "ln-desc", "ln-db"].forEach(function (id) { $(id).value = ""; });
+    } else { out.className = "bad"; out.textContent = reasonText(j); }
+    return refreshLaunched();
+  }).then(function () { $("ln-go").disabled = false; });
+}
+
 // ---------------------------------------------------------------- places search
 function rebuildPlaces() {
   var opts = ALL.map(function (r) { return "Node " + r.id.toUpperCase() + " — " + locOf(r.id).place; })
@@ -1312,6 +1534,15 @@ $("tier").addEventListener("change", function (e) { FILTERS.tier = e.target.valu
 $("cap").addEventListener("input", function (e) { FILTERS.capability = e.target.value.trim(); render(); });
 $("run").addEventListener("click", runOnHub);
 $("nominate-form").addEventListener("submit", nominate);
+$("launch-form").addEventListener("submit", launchNode);
+$("launched").addEventListener("click", function (e) {
+  var b = e.target.closest("[data-ln-act]"); if (b) launchAction(b.getAttribute("data-ln-act"), b.getAttribute("data-ln-name"));
+});
+$("launch-log-close").addEventListener("click", closeLog);
+$("open-launch").addEventListener("click", function () {
+  $("launch").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+  setTimeout(function () { $("ln-name").focus({ preventScroll: true }); }, 300);
+});
 $("open-addnode").addEventListener("click", function () {
   var box = $("addnode");
   box.open = true;
@@ -1348,6 +1579,7 @@ $("info").addEventListener("click", function (e) {
   if (e.target.closest(".x")) showInfo(null);
   var pl = e.target.closest("[data-link]"); if (pl) openLink(pl.getAttribute("data-link"));
   var c = e.target.closest("[data-card]"); if (c) flashCard(c.getAttribute("data-card"));
+  var a = e.target.closest("[data-ln-act]"); if (a) launchAction(a.getAttribute("data-ln-act"), a.getAttribute("data-ln-name"));
 });
 $("demo").addEventListener("change", function (e) { demoTouched = true; setDemo(e.target.checked); });
 ["ly-nodes", "ly-dev", "ly-lp", "ly-teach", "ly-links"].forEach(function (id) { $(id).addEventListener("change", function () { if (selectedKey) showInfo(null); updateGlobe(); }); });
@@ -1384,13 +1616,13 @@ renderGoal();
 // The hub says whether it is local before the right pane is built: a network round the hub,
 // or the globe.
 chooseView().then(function () {
-  if (LOCAL) { applyLocalMode(); initNetwork(); setMode(MODE); } else initGlobe();
+  if (LOCAL) { applyLocalMode(); initNetwork(); setMode(MODE); setupLaunch(); } else initGlobe();
   setOptinSnippet();
   if (!LOCAL && location.hash === "#demo") { demoTouched = true; setDemo(true); }
   rebuildPlaces();
   setStatus();
   tick();
-  setInterval(function () { if (!document.hidden) tick(); }, POLL_MS);
+  setInterval(function () { if (!document.hidden) { tick(); refreshLaunched(); } }, POLL_MS);
 });
 document.addEventListener("visibilitychange", function () {
   if (!document.hidden && MODE === "live" && Date.now() - lastFetch > POLL_MS) tick();

@@ -48,6 +48,7 @@ run :-
     load_config_file,
     resolve_config(Config),
     resolve_discovery_admit(Admit),
+    env_atom('WP_LOCAL_WEB_HUB', '', LocalWebHub),
     memberchk(public_url-PublicURL, Config),
     public_url_settings(PublicURL, _),
     env_atom('WP_TOKENS_FILE', '', TokensFile),
@@ -61,6 +62,7 @@ run :-
     (   getenv('WP_CHECK', '1')
     ->  print_config(Config),
         print_discovery_admit(Admit),
+        print_local_web_hub(LocalWebHub),
         print_tokens_config(TokensFile),
         print_default_caps(DefaultCaps),
         print_ip_lists(IpBlock, IpAllow),
@@ -72,11 +74,13 @@ run :-
         memberchk(options-Options, Config),
         print_config(Config),
         print_discovery_admit(Admit),
+        print_local_web_hub(LocalWebHub),
         print_tokens_config(TokensFile),
         print_default_caps(DefaultCaps),
         print_ip_lists(IpBlock, IpAllow),
         print_anon_per_ip(AnonPerIp),
         print_auto_ban(AutoBanThreshold, AutoBanWindow, AutoBanSeconds),
+        maybe_load_local_web_studio(LocalWebHub),
         setup_token_store(TokensFile),
         apply_default_caps(DefaultCaps),
         node_ip_policy:set_ip_blocklist(IpBlock),
@@ -90,6 +94,7 @@ run :-
         install_drain_on_signal(Port),
         format("~nNode up on port ~w.~n", [Port]),
         flush_output,
+        run_node_started_hooks(Port),
         thread_get_message(drain),        % woken by the signal handler;
                                           % otherwise blocks forever (the
                                           % process is the unit of liveness)
@@ -146,6 +151,35 @@ maybe_attach_discovery_hub(Port, Admit) :-
         format("Discovery hub registry attached on port ~w.~n", [Port])
     ;   true
     ).
+
+%!  node_started_hook(+Port) is semidet.
+%
+%   Multifile: what a deployment adds runs once the node listens, for
+%   example the local web's launcher (examples/services/local_web_launcher.pl),
+%   which prints its links then. A hook that fails or throws is reported
+%   and does not stop the node.
+:- multifile node_started_hook/1.
+:- dynamic node_started_hook/1.
+
+run_node_started_hooks(Port) :-
+    forall(catch(node_started_hook(Port), E, ( print_message(error, E), fail )),
+           true).
+
+%!  maybe_load_local_web_studio(+Hub) is det.
+%
+%   WP_LOCAL_WEB_HUB names the home node of the local Prolog Web this
+%   node belongs to (docs/LOCAL_WEB_PLAN.md). The node then serves
+%   Web Prolog Studio at /studio (Deployment/local_web_studio.pl), whose
+%   node menu lists the local hub's nodes.
+maybe_load_local_web_studio('') :- !.
+maybe_load_local_web_studio(_) :-
+    script_dir(Dir),
+    directory_file_path(Dir, 'local_web_studio.pl', File),
+    use_module(File).
+
+print_local_web_hub('') :- !.
+print_local_web_hub(Hub) :-
+    format("  local_web_hub: ~w (serves /studio)~n", [Hub]).
 
 %!  resolve_discovery_admit(-Admit) is det.
 %

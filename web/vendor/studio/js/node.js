@@ -10,10 +10,11 @@
    chosen on a WORKBENCH node, notes() what the node menu says about the node,
    links() the node menu's links, as the
    demonstrator's header offers them, to the nodes' /studio pages; and
-   probeAdmin() the demonstrator's admin-access probe. On the home node of a
-   local Prolog Web (TrinityHost.localWebHub, docs/LOCAL_WEB_PLAN.md) the
-   browser node is the default, and localNodes() reads the nodes the local hub
-   lists, which the node menu and Open from node offer in place of N1 to N4.
+   probeAdmin() the demonstrator's admin-access probe. On a node of a local
+   Prolog Web (TrinityHost.localWebHub, docs/LOCAL_WEB_PLAN.md) localNodes()
+   reads the nodes the local hub lists, which the node menu and Open from node
+   offer in place of N1 to N4; on the home node itself the browser node is the
+   default.
    No DOM and no Vue. */
 (function(root, factory) {
   var api = factory(root);

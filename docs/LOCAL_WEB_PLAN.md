@@ -7,9 +7,9 @@ writing a shared database and choosing settings in an admin panel, the
 user starts new nodes on new ports. The hub page shows them as a network
 of local nodes in place of the globe.
 
-Status: **a plan, recorded 12 December 2026, from a brainstorm. Slice 1 is
-built** (12 December 2026, branch `claude-lw`; section 11.1 says what it
-is and what it decided). Section 1 is the idea as proposed. Everything
+Status: **a plan, recorded 12 December 2026, from a brainstorm. Slices 1
+and 2 are built** (12 December 2026, branch `claude-lw`; sections 11.1 and
+11.2 say what they are and what they decided). Section 1 is the idea as proposed. Everything
 after it is a proposal unless marked as decided or built, and section 12
 lists the decisions still to make.
 
@@ -83,6 +83,7 @@ Most of the parts are built or planned:
 | Hub mode and node settings from the environment: `WP_DISCOVERY_HUB`, `WP_DISCOVERY_SEED_FILE`, `WP_DISCOVERY_HUBS`, `WP_PUBLIC_URL`, `WP_PORT`, `WP_PROFILE`, `WP_AUTH`, `WP_SHARED_DB_FILE`, `WP_DESCRIPTION` and the limits | `Deployment/start_node.pl` | built |
 | A registration option for local tests and demos: `allow_unsafe_addresses(true)` accepts http and private or loopback addresses | `discovery_hub.pl` | built, but wider than loopback |
 | `allow_unsafe_addresses(loopback)`, the home node, the network view and the Studio's local node menu | section 11.1 | slice 1 built |
+| The launcher, its admin routes and the admin panel | section 11.2 | slice 2 built |
 | The hub page, with the register on the left and the globe on the right | `web/discovery-hub.html` | built |
 | Web Prolog Studio on the browser node, with the shared database as a document | [`EDITOR_UI_PLAN.md`](EDITOR_UI_PLAN.md) | built |
 | "Deploy to a node", as a potential addition to the shared database document | `EDITOR_UI_PLAN.md`, "The browser node's shared database: potential additions", item 4 | not decided |
@@ -430,6 +431,107 @@ and "down" at once when a process exits. Tests: a node started from the
 panel registers and appears; a request without the token, or with another
 Origin or Host, is refused; a killed process shows as down.
 
+### 11.2 Slice 2 as built
+
+The home node now prints its links once it is up:
+
+```text
+Local Prolog Web
+  Studio:  http://localhost:3060/studio
+  Network: http://localhost:3060/discovery-hub
+  Admin:   http://localhost:3060/discovery-hub?token=…
+  Folder:  ~/.local-prolog-web
+```
+
+The admin link opens the hub page with the launcher's panel, "Nodes on this
+machine". Without the token the panel only says where the link is.
+
+- **The launcher** is `examples/services/local_web_launcher.pl`, an
+  owner-local service beside `discovery_hub.pl`, which
+  `start_local_web.pl` loads. Its folder is `WP_LOCAL_WEB_DIR` (by default
+  `~/.local-prolog-web`, readable by this user only). The folder holds the
+  admin token and `nodes/<name>/node.log`. The launcher's ports are
+  `WP_LOCAL_WEB_PORTS` (by default 3061-3099).
+- **Starting a node** writes a `local_node(Name, Options)` fact. The
+  launcher then starts `swipl Deployment/start_node.pl` in the node's
+  folder with the node's settings:
+  - the port, `http://localhost:<port>` as its public URL, the profile, the
+    description and the shared database file;
+  - open auth, the `127.0.0.0/8` allowlist, the hub in `discovery_hubs`,
+    and `WP_LOCAL_WEB_HUB`.
+
+  Every other setting `start_node.pl` reads is passed empty, and so unset,
+  WP_CONFIG included, so nothing of the home node's own configuration
+  reaches the node. Once the node answers `/healthz`, the launcher
+  nominates it under its name (`nominate/3` with `id(Name)`, a new
+  owner-only option). The hub probes it and lists it as it would any node
+  that opts in.
+- **The panel** offers Name, Port, Profile (ISOBASE, ISOTOPE or ACTOR),
+  Description and Shared database (a `.pl` file on this machine). The name
+  and port default to the next free ones. Each node has a row with its
+  state, and buttons for Studio, Log, Stop or Start, Restart and Remove.
+  The node's details in the network offer the same.
+  - Stop sends SIGTERM, so the node drains, and kills the process ten
+    seconds later if it is still there.
+  - Remove stops the node and takes it out of the register; its folder and
+    log stay.
+  - Stopping the home node stops its nodes.
+- **"Down" at once.** The launcher waits on each process. When one exits it
+  tells the hub (`node_exited/1`), which stamps `exited_at` in the
+  register. The directory shows the node as down from then until a probe
+  finds it again. This is the launcher-observed status of section 3.4, a
+  relation `node_exited_at/2`. When a node comes back, the launcher asks
+  the hub for a probe at once (`probe_node/1`).
+- **The admin routes** are `POST /local-web/admin/<action>`: status,
+  create, start, stop, restart, remove and log. Each request must:
+  - name the home node's port with `localhost`, `127.0.0.1` or `::1` in
+    its Host;
+  - come from the home node's Origin;
+  - carry JSON;
+  - carry the token in `X-Local-Web-Token`.
+
+  Otherwise the route answers 403, 405 or 415. The token is made on the
+  first start and kept in the folder. The page keeps it in session
+  storage and takes it out of the address bar.
+- **The launched nodes serve the Studio**, as the home node does:
+  `start_node.pl` adds `/studio` when `WP_LOCAL_WEB_HUB` is set, which
+  the launcher sets. A node started by hand gets it the same way. On the home node the Studio
+  runs on the browser node; on a launched node, on that node. Both list
+  the local hub's nodes in the node menu.
+- **The register for the other nodes' pages.** A launched node's Studio
+  reads the hub's register from another origin. In production the edge
+  proxy allows that for n0. Locally the home node adds
+  `Access-Control-Allow-Origin` to GET `/call` for loopback origins, and
+  for no other origin.
+- **`start_node.pl`** gains a multifile `node_started_hook/1`, run once
+  the node listens. The launcher uses it to print its links.
+- **Tests:**
+  - `tests/local_web_launcher_tests.pl`, in the DISCOVERY tier: the admin
+    checks, a launched node's settings, and what a request may say.
+  - `tests/discovery_hub_tests.pl`: a named nomination, a refused name,
+    and an observed exit that is down at once and up after a probe.
+  - `tests/wasm/local_web_browser.cjs`: start a node from the panel, and
+    see it appear and open its Studio. Kill it (down in the register at
+    once), start it again, read its log, check the refusals, and remove
+    it.
+
+What slice 2 decided, or left for later:
+
+- **Auth is open** for launched nodes. The panel has no Auth field yet: a
+  private node needs a tokens file and a way to give the user its token.
+- **Limits and location wait** (question 6), as section 6 proposed.
+- **The panel lives on the hub page**, beside the network, where the
+  admin link opens. A panel in the Studio is still to come, with
+  "Start a node with this database" (slice 3).
+- **The description is in memory** in this slice: the `local_node/2`
+  facts are lost when the home node stops, and so are its nodes. Writing
+  and restoring them is slice 3 (questions 4 and 5).
+- **A starting node is not in the network** until the hub lists it; the
+  panel's row says "starting…". Dashed nodes are slice 3.
+- **Launched nodes listen on every interface**, as the home node does,
+  until `swi-prolog-node` can bind to loopback (section 11.1). Their
+  allowlist is `127.0.0.0/8`.
+
 **Slice 3 — the description and the shared database.** The description as
 a document with Apply, dashed and fading nodes, the web restored at the
 next start, and "Start a node with this database" from the Studio.
@@ -457,7 +559,8 @@ To decide before slices 2 and 3:
 5. **Does the local web survive a restart**: brought back from the
    description, or empty each time?
 6. **What the admin panel offers first** (section 6), and whether limits
-   and location wait.
+   and location wait. Slice 2 offers name, port, profile, description and
+   shared database; auth, limits and location wait (section 11.2).
 7. **Is the browser node in the network from the start** (thread 2), or
    only once traffic is drawn?
 

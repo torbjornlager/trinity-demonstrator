@@ -10,7 +10,10 @@
     directory_source_file/1,      % -File
     seed_node/2,                  % ?Id, ?Url
     nominate/2,                   % +Url, -Answer
+    nominate/3,                   % +Url, +Options, -Answer
     deregister_node/1,            % +Id
+    probe_node/1,                 % +Id
+    node_exited/1,                % +Id
     block_host/1,                 % +Host
     unblock_host/1,               % +Host
     set_registration_options/1    % +Options
@@ -64,7 +67,10 @@ only: set_registration_options([allow_unsafe_addresses(loopback)]) makes
 the hub accept http and https addresses that resolve to loopback and
 nothing else, and the hub then publishes hub_scope(local) in its
 directory, so the hub page shows a network of local nodes in place of
-the globe.
+the globe.  The local web's launcher (local_web_launcher.pl), which
+starts the nodes it nominates, may name them (nominate/3), ask for a
+probe at once (probe_node/1), and report that a node's process exited
+(node_exited/1): a launcher-observed status beside the hub's probes.
 */
 
 :- use_module(library(web_prolog)).
@@ -411,6 +417,23 @@ registry_actor(StateIn, Deadline0) :-
         deregister(Token, Id, Reply) ->
             (   get_dict(token, State0, Expected), Token == Expected
             ->  remove_registered(Id, State0, State1, Answer),
+                ( State1 == State0 -> State2 = State1 ; publish_replica(State1, State2) ),
+                reply(Reply, Answer)
+            ;   State2 = State0
+            ),
+            registry_actor(State2, Deadline) ;
+
+        probe(Token, Id, Reply) ->
+            (   get_dict(token, State0, Expected), Token == Expected
+            ->  probe_listed(Id, State0, Answer),
+                reply(Reply, Answer)
+            ;   true
+            ),
+            registry_actor(State0, Deadline) ;
+
+        exited(Token, Id, Reply) ->
+            (   get_dict(token, State0, Expected), Token == Expected
+            ->  mark_exited(Id, State0, State1, Answer),
                 ( State1 == State0 -> State2 = State1 ; publish_replica(State1, State2) ),
                 reply(Reply, Answer)
             ;   State2 = State0
@@ -786,25 +809,52 @@ reg_option(Key, Value) :-
     ).
 
 %!  nominate(+Url, -Answer) is det.
+%!  nominate(+Url, +Options, -Answer) is det.
 %
 %   Ask the hub to list the node at Url.  Answer is one of listed(Id),
 %   not_opted_in, self_url_mismatch(Reported), unreachable(Reason) or
-%   refused(Reason) (plan §5.1).
+%   refused(Reason) (plan §5.1).  Options, for owner-local code only
+%   (never the HTTP route): id(Name) lists the node under Name, a
+%   lower-case name that is not of the nN shape, in place of the
+%   host:port id the hub would derive.  The opt-in checks are the same.
 
 nominate(Url0, Answer) :-
-    catch(nominate_(Url0, Answer0), E,
+    nominate(Url0, [], Answer).
+
+nominate(Url0, Options, Answer) :-
+    catch(nominate_(Url0, Options, Answer0), E,
           ( print_message(warning, E), Answer0 = refused(internal_error) )),
     Answer = Answer0.
 
-nominate_(Url0, Answer) :-
+nominate_(Url0, Options, Answer) :-
     (   \+ hub_context(_, _, _)
     ->  Answer = refused(hub_not_running)
+    ;   option_id(Options, IdOption), IdOption == bad
+    ->  Answer = refused(bad_id)
     ;   canonical_url(Url0, Url)
-    ->  nominate_address(Url, Answer)
+    ->  nominate_address(Url, Options, Answer)
     ;   Answer = refused(bad_address)
     ).
 
-nominate_address(Url, Answer) :-
+option_id(Options, Id) :-
+    (   memberchk(id(Id0), Options)
+    ->  ( node_name(Id0), \+ reserved_id(Id0) -> Id = Id0 ; Id = bad )
+    ;   Id = none
+    ).
+
+%!  node_name(@Name) is semidet.
+%
+%   A node name a launcher may give: a lower-case letter, then at most
+%   31 lower-case letters, digits, `_` or `-`.
+node_name(Name) :-
+    atom(Name),
+    atom_codes(Name, [C|Cs]),
+    code_type(C, lower),
+    length(Cs, L), L =< 31,
+    forall(member(D, Cs), ( code_type(D, lower) ; code_type(D, digit) ; memberchk(D, `_-`) )),
+    forall(member(D, [C|Cs]), D < 128).
+
+nominate_address(Url, Options, Answer) :-
     (   url_host(Url, Host), blocked_host(Host)
     ->  Answer = refused(blocked)
     ;   address_check(Url, Check), Check \== safe
@@ -812,18 +862,20 @@ nominate_address(Url, Answer) :-
     ;   listed_id(Url, Id)
     ->  Answer = listed(Id)
     ;   catch(fetch_info(Url, Info, LatencyMs), _, fail)
-    ->  check_opt_in(Url, Info, LatencyMs, Answer)
+    ->  check_opt_in(Url, Info, LatencyMs, Options, Answer)
     ;   Answer = unreachable(no_node_info)
     ).
 
-check_opt_in(Url, Info, LatencyMs, Answer) :-
+check_opt_in(Url, Info, LatencyMs, Options, Answer) :-
     hub_context(_, HubUrl, _),
     admission_answer(Url, Info, HubUrl, Pending),
     (   Pending \== ok
     ->  Answer = Pending
     ;   \+ answers_call(Url)
     ->  Answer = unreachable(no_call_endpoint)
-    ;   registered_node(Url, Info, LatencyMs, Node),
+    ;   registered_node(Url, Info, LatencyMs, Node0),
+        option_id(Options, IdOption),
+        ( IdOption == none -> Node = Node0 ; Node = Node0.put(id, IdOption) ),
         registry_request(admit, Node, Answer)
     ).
 
@@ -1069,6 +1121,23 @@ blocked_host(Host) :-
 deregister_node(Id) :-
     registry_request(deregister, Id, _).
 
+%!  probe_node(+Id) is det.
+%
+%   Owner action: probe a listed node now rather than at the next sweep,
+%   for example once a launcher has started it again.
+probe_node(Id) :-
+    registry_request(probe, Id, _).
+
+%!  node_exited(+Id) is det.
+%
+%   Owner action for a launcher that runs the node as a process on this
+%   machine: the process has exited.  The hub stamps exited_at, and the
+%   directory shows the node as down at once rather than after the next
+%   missed probes (docs/LOCAL_WEB_PLAN.md §3.4).  The next successful
+%   probe makes it up again.
+node_exited(Id) :-
+    registry_request(exited, Id, _).
+
 %   The current replica, read the way /call clients read it.
 listed_id(Url, Id) :-
     hub_context(Module, _, _),
@@ -1141,6 +1210,33 @@ unique_id(Base, Nodes, K, Id) :-
     (   memberchk(Try, [n0]) ; member(N, Nodes), N.id == Try
     ->  K1 is K + 1, unique_id(Base, Nodes, K1, Id)
     ;   Id = Try
+    ).
+
+%   In the custodian: probe one listed node now.  (A helper, because
+%   dict access inside receive/2's clauses is expanded before the receive.)
+probe_listed(Id, State, Answer) :-
+    (   member(Node, State.nodes), get_dict(id, Node, Id)
+    ->  node_tier(Node, Tier),
+        get_dict(probe_url, Node, Url),
+        self(Me),
+        spawn(probe_one(Id, Tier, Url, Me), _, [link(false)]),
+        Answer = probing(Id)
+    ;   Answer = not_listed
+    ).
+
+mark_exited(Id, State0, State, Answer) :-
+    (   member(N, State0.nodes), N.id == Id
+    ->  now(Now),
+        maplist(stamp_exited(Id, Now), State0.nodes, Nodes),
+        State = State0.put(nodes, Nodes),
+        Answer = exited(Id)
+    ;   State = State0, Answer = not_listed
+    ).
+
+stamp_exited(Id, Now, Node0, Node) :-
+    (   get_dict(id, Node0, Id)
+    ->  put_dict(exited_at, Node0, Now, Node)
+    ;   Node = Node0
     ).
 
 remove_registered(Id, State0, State, Answer) :-

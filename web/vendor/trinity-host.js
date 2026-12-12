@@ -42,12 +42,13 @@
     credentials: credentials, loginUrl: sessionUrl(config.loginPath), logoutUrl: sessionUrl(config.logoutPath),
     remoteNodes: Object.freeze(remoteNodes),
     discoveryHubUrl: config.discoveryHubUrl ? base(config.discoveryHubUrl).replace(/\/$/, '') : null,
-    // The local hub, when the page is served by the home node of a local Prolog
-    // Web (docs/LOCAL_WEB_PLAN.md); its pages then run on the browser node.
+    // The local hub, when the page is served by a node of a local Prolog Web
+    // (docs/LOCAL_WEB_PLAN.md). On the home node, the hub itself, the page runs
+    // on the browser node; on the other nodes, on the node that served it.
     localWebHub: localWebHub,
     ownerLogin: config.ownerLogin === true,
     interactionLogging: config.interactionLogging !== false,
-    defaultNode: (isStatic && !nodeBase) || localWebHub ? 'swi-wasm' : null,
+    defaultNode: (isStatic && !nodeBase) || (localWebHub && new URL(localWebHub).origin === location.origin) ? 'swi-wasm' : null,
     asset: asset, endpoint: endpoint,
     websocket: function() {
       var url = new URL(endpoint('/ws'));
