@@ -993,10 +993,18 @@ dots, in order. On branch `claude-lw`.
   monitor(true)])` and then waiting for its down timed out 20 times in
   20, while an actor living 0.5 s was reported 10 times in 10. A native
   node, remote or local, and the browser node spawning locally, got
-  `down(Pid, _, true)` 20 times in 20. A deviation from the language's
-  semantics, for swi-wasm-node to fix: make the monitor part of the
-  spawn, as the native node's `monitor(true)` is, so that it is in place
-  before the actor runs.
+  `down(Pid, _, true)` 20 times in 20. That deviated from the language's
+  semantics, and swi-wasm-node `561afc6` (pinned here since 13 December
+  2026) fixes it in the browser, with no change to the node or the wire:
+  a `down` that matches none of the browser's monitors now ends the actor
+  for the browser node. Monitors still waiting on it are told, with the
+  reason, and a monitor placed later is answered at once (the spawn's own
+  with the reason, any other with `no_process`, as for a local actor).
+  The same probe now gets `down(Pid, Pid, true)` 20 times in 20.
+  Still open, in swi-prolog-node: a browser's explicit monitor of an
+  actor killed with `exit(P, kill)` gets the reason `true`, since the
+  node's browser-monitor hook looks up `exit_reason/2` under the global
+  pid and the reason is kept under the local one.
 
 **Tests.** The Chrome test switches to Sequence after the lab's step 5
 and checks the arrows for alpha's `rpc` to the other node and its

@@ -23,7 +23,7 @@ and has the features of the current demonstrator
 | Size | one file, about 12,500 lines, about 420 Vue methods | about 13 classic scripts; `js/app.js` is about 2,300 lines |
 | Framework | Vue 3 global build, no bundler; jQuery for jquery.terminal | none: `getElementById`, a local `h()` element helper, manual re-rendering |
 | Editor | CodeMirror 5 in an iframe (`/editor_frame`) with a bridge | CodeMirror 5 in the page |
-| Runtime | tracked symlinks into the pinned `swi-wasm-node` (`ca47dc4`) | copied files from `swi-wasm-node` `a225840` |
+| Runtime | tracked symlinks into the pinned `swi-wasm-node` (`561afc6`) | copied files from `swi-wasm-node` `a225840` |
 | Served by | each node's `/demonstrator` route, or the static build | GitHub Pages, fully static |
 | Talks to | the browser node and remote nodes, with sign-in | the browser node only |
 
@@ -288,7 +288,7 @@ shell, then a merge of that shell into Web Prolog Studio.
    changed before a merge, new logic goes into those modules, or new ones like
    them, rather than into `app.js`.
 4. **One runtime.** SXML Studio runs on copies from `swi-wasm-node` `a225840`;
-   this repo pins `ca47dc4`. A merged app uses only the pinned runtime through
+   this repo pins `561afc6`. A merged app uses only the pinned runtime through
    the symlinks.
 5. **One look.** The copied CSS starts the same as SXML Studio's. If a merge
    becomes likely, the styles move to one shared source (open decision 5)
