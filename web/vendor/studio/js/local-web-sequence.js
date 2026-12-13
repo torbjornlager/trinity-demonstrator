@@ -1,0 +1,199 @@
+/* The local Prolog Web's traffic as a sequence diagram (docs/LOCAL_WEB_PLAN.md
+   §10 thread 3, §11.9): a lifeline for each endpoint that talked, the browser
+   nodes first and then the nodes by port, and an arrow for each message the
+   nodes report, in the order of their times, named by the protocol's own
+   message (spawn, spawned, send, monitor, down, rpc, answer, ...);
+   its tooltip says what it carries, as the node reported it.
+   Requests are violet and solid, replies green and dashed, as the network's
+   dots are; a node calling itself is a loop on its lifeline. A pause of more
+   than 200 ms between two messages is shown with its length.
+
+   The events are those the network script (local-web-network.js) asks the
+   home node for: it hands them on with its onEvents option, so there is one
+   poll. Events come from several nodes, each posting its own every quarter
+   second, so they are kept sorted by time as they arrive.
+
+   No framework. It brings its own styles, in the page's colour variables:
+   --link, --accent, --panel, --fg, --muted, --line, --font-ui. */
+(function(root, factory) {
+  var api = factory(root);
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.LocalWebSequence = api;
+}(typeof window !== 'undefined' ? window : this, function(root) {
+  'use strict';
+
+  var MAX = 500, ROW = 22, HEAD = 36, PAD = 10, GAP_MS = 200, SAME_MS = 60;
+
+  var CSS = [
+    '.lws{position:absolute;inset:0;display:flex;flex-direction:column}',
+    '.lws[hidden]{display:none}',
+    '.lws-head{position:relative;flex:0 0 ' + HEAD + 'px;border-bottom:1px solid var(--line)}',
+    '.lws-col{position:absolute;top:5px;transform:translateX(-50%);text-align:center;white-space:nowrap;line-height:1.2;pointer-events:none}',
+    '.lws-col b{display:block;font:650 12px var(--font-ui);color:var(--fg);font-variant-numeric:tabular-nums}',
+    '.lws-col span{display:block;font:11px var(--font-ui);color:var(--muted)}',
+    '.lws-body{position:relative;flex:1;min-height:0;overflow-y:auto;overflow-x:hidden}',
+    '.lws-body svg{display:block}',
+    '.lws-life{stroke:var(--line);stroke-width:1.5;stroke-dasharray:2 4}',
+    '.lws-msg line,.lws-msg path{fill:none;stroke-width:1.6}',
+    '.lws-msg.req line,.lws-msg.req path{stroke:var(--link)}',
+    '.lws-msg.rep line,.lws-msg.rep path{stroke:var(--accent);stroke-dasharray:5 3}',
+    '.lws-msg text{font:10.5px var(--font-ui);fill:var(--fg);paint-order:stroke;stroke:var(--panel);stroke-width:3px;stroke-linejoin:round}',
+    '.lws-msg .n{fill:var(--muted)}',
+    // An arrow can be hovered along a wide band, and thickens when it is; its tooltip gives its time.
+    '.lws .lws-msg .hit{stroke:transparent;stroke-width:16;stroke-dasharray:none;fill:transparent;pointer-events:all}',
+    '.lws .lws-msg:hover line:not(.hit),.lws .lws-msg:hover path:not(.hit){stroke-width:2.8}',
+    '.lws .lws-msg:hover text{font-weight:650}',
+    '.lws-msg path.lws-head-req{fill:var(--link)}',
+    '.lws-msg path.lws-head-rep{fill:var(--accent)}',
+    '.lws-gap line{stroke:var(--line);stroke-width:1;stroke-dasharray:1 3}',
+    '.lws-gap text{font:10px var(--font-ui);fill:var(--muted);paint-order:stroke;stroke:var(--panel);stroke-width:3px}',
+    '.lws-empty{position:absolute;left:0;right:0;top:40%;text-align:center;color:var(--muted);font:12px var(--font-ui);padding:0 16px}',
+    '.lws-empty[hidden]{display:none}'
+  ].join('\n');
+
+  function injectStyle(doc) {
+    if (!doc || doc.getElementById('lws-style')) return;
+    var style = doc.createElement('style');
+    style.id = 'lws-style';
+    style.textContent = CSS;
+    doc.head.appendChild(style);
+  }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) {
+      return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c];
+    });
+  }
+  function portOf(ep) {
+    var m = /:(\d+)\/?$/.exec(String(ep).replace(/^browser:/, ''));
+    return m ? +m[1] : 0;
+  }
+  function seconds(ms) { return '+' + (ms < 10000 ? (ms / 1000).toFixed(2) : Math.round(ms / 1000)) + ' s'; }
+
+  // The browser nodes first, then the nodes by port.
+  function columnOrder(a, b) {
+    var ba = a.indexOf('browser:') === 0, bb = b.indexOf('browser:') === 0;
+    if (ba !== bb) return ba ? -1 : 1;
+    return portOf(a) - portOf(b) || (a < b ? -1 : a > b ? 1 : 0);
+  }
+
+  // The messages to draw: in time order, a run of the same message (kind and content) within SAME_MS as one
+  // arrow with a count, and a pause before a message that comes more than GAP_MS after the last.
+  function items(events) {
+    var out = [], prev = null;
+    events.forEach(function(e) {
+      var last = out[out.length - 1];
+      if (last && last.type === 'msg' && last.e.from === e.from && last.e.to === e.to && last.e.kind === e.kind &&
+          last.e.dir === e.dir && (last.e.what || '') === (e.what || '') && e.t - last.end <= SAME_MS) {
+        last.n++; last.end = e.t; prev = e; return;
+      }
+      if (prev && e.t - prev.t > GAP_MS) out.push({type: 'gap', ms: e.t - prev.t});
+      out.push({type: 'msg', e: e, n: 1, end: e.t});
+      prev = e;
+    });
+    return out;
+  }
+
+  // options:
+  //   box        the element the diagram fills (positioned)
+  //   label(ep)  {main, sub} for an endpoint: 'browser:<origin>' or a node's origin
+  //   empty()    what to say when there is nothing to draw (optional)
+  function create(o) {
+    var doc = o.box.ownerDocument, win = doc.defaultView || root;
+    var events = [], frame = 0, cleared = 0, shownHead = '', shownBody = '';
+    injectStyle(doc);
+
+    var el = doc.createElement('div');
+    el.className = 'lws';
+    el.innerHTML = '<div class="lws-head"></div><div class="lws-body"></div><div class="lws-empty"></div>';
+    o.box.appendChild(el);
+    var head = el.firstChild, body = head.nextSibling, emptyEl = body.nextSibling;
+
+    // Kept sorted by time; an event of the same time goes after those already there.
+    function add(list) {
+      (list || []).forEach(function(e) {
+        if (!e || typeof e.t !== 'number' || e.t < cleared) return;
+        var lo = 0, hi = events.length;
+        while (lo < hi) { var mid = (lo + hi) >> 1; if (events[mid].t <= e.t) lo = mid + 1; else hi = mid; }
+        events.splice(lo, 0, e);
+      });
+      if (events.length > MAX) events.splice(0, events.length - MAX);
+      schedule();
+    }
+    function clear() { cleared = Date.now(); events = []; schedule(); }
+    function schedule() { if (!frame) frame = win.requestAnimationFrame(function() { frame = 0; draw(); }); }
+
+    function draw() {
+      var W = body.clientWidth || o.box.clientWidth;
+      if (!W) return;   // not shown: drawn when it is
+      var cols = [];
+      events.forEach(function(e) { [e.from, e.to].forEach(function(ep) { if (cols.indexOf(ep) < 0) cols.push(ep); }); });
+      cols.sort(columnOrder);
+      emptyEl.hidden = cols.length > 0;
+      emptyEl.textContent = o.empty ? o.empty() : 'No messages yet.';
+      var colW = (W - 2 * PAD) / Math.max(1, cols.length), x = {};
+      cols.forEach(function(ep, i) { x[ep] = PAD + colW * (i + 0.5); });
+      var headHtml = cols.map(function(ep) {
+        var l = o.label ? o.label(ep) : {main: ep, sub: ''};
+        return '<div class="lws-col" style="left:' + x[ep].toFixed(1) + 'px;max-width:' + Math.max(40, colW - 4).toFixed(0) +
+          'px" title="' + esc(ep.replace(/^browser:/, 'browser node at ')) + '"><b>' + esc(l.main) + '</b><span>' + esc(l.sub || ' ') + '</span></div>';
+      }).join('');
+      if (headHtml !== shownHead) { head.innerHTML = headHtml; shownHead = headHtml; }
+
+      var y = 6, out = '';
+      items(events).forEach(function(it) {
+        if (it.type === 'gap') {
+          y += 14;
+          out += '<g class="lws-gap"><line x1="0" x2="' + W + '" y1="' + (y - 4) + '" y2="' + (y - 4) + '"/><text x="4" y="' + y + '">' +
+            seconds(it.ms) + '</text></g>';
+          y += 4;
+          return;
+        }
+        y += ROW;
+        var e = it.e, cls = e.dir === 'rep' ? 'rep' : 'req', x1 = x[e.from], x2 = x[e.to];
+        var label = esc(e.kind) + (it.n > 1 ? ' <tspan class="n">×' + it.n + '</tspan>' : '');
+        // What the message carries, as the node reported it (spawn(ping(30, pid@:3061)), pid@:3063 ! pong).
+        var title = '<title>' + esc((e.what || e.kind) + (it.n > 1 ? '  ×' + it.n : '')) + '</title>';
+        out += '<g class="lws-msg ' + cls + '" data-kind="' + esc(e.kind) + '" data-from="' + esc(e.from) + '" data-to="' + esc(e.to) + '">' + title;
+        if (e.from === e.to) {
+          var r = Math.min(18, colW / 2 - 4);
+          out += '<rect class="hit" x="' + (x1 - 2).toFixed(1) + '" y="' + (y - 14) + '" width="' + (r + 8 + 7 * e.kind.length).toFixed(1) + '" height="20"/>' +
+            '<path d="M' + x1.toFixed(1) + ',' + (y - 8) + ' h' + r.toFixed(1) + ' v10 h' + (-r + 6).toFixed(1) + '"/>' +
+            '<path class="lws-head-' + cls + '" style="stroke:none" d="M' + (x1 + 1).toFixed(1) + ',' + (y + 2) + ' l6,-3.5 v7 z"/>' +
+            '<text x="' + (x1 + r + 4).toFixed(1) + '" y="' + (y - 1) + '">' + label + '</text>';
+        } else {
+          var dir = x2 > x1 ? 1 : -1, tip = x2 - dir * 2;
+          out += '<line class="hit" x1="' + x1.toFixed(1) + '" x2="' + x2.toFixed(1) + '" y1="' + (y - 5) + '" y2="' + (y - 5) + '"/>' +
+            '<line x1="' + (x1 + dir * 2).toFixed(1) + '" x2="' + (tip - dir * 6).toFixed(1) + '" y1="' + y + '" y2="' + y + '"/>' +
+            '<path class="lws-head-' + cls + '" style="stroke:none" d="M' + tip.toFixed(1) + ',' + y + ' l' + (-dir * 8) + ',-4 v8 z"/>' +
+            '<text x="' + ((x1 + x2) / 2).toFixed(1) + '" y="' + (y - 4) + '" text-anchor="middle">' + label + '</text>';
+        }
+        out += '</g>';
+      });
+      var H = Math.max(y + 14, body.clientHeight);
+      var lives = cols.map(function(ep) {
+        return '<line class="lws-life" x1="' + x[ep].toFixed(1) + '" x2="' + x[ep].toFixed(1) + '" y1="0" y2="' + H + '"/>';
+      }).join('');
+      // Redrawn only when something changed, so that the arrow being hovered keeps its tooltip.
+      var bodyHtml = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' +
+        esc(events.length + ' messages between ' + cols.length + ' endpoints') + '">' + lives + out + '</svg>';
+      if (bodyHtml === shownBody) return;
+      // Follow the newest messages, unless the reader has scrolled up to older ones.
+      var atEnd = body.scrollTop + body.clientHeight >= body.scrollHeight - 6;
+      body.innerHTML = bodyHtml; shownBody = bodyHtml;
+      if (atEnd) body.scrollTop = body.scrollHeight;
+    }
+
+    var resize = typeof win.ResizeObserver === 'function' ? new win.ResizeObserver(schedule) : null;
+    if (resize) resize.observe(o.box);
+    schedule();
+
+    return {
+      add: add, clear: clear, redraw: schedule,
+      count: function() { return events.length; },
+      show: function(on) { el.hidden = !on; if (on) schedule(); },
+      stop: function() { if (resize) resize.disconnect(); if (frame) win.cancelAnimationFrame(frame); el.remove(); }
+    };
+  }
+
+  return {create: create, items: items, columnOrder: columnOrder};
+}));

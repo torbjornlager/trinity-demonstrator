@@ -8,8 +8,8 @@ user starts new nodes on new ports. The hub page shows them as a network
 of local nodes in place of the globe.
 
 Status: **a plan, recorded 12 December 2026, from a brainstorm. Slices 1
-to 8 are built** (12 and 13 December 2026, branch `claude-lw`; sections
-11.1 to 11.8 say what they are and what they decided). Section 1 is the idea as proposed. Everything
+to 9 are built** (12 and 13 December 2026, branch `claude-lw`; sections
+11.1 to 11.9 say what they are and what they decided). Section 1 is the idea as proposed. Everything
 after it is a proposal unless marked as decided or built, and section 12
 lists the decisions still to make.
 
@@ -90,6 +90,7 @@ Most of the parts are built or planned:
 | The Studio's Network tab: the network, a card per node, and its actions | section 11.6 | slice 6 built |
 | Find nodes, a query of the hub built in the Network tab, and the node menu's status, port and profile | section 11.7 | slice 7 built |
 | The first lab, "Your first local Prolog Web", in the Network tab | section 11.8 | slice 8 built |
+| The traffic as a sequence diagram, a second view in the Network tab | section 11.9 | slice 9 built |
 | The hub page, with the register on the left and the globe on the right | `web/discovery-hub.html` | built |
 | Web Prolog Studio on the browser node, with the shared database as a document | [`EDITOR_UI_PLAN.md`](EDITOR_UI_PLAN.md) | built |
 | "Deploy to a node", as a potential addition to the shared database document | `EDITOR_UI_PLAN.md`, "The browser node's shared database: potential additions", item 4 | not decided |
@@ -929,6 +930,69 @@ goal as the step describes.
 **Then, in an order to decide:** chaos and labs (4), lifecycle as a
 statechart (1), the sequence diagram, and the rest. Names per node (5)
 were dropped (decision 10 in section 12).
+
+### 11.9 Slice 9 as built
+
+The sequence diagram of thread 3: the same traffic as the network's
+dots, in order. On branch `claude-lw`.
+
+- **Where.** The Network tab gets a switch, **Network** and **Sequence**,
+  on a row of its own above the drawing; the choice is kept. The two
+  views share one poll: the network script hands the events on with a
+  new `onEvents` option, to `local-web-sequence.js`, which brings its own
+  styles and no framework, so the hub page can use it too.
+- **The drawing.** A lifeline for each endpoint that talked: the
+  browser nodes first, by their page's port, then the nodes by port,
+  each headed by its port and the hub's name for it. An arrow for each
+  message, named by the protocol's own message (`transport_hello`,
+  `spawn`, `spawned`, `monitor`, `send`, `browser_io_request`,
+  `down`, `rpc`, `answer`, ...): requests violet and solid, replies
+  green and dashed, as the dots are, and a call to itself as a loop on
+  the lifeline. A run of the same message within 60 ms is one arrow
+  with a count, a pause of more than 200 ms is shown with its length,
+  and an arrow thickens when hovered, along a band wide enough to find. The view is redrawn
+  only when it changes, so the tab's refresh of the hub's rows every 3 s
+  leaves a tooltip be.
+- **What a message carries.** An arrow's tooltip says it in Prolog,
+  as the node reported it:
+  `spawn(ping(3, pid@:3061))`, `pid@:3061 ! ping(pid@:3063)`,
+  `spawned(pid@:3063)`, `output("Ping received pong.")`,
+  `rpc(A=hello)`, `success([v(hello)], false)`, `down(pid@:3061, …,
+  true)`. A pid is written with its node's port (`pid@browser` for an
+  actor of the browser node), a pid a node knows by its own number
+  too, and the text is cut at 160 characters. So each event now has a
+  `what`, made where the node observes the message
+  (`message_summary/3` in `local_web_traffic.pl`); slice 4 reported no
+  content, a choice made only to keep the reports small. The traffic is
+  read by this machine's pages only, which can already run goals on
+  these nodes. The answer to the browser node's own rpc has none: the
+  node writes it straight to the HTTP reply, where the observer does
+  not see it. A node's reply to a browser page's spawn,
+  `spawn_reply(Id, spawned(Pid))` on the wire, is named by what it says,
+  `spawned`, as the reply between nodes already is.
+- **Order.** Each node posts its events every quarter second, so a
+  later batch can hold earlier events: they are kept sorted by time,
+  the last 500. The view follows the newest unless the reader has
+  scrolled back; **Clear** starts afresh.
+- **Seen on the way:** in ping-pong each node relays two `down`
+  messages to the browser node for the one actor it monitors, and the
+  program receives one (the mailbox is empty afterwards). The tooltips
+  show why: one is `down(pid@:3061, pid@:3061, true)`, for the monitor
+  `monitor(true)` asks the spawn for, the other `down(pid@:3061,
+  5738378503, true)`, for the separate `monitor` command the browser
+  node sends after `spawned`. Two monitors for one; a fix belongs
+  upstream, in swi-wasm-node.
+
+**Tests.** The Chrome test switches to Sequence after the lab's step 5
+and checks the arrows for alpha's `rpc` to the other node and its
+`answer`, in that order, their tooltips (`rpc(A=hello)` and
+`success([v(hello)], false)`), the lifelines' headings with the browser node
+first, that Clear empties the view, and that the choice is kept. A
+headless run of ping-pong from the home Studio drew each round, with
+its 0.3 s pauses.
+
+**Then:** chaos and labs (4), lifecycle as a statechart (1), the
+sequence view on the hub page, and the rest.
 
 ## 12. Decisions and open questions
 

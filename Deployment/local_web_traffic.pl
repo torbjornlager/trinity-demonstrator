@@ -1,5 +1,8 @@
 :- module(local_web_traffic, [
     traffic_event/4,              % +From, +To, +Kind, +Dir
+    traffic_event/5,              % +From, +To, +Kind, +Dir, +Content
+    message_summary/2,            % +Content, -Text
+    message_summary/3,            % +Content, +Owner, -Text
     traffic_observers/1,          % -Names: the observers installed
     loopback_origin/1             % +Origin
 ]).
@@ -34,10 +37,16 @@ longer has is skipped with a warning. Since node-to-node messages are
 seen by the node that sends them, and browser requests by the node that
 receives them, each event is reported once.
 
-An event is `event(From, To, Kind, Dir)`: From and To are node URLs
-(http://localhost:3061) or `browser:` and the page's origin, Kind is the
-command or reply (spawn, send, rpc, success, down, …) and Dir is `req` or
-`rep`. No goal, term or message content is reported.
+An event is `event(From, To, Kind, Dir, What)`: From and To are node
+URLs (http://localhost:3061) or `browser:` and the page's origin, Kind is
+the command or reply (spawn, send, rpc, success, down, …), Dir is `req`
+or `rep`, and What says what the message carries, in Prolog syntax, at
+most 160 characters: `spawn(ping(30,pid@:3061))`, `pid@:3063 ! pong`,
+`rpc(X is 6*7)`, `down(pid@:3061,…,true)`; a pid is shortened to the
+port of its node. It is '' when there is nothing to say. The traffic is
+for this machine's pages only (a request must name a loopback host and
+come from a loopback address), which can already run goals on these
+nodes (plan §11.9).
 
 Events are collected for a quarter of a second, at most 400 at a time
 (the rest only counted), and then reported: on the home node directly to
@@ -60,7 +69,7 @@ public nodes.
 :- use_module(library(uri)).
 
 :- dynamic
-    pending/2,                    % Seq, event(From, To, Kind, Dir, TimeMs)
+    pending/2,                    % Seq, event(From, To, Kind, Dir, TimeMs, What)
     dropped/1,
     observer/1,
     queue_origin/2,               % WS Queue, browser Origin
@@ -74,17 +83,27 @@ max_batch(400).
                 *******************************/
 
 %!  traffic_event(+From, +To, +Kind, +Dir) is det.
+%!  traffic_event(+From, +To, +Kind, +Dir, +Content) is det.
 %
 %   Note one event. From and To are node URLs or browser:Origin. A node
 %   calling itself (an rpc/2 to its own address) is noted too, with From
 %   and To the same: the network draws it as a pulse on the node.
+%   Content is what message_summary/2 makes the event's What from.
 traffic_event(From0, To0, Kind0, Dir) :-
-    ignore(catch(traffic_event_(From0, To0, Kind0, Dir), _, true)).
+    traffic_event(From0, To0, Kind0, Dir, none).
 
-traffic_event_(From0, To0, Kind0, Dir) :-
+traffic_event(From0, To0, Kind0, Dir, Content) :-
+    ignore(catch(traffic_event_(From0, To0, Kind0, Dir, Content), _, true)).
+
+traffic_event_(From0, To0, Kind0, Dir, Content) :-
     endpoint(From0, From),
     endpoint(To0, To),
     text_atom(Kind0, Kind),
+    (   Dir == req -> Owner = To ; Owner = From ),
+    (   catch(message_summary(Content, Owner, What0), _, fail)
+    ->  What = What0
+    ;   What = ''
+    ),
     get_time(Now),
     Time is round(Now * 1000),
     max_batch(Max),
@@ -93,7 +112,7 @@ traffic_event_(From0, To0, Kind0, Dir) :-
                ->  ( retract(dropped(D0)) -> D is D0 + 1 ; D = 1 ),
                    assertz(dropped(D))
                ;   flag(local_web_traffic_seq, Seq, Seq + 1),
-                   assertz(pending(Seq, event(From, To, Kind, Dir, Time)))
+                   assertz(pending(Seq, event(From, To, Kind, Dir, Time, What)))
                )).
 
 %   A node URL without its path and trailing slash, or browser:Origin.
@@ -134,6 +153,161 @@ text_atom(Text, Atom) :-
     ;   compound(Text) -> functor(Text, Atom, _)
     ;   term_to_atom(Text, Atom)
     ).
+
+
+                /*******************************
+                *     WHAT A MESSAGE CARRIES   *
+                *******************************/
+
+%!  message_summary(+Content, -Text) is semidet.
+%!  message_summary(+Content, +Owner, -Text) is semidet.
+%
+%   What a message carries, as Prolog text of at most 160 characters,
+%   from what the observer saw: a command or reply as the wire's JSON
+%   dict, a term, an rpc's URI, its answer, or a /call request. Fails
+%   when there is nothing to say. Owner is the node whose own actors a
+%   bare pid in the message names (the receiver of a command, the sender
+%   of a reply), so that the pid is written with that node's port.
+message_summary(Content, Text) :-
+    message_summary(Content, _, Text).
+
+message_summary(Content, Owner, Text) :-
+    summary_term(Content, Owner, Term),
+    term_text(Term, Text).
+
+summary_term(send(Pid0, Message), Owner, Pid ! Message) :-
+    owned_pid(Owner, Pid0, Pid).
+summary_term(command(Dict), Owner, Term) :-
+    is_dict(Dict),
+    get_dict(command, Dict, Kind0),
+    text_atom(Kind0, Kind),
+    command_term(Kind, Dict, Owner, Term).
+summary_term(reply(Dict), Owner, Term) :-
+    is_dict(Dict),
+    get_dict(type, Dict, Type0),
+    text_atom(Type0, Type),
+    findall(V, ( member(K, [pid, reason, data, status]),
+                 get_dict(K, Dict, V0), wire_term(V0, V1),
+                 ( K == pid -> owned_pid(Owner, V1, V) ; V = V1 ) ), Args),
+    Args \== [],
+    Term =.. [Type|Args].
+summary_term(term(Term0), _, Term) :-
+    compound(Term0),
+    reply_term(Term0, Term).
+summary_term(rpc(Uri), _, Term) :-
+    summary_term(rpc(Uri), Term).
+summary_term(answer(Answer), _, Answer) :-
+    nonvar(Answer).
+summary_term(call(Request), _, Term) :-
+    summary_term(call(Request), Term).
+
+%   What a node relays to a browser page, said as what it means: the
+%   output an actor wrote, the pid a spawn gave.
+reply_term(browser_io_request(_, Dict), output(Data)) :-
+    is_dict(Dict), get_dict(data, Dict, Data), !.
+reply_term(spawn_reply(_, Reply), Reply) :- !.
+reply_term(browser_message(Pid, Message), Pid ! Message) :- !.
+reply_term(Term, Term).
+
+%   A pid a node knows by its own number is written with the node's port.
+owned_pid(Owner, Pid0, Pid) :-
+    (   atom(Owner), \+ sub_atom(Owner, 0, _, _, 'browser:'),
+        local_pid_id(Pid0),
+        url_port(Owner, Port)
+    ->  Pid = '$local_web_pid'(Port)
+    ;   Pid = Pid0
+    ).
+
+local_pid_id(Id) :- integer(Id), !.
+local_pid_id(Id) :-
+    ( atom(Id) ; string(Id) ),
+    atom_codes(Id, Codes), Codes \== [],
+    forall(member(C, Codes), code_type(C, digit)).
+summary_term(rpc(Uri), rpc(Goal)) :-
+    uri_goal(Uri, Goal).
+summary_term(call(Request), call(Goal)) :-
+    memberchk(search(Search), Request),
+    memberchk(goal=Text, Search),
+    wire_term(Text, Goal).
+
+command_term(spawn, Dict, _, spawn(Goal)) :- !,
+    get_dict(goal, Dict, Text),
+    wire_term(Text, Goal).
+command_term(send, Dict, Owner, Pid ! Message) :- !,
+    get_dict(pid, Dict, PidText), wire_term(PidText, Pid0), owned_pid(Owner, Pid0, Pid),
+    get_dict(message, Dict, Text), wire_term(Text, Message).
+command_term(Kind, Dict, Owner, Term) :-
+    get_dict(pid, Dict, PidText),
+    wire_term(PidText, Pid0),
+    owned_pid(Owner, Pid0, Pid),
+    Term =.. [Kind, Pid].
+
+uri_goal(Uri, Goal) :-
+    uri_components(Uri, uri_components(_, _, _, Search, _)),
+    atom(Search),
+    uri_query_components(Search, Query),
+    memberchk(goal=Text, Query),
+    wire_term(Text, Goal).
+
+%   Text on the wire is read as a term when it is one, its variables
+%   keeping their names; otherwise it is kept as text.
+wire_term(Value, Term) :-
+    (   ( atom(Value) ; string(Value) ),
+        catch(term_string(Term0, Value, [variable_names(Bindings)]), _, fail)
+    ->  maplist(name_variable, Bindings),
+        Term = Term0
+    ;   Term = Value
+    ).
+
+%   A name the writer chose is kept; _1, _G12 and the like become A, B, ...
+name_variable(Name = Var) :-
+    (   sub_atom(Name, 0, 1, _, '_')
+    ->  true
+    ;   Var = '$VAR'(Name)
+    ).
+
+%   Written as Prolog, quoted, a pid as pid@:Port (pid@browser for an
+%   actor of the browser node), Pid ! Message with
+%   spaces round the !, and cut at 160 characters.
+term_text(Term0, Text) :-
+    copy_term_nat(Term0, Term1),
+    short_pids(Term1, Term),
+    findall(S, ( numbervars(Term, 0, _),
+                 (   nonvar(Term), Term = (To ! Message)
+                 ->  write_summary(To, S1), write_summary(Message, S2),
+                     string_concat(S1, " ! ", S12), string_concat(S12, S2, S)
+                 ;   write_summary(Term, S)
+                 ) ),
+            [S0]),
+    (   string_length(S0, L), L > 160
+    ->  sub_string(S0, 0, 159, _, Head), string_concat(Head, "…", Text)
+    ;   Text = S0
+    ).
+
+write_summary(Term, S) :-
+    with_output_to(string(S),
+                   write_term(Term, [quoted(true), numbervars(true), max_depth(12),
+                                     spacing(next_argument),
+                                     portray_goal(local_web_traffic:portray_pid)])).
+
+portray_pid('$local_web_pid'(browser), _Options) :- !,
+    format("pid@browser").
+portray_pid('$local_web_pid'(Port), _Options) :-
+    format("pid@:~w", [Port]).
+
+short_pids(T, T) :- var(T), !.
+short_pids(Id@Node, '$local_web_pid'(Port)) :-
+    atomic(Id), atomic(Node),
+    sub_atom(Node, _, _, _, '://'),
+    url_port(Node, Port), !.
+short_pids(Id@localhost, '$local_web_pid'(browser)) :-   % an actor of the browser node
+    atomic(Id), !.
+short_pids(T0, T) :-
+    compound(T0), T0 \= '$VAR'(_), !,
+    compound_name_arguments(T0, Name, Args0),
+    maplist(short_pids, Args0, Args),
+    compound_name_arguments(T, Name, Args).
+short_pids(T, T).
 
 
                 /*******************************
@@ -189,8 +363,8 @@ observer_spec(remote_spawn,
               distribution:remote_request_spawn(Node, Command, _),
               before(command_event(self, Node, Command, req))).
 observer_spec(remote_send,
-              distribution:remote_actor_send(Node, _, _),
-              before(traffic_event(self, Node, send, req))).
+              distribution:remote_actor_send(Node, Pid, Message),
+              before(traffic_event(self, Node, send, req, send(Pid, Message)))).
 observer_spec(remote_command,
               distribution:remote_send_command(Node, Command),
               before(other_command_event(Node, Command))).
@@ -198,9 +372,9 @@ observer_spec(remote_reply,
               distribution:remote_ws_dispatch(Node, _, Dict),
               before(reply_event(Node, Dict))).
 observer_spec(rpc,
-              rpc:http_read_answer_(Uri, _, _),
-              around(traffic_event(self, Uri, rpc, req),
-                     traffic_event(Uri, self, answer, rep))).
+              rpc:http_read_answer_(Uri, _, Answer),
+              around(traffic_event(self, Uri, rpc, req, rpc(Uri)),
+                     traffic_event(Uri, self, answer, rep, answer(Answer)))).
 %   Browser pages, on the node they talk to:
 observer_spec(browser_connection,
               node_ws:ws_handler_open(Request, _),
@@ -223,18 +397,18 @@ command_event(From, To, Command, Dir) :-
     ->  true
     ;   Kind = command
     ),
-    traffic_event(From, To, Kind, Dir).
+    traffic_event(From, To, Kind, Dir, command(Command)).
 
 %   Sends are noted by remote_send; the other commands here.
 other_command_event(Node, Command) :-
     (   is_dict(Command), get_dict(command, Command, Kind), Kind \== send, Kind \== "send"
-    ->  traffic_event(self, Node, Kind, req)
+    ->  traffic_event(self, Node, Kind, req, command(Command))
     ;   true
     ).
 
 reply_event(Node, Dict) :-
     (   is_dict(Dict), get_dict(type, Dict, Kind)
-    ->  traffic_event(Node, self, Kind, rep)
+    ->  traffic_event(Node, self, Kind, rep, reply(Dict))
     ;   true
     ).
 
@@ -276,21 +450,29 @@ forget_closed_queues :-
 browser_command_event(Queue, Dict) :-
     (   queue_browser(Queue, Origin),
         is_dict(Dict), get_dict(command, Dict, Kind)
-    ->  traffic_event(browser(Origin), self, Kind, req)
+    ->  traffic_event(browser(Origin), self, Kind, req, command(Dict))
     ;   true
     ).
 
 browser_reply_event(Queue, Message) :-
     (   queue_origin(Queue, Origin)
-    ->  traffic_event(self, browser(Origin), Message, rep)
+    ->  reply_kind(Message, Kind),
+        traffic_event(self, browser(Origin), Kind, rep, term(Message))
     ;   true
     ).
+
+%   A spawn's reply is named by what it says, spawned (or the error), as
+%   the reply between nodes is.
+reply_kind(spawn_reply(_, Reply), Kind) :-
+    callable(Reply), !,
+    functor(Reply, Kind, _).
+reply_kind(Message, Message).
 
 browser_call_event(Request, Dir) :-
     (   \+ home_node,
         call_browser(Request, Origin)
     ->  (   Dir == req
-        ->  traffic_event(browser(Origin), self, call, req)
+        ->  traffic_event(browser(Origin), self, call, req, call(Request))
         ;   traffic_event(self, browser(Origin), answer, rep)
         )
     ;   true
@@ -383,8 +565,8 @@ deliver(Events, Dropped) :-
           _, true).
 deliver(_, _).
 
-event_json(event(From, To, Kind, Dir, Time),
-           _{from:From, to:To, kind:Kind, dir:Dir, t:Time}).
+event_json(event(From, To, Kind, Dir, Time, What),
+           _{from:From, to:To, kind:Kind, dir:Dir, t:Time, what:What}).
 
 
                 /*******************************

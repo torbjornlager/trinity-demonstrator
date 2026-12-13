@@ -651,6 +651,30 @@ async function studioNetwork(context, errors, token) {
   assert.ok(!/error/i.test((await labOutput()).split('?-').pop()), 'the lab\'s goals answer');
   row('the first lab gives this machine\'s addresses, and its steps run in the terminal');
 
+  // Slice 9: the same traffic as a sequence diagram, a lifeline per endpoint and an arrow per message.
+  await studio.click('#network-view-sequence');
+  const arrow = (from, to, kind) => '.lws-msg[data-from="' + from + '"][data-to="' + to + '"][data-kind="' + kind + '"]';
+  // The lab's step 5, alpha asking gamma: its tooltip says what the message carries, as the node
+  // reported it. (An earlier check had alpha ask gamma too, with rpc(true).)
+  const tips = (from, to, kind) => studio.$$eval(arrow(from, to, kind) + ' title', ts => ts.map(t => t.textContent));
+  await studio.waitForFunction(sel => [...document.querySelectorAll(sel + ' title')].some(t => t.textContent === 'rpc(A=hello)'),
+    arrow(alpha, gamma, 'rpc'), {timeout: 10000});
+  assert.ok((await tips(alpha, gamma, 'rpc')).includes('rpc(A=hello)'));
+  await studio.waitForFunction(sel => [...document.querySelectorAll(sel + ' title')].some(t => t.textContent === 'success([v(hello)], false)'),
+    arrow(gamma, alpha, 'answer'), {timeout: 10000});
+  assert.equal(await studio.evaluate(() => getComputedStyle(document.querySelector('#studio-network')).visibility), 'hidden');
+  const heads = await studio.$$eval('.lws-col', cols => cols.map(c => c.innerText.replace(/\s+/g, ' ')));
+  assert.equal(heads[0], 'browser node page on :' + new URL(home).port, 'the browser node is the first lifeline');
+  for (const [url, name] of [[alpha, 'alpha'], [gamma, 'gamma']]) assert.ok(heads.includes(':' + new URL(url).port + ' ' + name), heads.join(' | '));
+  const order = await studio.$$eval('.lws-msg', gs => gs.map(g => g.getAttribute('data-kind') + ':' + g.getAttribute('data-from')));
+  assert.ok(order.indexOf('rpc:' + alpha) < order.indexOf('answer:' + gamma), 'the answer comes after the call');
+  await studio.click('#network-seq-clear');
+  await studio.waitForFunction(() => !document.querySelector('.lws-msg') && !document.querySelector('.lws-empty').hidden, null, {timeout: 5000});
+  await studio.click('#network-view-network');
+  assert.equal(await studio.evaluate(() => localStorage.getItem('wps.networkView')), 'network');
+  assert.equal(await studio.evaluate(() => getComputedStyle(document.querySelector('#studio-network')).visibility), 'visible');
+  row('the traffic as a sequence diagram: a lifeline per node, an arrow per message, in order');
+
   // Slice 7: the node menu says each node's port and profile, and leads to the network.
   await studio.click('#tab-logger');
   await studio.click('#node-menu');

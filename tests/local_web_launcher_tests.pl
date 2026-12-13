@@ -345,7 +345,7 @@ test(events_are_noted_once_per_message) :-
     retractall(local_web_traffic:pending(_, _)),
     local_web_traffic:traffic_event(self, 'http://localhost:3062/call?x', rpc, req),
     local_web_traffic:traffic_event(self, 'http://localhost:3061/call?x', rpc, req),
-    findall(F-T-K-D, local_web_traffic:pending(_, event(F, T, K, D, _)), Es),
+    findall(F-T-K-D, local_web_traffic:pending(_, event(F, T, K, D, _, _)), Es),
     retractall(local_web_traffic:pending(_, _)),
     assertion(Es == ['http://localhost:3061'-'http://localhost:3062'-rpc-req,
                      'http://localhost:3061'-'http://localhost:3061'-rpc-req]).
@@ -367,7 +367,50 @@ test(a_report_is_checked) :-
     assertion(\+ local_web_launcher:valid_event(_{from:"a", to:"b", kind:"send", dir:"req"})),
     assertion(\+ local_web_launcher:valid_event(_{from:1, to:"b", kind:"send", dir:"req", t:1})),
     local_web_launcher:json_event(_{from:"a", to:"b", kind:"send", dir:"req", t:7}, E),
-    assertion(E == event(a, b, send, req, 7)).
+    assertion(E == event(a, b, send, req, 7, '')),
+    local_web_launcher:json_event(_{from:"a", to:"b", kind:"send", dir:"req", t:7, what:"pid@:3062 ! pong"}, E2),
+    assertion(E2 == event(a, b, send, req, 7, 'pid@:3062 ! pong')),
+    length(Codes, 201), maplist(=(0'x), Codes), string_codes(Long, Codes),
+    assertion(\+ local_web_launcher:valid_event(_{from:"a", to:"b", kind:"send", dir:"req", t:1, what:Long})),
+    assertion(\+ local_web_launcher:valid_event(_{from:"a", to:"b", kind:"send", dir:"req", t:1, what:7})).
+
+%   What a message carries, as the sequence diagram's tooltip shows it:
+%   Prolog text, a pid shortened to its node's port, cut at 160 characters.
+test(what_a_message_carries) :-
+    Summary = local_web_traffic:message_summary,
+    P97 = '5'@'http://localhost:3097', P98 = '17'@'http://localhost:3098',
+    forall(member(Content-Text,
+                  [ send(P98, ping(P97)) - "pid@:3098 ! ping(pid@:3097)",
+                    command(_{command:"spawn", goal:"ping(30,'5'@'http://localhost:3097')"}) - "spawn(ping(30, pid@:3097))",
+                    command(_{command:"send", pid:"'17'@'http://localhost:3098'", message:"finished"}) - "pid@:3098 ! finished",
+                    command(_{command:"monitor", pid:"'5'@'http://localhost:3097'"}) - "monitor(pid@:3097)",
+                    reply(_{type:"down", pid:"'5'@'http://localhost:3097'", reason:"true"}) - "down(pid@:3097, true)",
+                    term(down(P97, r1, true)) - "down(pid@:3097, r1, true)",
+                    rpc('http://localhost:3097/call?goal=X%20is%206*7&format=prolog') - "rpc(X is 6*7)",
+                    answer(success([42])) - "success([42])",
+                    call([search([goal='p(X, X)'])]) - "call(p(X, X))",
+                    answer(success([_ = 1])) - "success([A=1])" ]),
+           ( call(Summary, Content, Got) -> assertion(Got == Text) ; assertion(Content == summarised) )),
+    % A pid a node knows by its own number: the receiver's for a command, the sender's for a reply.
+    Owned = local_web_traffic:message_summary,
+    assertion(call(Owned, send(9676621560, pong), 'http://localhost:3097', "pid@:3097 ! pong")),
+    assertion(call(Owned, command(_{command:"monitor", pid:"96"}), 'http://localhost:3097', "monitor(pid@:3097)")),
+    assertion(call(Owned, command(_{command:"monitor", pid:"96"}), 'browser:http://localhost:3060', "monitor(96)")),
+    assertion(call(Owned, reply(_{type:"down", pid:96, reason:"true"}), 'http://localhost:3098', "down(pid@:3098, true)")),
+    % What a node relays to a browser page, said as what it means.
+    assertion(call(Summary, term(browser_io_request(h, json{data:"Pong received ping.", pid:96})), "output(\"Pong received ping.\")")),
+    assertion(call(Summary, term(spawn_reply("22", spawned(P97))), "spawned(pid@:3097)")),
+    assertion(call(Summary, term(browser_message('29'@localhost, pong)), "pid@browser ! pong")),
+    assertion(local_web_traffic:reply_kind(spawn_reply("22", spawned(P97)), spawned)),
+    assertion(local_web_traffic:reply_kind(down(P97, r, true), down(P97, r, true))),
+    assertion(call(Summary, call([search([goal='_1 is 6*7, _G2 = _1'])]), "call((A is 6*7, B=A))")),
+    assertion(\+ call(Summary, command(_{command:"transport_hello"}), _)),
+    assertion(\+ call(Summary, term(pong), _)),
+    assertion(\+ call(Summary, none, _)),
+    length(L, 300), maplist(=(0'a), L), string_codes(S, L),
+    call(Summary, term(f(S)), Cut),
+    assertion(string_length(Cut, 160)),
+    assertion(sub_string(Cut, _, 1, 0, "…")).
 
 test(only_this_machine_reads_the_traffic) :-
     assertion(local_web_launcher:loopback_request([host(localhost), peer(ip(127,0,0,1))])),

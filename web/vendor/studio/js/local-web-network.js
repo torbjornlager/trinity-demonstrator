@@ -114,6 +114,8 @@
   //   emptyText()      what to say when there is nothing to draw
   //   onChange()       called after each drawing (optional)
   //   highlight()      the ids a query matched, lit while the others fade; null for none (optional)
+  //   onEvents(events) the traffic as it arrives, for another view of it, such as the
+  //                    sequence diagram (local-web-sequence.js) (optional)
   function create(o) {
     var doc = o.svg.ownerDocument, win = doc.defaultView || root;
     var homeOrigin = o.home || win.location.origin, ownOrigin = win.location.origin;
@@ -338,6 +340,7 @@
           // On the first answer, only what is still recent counts, and nothing moves.
           var events = first ? j.events.filter(function(e) { return now - e.t < TALK_MS; }) : j.events;
           events.forEach(noteTalk);
+          if (o.onEvents && events.length) o.onEvents(events);
           recent = recent.concat(events.map(function() { return now; })).filter(function(t) { return now - t < 10000; });
           var after = Object.keys(talk).join(',') + '#' + browserRows().map(function(r) { return r.id + r.quiet; }).join(',');
           if (after !== before) update(true);

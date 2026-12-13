@@ -31,6 +31,11 @@
     not_listed: {v: '--unreach', label: 'running, not listed'}
   };
 
+  // The network or the sequence diagram, as the reader last chose.
+  function storedView() {
+    try { return root.localStorage.getItem('wps.networkView') === 'sequence' ? 'sequence' : 'network'; } catch (e) { return 'network'; }
+  }
+
   function unq(s) {
     if (s == null) return '';
     s = String(s);
@@ -79,7 +84,8 @@
     data: function() {
       return {rows: [], launched: [], answered: false, offline: false, selectedKey: '', tick: 0,
         busy: false, result: '', bad: false, log: '', logName: '',
-        profile: '', status: '', provides: '', matches: null, matchError: false};
+        profile: '', status: '', provides: '', matches: null, matchError: false,
+        view: storedView()};
     },
     computed: {
       filtering: function() { return filterGoal(this.filters).length > 0; },
@@ -129,12 +135,27 @@
         this.$nextTick(function() { if (self.net) self.net.update(true); });
       },
       selectedKey: function() { this.log = ''; this.logName = ''; if (this.net) this.net.update(); },
-      filters: function() { this.findMatches(); }
+      filters: function() { this.findMatches(); },
+      view: function(v) {
+        try { root.localStorage.setItem('wps.networkView', v); } catch (e) {}
+        if (this.seq) this.seq.show(v === 'sequence');
+        if (v === 'network' && this.net) this.net.update(true);
+      },
+      rows: function() { if (this.seq) this.seq.redraw(); }
     },
     mounted: function() {
       var self = this;
       var Net = root.LocalWebNetwork;
       if (!Net) return;
+      var Seq = root.LocalWebSequence;
+      if (Seq) {
+        this.seq = root.Vue.markRaw(Seq.create({
+          box: this.$refs.stage,
+          label: function(ep) { return self.endpointLabel(ep); },
+          empty: function() { return 'No messages yet. Run a goal that talks to a node, and each message appears here in turn.'; }
+        }));
+        this.seq.show(this.view === 'sequence');
+      }
       this.net = root.Vue.markRaw(Net.create({
         stage: this.$refs.stage, svg: this.$refs.svg, traffic: this.$refs.traffic, count: this.$refs.count,
         rows: function() { return self.netRows(); },
@@ -148,7 +169,8 @@
         self: function() { return self.browserNode; },
         emptyText: function() { return self.offline ? 'The local hub does not answer.' : 'Asking the hub…'; },
         onChange: function() { self.tick++; },
-        highlight: function() { return self.filtering && self.matches ? self.matches : null; }
+        highlight: function() { return self.filtering && self.matches ? self.matches : null; },
+        onEvents: function(events) { if (self.seq) self.seq.add(events); }
       }));
       this.net.start();
       this.refresh();
@@ -157,6 +179,7 @@
       this.gone = true;
       root.clearTimeout(this.timer);
       if (this.net) this.net.stop();
+      if (this.seq) this.seq.stop();
     },
     methods: {
       // The hub's rows, and the launcher's nodes when the token is here.
@@ -295,6 +318,14 @@
           });
         }, 250);
       },
+      // A lifeline's heading: the port, and the hub's name for the node; a browser node by its page's port.
+      endpointLabel: function(ep) {
+        var Net = root.LocalWebNetwork, port = Net.port(ep.replace(/^browser:/, ''));
+        if (ep.indexOf('browser:') === 0) return {main: 'browser node', sub: port ? 'page on :' + port : ''};
+        var r = this.rows.filter(function(r) { return r.url && Net.origin(r.url) === ep; })[0];
+        return {main: port ? ':' + port : ep, sub: r ? (r.id === 'n0' ? 'hub' : r.id) : ''};
+      },
+      clearSequence: function() { if (this.seq) this.seq.clear(); },
       clearFilters: function() { this.profile = ''; this.status = ''; this.provides = ''; },
       runQuery: function() { this.$emit('query', this.query); }
     },
@@ -306,7 +337,16 @@
       title="Start a node on this machine with the next free name and port, and the ACTOR profile">New node</button>\
     <a :href="hubPage" target="_blank" rel="noopener" class="wps-network-hub" title="The hub page: the register, and the description of the local web">Hub page</a>\
   </div>\
-  <div class="wps-network-stage" ref="stage">\
+  <div class="wps-network-viewbar">\
+    <span class="wps-network-views" role="group" aria-label="View">\
+      <button type="button" id="network-view-network" :aria-pressed="view === \'network\' ? \'true\' : \'false\'" @click="view = \'network\'"\
+        title="The nodes round the hub, with dots for their messages">Network</button>\
+      <button type="button" id="network-view-sequence" :aria-pressed="view === \'sequence\' ? \'true\' : \'false\'" @click="view = \'sequence\'"\
+        title="The messages in turn: a lifeline for each node and browser node, an arrow for each message">Sequence</button>\
+    </span>\
+    <button v-if="view === \'sequence\'" type="button" id="network-seq-clear" @click="clearSequence" title="Start the sequence afresh">Clear</button>\
+  </div>\
+  <div class="wps-network-stage" :class="{sequence: view === \'sequence\'}" ref="stage">\
     <svg ref="svg" id="studio-network" class="lwn-net" role="group" aria-label="The local nodes, round the hub" hidden></svg>\
     <svg ref="traffic" id="studio-net-traffic" class="lwn-traffic" aria-hidden="true" hidden></svg>\
     <div ref="count" class="lwn-count" id="studio-net-count" aria-live="off" hidden></div>\
