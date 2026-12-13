@@ -976,12 +976,27 @@ dots, in order. On branch `claude-lw`.
   scrolled back; **Clear** starts afresh.
 - **Seen on the way:** in ping-pong each node relays two `down`
   messages to the browser node for the one actor it monitors, and the
-  program receives one (the mailbox is empty afterwards). The tooltips
-  show why: one is `down(pid@:3061, pid@:3061, true)`, for the monitor
-  `monitor(true)` asks the spawn for, the other `down(pid@:3061,
-  5738378503, true)`, for the separate `monitor` command the browser
-  node sends after `spawned`. Two monitors for one; a fix belongs
-  upstream, in swi-wasm-node.
+  program receives one (the mailbox is empty afterwards). The browser
+  node does not pass `monitor(true)` on with the `spawn` command: it
+  sends a `monitor` command of its own after `spawned`, with the pid as
+  the reference, as `monitor(true)` does elsewhere; that monitor's down
+  is `down(pid@:3061, pid@:3061, true)`, the one the program receives.
+  The other, `down(pid@:3061, 5738378503, true)`, is the node's own:
+  every actor spawned over a WebSocket is monitored for its connection
+  with a fresh reference (`monitor_target`, `monitor_ref` in
+  `node_ws.pl`), so the connection learns of its end, and the browser
+  node drops it when no monitor of the program's has that reference.
+  (The slice's commit message had the two the other way round.)
+  Because the monitor follows the spawn instead of being part of it, an
+  actor that ends before the `monitor` command arrives is never
+  reported: from the browser node, `spawn(true, Pid, [node(N),
+  monitor(true)])` and then waiting for its down timed out 20 times in
+  20, while an actor living 0.5 s was reported 10 times in 10. A native
+  node, remote or local, and the browser node spawning locally, got
+  `down(Pid, _, true)` 20 times in 20. A deviation from the language's
+  semantics, for swi-wasm-node to fix: make the monitor part of the
+  spawn, as the native node's `monitor(true)` is, so that it is in place
+  before the actor runs.
 
 **Tests.** The Chrome test switches to Sequence after the lab's step 5
 and checks the arrows for alpha's `rpc` to the other node and its
