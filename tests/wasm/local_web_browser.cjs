@@ -668,6 +668,34 @@ async function studioNetwork(context, errors, token) {
   for (const [url, name] of [[alpha, 'alpha'], [gamma, 'gamma']]) assert.ok(heads.includes(':' + new URL(url).port + ' ' + name), heads.join(' | '));
   const order = await studio.$$eval('.lws-msg', gs => gs.map(g => g.getAttribute('data-kind') + ':' + g.getAttribute('data-from')));
   assert.ok(order.indexOf('rpc:' + alpha) < order.indexOf('answer:' + gamma), 'the answer comes after the call');
+
+  // The handshake and terminal I/O can be hidden, and the choice is kept. This page's browser node has
+  // not yet talked to gamma over its WebSocket, so a spawn there makes the handshake, and its output I/O.
+  const kinds = () => studio.$$eval('.lws-msg', gs => gs.map(g => g.getAttribute('data-kind')));
+  const shows = id => studio.getAttribute(id, 'aria-pressed');
+  assert.deepEqual([await shows('#network-seq-handshake'), await shows('#network-seq-io')], ['true', 'true']);
+  await studio.evaluate(g => jQuery('.wps-terminal-host').terminal().exec(g),
+    "spawn(format(\"seq~n\"), P, [node('" + gamma + "'), monitor(true)]), receive({down(P, _, _) -> true}).");
+  await studio.waitForFunction(() => ['transport_hello', 'transport_welcome', 'spawn', 'spawned', 'browser_io_request', 'browser_io_reply', 'down']
+    .every(k => document.querySelector('.lws-msg[data-kind="' + k + '"]')), null, {timeout: 15000});
+  await ready(studio);
+  await studio.click('#network-seq-handshake');
+  await studio.waitForFunction(() => !document.querySelector('.lws-msg[data-kind^="transport_"]'), null, {timeout: 5000});
+  assert.equal(await shows('#network-seq-handshake'), 'false');
+  await studio.click('#network-seq-io');
+  await studio.waitForFunction(() => !document.querySelector('.lws-msg[data-kind^="browser_io_"]'), null, {timeout: 5000});
+  let left = await kinds();
+  assert.ok(left.includes('spawn') && left.includes('spawned') && left.includes('down') && left.includes('rpc'), left.join(' '));
+  assert.deepEqual(JSON.parse(await studio.evaluate(() => localStorage.getItem('wps.networkSeqHidden'))), ['handshake', 'io']);
+  await studio.reload();
+  await ready(studio);
+  await studio.click('#tab-network');
+  assert.deepEqual([await shows('#network-seq-handshake'), await shows('#network-seq-io')], ['false', 'false'], 'the choice outlives a reload');
+  await studio.click('#network-seq-handshake');
+  await studio.click('#network-seq-io');
+  assert.deepEqual(JSON.parse(await studio.evaluate(() => localStorage.getItem('wps.networkSeqHidden'))), []);
+  row('the sequence diagram can hide the handshake and terminal I/O, and keeps the choice');
+
   await studio.click('#network-seq-clear');
   await studio.waitForFunction(() => !document.querySelector('.lws-msg') && !document.querySelector('.lws-empty').hidden, null, {timeout: 5000});
   await studio.click('#network-view-network');

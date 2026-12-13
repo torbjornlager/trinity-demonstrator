@@ -36,6 +36,14 @@
     try { return root.localStorage.getItem('wps.networkView') === 'sequence' ? 'sequence' : 'network'; } catch (e) { return 'network'; }
   }
 
+  // The groups of messages the sequence diagram hides, as the reader last chose.
+  function storedHidden() {
+    try {
+      var v = JSON.parse(root.localStorage.getItem('wps.networkSeqHidden') || '[]');
+      return Array.isArray(v) ? v.filter(function(g) { return g === 'handshake' || g === 'io'; }) : [];
+    } catch (e) { return []; }
+  }
+
   function unq(s) {
     if (s == null) return '';
     s = String(s);
@@ -85,7 +93,7 @@
       return {rows: [], launched: [], answered: false, offline: false, selectedKey: '', tick: 0,
         busy: false, result: '', bad: false, log: '', logName: '',
         profile: '', status: '', provides: '', matches: null, matchError: false,
-        view: storedView()};
+        view: storedView(), seqHidden: storedHidden()};
     },
     computed: {
       filtering: function() { return filterGoal(this.filters).length > 0; },
@@ -141,7 +149,11 @@
         if (this.seq) this.seq.show(v === 'sequence');
         if (v === 'network' && this.net) this.net.update(true);
       },
-      rows: function() { if (this.seq) this.seq.redraw(); }
+      rows: function() { if (this.seq) this.seq.redraw(); },
+      seqHidden: function(v) {
+        try { root.localStorage.setItem('wps.networkSeqHidden', JSON.stringify(v)); } catch (e) {}
+        if (this.seq) this.seq.hide(v);
+      }
     },
     mounted: function() {
       var self = this;
@@ -152,7 +164,8 @@
         this.seq = root.Vue.markRaw(Seq.create({
           box: this.$refs.stage,
           label: function(ep) { return self.endpointLabel(ep); },
-          empty: function() { return 'No messages yet. Run a goal that talks to a node, and each message appears here in turn.'; }
+          empty: function() { return 'No messages yet. Run a goal that talks to a node, and each message appears here in turn.'; },
+          hidden: this.seqHidden
         }));
         this.seq.show(this.view === 'sequence');
       }
@@ -326,6 +339,11 @@
         return {main: port ? ':' + port : ep, sub: r ? (r.id === 'n0' ? 'hub' : r.id) : ''};
       },
       clearSequence: function() { if (this.seq) this.seq.clear(); },
+      seqShows: function(group) { return this.seqHidden.indexOf(group) < 0; },
+      toggleSeqGroup: function(group) {
+        this.seqHidden = this.seqShows(group) ? this.seqHidden.concat([group]) :
+          this.seqHidden.filter(function(g) { return g !== group; });
+      },
       clearFilters: function() { this.profile = ''; this.status = ''; this.provides = ''; },
       runQuery: function() { this.$emit('query', this.query); }
     },
@@ -343,6 +361,15 @@
         title="The nodes round the hub, with dots for their messages">Network</button>\
       <button type="button" id="network-view-sequence" :aria-pressed="view === \'sequence\' ? \'true\' : \'false\'" @click="view = \'sequence\'"\
         title="The messages in turn: a lifeline for each node and browser node, an arrow for each message">Sequence</button>\
+    </span>\
+    <span v-if="view === \'sequence\'" class="wps-network-show">\
+    <span aria-hidden="true">Show</span>\
+    <span class="wps-network-views" role="group" aria-label="Show">\
+      <button type="button" id="network-seq-handshake" :aria-pressed="seqShows(\'handshake\') ? \'true\' : \'false\'" @click="toggleSeqGroup(\'handshake\')"\
+        title="Show or hide the handshake a browser node makes with each node it first talks to (transport_hello, transport_welcome)">Handshake</button>\
+      <button type="button" id="network-seq-io" :aria-pressed="seqShows(\'io\') ? \'true\' : \'false\'" @click="toggleSeqGroup(\'io\')"\
+        title="Show or hide terminal I/O: an actor\'s output and prompts, and their acknowledgements">I/O</button>\
+    </span>\
     </span>\
     <button v-if="view === \'sequence\'" type="button" id="network-seq-clear" @click="clearSequence" title="Start the sequence afresh">Clear</button>\
   </div>\

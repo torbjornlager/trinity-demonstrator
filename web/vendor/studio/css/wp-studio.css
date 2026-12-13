@@ -330,10 +330,11 @@ body.light .wps-menu-dot-up{background:#1f9d55}body.light .wps-menu-dot-down{bac
 .wps-lab-watch b{color:var(--fg)}
 .wps-lab-missing{margin:8px 0 0;color:var(--muted)}
 /* The Network tab's two views of the traffic: the network, and the sequence diagram (local-web-sequence.js). */
-.wps-network-viewbar{display:flex;align-items:center;gap:8px;padding:6px 10px 0}
+.wps-network-viewbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:6px 10px 0}
 .wps-network-viewbar #network-seq-clear{margin-left:auto;padding:3px 9px}
-.wps-network-views{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
-.wps-network-views button{padding:3px 10px;font-size:calc(12px * var(--ui-font-scale,1));border:0;border-radius:0;background:none;color:var(--muted)}
+.wps-network-views{display:inline-flex;flex:none;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.wps-network-views button{white-space:nowrap;padding:3px 10px;font-size:calc(12px * var(--ui-font-scale,1));border:0;border-radius:0;background:none;color:var(--muted)}
 .wps-network-views button+button{border-left:1px solid var(--line)}
+.wps-network-show{display:inline-flex;flex:none;align-items:center;gap:6px;color:var(--muted);font-size:calc(12px * var(--ui-font-scale,1))}
 .wps-network-views button[aria-pressed="true"]{background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--fg)}
 .wps-network-stage.sequence .lwn-net,.wps-network-stage.sequence .lwn-traffic,.wps-network-stage.sequence .lwn-count{visibility:hidden}

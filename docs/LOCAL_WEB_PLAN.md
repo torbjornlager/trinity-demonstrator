@@ -974,6 +974,20 @@ dots, in order. On branch `claude-lw`.
   later batch can hold earlier events: they are kept sorted by time,
   the last 500. The view follows the newest unless the reader has
   scrolled back; **Clear** starts afresh.
+- **Hiding.** Two toggles beside the view switch, **Handshake** and
+  **I/O**, show or hide two groups of messages, to leave the protocol's
+  own picture: the handshake a browser node makes with each node it
+  first talks to (`transport_hello`, `transport_welcome`), and terminal
+  I/O (`browser_io_request`, `browser_io_reply`, `io_request`,
+  `io_reply`, `output`, `prompt`, `toplevel_respond`, `responded`). A
+  hidden message is still recorded but not drawn, not counted in a
+  pause, and gives no endpoint a lifeline; the choice is kept with the
+  view (`wps.networkSeqHidden`). Hiding I/O changes only the drawing:
+  a remote actor's output still goes to the spawner's terminal. Turning
+  that channel off would be a language decision, such as a spawn
+  option that sends an actor's output elsewhere; the handshake would
+  stay either way, since spawning, `down` and messages to browser pids
+  need the connection it opens.
 - **Seen on the way:** in ping-pong each node relays two `down`
   messages to the browser node for the one actor it monitors, and the
   program receives one (the mailbox is empty afterwards). The browser
@@ -1019,11 +1033,20 @@ and checks the arrows for alpha's `rpc` to the other node and its
 `answer`, in that order, their tooltips (`rpc(A=hello)` and
 `success([v(hello)], false)`), the lifelines' headings with the browser node
 first, that Clear empties the view, and that the choice is kept. A
-headless run of ping-pong from the home Studio drew each round, with
-its 0.3 s pauses.
+spawn on gamma, which that page's browser node has not talked to over
+its WebSocket before, draws the handshake and the output's I/O; the
+toggles hide each group, leave `spawn`, `spawned`, `down` and `rpc`,
+and keep the choice through a reload. A headless run of ping-pong from
+the home Studio drew each round, with its 0.3 s pauses.
 
 **Then:** chaos and labs (4), lifecycle as a statechart (1), the
-sequence view on the hub page, and the rest.
+sequence view on the hub page, and the rest. Wished for: lifelines for
+actors, not only nodes, so that traffic between actors on one node can
+be drawn too. That needs a node to report its internal sends, spawns
+and downs (the upstream reporting hook of §11.4 for native nodes; the
+browser node's coordinator already routes all of its own), actors as
+lifelines grouped under their node, and a choice of what to trace,
+such as what one query spawns, much as Erlang's `seq_trace` (§13.7).
 
 ## 12. Decisions and open questions
 

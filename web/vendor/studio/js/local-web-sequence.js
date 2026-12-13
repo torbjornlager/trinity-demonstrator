@@ -7,6 +7,11 @@
    Requests are violet and solid, replies green and dashed, as the network's
    dots are; a node calling itself is a loop on its lifeline. A pause of more
    than 200 ms between two messages is shown with its length.
+   Two groups of messages can be hidden, to leave the protocol's own picture:
+   the handshake a browser node makes with each node it first talks to, and
+   terminal I/O (output, prompts and their acknowledgements). A hidden
+   message is not drawn, nor counted in a pause, nor a lifeline's reason
+   to be there.
 
    The events are those the network script (local-web-network.js) asks the
    home node for: it hands them on with its onEvents option, so there is one
@@ -23,6 +28,17 @@
   'use strict';
 
   var MAX = 500, ROW = 22, HEAD = 36, PAD = 10, GAP_MS = 200, SAME_MS = 60;
+
+  // The groups of messages a reader can hide, by the protocol's names for them.
+  var GROUPS = {
+    handshake: ['transport_hello', 'transport_welcome'],
+    io: ['browser_io_request', 'browser_io_reply', 'io_request', 'io_reply', 'output', 'prompt',
+         'toplevel_respond', 'responded']
+  };
+  function groupOf(kind) {
+    for (var g in GROUPS) if (GROUPS[g].indexOf(String(kind)) >= 0) return g;
+    return null;
+  }
 
   var CSS = [
     '.lws{position:absolute;inset:0;display:flex;flex-direction:column}',
@@ -97,9 +113,11 @@
   //   box        the element the diagram fills (positioned)
   //   label(ep)  {main, sub} for an endpoint: 'browser:<origin>' or a node's origin
   //   empty()    what to say when there is nothing to draw (optional)
+  //   hidden     the groups (GROUPS) not to draw, to begin with (optional)
   function create(o) {
     var doc = o.box.ownerDocument, win = doc.defaultView || root;
-    var events = [], frame = 0, cleared = 0, shownHead = '', shownBody = '';
+    var events = [], frame = 0, cleared = 0, shownHead = '', shownBody = '', hidden = {};
+    (o.hidden || []).forEach(function(g) { hidden[g] = true; });
     injectStyle(doc);
 
     var el = doc.createElement('div');
@@ -120,16 +138,19 @@
       schedule();
     }
     function clear() { cleared = Date.now(); events = []; schedule(); }
+    function hide(groups) { hidden = {}; (groups || []).forEach(function(g) { hidden[g] = true; }); schedule(); }
+    function shown() { return events.filter(function(e) { var g = groupOf(e.kind); return !(g && hidden[g]); }); }
     function schedule() { if (!frame) frame = win.requestAnimationFrame(function() { frame = 0; draw(); }); }
 
     function draw() {
       var W = body.clientWidth || o.box.clientWidth;
       if (!W) return;   // not shown: drawn when it is
-      var cols = [];
-      events.forEach(function(e) { [e.from, e.to].forEach(function(ep) { if (cols.indexOf(ep) < 0) cols.push(ep); }); });
+      var cols = [], list = shown();
+      list.forEach(function(e) { [e.from, e.to].forEach(function(ep) { if (cols.indexOf(ep) < 0) cols.push(ep); }); });
       cols.sort(columnOrder);
       emptyEl.hidden = cols.length > 0;
-      emptyEl.textContent = o.empty ? o.empty() : 'No messages yet.';
+      emptyEl.textContent = events.length ? 'The ' + events.length + ' messages so far are all hidden.' :
+        o.empty ? o.empty() : 'No messages yet.';
       var colW = (W - 2 * PAD) / Math.max(1, cols.length), x = {};
       cols.forEach(function(ep, i) { x[ep] = PAD + colW * (i + 0.5); });
       var headHtml = cols.map(function(ep) {
@@ -140,7 +161,7 @@
       if (headHtml !== shownHead) { head.innerHTML = headHtml; shownHead = headHtml; }
 
       var y = 6, out = '';
-      items(events).forEach(function(it) {
+      items(list).forEach(function(it) {
         if (it.type === 'gap') {
           y += 14;
           out += '<g class="lws-gap"><line x1="0" x2="' + W + '" y1="' + (y - 4) + '" y2="' + (y - 4) + '"/><text x="4" y="' + y + '">' +
@@ -175,7 +196,8 @@
       }).join('');
       // Redrawn only when something changed, so that the arrow being hovered keeps its tooltip.
       var bodyHtml = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' +
-        esc(events.length + ' messages between ' + cols.length + ' endpoints') + '">' + lives + out + '</svg>';
+        esc(list.length + ' messages between ' + cols.length + ' endpoints' +
+          (list.length < events.length ? ', ' + (events.length - list.length) + ' hidden' : '')) + '">' + lives + out + '</svg>';
       if (bodyHtml === shownBody) return;
       // Follow the newest messages, unless the reader has scrolled up to older ones.
       var atEnd = body.scrollTop + body.clientHeight >= body.scrollHeight - 6;
@@ -188,12 +210,13 @@
     schedule();
 
     return {
-      add: add, clear: clear, redraw: schedule,
+      add: add, clear: clear, redraw: schedule, hide: hide,
       count: function() { return events.length; },
+      hiddenCount: function() { return events.length - shown().length; },
       show: function(on) { el.hidden = !on; if (on) schedule(); },
       stop: function() { if (resize) resize.disconnect(); if (frame) win.cancelAnimationFrame(frame); el.remove(); }
     };
   }
 
-  return {create: create, items: items, columnOrder: columnOrder};
+  return {create: create, items: items, columnOrder: columnOrder, groups: GROUPS, groupOf: groupOf};
 }));
