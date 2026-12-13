@@ -945,7 +945,7 @@ dots, in order. On branch `claude-lw`.
   browser nodes first, by their page's port, then the nodes by port,
   each headed by its port and the hub's name for it. An arrow for each
   message, named by the protocol's own message (`transport_hello`,
-  `spawn`, `spawned`, `monitor`, `send`, `browser_io_request`,
+  `spawn`, `spawned`, `send`, `browser_io_request`,
   `down`, `rpc`, `answer`, ...): requests violet and solid, replies
   green and dashed, as the dots are, and a call to itself as a loop on
   the lifeline. A run of the same message within 60 ms is one arrow
@@ -994,17 +994,22 @@ dots, in order. On branch `claude-lw`.
   20, while an actor living 0.5 s was reported 10 times in 10. A native
   node, remote or local, and the browser node spawning locally, got
   `down(Pid, _, true)` 20 times in 20. That deviated from the language's
-  semantics, and swi-wasm-node `561afc6` (pinned here since 13 December
-  2026) fixes it in the browser, with no change to the node or the wire:
-  a `down` that matches none of the browser's monitors now ends the actor
-  for the browser node. Monitors still waiting on it are told, with the
-  reason, and a monitor placed later is answered at once (the spawn's own
-  with the reason, any other with `no_process`, as for a local actor).
-  The same probe now gets `down(Pid, Pid, true)` 20 times in 20.
-  Still open, in swi-prolog-node: a browser's explicit monitor of an
-  actor killed with `exit(P, kill)` gets the reason `true`, since the
-  node's browser-monitor hook looks up `exit_reason/2` under the global
-  pid and the reason is kept under the local one.
+  semantics, and swi-wasm-node fixes it in the browser, with no change to
+  the node (pinned here since 13 December 2026). `561afc6`: a `down` that
+  matches none of the browser's monitors ends the actor for the browser
+  node; monitors still waiting on it are told, with the reason, and a
+  monitor placed later is answered at once (the spawn's own with the
+  reason, any other with `no_process`, as for a local actor). `cd3b88e`:
+  the spawn's own monitor sends no `monitor` command at all, since the
+  node's own `down` serves it; it is in place however soon the actor
+  ends, and it gets the node's reason. The same probe now gets
+  `down(Pid, Pid, true)` 20 times in 20, an actor spawned with
+  `monitor(true)` and killed reports `kill`, and in ping-pong each actor
+  shows `spawn`, `spawned` and one `down`, with no `monitor` arrow.
+  Still open, in swi-prolog-node: an explicit `monitor/2` of an actor
+  killed with `exit(P, kill)` gets the reason `true`, since the node's
+  browser-monitor hook looks up `exit_reason/2` under the global pid and
+  the reason is kept under the local one.
 
 **Tests.** The Chrome test switches to Sequence after the lab's step 5
 and checks the arrows for alpha's `rpc` to the other node and its
