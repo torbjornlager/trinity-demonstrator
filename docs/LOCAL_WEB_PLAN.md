@@ -1006,10 +1006,13 @@ dots, in order. On branch `claude-lw`.
   `down(Pid, Pid, true)` 20 times in 20, an actor spawned with
   `monitor(true)` and killed reports `kill`, and in ping-pong each actor
   shows `spawn`, `spawned` and one `down`, with no `monitor` arrow.
-  Still open, in swi-prolog-node: an explicit `monitor/2` of an actor
-  killed with `exit(P, kill)` gets the reason `true`, since the node's
-  browser-monitor hook looks up `exit_reason/2` under the global pid and
-  the reason is kept under the local one.
+  An explicit `monitor/2` of an actor killed with `exit(P, kill)` got the
+  reason `true` as well, since the node's browser-monitor hook looked up
+  `exit_reason/2` under the global pid while the reason is kept under the
+  local one; swi-prolog-node `3c7b02b` (pinned here with swi-wasm-node
+  `4de94ef`) gives it the reason a native monitor gets. The same lookup in
+  `node_session.pl`'s hook remains: an ISOTOPE session that ends by itself
+  reports `true`.
 
 **Tests.** The Chrome test switches to Sequence after the lab's step 5
 and checks the arrows for alpha's `rpc` to the other node and its
