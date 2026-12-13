@@ -19,6 +19,15 @@
    message is not drawn, nor counted in a pause, nor a lifeline's reason
    to be there.
 
+   The lifelines can be chosen, hidden and moved, as in Erlang's et viewer.
+   Clicking a lifeline's heading chooses it: while any are chosen, only
+   the messages to or from a chosen one are drawn. Its × hides the lifeline
+   and every message to or from it. Dragging a heading moves the lifeline
+   (Alt+Left and Alt+Right from the keyboard; Delete hides it). A line at
+   the end of the key lists the hidden lifelines, each of which a click shows
+   again, and puts every lifeline back as it was. These choices last as long
+   as the page: ports change from one web to the next.
+
    It asks the home node for the events (/local-web/traffic, every half
    second while it is wanted), as the hub page's network drawing does. Events
    come from several nodes, each posting its own every quarter second, so they
@@ -60,12 +69,30 @@
     '.lws{position:absolute;inset:0;display:flex;flex-direction:column}',
     '.lws[hidden]{display:none}',
     '.lws-head{position:relative;flex:0 0 ' + HEAD + 'px;border-bottom:1px solid var(--line)}',
-    '.lws-col{position:absolute;top:5px;transform:translateX(-50%);text-align:center;white-space:nowrap;line-height:1.2;pointer-events:none}',
-    '.lws-col b{display:block;font:650 12px var(--font-ui);color:var(--fg);font-variant-numeric:tabular-nums}',
-    '.lws-col span{display:block;font:11px var(--font-ui);color:var(--muted)}',
+    '.lws-col{position:absolute;top:2px;transform:translateX(-50%);text-align:center;white-space:nowrap;line-height:1.2}',
+    '.lws-col b{display:block;overflow:hidden;text-overflow:ellipsis;font:650 12px var(--font-ui);color:var(--fg);font-variant-numeric:tabular-nums}',
+    '.lws-col span{display:block;overflow:hidden;text-overflow:ellipsis;font:11px var(--font-ui);color:var(--muted)}',
+    // A heading is a button that chooses its lifeline, and a handle to drag it by; its × hides it.
+    '.lws-name{display:block;max-width:100%;margin:0;padding:2px 5px;border:0;border-radius:4px;background:none;color:inherit;' +
+      'font:inherit;text-align:center;cursor:grab;touch-action:none}',
+    '.lws-name:hover{background:color-mix(in srgb,var(--link) 9%,transparent)}',
+    '.lws-name:focus-visible{outline:2px solid var(--link);outline-offset:1px}',
+    '.lws-col.on .lws-name{background:color-mix(in srgb,var(--link) 17%,transparent)}',
+    '.lws-col.on b{color:var(--link)}',
+    '.lws-x{position:absolute;top:0;right:-13px;width:15px;height:15px;padding:0;border:0;border-radius:50%;background:none;' +
+      'color:var(--muted);font:13px/15px var(--font-ui);cursor:pointer;opacity:0}',
+    '.lws-x::before{content:"\\00d7"}',
+    '.lws-col:hover .lws-x,.lws-x:focus-visible{opacity:1}',
+    '.lws-x:hover{color:var(--fg);background:color-mix(in srgb,var(--fg) 10%,transparent)}',
+    '.lws-x:focus-visible{outline:2px solid var(--link)}',
+    '.lws-col.drag{z-index:2}',
+    '.lws-col.drag .lws-name{cursor:grabbing;background:var(--panel);box-shadow:0 1px 5px rgba(0,0,0,.25)}',
+    '.lws-col.drag .lws-x{display:none}',
+    '.lws-drop{position:absolute;top:3px;bottom:3px;width:2px;margin-left:-1px;border-radius:1px;background:var(--link)}',
     '.lws-body{position:relative;flex:1;min-height:0;overflow-y:auto;overflow-x:hidden}',
     '.lws-body svg{display:block}',
     '.lws-life{stroke:var(--line);stroke-width:1.5;stroke-dasharray:2 4}',
+    '.lws-life.on{stroke:var(--link);stroke-opacity:.45;stroke-dasharray:none}',
     '.lws-msg line,.lws-msg path{fill:none;stroke-width:1.6}',
     '.lws-msg.req line,.lws-msg.req path{stroke:var(--link)}',
     '.lws-msg.rep line,.lws-msg.rep path{stroke:var(--accent);stroke-dasharray:5 3}',
@@ -89,6 +116,12 @@
     '.lws-key .req path{fill:var(--link)}',
     '.lws-key .rep path{fill:var(--accent)}',
     '.lws-key .note path{fill:var(--maint,var(--muted))}',
+    '.lws-lines{margin-left:auto;display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px}',
+    '.lws-lines:empty{display:none}',
+    '.lws-lines em{font-style:normal;color:var(--fg)}',
+    '.lws-lines button{font:11px var(--font-ui);color:var(--link);background:none;border:1px solid var(--line);border-radius:4px;' +
+      'padding:0 6px;cursor:pointer}',
+    '.lws-lines button:hover{border-color:var(--link)}',
     '.lws-gap line{stroke:var(--line);stroke-width:1;stroke-dasharray:1 3}',
     '.lws-gap text{font:10px var(--font-ui);fill:var(--muted);paint-order:stroke;stroke:var(--panel);stroke-width:3px}',
     '.lws-empty{position:absolute;left:0;right:0;top:40%;text-align:center;color:var(--muted);font:12px var(--font-ui);padding:0 16px}',
@@ -144,6 +177,8 @@
     var doc = o.box.ownerDocument, win = doc.defaultView || root;
     var events = [], frame = 0, cleared = 0, shownHead = '', shownBody = '', hidden = {};
     var last = -1, timer = 0, stopped = false;
+    // The reader's lifelines: those chosen, those hidden, and the order the reader gave them.
+    var picked = {}, dropped = {}, placed = [], cols = [], x = {}, drag = null, dragged = false, refocus = null, shownLines = '';
     (o.hidden || []).forEach(function(g) { hidden[g] = true; });
     injectStyle(doc);
 
@@ -181,9 +216,9 @@
       '<div class="lws-key">' +
       keyLine('req', 'request', 'A message that starts something: spawn, send, rpc, exit, monitor, a prompt for input') +
       keyLine('rep', 'reply', 'An answer to an earlier message: spawned, answer, success, failure, a reply to a prompt') +
-      keyLine('note', 'notice', 'A message that answers nothing: down, output, halted') + '</div>';
+      keyLine('note', 'notice', 'A message that answers nothing: down, output, halted') + '<div class="lws-lines"></div></div>';
     o.box.appendChild(el);
-    var head = el.firstChild, body = head.nextSibling, emptyEl = body.nextSibling;
+    var head = el.firstChild, body = head.nextSibling, emptyEl = body.nextSibling, lines = el.querySelector('.lws-lines');
 
     // Kept sorted by time; an event of the same time goes after those already there.
     function add(list) {
@@ -198,29 +233,153 @@
     }
     function clear() { cleared = Date.now(); events = []; schedule(); }
     function hide(groups) { hidden = {}; (groups || []).forEach(function(g) { hidden[g] = true; }); schedule(); }
-    function shown() { return events.filter(function(e) { var g = groupOf(e.kind); return !(g && hidden[g]); }); }
+    function shown() {
+      var only = Object.keys(picked).length > 0;
+      return events.filter(function(e) {
+        var g = groupOf(e.kind);
+        if ((g && hidden[g]) || dropped[e.from] || dropped[e.to]) return false;
+        return !only || picked[e.from] || picked[e.to];
+      });
+    }
+    function named(ep) { var l = o.label ? o.label(ep) : {main: ep, sub: ''}; return l.sub ? l.main + ' ' + l.sub : l.main; }
+    function title(ep) { return ep.indexOf('browser:') === 0 ? 'browser node at ' + ep.slice(8) : ep; }
+
+    // The lifelines in the default order (columnOrder), but those the reader has moved in the order given.
+    function arrange(list) {
+      list.sort(columnOrder);
+      if (!placed.length) return list;
+      var base = list.slice();
+      function rank(ep) { var i = placed.indexOf(ep); return i >= 0 ? i : placed.length + base.indexOf(ep); }
+      return list.sort(function(a, b) { return rank(a) - rank(b); });
+    }
+    function place(order) {
+      placed = order.concat(placed.filter(function(ep) { return order.indexOf(ep) < 0; }));
+    }
+    function pick(ep) { if (picked[ep]) delete picked[ep]; else picked[ep] = true; refocus = ep; schedule(); }
+    function drop(ep) { dropped[ep] = true; delete picked[ep]; schedule(); }
+    function move(ep, by) {
+      var order = cols.slice(), i = order.indexOf(ep), j = i + by;
+      if (i < 0 || j < 0 || j >= order.length) return;
+      order.splice(i, 1); order.splice(j, 0, ep);
+      place(order); refocus = ep; schedule();
+    }
+    function reset() { picked = {}; dropped = {}; placed = []; schedule(); }
+    function colOf(t) { var c = t && t.closest ? t.closest('.lws-col') : null; return c && head.contains(c) ? c : null; }
+
+    // Choosing, hiding and moving by the headings.
+    head.addEventListener('click', function(ev) {
+      var c = colOf(ev.target);
+      if (!c) return;
+      if (ev.target.closest('.lws-x')) { drop(c.getAttribute('data-ep')); return; }
+      if (dragged) { dragged = false; return; }
+      if (ev.target.closest('.lws-name')) pick(c.getAttribute('data-ep'));
+    });
+    head.addEventListener('keydown', function(ev) {
+      var c = colOf(ev.target);
+      if (!c || !ev.target.closest('.lws-name')) return;
+      var ep = c.getAttribute('data-ep');
+      if (ev.altKey && (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight')) { ev.preventDefault(); move(ep, ev.key === 'ArrowLeft' ? -1 : 1); }
+      else if (ev.key === 'Delete' || ev.key === 'Backspace') { ev.preventDefault(); drop(ep); }
+    });
+    // Where a dragged heading would go: before the first other lifeline right of the pointer.
+    function slot(hx, ep) {
+      var others = cols.filter(function(c) { return c !== ep; }), i = 0;
+      while (i < others.length && x[others[i]] < hx) i++;
+      return {others: others, i: i};
+    }
+    head.addEventListener('pointerdown', function(ev) {
+      var c = colOf(ev.target);
+      dragged = false;
+      if (!c || ev.button !== 0 || !ev.target.closest('.lws-name') || cols.length < 2) return;
+      drag = {ep: c.getAttribute('data-ep'), col: c, x0: ev.clientX, id: ev.pointerId, moved: false, mark: null};
+    });
+    head.addEventListener('pointermove', function(ev) {
+      if (!drag || ev.pointerId !== drag.id) return;
+      var dx = ev.clientX - drag.x0;
+      if (!drag.moved) {
+        if (Math.abs(dx) < 5) return;
+        drag.moved = true;
+        try { head.setPointerCapture(ev.pointerId); } catch (err) { /* the pointer is gone */ }
+        drag.col.classList.add('drag');
+        drag.mark = doc.createElement('div');
+        drag.mark.className = 'lws-drop';
+        head.appendChild(drag.mark);
+      }
+      drag.col.style.transform = 'translateX(calc(-50% + ' + dx + 'px))';
+      var s = slot(ev.clientX - head.getBoundingClientRect().left, drag.ep), rest = s.others;
+      var at = !rest.length ? x[drag.ep] : s.i === 0 ? x[rest[0]] - 14 : s.i === rest.length ? x[rest[rest.length - 1]] + 14 :
+        (x[rest[s.i - 1]] + x[rest[s.i]]) / 2;
+      drag.mark.style.left = at.toFixed(1) + 'px';
+    });
+    function endDrag(ev, keep) {
+      if (!drag || ev.pointerId !== drag.id) return;
+      var d = drag;
+      drag = null;
+      if (!d.moved) return;
+      dragged = true;
+      if (d.mark) d.mark.remove();
+      if (keep) {
+        var s = slot(ev.clientX - head.getBoundingClientRect().left, d.ep);
+        s.others.splice(s.i, 0, d.ep);
+        place(s.others);
+        refocus = d.ep;
+      }
+      shownHead = '';
+      schedule();
+    }
+    head.addEventListener('pointerup', function(ev) { endDrag(ev, true); });
+    head.addEventListener('pointercancel', function(ev) { endDrag(ev, false); });
+
+    lines.addEventListener('click', function(ev) {
+      var b = ev.target.closest('button');
+      if (!b) return;
+      if (b.hasAttribute('data-show')) { delete dropped[b.getAttribute('data-show')]; schedule(); }
+      else reset();
+    });
     function schedule() { if (!frame) frame = win.requestAnimationFrame(function() { frame = 0; draw(); }); }
 
     function draw() {
       var W = body.clientWidth || o.box.clientWidth;
       if (!W) return;   // not shown: drawn when it is
-      var cols = [], list = shown();
+      var list = shown();
+      // A chosen lifeline stays, with nothing to draw on it, so that it can be unchosen.
+      cols = Object.keys(picked).filter(function(ep) { return events.some(function(e) { return e.from === ep || e.to === ep; }); });
       list.forEach(function(e) { [e.from, e.to].forEach(function(ep) { if (cols.indexOf(ep) < 0) cols.push(ep); }); });
-      cols.sort(columnOrder);
+      arrange(cols);
       emptyEl.hidden = cols.length > 0;
       emptyEl.textContent = events.length ? 'The ' + events.length + ' messages so far are all hidden.' :
         o.empty ? o.empty() : 'No messages yet.';
       // The outer lifelines are SPAN of the width apart, centred; with many, as far apart as
       // equal shares of the width put them, so that the headings still fit.
-      var n = cols.length, inner = W - 2 * PAD, x = {};
+      var n = cols.length, inner = W - 2 * PAD;
+      x = {};
       var span = n > 1 ? inner * Math.max(SPAN, (n - 1) / n) : 0, colW = n > 1 ? span / (n - 1) : inner;
       cols.forEach(function(ep, i) { x[ep] = PAD + (inner - span) / 2 + colW * i; });
       var headHtml = cols.map(function(ep) {
-        var l = o.label ? o.label(ep) : {main: ep, sub: ''};
-        return '<div class="lws-col" style="left:' + x[ep].toFixed(1) + 'px;max-width:' + Math.max(40, Math.min(colW, 2 * Math.min(x[ep], W - x[ep])) - 4).toFixed(0) +
-          'px" title="' + esc(ep.replace(/^browser:/, 'browser node at ')) + '"><b>' + esc(l.main) + '</b><span>' + esc(l.sub || ' ') + '</span></div>';
+        var l = o.label ? o.label(ep) : {main: ep, sub: ''}, on = !!picked[ep];
+        return '<div class="lws-col' + (on ? ' on' : '') + '" data-ep="' + esc(ep) + '" style="left:' + x[ep].toFixed(1) + 'px;max-width:' +
+          Math.max(40, Math.min(colW, 2 * Math.min(x[ep], W - x[ep])) - 4).toFixed(0) + 'px">' +
+          '<button type="button" class="lws-name" aria-pressed="' + on + '" title="' + esc(title(ep) + (on ?
+            '. Click to show the other lifelines\' messages too' : '. Click to show only the messages to or from it') +
+            '; drag to move it (Alt+Left, Alt+Right); Delete hides it') + '"><b>' + esc(l.main) + '</b><span>' + esc(l.sub || ' ') + '</span></button>' +
+          '<button type="button" class="lws-x" aria-label="Hide ' + esc(named(ep)) + '" title="Hide this lifeline and its messages"></button></div>';
       }).join('');
-      if (headHtml !== shownHead) { head.innerHTML = headHtml; shownHead = headHtml; }
+      // Not while a heading is dragged: it is redrawn when it is dropped.
+      if (headHtml !== shownHead && !drag) {
+        head.innerHTML = headHtml; shownHead = headHtml;
+        if (refocus) {
+          var again = [].filter.call(head.querySelectorAll('.lws-col'), function(c) { return c.getAttribute('data-ep') === refocus; })[0];
+          if (again) again.querySelector('.lws-name').focus();
+        }
+      }
+      refocus = null;
+      var only = Object.keys(picked), off = Object.keys(dropped);
+      var linesHtml = (only.length ? '<em>Only messages to or from ' + esc(only.map(named).join(', ')) + '</em>' : '') +
+        (off.length ? '<span>Hidden:</span>' + off.map(function(ep) {
+          return '<button type="button" data-show="' + esc(ep) + '" title="Show ' + esc(title(ep)) + ' and its messages again">' + esc(named(ep)) + '</button>';
+        }).join('') : '') +
+        (only.length || off.length || placed.length ? '<button type="button" class="lws-reset" title="Every lifeline, in the usual order">Show all lifelines</button>' : '');
+      if (linesHtml !== shownLines) { lines.innerHTML = linesHtml; shownLines = linesHtml; }
 
       // Every arrow has a row of the same height. A pause takes no row of its own: its dotted
       // line runs between the arrow before it and this arrow's label, and its length stands left of the lifelines.
@@ -260,7 +419,7 @@
       });
       var H = Math.max(y + 14, body.clientHeight);
       var lives = cols.map(function(ep) {
-        return '<line class="lws-life" x1="' + x[ep].toFixed(1) + '" x2="' + x[ep].toFixed(1) + '" y1="0" y2="' + H + '"/>';
+        return '<line class="lws-life' + (picked[ep] ? ' on' : '') + '" x1="' + x[ep].toFixed(1) + '" x2="' + x[ep].toFixed(1) + '" y1="0" y2="' + H + '"/>';
       }).join('');
       // Redrawn only when something changed, so that the arrow being hovered keeps its tooltip.
       var bodyHtml = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' +
@@ -296,6 +455,8 @@
 
     return {
       add: add, clear: clear, redraw: schedule, hide: hide,
+      // The lifelines from left to right, as drawn.
+      lifelines: function() { return cols.slice(); },
       count: function() { return events.length; },
       hiddenCount: function() { return events.length - shown().length; },
       show: function(on) { el.hidden = !on; if (on) schedule(); },

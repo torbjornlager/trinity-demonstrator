@@ -672,7 +672,53 @@ async function studioNetwork(context, errors, token) {
   const style = await studio.evaluate(() => Object.fromEntries(['spawn', 'spawned', 'browser_io_request', 'browser_io_reply', 'down', 'rpc', 'answer']
     .map(k => [k, ['req', 'rep', 'note'].filter(c => document.querySelector('.lws-msg[data-kind="' + k + '"]').classList.contains(c)).join()])));
   assert.deepEqual(style, {spawn: 'req', spawned: 'rep', browser_io_request: 'req', browser_io_reply: 'rep', down: 'note', rpc: 'req', answer: 'rep'});
-  assert.equal(await studio.$$eval('.lws-key span', ss => ss.map(s => s.textContent).join(' ')), 'request reply notice');
+  assert.equal(await studio.$$eval('.lws-key > span', ss => ss.map(s => s.textContent).join(' ')), 'request reply notice');
+  row('arrows are requests, replies or notices by kind, with a key');
+
+  // The lifelines, as in Erlang's et viewer: a heading's click chooses its lifeline, its × hides it, and it can be moved.
+  const col = ep => '.lws-col[data-ep="' + ep + '"]';
+  const lifelines = () => studio.$$eval('.lws-col', cs => cs.map(c => c.getAttribute('data-ep')));
+  const ends = () => studio.$$eval('.lws-msg', gs => gs.map(g => [g.getAttribute('data-from'), g.getAttribute('data-to')]));
+  const lines = () => studio.textContent('.lws-lines');
+  const usual = await lifelines();
+  assert.ok(usual[0].startsWith('browser:') && usual.includes(alpha) && usual.includes(gamma), usual.join(' '));
+  await studio.click(col(alpha) + ' .lws-name');
+  await studio.waitForFunction(s => document.querySelector(s).getAttribute('aria-pressed') === 'true', col(alpha) + ' .lws-name');
+  const picked = await ends();
+  assert.ok(picked.length > 0 && picked.every(([f, t]) => f === alpha || t === alpha), JSON.stringify(picked));
+  assert.match(await lines(), new RegExp('Only messages to or from :' + (OTHER + 1) + ' alpha'));
+  await studio.click(col(alpha) + ' .lws-name');
+  await studio.waitForFunction(s => document.querySelector(s).getAttribute('aria-pressed') === 'false', col(alpha) + ' .lws-name');
+  assert.ok((await ends()).some(([f, t]) => f !== alpha && t !== alpha), 'unchosen, the other messages are back');
+
+  await studio.click(col(gamma) + ' .lws-x');
+  await studio.waitForFunction(s => !document.querySelector(s), col(gamma));
+  assert.ok((await ends()).every(([f, t]) => f !== gamma && t !== gamma), 'gamma\'s messages are hidden with it');
+  assert.match(await lines(), new RegExp('Hidden:\\s*:' + (OTHER + 2) + ' gamma'));
+  await studio.click('.lws-lines button[data-show="' + gamma + '"]');
+  await studio.waitForSelector(col(gamma));
+
+  // Dragging gamma's heading to the left edge puts its lifeline first, and is no click.
+  const from = await studio.$eval(col(gamma) + ' .lws-name', b => { const r = b.getBoundingClientRect(); return {x: r.x + r.width / 2, y: r.y + r.height / 2}; });
+  const leftEdge = await studio.$eval('.lws-head', h => h.getBoundingClientRect().left + 3);
+  await studio.mouse.move(from.x, from.y);
+  await studio.mouse.down();
+  for (let i = 1; i <= 8; i++) await studio.mouse.move(from.x + (leftEdge - from.x) * i / 8, from.y);
+  await studio.mouse.up();
+  await studio.waitForFunction(g => document.querySelector('.lws-col').getAttribute('data-ep') === g, gamma, {timeout: 5000});
+  assert.equal(await studio.getAttribute(col(gamma) + ' .lws-name', 'aria-pressed'), 'false', 'a drag does not choose');
+  const moved = await lifelines();
+  assert.deepEqual(moved.filter(ep => usual.includes(ep)), [gamma].concat(usual.filter(ep => ep !== gamma)), moved.join(' '));
+  // Alt+Right moves the focused heading one place right; Show all lifelines puts them back.
+  await studio.focus(col(gamma) + ' .lws-name');
+  await studio.keyboard.press('Alt+ArrowRight');
+  await studio.waitForFunction(g => document.querySelectorAll('.lws-col')[1].getAttribute('data-ep') === g, gamma, {timeout: 5000});
+  await studio.click('.lws-lines .lws-reset');
+  await studio.waitForFunction(() => !document.querySelector('.lws-lines').textContent);
+  const back = await lifelines();
+  assert.deepEqual(back.filter(ep => usual.includes(ep)), usual.filter(ep => back.includes(ep)), 'the usual order again');
+  row('a lifeline\'s heading chooses it, its × hides it, and it moves by dragging or Alt+arrow');
+
   await studio.click('#network-seq-handshake');
   await studio.waitForFunction(() => !document.querySelector('.lws-msg[data-kind^="transport_"]'), null, {timeout: 5000});
   assert.equal(await shows('#network-seq-handshake'), 'false');
@@ -688,7 +734,7 @@ async function studioNetwork(context, errors, token) {
   await studio.click('#network-seq-handshake');
   await studio.click('#network-seq-io');
   assert.deepEqual(JSON.parse(await studio.evaluate(() => localStorage.getItem('wps.networkSeqHidden'))), []);
-  row('arrows are requests, replies or notices by kind, with a key; the handshake and terminal I/O can be hidden, and the choice is kept');
+  row('the handshake and terminal I/O can be hidden, and the choice is kept');
 
   await studio.click('#network-seq-clear');
   await studio.waitForFunction(() => !document.querySelector('.lws-msg') && !document.querySelector('.lws-empty').hidden, null, {timeout: 5000});

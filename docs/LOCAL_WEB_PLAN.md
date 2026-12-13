@@ -90,7 +90,7 @@ Most of the parts are built or planned:
 | The Studio's Network tab: the local nodes, a card per node, and its actions | sections 11.6, 11.10 | slice 6 built; the drawing replaced by a list |
 | Find nodes, a query of the hub built in the Network tab, and the node menu's status, port and profile | section 11.7 | slice 7 built |
 | The first lab, "Your first local Prolog Web", in the Network tab | section 11.8 | slice 8 built, then removed (section 11.10) |
-| The traffic as a sequence diagram in the Network tab | sections 11.9, 11.10 | slice 9 built; the Studio's only view of the traffic |
+| The traffic as a sequence diagram in the Network tab | sections 11.9, 11.10, 11.11 | slice 9 built; the Studio's only view of the traffic; lifelines chosen, hidden and moved |
 | The hub page, with the register on the left and the globe on the right | `web/discovery-hub.html` | built |
 | Web Prolog Studio on the browser node, with the shared database as a document | [`EDITOR_UI_PLAN.md`](EDITOR_UI_PLAN.md) | built |
 | "Deploy to a node", as a potential addition to the shared database document | `EDITOR_UI_PLAN.md`, "The browser node's shared database: potential additions", item 4 | not decided |
@@ -1120,6 +1120,38 @@ terminal to alpha that asks gamma in place of the lab's step, and the
 lifeline of the browser node in alpha's own Studio in place of its
 drawing.
 
+### 11.11 Lifelines chosen, hidden and moved
+
+Built 13 December 2026, after a look at Erlang's sequence-chart tool, et
+(the Event Tracer; §13.7), whose viewer lets the reader choose, exclude
+and move its lifelines ("actors").
+
+- **Choosing.** A lifeline's heading is a button. Clicking it chooses the
+  lifeline: its heading is tinted and its line drawn solid, and while any
+  lifelines are chosen only the messages to or from a chosen one are
+  drawn, with "Only messages to or from …" at the end of the key. A
+  chosen lifeline keeps its place when nothing is left on it, so that it
+  can be unchosen. et's left click does the same.
+- **Hiding.** A heading's × (shown on hover or focus) hides the lifeline
+  and every message to or from it; et's right click does this. The key's
+  line lists the hidden lifelines as buttons that show each again.
+- **Moving.** Dragging a heading moves its lifeline; a bar shows where it
+  will go. From the keyboard, Alt+Left and Alt+Right move the focused
+  heading, and Delete hides it. A lifeline that appears later goes after
+  those the reader has placed.
+- **Show all lifelines**, on the key's line, undoes all three.
+
+The choices last as long as the page and are not stored, since a web's
+ports change from one start to the next; the choice of the Handshake and
+I/O groups is still stored. et's "UNKNOWN" lifeline for actors beyond a
+maximum, its detail-level slider and its colouring by who is involved
+were left out: the groups and the arrows' kinds already do that work.
+
+**Tests.** The Chrome test chooses alpha and checks that only alpha's
+messages are left, hides gamma with its × and shows it again from the
+key's line, drags gamma's heading to the left edge (which must not choose
+it), moves it with Alt+Right, and puts all back with Show all lifelines.
+
 ## 12. Decisions and open questions
 
 Decided in slice 1 (section 11.1):
@@ -1309,6 +1341,30 @@ sequence diagram. `sys`-style inspection fits the Studio too: a server's
 state, or a server followed as the diagram follows a chart. Globally, you
 may follow only your own actors, and a node decides whether it passes
 labels on.
+
+**Checked on 13 December 2026** against et 1.7 and `seq_trace` in
+Erlang/OTP 26.2.5 (their manuals and source):
+
+- et is a collector, which keeps the events, and viewers, which poll it,
+  each through a named filter that may drop or rewrite events: the same
+  events seen in several ways, such as Megaco messages as wire text and
+  as terms. An event has a short `label` for the arrow and its full
+  `contents` for a window opened by clicking it, and a detail level from
+  1 to 100 for a slider. Its viewer orders events by the time the trace
+  was made or the time it was parsed, and can save and load a trace.
+  §11.11 takes its choosing, hiding and moving of lifelines.
+- `seq_trace` passes its token with messages, spawns and exit signals.
+  Each event has a serial `{Previous, Current}` from a per-process trace
+  clock, which orders events by cause without wall clocks. Each node's
+  system tracer sees only its own events, to be merged afterwards.
+- For the Prolog Web: the traffic's times order cause before effect only
+  because a local web's nodes share one clock (§11.10). Nodes on separate
+  machines (the distribution agenda) need such a serial carried in the
+  node-to-node protocol, which is a protocol decision, made upstream.
+  The same carried label would let the Studio follow one query. A full
+  message behind each arrow, a saved trace to replay in a tutorial, and
+  other views of the same events (an actor's lifeline instead of a
+  node's, the wire message beside the term) need no protocol change.
 
 ### 13.8 Distribution as a documented protocol
 
