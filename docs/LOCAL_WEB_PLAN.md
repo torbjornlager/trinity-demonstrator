@@ -8,8 +8,8 @@ user starts new nodes on new ports. The hub page shows them as a network
 of local nodes in place of the globe.
 
 Status: **a plan, recorded 12 December 2026, from a brainstorm. Slices 1
-to 7 are built** (12 December 2026, branch `claude-lw`; sections 11.1 to
-11.7 say what they are and what they decided). Section 1 is the idea as proposed. Everything
+to 8 are built** (12 and 13 December 2026, branch `claude-lw`; sections
+11.1 to 11.8 say what they are and what they decided). Section 1 is the idea as proposed. Everything
 after it is a proposal unless marked as decided or built, and section 12
 lists the decisions still to make.
 
@@ -89,6 +89,7 @@ Most of the parts are built or planned:
 | The first start: the browser opens by itself, and a new local web has two nodes | section 11.5 | slice 5 built |
 | The Studio's Network tab: the network, a card per node, and its actions | section 11.6 | slice 6 built |
 | Find nodes, a query of the hub built in the Network tab, and the node menu's status, port and profile | section 11.7 | slice 7 built |
+| The first lab, "Your first local Prolog Web", in the Network tab | section 11.8 | slice 8 built |
 | The hub page, with the register on the left and the globe on the right | `web/discovery-hub.html` | built |
 | Web Prolog Studio on the browser node, with the shared database as a document | [`EDITOR_UI_PLAN.md`](EDITOR_UI_PLAN.md) | built |
 | "Deploy to a node", as a potential addition to the shared database document | `EDITOR_UI_PLAN.md`, "The browser node's shared database: potential additions", item 4 | not decided |
@@ -653,9 +654,16 @@ message's kind (`rpc`, `spawn`, `send`, `answer`, `down`, ...), `req` or
 `rep`, and the time in milliseconds.
 
 **What a launched node also gets.** The browser node's remote spawn opens
-a WebSocket from the home node's origin, which a node refuses by
-default. The launcher therefore sets `WP_WS_ALLOWED_ORIGINS` to the home
-node's two loopback origins, and only those. `GET /call` answers a
+a WebSocket from its page's origin, which a node refuses by default
+unless it is the node's own. The browser node runs in the home node's
+Studio and in each node's own Studio, so the launcher sets
+`WP_WS_ALLOWED_ORIGINS` to the loopback origins (`localhost` and
+`127.0.0.1`) of the home node and of every port in `WP_LOCAL_WEB_PORTS`,
+and only those. The node matches origins exactly, so each is listed, and
+a node added later is let in without restarting the others. (Slices 1
+to 8 listed only the home node's origins: a spawn on another node from
+a node's own Studio was refused with 403, which the browser node
+reported only as `<js>(N,'Error')`.) `GET /call` answers a
 loopback origin with CORS headers, as slice 3 began.
 
 **The hub page.**
@@ -873,6 +881,50 @@ back; and the node menu shows alpha's port and profile, has the
 launcher's items with the token, and opens the Network tab. The earlier
 menu checks read a node's name from its item. The unit test of
 `WPStudio.node.links()` checks the status, profile and port.
+
+### 11.8 Slice 8 as built
+
+A first lab (item 3 of the next steps in section 11.5), on branch
+`claude-lw`.
+
+- **Where.** The tutorial pages run their goals through the
+  demonstrator portal, and the Studio opens them in a tab of their own,
+  where nothing can run them. So the lab lives in the Network tab, as
+  "First lab", between the network and Find nodes: one step at a time,
+  so the network stays in view while a step runs. It is open the first
+  time, and afterwards as the user left it
+  (`components/local-lab.js`).
+- **A step** says what it shows, gives a goal with this machine's
+  addresses, runs it in the terminal with **Run in terminal** (as Find
+  nodes does), and says what to watch in the network. **Back** and
+  **Next** move between the seven steps:
+  1. Ask a node: `rpc(Alpha, X is 6*7)`: a dot to alpha and back.
+  2. Send a program with the call: `src_list` clauses that alpha uses
+     for that call only.
+  3. Ask the hub which nodes are up: no dots, since asking the hub is
+     discovery.
+  4. Spawn an actor on beta, with its code in `src_text`, and ping it.
+  5. One node asks another: `rpc(Alpha, rpc(Beta, X = hello))`: alpha
+     and beta talk directly, and their link appears.
+  6. A node calls itself: the pulse.
+  7. When a node goes away: stop beta (from its card with the token, or
+     on the hub page), ask it again, and see the error.
+- **Which nodes.** Two ACTOR nodes that are up: alpha and beta when they
+  are, otherwise the first two by port. Once picked they are kept while
+  the hub lists them, up or not, since step 7 stops one. With fewer the
+  lab says how to get them, and on a Studio that does not run on the
+  browser node it says where the lab runs.
+- **Seen on the way:** a call to a node that is gone reaches the browser
+  node's terminal as `<js>(41,'Error')`, the WASM runtime's error for a
+  failed fetch. Step 7 says so; a clearer error belongs upstream, in
+  swi-wasm-node.
+
+**Tests.** The Chrome test checks that the lab is open with alpha's
+address, that step 1 answers `X = 42`, that step 5 answers `X = hello`
+and alpha reports asking the other node, and that alpha's own Studio on
+alpha says the lab runs on the browser node. A headless walk through all
+seven steps, with beta stopped through its card before the last, ran each
+goal as the step describes.
 
 **Then, in an order to decide:** chaos and labs (4), lifecycle as a
 statechart (1), the sequence diagram, and the rest. Names per node (5)

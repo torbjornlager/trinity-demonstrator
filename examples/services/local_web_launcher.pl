@@ -782,7 +782,7 @@ launch_environment(Name, Options, Environment) :-
     option_value(description, Options, Description),
     option_value(shared_db, Options, SharedDb),
     format(atom(Url), 'http://localhost:~w', [Port]),
-    home_page_origins(PageOrigins),
+    local_web_page_origins(PageOrigins),
     node_report_token(Name, ReportToken),
     Own = [ 'WP_PORT'=Port,
             'WP_PUBLIC_URL'=Url,
@@ -803,16 +803,27 @@ launch_environment(Name, Options, Environment) :-
     findall(N='', ( member(N, Names), \+ memberchk(N=_, Own) ), Blank),
     append(Own, Blank, Environment).
 
-%   The browser node runs in the home node's pages: let them open the
-%   node's WebSocket, as the node's own pages may.
-home_page_origins(Origins) :-
-    (   home(Port, _)
+%   The browser node runs in the home node's Studio, and in each node's
+%   own Studio: let the pages of every port this local web may use open
+%   the node's WebSocket, as the node's own pages may. The node matches
+%   origins exactly, so each is listed; a node added later is covered
+%   without restarting the others.
+local_web_page_origins(Origins) :-
+    (   home(Home, _)
     ->  true
-    ;   hub_url(Hub), url_port_number(Hub, Port)
+    ;   hub_url(Hub), url_port_number(Hub, Home)
     ->  true
-    ;   Port = 3060
+    ;   Home = 3060
     ),
-    format(atom(Origins), 'http://localhost:~w,http://127.0.0.1:~w', [Port, Port]).
+    port_range(Lo, Hi),
+    findall(Port, ( Port = Home ; between(Lo, Hi, Port), Port =\= Home ), Ports),
+    findall(Origin,
+            ( member(Port, Ports),
+              member(Host, [localhost, '127.0.0.1']),
+              format(atom(Origin), 'http://~w:~w', [Host, Port])
+            ),
+            List),
+    atomic_list_concat(List, ',', Origins).
 
 url_port_number(Url, Port) :-
     atom_string(Url, S),

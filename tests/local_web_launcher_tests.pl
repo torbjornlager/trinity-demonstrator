@@ -86,7 +86,14 @@ test(the_register_for_the_pages_of_this_machine) :-
 
 test(a_launched_node_lets_the_browser_node_in_and_reports_its_traffic) :-
     launch_environment(alpha, [port(3061), profile(actor), description(''), shared_db('')], Env),
-    assertion(memberchk('WP_WS_ALLOWED_ORIGINS'='http://localhost:3060,http://127.0.0.1:3060', Env)),
+    memberchk('WP_WS_ALLOWED_ORIGINS'=OriginsText, Env),
+    atomic_list_concat(Origins, ',', OriginsText),
+    % The home node's pages, and every node's own Studio in the range.
+    assertion(Origins = ['http://localhost:3060', 'http://127.0.0.1:3060'|_]),
+    forall(member(O, ['http://localhost:3061', 'http://127.0.0.1:3063', 'http://localhost:3099']),
+           assertion(memberchk(O, Origins))),
+    assertion(\+ memberchk('http://localhost:3100', Origins)),
+    length(Origins, 80),
     memberchk('WP_LOCAL_WEB_REPORT_TOKEN'=Token, Env),
     atom_length(Token, 32),
     launch_environment(alpha, [port(3061), profile(actor), description(''), shared_db('')], Env2),

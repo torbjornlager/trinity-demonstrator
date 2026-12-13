@@ -311,6 +311,7 @@
     <svg ref="traffic" id="studio-net-traffic" class="lwn-traffic" aria-hidden="true" hidden></svg>\
     <div ref="count" class="lwn-count" id="studio-net-count" aria-live="off" hidden></div>\
   </div>\
+  <wp-local-lab :hub="hub" :rows="rows" :admin="admin" :browser-node="browserNode" @query="$emit(\'query\', $event)"></wp-local-lab>\
   <section class="wps-network-find" aria-labelledby="network-find-title">\
     <div class="wps-network-find-head"><b id="network-find-title">Find nodes</b>\
       <button v-if="filtering" type="button" class="wps-network-clear" id="network-clear" @click="clearFilters">Clear</button></div>\

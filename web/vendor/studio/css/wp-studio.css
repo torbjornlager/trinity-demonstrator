@@ -319,3 +319,13 @@ body.light .wps-network{--up:#1f9d55;--unreach:#d08a00;--maint:#456bc2;--down:#c
 body.light .wps-menu-dot-up{background:#1f9d55}body.light .wps-menu-dot-down{background:#c43c3c}body.light .wps-menu-dot-unreachable{background:#d08a00}
 .wps-menu-node{flex:1}
 .wps-menu-facts{color:var(--muted);font-size:calc(11px * var(--ui-font-scale,1))}
+/* The first lab in the Network tab (docs/LOCAL_WEB_PLAN.md §11.8). */
+.wps-lab{margin:0;padding:8px 10px;border-top:1px solid var(--line)}
+.wps-lab>summary{cursor:pointer;display:flex;align-items:baseline;gap:8px}
+.wps-lab-sub{color:var(--muted);font-size:calc(12px * var(--ui-font-scale,1))}
+.wps-lab-step p{margin:6px 0}
+.wps-lab-head{display:flex;align-items:baseline;gap:8px;margin-top:8px}
+.wps-lab-count{color:var(--muted);font-size:calc(11px * var(--ui-font-scale,1));white-space:nowrap}
+.wps-lab-watch{color:var(--muted)}
+.wps-lab-watch b{color:var(--fg)}
+.wps-lab-missing{margin:8px 0 0;color:var(--muted)}

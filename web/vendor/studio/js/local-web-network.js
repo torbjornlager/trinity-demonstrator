@@ -196,8 +196,10 @@
       return {x: g * g * a.x + 2 * g * f * c.x + f * f * b.x, y: g * g * a.y + 2 * g * f * c.y + f * f * b.y};
     }
     // The control point of the link from a to b: straight, unless that passes through another
-    // node; then bent to the side, as little as clears them all.
+    // node; then bent to the side, as little as clears them all. Worked out in one order of
+    // the two ends, so a message either way follows the link's own curve.
     function bend(p, a, b) {
+      if (String(a.key) > String(b.key)) { var t0 = a; a = b; b = t0; }
       var mid = {x: (a.x + b.x) / 2, y: (a.y + b.y) / 2}, dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy) || 1;
       var nx = -dy / len, ny = dx / len, s = p.scale || 1, others = p.pts.filter(function(q) { return q !== a && q !== b; });
       var clear = function(c) {

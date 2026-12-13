@@ -628,6 +628,29 @@ async function studioNetwork(context, errors, token) {
   assert.equal(await studio.evaluate(() => document.querySelectorAll('#studio-network .net-node.dim').length), 0);
   row('Find nodes builds a query of the hub, lights the nodes it matches, and runs it in the terminal');
 
+  // Slice 8: the first lab, open the first time, with this machine's addresses; its steps run in the terminal.
+  const gamma = 'http://localhost:' + (OTHER + 2);
+  await studio.waitForSelector('#network-lab[open] #network-lab-goal', {timeout: 15000});
+  assert.equal(await studio.textContent('#network-lab-count'), 'Step 1 of 7');
+  assert.equal(await studio.textContent('#network-lab-goal'), "?- rpc('" + alpha + "', X is 6*7).");
+  const labOutput = () => studio.evaluate(() => jQuery('.wps-terminal-host').terminal().get_output());
+  await studio.click('#network-lab-run');
+  await studio.waitForFunction(() => /X = 42\./.test(jQuery('.wps-terminal-host').terminal().get_output()), null, {timeout: 30000});
+  await ready(studio);
+  for (let i = 0; i < 4; i++) await studio.click('#network-lab-next');
+  assert.equal(await studio.textContent('#network-lab-title'), 'One node asks another');
+  assert.equal(await studio.textContent('#network-lab-goal'), "?- rpc('" + alpha + "', rpc('" + gamma + "', X = hello)).");
+  const labAfter = (await (await fetch(home + '/local-web/traffic?after=0')).json()).last;
+  await studio.click('#network-lab-run');
+  await studio.waitForFunction(() => /X = hello\./.test(jQuery('.wps-terminal-host').terminal().get_output()), null, {timeout: 30000});
+  await ready(studio);
+  await until('alpha reports asking gamma for the lab', async () => {
+    const events = (await (await fetch(home + '/local-web/traffic?after=' + labAfter)).json()).events;
+    return events.some(e => e.from === alpha && e.to === gamma && e.kind === 'rpc');
+  }, 10000);
+  assert.ok(!/error/i.test((await labOutput()).split('?-').pop()), 'the lab\'s goals answer');
+  row('the first lab gives this machine\'s addresses, and its steps run in the terminal');
+
   // Slice 7: the node menu says each node's port and profile, and leads to the network.
   await studio.click('#tab-logger');
   await studio.click('#node-menu');
@@ -647,6 +670,7 @@ async function studioNetwork(context, errors, token) {
   await other.click('#tab-network');
   await other.waitForFunction(n => n.every(s => document.querySelector(s)), [node('n0'), node('alpha'), node('gamma')], {timeout: 30000});
   assert.equal(await other.evaluate(() => !!document.querySelector('#studio-network .net-node.browser:not(.quiet)')), false);
+  assert.match(await other.textContent('#network-lab-missing'), /runs on the browser node/, 'the lab needs the browser node');
   await other.waitForTimeout(3500);
   const events = (await (await fetch(home + '/local-web/traffic?after=' + after)).json()).events;
   assert.deepEqual(events.filter(e => e.from === 'browser:' + alpha || e.to === 'browser:' + alpha), [], 'asking the hub is not traffic');
@@ -671,6 +695,15 @@ async function studioNetwork(context, errors, token) {
   await studio.click('#tab-network');
   await studio.waitForSelector('#studio-network .net-node.browser[data-key="node:browser:' + alpha + '"]', {timeout: 15000});
   row('the browser node in a launched node\'s own Studio is drawn, and its rpc to that node is reported');
+
+  // From alpha's own Studio the browser node may also spawn on another node:
+  // every node lets the WebSocket in from every page of the local web.
+  const gammaUrl = 'http://localhost:' + (OTHER + 2);
+  await own.evaluate(g => jQuery('.wps-terminal-host').terminal().exec(g),
+    "spawn((receive({ping(F) -> F ! pong})), Pid, [node('" + gammaUrl + "')]), self(Me), Pid ! ping(Me), receive({pong -> R = got_pong}).");
+  await own.waitForFunction(() => /R = got_pong|Error|error/.test(jQuery('.wps-terminal-host').terminal().get_output().split('spawn((receive').pop()), null, {timeout: 30000});
+  assert.match(await own.evaluate(() => jQuery('.wps-terminal-host').terminal().get_output().split('spawn((receive').pop()), /R = got_pong/);
+  row('the browser node in a launched node\'s own Studio spawns an actor on another node');
   await own.close();
   await studio.close();
 }
