@@ -13,10 +13,11 @@
    message is not drawn, nor counted in a pause, nor a lifeline's reason
    to be there.
 
-   The events are those the network script (local-web-network.js) asks the
-   home node for: it hands them on with its onEvents option, so there is one
-   poll. Events come from several nodes, each posting its own every quarter
-   second, so they are kept sorted by time as they arrive.
+   It asks the home node for the events (/local-web/traffic, every half
+   second while it is wanted), as the hub page's network drawing does. Events
+   come from several nodes, each posting its own every quarter second, so they
+   are kept sorted by time as they arrive. On the first answer only the last
+   half minute's are kept: the home node remembers more.
 
    No framework. It brings its own styles, in the page's colour variables:
    --link, --accent, --panel, --fg, --muted, --line, --font-ui. */
@@ -27,7 +28,7 @@
 }(typeof window !== 'undefined' ? window : this, function(root) {
   'use strict';
 
-  var MAX = 500, ROW = 22, HEAD = 36, PAD = 10, GAP_MS = 200, SAME_MS = 60;
+  var MAX = 500, ROW = 22, HEAD = 36, PAD = 10, GAP_MS = 200, SAME_MS = 60, RECENT_MS = 30000;
 
   // The groups of messages a reader can hide, by the protocol's names for them.
   var GROUPS = {
@@ -114,9 +115,12 @@
   //   label(ep)  {main, sub} for an endpoint: 'browser:<origin>' or a node's origin
   //   empty()    what to say when there is nothing to draw (optional)
   //   hidden     the groups (GROUPS) not to draw, to begin with (optional)
+  //   url        where to ask for the traffic (optional; without it, events come only by add())
+  //   active()   whether to ask now, such as while the view is shown (optional)
   function create(o) {
     var doc = o.box.ownerDocument, win = doc.defaultView || root;
     var events = [], frame = 0, cleared = 0, shownHead = '', shownBody = '', hidden = {};
+    var last = -1, timer = 0, stopped = false;
     (o.hidden || []).forEach(function(g) { hidden[g] = true; });
     injectStyle(doc);
 
@@ -205,18 +209,38 @@
       if (atEnd) body.scrollTop = body.scrollHeight;
     }
 
+    function poll() {
+      win.clearTimeout(timer);
+      if (stopped || !o.url) return;
+      if ((o.active && !o.active()) || doc.hidden) { timer = win.setTimeout(poll, 1500); return; }
+      win.fetch(o.url + '?after=' + Math.max(0, last), {cache: 'no-store', credentials: 'omit'})
+        .then(function(r) { return r.ok ? r.json() : null; })
+        .then(function(j) {
+          if (stopped || !j || !Array.isArray(j.events)) return;
+          var first = last < 0, now = Date.now();
+          last = j.last;
+          add(first ? j.events.filter(function(e) { return now - e.t < RECENT_MS; }) : j.events);
+        })
+        .catch(function() {})
+        .then(function() { if (!stopped) timer = win.setTimeout(poll, 500); });
+    }
+
     var resize = typeof win.ResizeObserver === 'function' ? new win.ResizeObserver(schedule) : null;
     if (resize) resize.observe(o.box);
     schedule();
+    poll();
 
     return {
       add: add, clear: clear, redraw: schedule, hide: hide,
       count: function() { return events.length; },
       hiddenCount: function() { return events.length - shown().length; },
       show: function(on) { el.hidden = !on; if (on) schedule(); },
-      stop: function() { if (resize) resize.disconnect(); if (frame) win.cancelAnimationFrame(frame); el.remove(); }
+      stop: function() {
+        stopped = true; win.clearTimeout(timer);
+        if (resize) resize.disconnect(); if (frame) win.cancelAnimationFrame(frame); el.remove();
+      }
     };
   }
 
-  return {create: create, items: items, columnOrder: columnOrder, groups: GROUPS, groupOf: groupOf};
+  return {create: create, items: items, columnOrder: columnOrder, groups: GROUPS, groupOf: groupOf, portOf: portOf};
 }));

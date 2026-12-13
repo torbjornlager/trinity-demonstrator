@@ -3,10 +3,11 @@
    a spoke each, browser nodes in a row along the bottom, links between nodes
    that talk, and dots for their messages.
 
-   One script for the two pages that draw it: the hub page (discovery-hub.html)
-   and Web Prolog Studio's Network tab (components/local-network.js). The page
-   gives the elements, the rows the hub lists (and the launcher's, with the
-   admin token), and what to do when a node is chosen; this script lays them
+   The hub page (discovery-hub.html) draws it; Web Prolog Studio's Network tab
+   lists the nodes and draws the traffic as a sequence diagram instead
+   (LOCAL_WEB_PLAN.md §11.10). The page gives the elements, the rows the hub
+   lists (and the launcher's, with the admin token), and what to do when a
+   node is chosen; this script lays them
    out, draws them, asks the home node for the traffic (/local-web/traffic) and
    animates it. It brings its own styles, in the page's colour variables:
    --up, --down, --unreach, --maint, --unknown, --link, --accent, --panel,
@@ -66,11 +67,7 @@
     '.net-node.planned .body{stroke-dasharray:5 4;fill:color-mix(in srgb,var(--panel) 60%,transparent)}',
     '.net-spoke.planned{stroke-dasharray:5 5}',
     '.net-node.orphan,.net-spoke.orphan{opacity:.4;transition:opacity .4s}',
-    '.net-empty{font:500 12px var(--font-ui);fill:var(--muted);text-anchor:middle}',
-    // The nodes a query matched are lit; the others fade.
-    '.net-node.match .halo{opacity:.35;stroke:var(--accent)}',
-    '.net-node.dim{opacity:.3}',
-    '.net-spoke.dim{opacity:.3}'
+    '.net-empty{font:500 12px var(--font-ui);fill:var(--muted);text-anchor:middle}'
   ].join('\n');
 
   function injectStyle(doc) {
@@ -109,16 +106,11 @@
   //   trafficOn()      whether to ask for the traffic now
   //   trafficUrl       where (default /local-web/traffic)
   //   home             the home node's origin: its pages run the browser node
-  //   self()           this page is a Studio on the browser node, from whichever node: its browser node is here
   //   listen           listen for Studios saying they are open (BroadcastChannel)
   //   emptyText()      what to say when there is nothing to draw
-  //   onChange()       called after each drawing (optional)
-  //   highlight()      the ids a query matched, lit while the others fade; null for none (optional)
-  //   onEvents(events) the traffic as it arrives, for another view of it, such as the
-  //                    sequence diagram (local-web-sequence.js) (optional)
   function create(o) {
     var doc = o.svg.ownerDocument, win = doc.defaultView || root;
-    var homeOrigin = o.home || win.location.origin, ownOrigin = win.location.origin;
+    var homeOrigin = o.home || win.location.origin;
     var slots = {}, nextSlot = 0, drawn = '', talk = {}, browsers = {}, np = null;
     var dots = [], frame = 0, recent = [], last = -1, timer = 0, stopped = false;
     var look = o.look || function() { return ''; };
@@ -131,10 +123,6 @@
 
     function browserRows() {
       var now = Date.now(), rows = [];
-      if (typeof o.self === 'function' ? o.self() : o.self) {
-        browsers[ownOrigin] = browsers[ownOrigin] || {};
-        browsers[ownOrigin].present = now;
-      }
       Object.keys(browsers).sort().forEach(function(org) {
         var b = browsers[org], present = now - (b.present || 0) < PRESENT_MS, talked = now - (b.last || 0) < BROWSER_MS;
         if (!present && !talked) return;
@@ -259,12 +247,9 @@
       var svg = o.svg;
       if (svg.hasAttribute('hidden') || !o.stage.clientWidth) return;
       var p = points(), links = talkLinks(p), selected = o.selected ? o.selected() : '';
-      var lit = o.highlight ? o.highlight() : null;
-      var mark = function(r) { return !lit || r.browser ? '' : lit.indexOf(r.id) >= 0 ? ' match' : ' dim'; };
       var key = p.w + 'x' + p.h + '#' + p.pts.map(function(q) {
         return q.key + q.r.status + q.r.profile + q.r.url + look(q.r) + (q.r.quiet ? 'q' : '');
-      }).join('|') + '#' + selected + '#' + links.map(function(l) { return l.key; }).join(',') + '#' + (o.emptyText ? o.emptyText() : '') +
-        '#' + (lit ? lit.join(',') : '-');
+      }).join('|') + '#' + selected + '#' + links.map(function(l) { return l.key; }).join(',') + '#' + (o.emptyText ? o.emptyText() : '');
       np = p;
       sizeTraffic(p);
       if (key === drawn) return;
@@ -281,7 +266,7 @@
       if (hub) p.pts.forEach(function(q) {
         if (q.hub || q.browser) return;
         var lk = look(q.r);
-        out += '<line class="net-spoke' + (q.r.status === 'up' ? ' up' : '') + (lk ? ' ' + lk : '') + (mark(q.r) === ' dim' ? ' dim' : '') + '" x1="' + hub.x.toFixed(1) +
+        out += '<line class="net-spoke' + (q.r.status === 'up' ? ' up' : '') + (lk ? ' ' + lk : '') + '" x1="' + hub.x.toFixed(1) +
           '" y1="' + hub.y.toFixed(1) + '" x2="' + q.x.toFixed(1) + '" y2="' + q.y.toFixed(1) + '"/>';
       });
       p.pts.forEach(function(q) {
@@ -289,7 +274,7 @@
         var s = p.scale, lk = look(q.r), st = statusOf(q.r, lk), R = (q.hub ? 34 : 26) * s, h = host(q.r.url);
         var prof = q.r.profile && q.r.profile !== 'unknown' ? String(q.r.profile).toUpperCase() : '', pt = port(q.r.url);
         var name = q.hub ? q.r.id + ' · hub' : q.r.id;
-        out += '<g class="net-node' + (q.hub ? ' hub' : '') + (lk ? ' ' + lk : '') + mark(q.r) + (q.key === selected ? ' sel' : '') + '" data-key="' +
+        out += '<g class="net-node' + (q.hub ? ' hub' : '') + (lk ? ' ' + lk : '') + (q.key === selected ? ' sel' : '') + '" data-key="' +
           esc(q.key) + '" transform="translate(' + q.x.toFixed(1) + ',' + q.y.toFixed(1) + ')" style="--c:var(' + st.v +
           ')" tabindex="0" role="button" aria-label="' + esc(name + ', ' + st.label + (prof ? ', ' + prof : '') + (h ? ', ' + h : '')) + '">' +
           '<circle class="halo" r="' + num(R + 6 * s) + '"/><circle class="body" r="' + num(R) + '"/>' +
@@ -309,7 +294,6 @@
         var again = svg.querySelector('[data-key="' + (win.CSS && win.CSS.escape ? win.CSS.escape(focusKey) : focusKey) + '"]');
         if (again) again.focus();
       }
-      if (o.onChange) o.onChange(p);
     }
 
     function sizeTraffic(p) {
@@ -340,7 +324,6 @@
           // On the first answer, only what is still recent counts, and nothing moves.
           var events = first ? j.events.filter(function(e) { return now - e.t < TALK_MS; }) : j.events;
           events.forEach(noteTalk);
-          if (o.onEvents && events.length) o.onEvents(events);
           recent = recent.concat(events.map(function() { return now; })).filter(function(t) { return now - t < 10000; });
           var after = Object.keys(talk).join(',') + '#' + browserRows().map(function(r) { return r.id + r.quiet; }).join(',');
           if (after !== before) update(true);

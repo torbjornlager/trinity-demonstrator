@@ -87,10 +87,10 @@ Most of the parts are built or planned:
 | The description with Save and Apply, the web restored at start, and "Start a node with this database" in the Studio | section 11.3 | slice 3 built |
 | The browser node in the network, and the traffic between nodes reported to the hub and drawn as moving dots | section 11.4 | slice 4 built |
 | The first start: the browser opens by itself, and a new local web has two nodes | section 11.5 | slice 5 built |
-| The Studio's Network tab: the network, a card per node, and its actions | section 11.6 | slice 6 built |
+| The Studio's Network tab: the local nodes, a card per node, and its actions | sections 11.6, 11.10 | slice 6 built; the drawing replaced by a list |
 | Find nodes, a query of the hub built in the Network tab, and the node menu's status, port and profile | section 11.7 | slice 7 built |
-| The first lab, "Your first local Prolog Web", in the Network tab | section 11.8 | slice 8 built |
-| The traffic as a sequence diagram, a second view in the Network tab | section 11.9 | slice 9 built |
+| The first lab, "Your first local Prolog Web", in the Network tab | section 11.8 | slice 8 built, then removed (section 11.10) |
+| The traffic as a sequence diagram in the Network tab | sections 11.9, 11.10 | slice 9 built; the Studio's only view of the traffic |
 | The hub page, with the register on the left and the globe on the right | `web/discovery-hub.html` | built |
 | Web Prolog Studio on the browser node, with the shared database as a document | [`EDITOR_UI_PLAN.md`](EDITOR_UI_PLAN.md) | built |
 | "Deploy to a node", as a potential addition to the shared database document | `EDITOR_UI_PLAN.md`, "The browser node's shared database: potential additions", item 4 | not decided |
@@ -1047,6 +1047,38 @@ and downs (the upstream reporting hook of §11.4 for native nodes; the
 browser node's coordinator already routes all of its own), actors as
 lifelines grouped under their node, and a choice of what to trace,
 such as what one query spawns, much as Erlang's `seq_trace` (§13.7).
+
+### 11.10 The Studio's network drawing and the lab removed
+
+On 13 December 2026, on branch `claude-lw`, the Studio's Network tab lost
+its drawing of the network and the first lab (§11.8). The sequence
+diagram had shown more of what the nodes say to each other, and had
+already found protocol faults the dots never showed; the drawing and the
+lab added much to the tab, and to its code, for little use. The hub page
+keeps its drawing (`local-web-network.js`), with its dots.
+
+- **The nodes as a list.** A row per node the hub lists, and with the
+  token per node the launcher knows: a status dot in the hub page's
+  colours (dashed for a described node that does not run, faded for one
+  that runs but is no longer described), the port, the name, the
+  profile and the status. The hub comes first, then the nodes by port.
+  Choosing a row shows the same card as before, with the same actions.
+  The browser node is no longer listed: its card had no actions, and it
+  has its lifeline in the diagram.
+- **Find nodes** marks the rows it matches and fades the others, as it
+  lit the drawing's nodes.
+- **One view.** The list sits above the sequence diagram, which is always
+  shown, with its toggles and Clear; the switch and `wps.networkView` are
+  gone. The diagram asks the home node for the traffic itself, every half
+  second while the tab is shown, with the same rule for the first answer
+  (the last half minute only); `local-web-network.js` no longer loads in
+  the Studio.
+
+**Tests.** The Chrome test checks the list's rows, the cards and their
+actions through the rows, the marks of Find nodes, an `rpc/2` from the
+terminal to alpha that asks gamma in place of the lab's step, and the
+lifeline of the browser node in alpha's own Studio in place of its
+drawing.
 
 ## 12. Decisions and open questions
 

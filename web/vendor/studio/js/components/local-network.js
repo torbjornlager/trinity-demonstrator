@@ -1,19 +1,18 @@
-/* Web Prolog Studio: the local Prolog Web as a network, in a side tab
-   (docs/LOCAL_WEB_PLAN.md §11.6, slice 6).
+/* Web Prolog Studio: the local Prolog Web in a side tab (docs/LOCAL_WEB_PLAN.md
+   §11.6, slice 6; §11.10).
 
    On a page whose node belongs to a local Prolog Web (TrinityHost.localWebHub),
-   the Network tab draws the local hub's nodes, the browser node when this is
-   the home node's Studio, and the traffic between them, with the hub page's
-   script (local-web-network.js). Choosing a node shows a card with what the
-   hub knows of it, and actions: insert its address at the terminal's cursor,
-   open its shared database in the shared database pane (on the browser node),
-   and open its Studio. Opened with the launcher's admin token, the tab also
-   starts a new node in one click, and stops, starts, restarts a node and shows
-   its log.
+   the Network tab lists the local hub's nodes, each with its port, name,
+   profile and status, and draws their messages as a sequence diagram
+   (local-web-sequence.js). Choosing a node shows a card with what the hub
+   knows of it, and actions: insert its address at the terminal's cursor, open
+   its shared database in the shared database pane (on the browser node), and
+   open its Studio. Opened with the launcher's admin token, the tab also starts
+   a new node in one click, and stops, starts, restarts a node and shows its log.
 
    The hub is asked with queries, as the hub page asks it: discovery is a
    query against the hub's stateless API. Find nodes (slice 7) shows it: its
-   filters build a goal, the nodes that match it are lit in the network, and
+   filters build a goal, the nodes that match it are marked in the list, and
    Run in terminal runs it there as an rpc/2 to the hub, so the answers are
    ordinary bindings a user can go on with. */
 (function(root) {
@@ -31,9 +30,17 @@
     not_listed: {v: '--unreach', label: 'running, not listed'}
   };
 
-  // The network or the sequence diagram, as the reader last chose.
-  function storedView() {
-    try { return root.localStorage.getItem('wps.networkView') === 'sequence' ? 'sequence' : 'network'; } catch (e) { return 'network'; }
+  // A node's status, as the hub page shows it.
+  var STATUS = {
+    up:          {v: '--up',      label: 'up'},
+    unreachable: {v: '--unreach', label: 'unreachable'},
+    maintenance: {v: '--maint',   label: 'maintenance'},
+    unknown:     {v: '--unknown', label: 'status unknown'},
+    down:        {v: '--down',    label: 'down'}
+  };
+  function origin(url) { try { return new URL(url).origin; } catch (e) { return String(url || '').replace(/\/+$/, ''); } }
+  function port(url) {
+    try { var u = new URL(url); return u.port || (u.protocol === 'https:' ? '443' : u.protocol === 'http:' ? '80' : ''); } catch (e) { return ''; }
   }
 
   // The groups of messages the sequence diagram hides, as the reader last chose.
@@ -93,7 +100,7 @@
       return {rows: [], launched: [], answered: false, offline: false, selectedKey: '', tick: 0,
         busy: false, result: '', bad: false, log: '', logName: '',
         profile: '', status: '', provides: '', matches: null, matchError: false,
-        view: storedView(), seqHidden: storedHidden()};
+        seqHidden: storedHidden()};
     },
     computed: {
       filtering: function() { return filterGoal(this.filters).length > 0; },
@@ -123,12 +130,24 @@
         if (this.offline) return 'The local hub does not answer.';
         return nodes.length + (nodes.length === 1 ? ' node' : ' nodes') + ' on this machine, ' + up + ' up';
       },
-      card: function() {
+      // The nodes as listed: the hub first, then by port; each with how it looks and its status.
+      nodes: function() {
         this.tick;   // recomputed when the rows or the launcher's answer change
-        if (!this.selectedKey || !this.net) return null;
+        var self = this, lit = this.filtering && this.matches ? this.matches : null;
+        return this.netRows().map(function(r) {
+          var look = self.look(r), st = self.statusOf(r, look, STATUS[r.status] || STATUS.unknown);
+          var prof = r.profile && r.profile !== 'unknown' ? String(r.profile).toUpperCase() : '';
+          var name = r.id === 'n0' ? r.id + ' · hub' : r.id;
+          return {key: 'node:' + r.id, r: r, hub: r.id === 'n0', name: name, port: port(r.url), profile: prof,
+            status: st.label, color: 'var(' + st.v + ')', look: look,
+            mark: !lit ? '' : lit.indexOf(r.id) >= 0 ? 'match' : 'dim',
+            label: [name, st.label, prof, r.url ? r.url.replace(/^https?:\/\//, '') : ''].filter(Boolean).join(', ')};
+        }).sort(function(a, b) { return (b.hub - a.hub) || (+a.port || 0) - (+b.port || 0) || (a.r.id < b.r.id ? -1 : 1); });
+      },
+      card: function() {
         var key = this.selectedKey;
-        var point = this.net.points().pts.filter(function(p) { return p.key === key; })[0];
-        return point ? this.cardFor(point) : null;
+        var node = key ? this.nodes.filter(function(n) { return n.key === key; })[0] : null;
+        return node ? this.cardFor(node) : null;
       },
       canOpenShared: function() { return !!this.card && this.card.node && this.browserNode; },
       canAct: function() { return !!this.card && !!this.card.launched; },
@@ -140,15 +159,10 @@
         var self = this;
         if (!now) return;
         this.refresh();
-        this.$nextTick(function() { if (self.net) self.net.update(true); });
+        this.$nextTick(function() { if (self.seq) self.seq.redraw(); });
       },
-      selectedKey: function() { this.log = ''; this.logName = ''; if (this.net) this.net.update(); },
+      selectedKey: function() { this.log = ''; this.logName = ''; },
       filters: function() { this.findMatches(); },
-      view: function(v) {
-        try { root.localStorage.setItem('wps.networkView', v); } catch (e) {}
-        if (this.seq) this.seq.show(v === 'sequence');
-        if (v === 'network' && this.net) this.net.update(true);
-      },
       rows: function() { if (this.seq) this.seq.redraw(); },
       seqHidden: function(v) {
         try { root.localStorage.setItem('wps.networkSeqHidden', JSON.stringify(v)); } catch (e) {}
@@ -157,41 +171,23 @@
     },
     mounted: function() {
       var self = this;
-      var Net = root.LocalWebNetwork;
-      if (!Net) return;
       var Seq = root.LocalWebSequence;
       if (Seq) {
         this.seq = root.Vue.markRaw(Seq.create({
           box: this.$refs.stage,
           label: function(ep) { return self.endpointLabel(ep); },
           empty: function() { return 'No messages yet. Run a goal that talks to a node, and each message appears here in turn.'; },
-          hidden: this.seqHidden
+          hidden: this.seqHidden,
+          url: this.hub + '/local-web/traffic',
+          active: function() { return self.visible; }
         }));
-        this.seq.show(this.view === 'sequence');
       }
-      this.net = root.Vue.markRaw(Net.create({
-        stage: this.$refs.stage, svg: this.$refs.svg, traffic: this.$refs.traffic, count: this.$refs.count,
-        rows: function() { return self.netRows(); },
-        look: function(r) { return self.look(r); },
-        statusOf: function(r, look, st) { return self.statusOf(r, look, st); },
-        selected: function() { return self.selectedKey; },
-        onSelect: function(point) { self.selectedKey = point ? point.key : ''; },
-        trafficOn: function() { return self.visible; },
-        trafficUrl: this.hub + '/local-web/traffic',
-        home: Net.origin(this.hub),
-        self: function() { return self.browserNode; },
-        emptyText: function() { return self.offline ? 'The local hub does not answer.' : 'Asking the hub…'; },
-        onChange: function() { self.tick++; },
-        highlight: function() { return self.filtering && self.matches ? self.matches : null; },
-        onEvents: function(events) { if (self.seq) self.seq.add(events); }
-      }));
-      this.net.start();
       this.refresh();
     },
     beforeUnmount: function() {
       this.gone = true;
       root.clearTimeout(this.timer);
-      if (this.net) this.net.stop();
+      root.clearTimeout(this.findTimer);
       if (this.seq) this.seq.stop();
     },
     methods: {
@@ -218,7 +214,6 @@
           }
           if (status && Array.isArray(status.nodes)) self.launched = status.nodes;
           self.tick++;
-          if (self.net) self.net.update();
         }).then(function() {
           if (self.gone) return;
           self.timer = root.setTimeout(function() { self.refresh(); }, self.visible ? 3000 : 15000);
@@ -228,7 +223,7 @@
         if (r && r._ln) return r._ln;
         return this.launched.filter(function(n) { return n.hub_id === id; })[0] || null;
       },
-      // With the token, the nodes the launcher knows are drawn too, as on the hub page.
+      // With the token, the nodes the launcher knows are listed too, as the hub page draws them.
       netRows: function() {
         var rows = this.rows.slice(), listed = this.rows;
         if (!this.admin) return rows;
@@ -240,7 +235,6 @@
         return rows;
       },
       look: function(r) {
-        if (r.browser) return '';
         var n = this.launchedFor(r.id, r);
         if (!n) return '';
         if (!n.described) return 'orphan';
@@ -251,18 +245,10 @@
         var n = this.launchedFor(r.id, r), lst = (LAUNCH_STATE[n.state] || {label: n.state}).label;
         return {v: st.v, label: look === 'orphan' ? st.label + ' (no longer described)' : r._ln ? lst : st.label + ' (' + lst + ')'};
       },
-      cardFor: function(point) {
-        var r = point.r, Net = root.LocalWebNetwork;
-        if (r.browser) {
-          return {key: point.key, title: r.home ? 'The browser node' : 'A browser page', status: r.quiet ? 'quiet' : 'talking',
-            color: 'var(--link)', url: r.url, description: r.home ? 'SWI-Prolog in WebAssembly, in this tab: the terminal runs on it. ' +
-              'Nothing can connect to it; its queries, spawns and messages go out to the nodes.' : r.description,
-            node: false, provides: '', studio: '', launched: null, facts: ''};
-        }
-        var look = this.look(r), st = this.statusOf(r, look, Net.STATUS[r.status] || Net.STATUS.unknown);
-        var n = this.launchedFor(r.id, r);
+      cardFor: function(node) {
+        var r = node.r, n = this.launchedFor(r.id, r);
         var provides = (r.provides || []).slice().sort();
-        return {key: point.key, title: point.hub ? r.id + ' · the local hub' : r.id, status: st.label, color: 'var(' + st.v + ')',
+        return {key: node.key, title: node.hub ? r.id + ' · the local hub' : r.id, status: node.status, color: node.color,
           url: r.url, description: r.description || '', node: true,
           facts: [r.profile ? String(r.profile).toUpperCase() : '', r.auth, [r.implementation, r.version].filter(Boolean).join(' ')]
             .filter(Boolean).join(' · '),
@@ -313,13 +299,14 @@
           } else self.say(admin.reason(answer || {reason: 'no answer'}), true);
         });
       },
+      choose: function(node) { this.selectedKey = this.selectedKey === node.key ? '' : node.key; },
       close: function() { this.selectedKey = ''; },
-      // The nodes the filters match, asked of the hub, lit in the network.
+      // The nodes the filters match, asked of the hub, marked in the list.
       findMatches: function() {
         var self = this, conj = filterGoal(this.filters), asked;
         root.clearTimeout(this.findTimer);
         this.matches = null; this.matchError = false;
-        if (!conj.length) { if (this.net) this.net.update(); return; }
+        if (!conj.length) return;
         this.findTimer = root.setTimeout(function() {
           asked = self.findAsked = conj.join(', ');
           callJSON(self.hub, asked).then(function(rows) {
@@ -327,16 +314,15 @@
             self.matchError = !rows;
             self.matches = rows ? rows.map(function(d) { return unq(d.Id); })
               .filter(function(id, i, all) { return all.indexOf(id) === i; }) : [];
-            if (self.net) self.net.update();
           });
         }, 250);
       },
       // A lifeline's heading: the port, and the hub's name for the node; a browser node by its page's port.
       endpointLabel: function(ep) {
-        var Net = root.LocalWebNetwork, port = Net.port(ep.replace(/^browser:/, ''));
-        if (ep.indexOf('browser:') === 0) return {main: 'browser node', sub: port ? 'page on :' + port : ''};
-        var r = this.rows.filter(function(r) { return r.url && Net.origin(r.url) === ep; })[0];
-        return {main: port ? ':' + port : ep, sub: r ? (r.id === 'n0' ? 'hub' : r.id) : ''};
+        var pt = port(ep.replace(/^browser:/, ''));
+        if (ep.indexOf('browser:') === 0) return {main: 'browser node', sub: pt ? 'page on :' + pt : ''};
+        var r = this.rows.filter(function(r) { return r.url && origin(r.url) === ep; })[0];
+        return {main: pt ? ':' + pt : ep, sub: r ? (r.id === 'n0' ? 'hub' : r.id) : ''};
       },
       clearSequence: function() { if (this.seq) this.seq.clear(); },
       seqShows: function(group) { return this.seqHidden.indexOf(group) < 0; },
@@ -355,50 +341,14 @@
       title="Start a node on this machine with the next free name and port, and the ACTOR profile">New node</button>\
     <a :href="hubPage" target="_blank" rel="noopener" class="wps-network-hub" title="The hub page: the register, and the description of the local web">Hub page</a>\
   </div>\
-  <div class="wps-network-viewbar">\
-    <span class="wps-network-views" role="group" aria-label="View">\
-      <button type="button" id="network-view-network" :aria-pressed="view === \'network\' ? \'true\' : \'false\'" @click="view = \'network\'"\
-        title="The nodes round the hub, with dots for their messages">Network</button>\
-      <button type="button" id="network-view-sequence" :aria-pressed="view === \'sequence\' ? \'true\' : \'false\'" @click="view = \'sequence\'"\
-        title="The messages in turn: a lifeline for each node and browser node, an arrow for each message">Sequence</button>\
-    </span>\
-    <span v-if="view === \'sequence\'" class="wps-network-show">\
-    <span aria-hidden="true">Show</span>\
-    <span class="wps-network-views" role="group" aria-label="Show">\
-      <button type="button" id="network-seq-handshake" :aria-pressed="seqShows(\'handshake\') ? \'true\' : \'false\'" @click="toggleSeqGroup(\'handshake\')"\
-        title="Show or hide the handshake a browser node makes with each node it first talks to (transport_hello, transport_welcome)">Handshake</button>\
-      <button type="button" id="network-seq-io" :aria-pressed="seqShows(\'io\') ? \'true\' : \'false\'" @click="toggleSeqGroup(\'io\')"\
-        title="Show or hide terminal I/O: an actor\'s output and prompts, and their acknowledgements">I/O</button>\
-    </span>\
-    </span>\
-    <button v-if="view === \'sequence\'" type="button" id="network-seq-clear" @click="clearSequence" title="Start the sequence afresh">Clear</button>\
-  </div>\
-  <div class="wps-network-stage" :class="{sequence: view === \'sequence\'}" ref="stage">\
-    <svg ref="svg" id="studio-network" class="lwn-net" role="group" aria-label="The local nodes, round the hub" hidden></svg>\
-    <svg ref="traffic" id="studio-net-traffic" class="lwn-traffic" aria-hidden="true" hidden></svg>\
-    <div ref="count" class="lwn-count" id="studio-net-count" aria-live="off" hidden></div>\
-  </div>\
-  <wp-local-lab :hub="hub" :rows="rows" :admin="admin" :browser-node="browserNode" @query="$emit(\'query\', $event)"></wp-local-lab>\
-  <section class="wps-network-find" aria-labelledby="network-find-title">\
-    <div class="wps-network-find-head"><b id="network-find-title">Find nodes</b>\
-      <button v-if="filtering" type="button" class="wps-network-clear" id="network-clear" @click="clearFilters">Clear</button></div>\
-    <div class="wps-network-filters">\
-      <label>Profile<select id="network-profile" v-model="profile"><option value="">any</option>\
-        <option value="isobase">ISOBASE or more</option><option value="isotope">ISOTOPE or more</option><option value="actor">ACTOR</option></select></label>\
-      <label>Status<select id="network-status" v-model="status"><option value="">any</option><option value="up">up</option>\
-        <option value="down">down</option></select></label>\
-      <label class="wide">Provides<input id="network-provides" v-model="provides" type="text" list="network-provided"\
-        placeholder="a predicate, e.g. human/1, or a service" autocomplete="off" spellcheck="false"></label>\
-      <datalist id="network-provided"><option v-for="p in provided" :key="p" :value="p"></option></datalist>\
-    </div>\
-    <pre class="wps-network-goal" id="network-goal">?- {{ query }}</pre>\
-    <div class="wps-network-actions"><button type="button" class="primary" id="network-run" @click="runQuery"\
-      title="Run this goal in the terminal: an rpc/2 to the hub, whose answers are the nodes and their addresses">Run in terminal</button>\
-      <span class="wps-network-matches" id="network-matches" aria-live="polite">{{ matchText }}</span></div>\
-  </section>\
-  <div class="wps-network-key" aria-hidden="true"><span><i class="up"></i>node (colour = status)</span>\
-    <span><i class="spoke"></i>listed by the hub</span><span><i class="talk"></i>talking: violet out, green back</span></div>\
-  <p class="wps-network-hint" v-if="!card">Choose a node for what the hub knows of it.</p>\
+  <ul class="wps-network-nodes" id="network-nodes" aria-label="The local nodes">\
+    <li v-for="n in nodes" :key="n.key">\
+      <button type="button" class="wps-network-node" :class="[n.look, n.mark, {sel: n.key === selectedKey, hub: n.hub}]"\
+        :data-key="n.key" :aria-label="n.label" :aria-pressed="n.key === selectedKey ? \'true\' : \'false\'" :style="{\'--c\': n.color}" @click="choose(n)">\
+        <i aria-hidden="true"></i><span class="port">{{ n.port ? \':\' + n.port : \'\' }}</span><span class="name">{{ n.name }}</span>\
+        <span class="prof">{{ n.profile }}</span><span class="st">{{ n.status }}</span></button></li>\
+    <li v-if="!nodes.length" class="wps-network-none">{{ offline ? \'The local hub does not answer.\' : \'Asking the hub…\' }}</li>\
+  </ul>\
   <section class="wps-network-card" id="network-card" v-if="card" :aria-label="card.title">\
     <div class="wps-network-card-head"><b>{{ card.title }}</b>\
       <span class="wps-network-status" :style="{color: card.color}">{{ card.status }}</span>\
@@ -421,6 +371,37 @@
     <pre v-if="log" class="wps-network-log" id="network-log-text">{{ log }}</pre>\
   </section>\
   <p class="wps-network-result" :class="{\'wps-network-bad\': bad}" aria-live="polite" v-if="result">{{ result }}</p>\
+  <div class="wps-network-viewbar">\
+    <b class="wps-network-messages">Messages</b>\
+    <span class="wps-network-show">\
+    <span aria-hidden="true">Show</span>\
+    <span class="wps-network-views" role="group" aria-label="Show">\
+      <button type="button" id="network-seq-handshake" :aria-pressed="seqShows(\'handshake\') ? \'true\' : \'false\'" @click="toggleSeqGroup(\'handshake\')"\
+        title="Show or hide the handshake a browser node makes with each node it first talks to (transport_hello, transport_welcome)">Handshake</button>\
+      <button type="button" id="network-seq-io" :aria-pressed="seqShows(\'io\') ? \'true\' : \'false\'" @click="toggleSeqGroup(\'io\')"\
+        title="Show or hide terminal I/O: an actor\'s output and prompts, and their acknowledgements">I/O</button>\
+    </span>\
+    </span>\
+    <button type="button" id="network-seq-clear" @click="clearSequence" title="Start the sequence afresh">Clear</button>\
+  </div>\
+  <div class="wps-network-stage" ref="stage"></div>\
+  <section class="wps-network-find" aria-labelledby="network-find-title">\
+    <div class="wps-network-find-head"><b id="network-find-title">Find nodes</b>\
+      <button v-if="filtering" type="button" class="wps-network-clear" id="network-clear" @click="clearFilters">Clear</button></div>\
+    <div class="wps-network-filters">\
+      <label>Profile<select id="network-profile" v-model="profile"><option value="">any</option>\
+        <option value="isobase">ISOBASE or more</option><option value="isotope">ISOTOPE or more</option><option value="actor">ACTOR</option></select></label>\
+      <label>Status<select id="network-status" v-model="status"><option value="">any</option><option value="up">up</option>\
+        <option value="down">down</option></select></label>\
+      <label class="wide">Provides<input id="network-provides" v-model="provides" type="text" list="network-provided"\
+        placeholder="a predicate, e.g. human/1, or a service" autocomplete="off" spellcheck="false"></label>\
+      <datalist id="network-provided"><option v-for="p in provided" :key="p" :value="p"></option></datalist>\
+    </div>\
+    <pre class="wps-network-goal" id="network-goal">?- {{ query }}</pre>\
+    <div class="wps-network-actions"><button type="button" class="primary" id="network-run" @click="runQuery"\
+      title="Run this goal in the terminal: an rpc/2 to the hub, whose answers are the nodes and their addresses">Run in terminal</button>\
+      <span class="wps-network-matches" id="network-matches" aria-live="polite">{{ matchText }}</span></div>\
+  </section>\
 </div>'
   };
 }(typeof window !== 'undefined' ? window : this));
