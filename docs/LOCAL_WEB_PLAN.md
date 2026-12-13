@@ -1096,7 +1096,7 @@ keeps its drawing (`local-web-network.js`), with its dots.
   page's dots keep the reported direction. Output reaches a browser node
   as a `browser_io_request`, which its `browser_io_reply` acknowledges,
   so there it is a request.
-- **Even rows.** Every arrow has a row of the same height, 36 pixels. A
+- **Even rows.** Every arrow has a row of the same height, 29 pixels. A
   pause of more than 200 ms no longer takes a row of its own, which had
   spread the arrows unevenly: its dotted line runs midway between the
   arrow before it and the next arrow's label, and its length stands in

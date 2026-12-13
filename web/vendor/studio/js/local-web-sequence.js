@@ -34,7 +34,7 @@
 }(typeof window !== 'undefined' ? window : this, function(root) {
   'use strict';
 
-  var MAX = 500, ROW = 36, HEAD = 36, PAD = 10, GAP_MS = 200, RECENT_MS = 30000, SPAN = 0.75;
+  var MAX = 500, ROW = 29, HEAD = 36, PAD = 10, GAP_MS = 200, RECENT_MS = 30000, SPAN = 0.75;
 
   // The groups of messages a reader can hide, by the protocol's names for them.
   var GROUPS = {
