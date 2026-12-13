@@ -1072,7 +1072,14 @@ keeps its drawing (`local-web-network.js`), with its dots.
   gone. The diagram asks the home node for the traffic itself, every half
   second while the tab is shown, with the same rule for the first answer
   (the last half minute only); `local-web-network.js` no longer loads in
-  the Studio.
+  the Studio. Its outer lifelines are three quarters of the width apart,
+  centred, rather than each lifeline in the middle of an equal share,
+  which left two nodes only half the width apart; with five or more
+  lifelines the equal shares are wider and still apply. An arrow's label
+  is what the message carries, as the node reported it
+  (`spawned(pid@:3098)`, `pid@:3098 ! pong`, `output("Ping finished.")`),
+  shortened with an ellipsis to the arrow's length; the tooltip keeps all
+  of it. A message with nothing to say is labelled with its kind.
 
 **Tests.** The Chrome test checks the list's rows, the cards and their
 actions through the rows, the marks of Find nodes, an `rpc/2` from the

@@ -28,7 +28,7 @@
 }(typeof window !== 'undefined' ? window : this, function(root) {
   'use strict';
 
-  var MAX = 500, ROW = 22, HEAD = 36, PAD = 10, GAP_MS = 200, SAME_MS = 60, RECENT_MS = 30000;
+  var MAX = 500, ROW = 22, HEAD = 36, PAD = 10, GAP_MS = 200, SAME_MS = 60, RECENT_MS = 30000, SPAN = 0.75;
 
   // The groups of messages a reader can hide, by the protocol's names for them.
   var GROUPS = {
@@ -124,6 +124,30 @@
     (o.hidden || []).forEach(function(g) { hidden[g] = true; });
     injectStyle(doc);
 
+    // An arrow's label is what the message carries, shortened to the room it has.
+    var measurer = null, fitted = new Map();
+    function textWidth(t) {
+      if (!measurer) {
+        measurer = doc.createElement('canvas').getContext('2d');
+        if (measurer) measurer.font = '10.5px ' + (win.getComputedStyle(el).getPropertyValue('--font-ui') || 'sans-serif');
+      }
+      return measurer ? measurer.measureText(t).width : t.length * 6;
+    }
+    function fit(t, room) {
+      room = Math.floor(room);
+      var key = room + '|' + t;
+      if (fitted.has(key)) return fitted.get(key);
+      var out = t;
+      if (textWidth(t) > room) {
+        var lo = 0, hi = t.length;
+        while (lo < hi) { var mid = (lo + hi + 1) >> 1; if (textWidth(t.slice(0, mid) + '…') <= room) lo = mid; else hi = mid - 1; }
+        out = lo ? t.slice(0, lo) + '…' : '…';
+      }
+      if (fitted.size > 4000) fitted.clear();
+      fitted.set(key, out);
+      return out;
+    }
+
     var el = doc.createElement('div');
     el.className = 'lws';
     el.innerHTML = '<div class="lws-head"></div><div class="lws-body"></div><div class="lws-empty"></div>';
@@ -155,11 +179,14 @@
       emptyEl.hidden = cols.length > 0;
       emptyEl.textContent = events.length ? 'The ' + events.length + ' messages so far are all hidden.' :
         o.empty ? o.empty() : 'No messages yet.';
-      var colW = (W - 2 * PAD) / Math.max(1, cols.length), x = {};
-      cols.forEach(function(ep, i) { x[ep] = PAD + colW * (i + 0.5); });
+      // The outer lifelines are SPAN of the width apart, centred; with many, as far apart as
+      // equal shares of the width put them, so that the headings still fit.
+      var n = cols.length, inner = W - 2 * PAD, x = {};
+      var span = n > 1 ? inner * Math.max(SPAN, (n - 1) / n) : 0, colW = n > 1 ? span / (n - 1) : inner;
+      cols.forEach(function(ep, i) { x[ep] = PAD + (inner - span) / 2 + colW * i; });
       var headHtml = cols.map(function(ep) {
         var l = o.label ? o.label(ep) : {main: ep, sub: ''};
-        return '<div class="lws-col" style="left:' + x[ep].toFixed(1) + 'px;max-width:' + Math.max(40, colW - 4).toFixed(0) +
+        return '<div class="lws-col" style="left:' + x[ep].toFixed(1) + 'px;max-width:' + Math.max(40, Math.min(colW, 2 * Math.min(x[ep], W - x[ep])) - 4).toFixed(0) +
           'px" title="' + esc(ep.replace(/^browser:/, 'browser node at ')) + '"><b>' + esc(l.main) + '</b><span>' + esc(l.sub || ' ') + '</span></div>';
       }).join('');
       if (headHtml !== shownHead) { head.innerHTML = headHtml; shownHead = headHtml; }
@@ -175,13 +202,17 @@
         }
         y += ROW;
         var e = it.e, cls = e.dir === 'rep' ? 'rep' : 'req', x1 = x[e.from], x2 = x[e.to];
-        var label = esc(e.kind) + (it.n > 1 ? ' <tspan class="n">×' + it.n + '</tspan>' : '');
-        // What the message carries, as the node reported it (spawn(ping(30, pid@:3061)), pid@:3063 ! pong).
+        // What the message carries, as the node reported it (spawn(ping(30, pid@:3061)), pid@:3063 ! pong),
+        // as much of it as fits along the arrow, or beside a node's arrow to itself; all of it in the tooltip.
+        var said = e.what || e.kind, count = it.n > 1 ? ' ×' + it.n : '';
+        var room = (e.from === e.to ? W - x1 - Math.min(18, colW / 2 - 4) - 10 : Math.abs(x2 - x1) - 14) - (count ? textWidth(count) : 0);
+        var cut = fit(said, Math.max(24, room));
+        var label = esc(cut) + (count ? ' <tspan class="n">' + count.slice(1) + '</tspan>' : '');
         var title = '<title>' + esc((e.what || e.kind) + (it.n > 1 ? '  ×' + it.n : '')) + '</title>';
         out += '<g class="lws-msg ' + cls + '" data-kind="' + esc(e.kind) + '" data-from="' + esc(e.from) + '" data-to="' + esc(e.to) + '">' + title;
         if (e.from === e.to) {
           var r = Math.min(18, colW / 2 - 4);
-          out += '<rect class="hit" x="' + (x1 - 2).toFixed(1) + '" y="' + (y - 14) + '" width="' + (r + 8 + 7 * e.kind.length).toFixed(1) + '" height="20"/>' +
+          out += '<rect class="hit" x="' + (x1 - 2).toFixed(1) + '" y="' + (y - 14) + '" width="' + (r + 8 + textWidth(cut + count)).toFixed(1) + '" height="20"/>' +
             '<path d="M' + x1.toFixed(1) + ',' + (y - 8) + ' h' + r.toFixed(1) + ' v10 h' + (-r + 6).toFixed(1) + '"/>' +
             '<path class="lws-head-' + cls + '" style="stroke:none" d="M' + (x1 + 1).toFixed(1) + ',' + (y + 2) + ' l6,-3.5 v7 z"/>' +
             '<text x="' + (x1 + r + 4).toFixed(1) + '" y="' + (y - 1) + '">' + label + '</text>';
