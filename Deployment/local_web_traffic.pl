@@ -104,8 +104,12 @@ traffic_event_(From0, To0, Kind0, Dir, Content) :-
     ->  What = What0
     ;   What = ''
     ),
+    % In milliseconds, to the microsecond: the nodes of a local web share this
+    % machine's clock, and a message is noted before it is sent and its reply
+    % after it arrived, so the times order them as they happened, even
+    % within a millisecond, whichever node reports first.
     get_time(Now),
-    Time is round(Now * 1000),
+    Time is round(Now * 1000000) / 1000.0,
     max_batch(Max),
     with_mutex(local_web_traffic,
                (   aggregate_all(count, pending(_, _), N), N >= Max

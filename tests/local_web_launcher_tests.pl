@@ -350,6 +350,18 @@ test(events_are_noted_once_per_message) :-
     assertion(Es == ['http://localhost:3061'-'http://localhost:3062'-rpc-req,
                      'http://localhost:3061'-'http://localhost:3061'-rpc-req]).
 
+test(event_times_are_milliseconds_to_the_microsecond) :-
+    retractall(local_web_traffic:pending(_, _)),
+    get_time(T0),
+    local_web_traffic:traffic_event(self, 'http://localhost:3062/call?x', rpc, req),
+    local_web_traffic:traffic_event(self, 'http://localhost:3062/call?x', rpc, req),
+    findall(T, local_web_traffic:pending(_, event(_, _, _, _, T, _)), [T1, T2]),
+    retractall(local_web_traffic:pending(_, _)),
+    assertion(float(T1)),
+    assertion(abs(T1 - T0 * 1000) < 1000),
+    assertion(T1 < T2),
+    assertion(T2 - T1 < 1000).
+
 test(the_home_node_keeps_the_latest) :-
     numlist(1, 2005, Ns),
     findall(event('http://localhost:3061', 'http://localhost:3062', send, req, N), member(N, Ns), Events),
@@ -363,6 +375,8 @@ test(the_home_node_keeps_the_latest) :-
 
 test(a_report_is_checked) :-
     assertion(local_web_launcher:valid_event(_{from:"a", to:"b", kind:"send", dir:"req", t:1})),
+    assertion(local_web_launcher:valid_event(_{from:"a", to:"b", kind:"send", dir:"req", t:1797186893109.123})),
+    assertion(\+ local_web_launcher:valid_event(_{from:"a", to:"b", kind:"send", dir:"req", t:"1"})),
     assertion(\+ local_web_launcher:valid_event(_{from:"a", to:"b", kind:"send", dir:"sideways", t:1})),
     assertion(\+ local_web_launcher:valid_event(_{from:"a", to:"b", kind:"send", dir:"req"})),
     assertion(\+ local_web_launcher:valid_event(_{from:1, to:"b", kind:"send", dir:"req", t:1})),

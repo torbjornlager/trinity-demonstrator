@@ -1,11 +1,17 @@
 /* The local Prolog Web's traffic as a sequence diagram (docs/LOCAL_WEB_PLAN.md
    §10 thread 3, §11.9): a lifeline for each endpoint that talked, the browser
    nodes first and then the nodes by port, and an arrow for each message the
-   nodes report, in the order of their times, named by the protocol's own
-   message (spawn, spawned, send, monitor, down, rpc, answer, ...);
-   its tooltip says what it carries, as the node reported it.
-   Requests are violet and solid, replies green and dashed, as the network's
-   dots are; a node calling itself is a loop on its lifeline. A pause of more
+   nodes report, in the order of their times, labelled with what it carries
+   as the node reported it (spawned(pid@:3098), pid@:3098 ! pong), cut to
+   the arrow's length; its tooltip has all of it.
+   An arrow's style says what the message is, by its kind, whichever side
+   sends it: a request that starts something (spawn, send, rpc, exit, a
+   prompt for input, ...) is violet and solid; a reply to an earlier message
+   (spawned, answer, success, browser_io_reply, transport_welcome, ...) green
+   and dashed; a notice that answers nothing (down, output, halted) blue and
+   dotted. A kind not listed here is drawn as a request. Colour and line say
+   the same, so the diagram reads without colour, and a key below it says
+   which is which. A node calling itself is a loop on its lifeline. A pause of more
    than 200 ms between two messages is shown with its length.
    Two groups of messages can be hidden, to leave the protocol's own picture:
    the handshake a browser node makes with each node it first talks to, and
@@ -20,7 +26,7 @@
    half minute's are kept: the home node remembers more.
 
    No framework. It brings its own styles, in the page's colour variables:
-   --link, --accent, --panel, --fg, --muted, --line, --font-ui. */
+   --link, --accent, --maint, --panel, --fg, --muted, --line, --font-ui. */
 (function(root, factory) {
   var api = factory(root);
   if (typeof module === 'object' && module.exports) module.exports = api;
@@ -28,7 +34,7 @@
 }(typeof window !== 'undefined' ? window : this, function(root) {
   'use strict';
 
-  var MAX = 500, ROW = 22, HEAD = 36, PAD = 10, GAP_MS = 200, SAME_MS = 60, RECENT_MS = 30000, SPAN = 0.75;
+  var MAX = 500, ROW = 36, HEAD = 36, PAD = 10, GAP_MS = 200, RECENT_MS = 30000, SPAN = 0.75;
 
   // The groups of messages a reader can hide, by the protocol's names for them.
   var GROUPS = {
@@ -36,6 +42,15 @@
     io: ['browser_io_request', 'browser_io_reply', 'io_request', 'io_reply', 'output', 'prompt',
          'toplevel_respond', 'responded']
   };
+  // What a message is, by its kind: a reply to an earlier message, a notice that answers
+  // nothing, or else a request that starts something. Which side sends it does not matter.
+  var REPLIES = ['spawned', 'answer', 'success', 'failure', 'error', 'timeout', 'transport_welcome', 'transport_error',
+    'browser_io_reply', 'browser_io_result', 'io_reply', 'toplevel_respond', 'toplevel_reply', 'responded'];
+  var NOTICES = ['down', 'toplevel_down', 'output', 'halted', 'statechart_trace'];
+  function classOf(kind) {
+    kind = String(kind);
+    return REPLIES.indexOf(kind) >= 0 ? 'rep' : NOTICES.indexOf(kind) >= 0 ? 'note' : 'req';
+  }
   function groupOf(kind) {
     for (var g in GROUPS) if (GROUPS[g].indexOf(String(kind)) >= 0) return g;
     return null;
@@ -54,14 +69,26 @@
     '.lws-msg line,.lws-msg path{fill:none;stroke-width:1.6}',
     '.lws-msg.req line,.lws-msg.req path{stroke:var(--link)}',
     '.lws-msg.rep line,.lws-msg.rep path{stroke:var(--accent);stroke-dasharray:5 3}',
+    '.lws-msg.note line,.lws-msg.note path{stroke:var(--maint,var(--muted));stroke-dasharray:1.5 3;stroke-linecap:round}',
     '.lws-msg text{font:10.5px var(--font-ui);fill:var(--fg);paint-order:stroke;stroke:var(--panel);stroke-width:3px;stroke-linejoin:round}',
-    '.lws-msg .n{fill:var(--muted)}',
     // An arrow can be hovered along a wide band, and thickens when it is; its tooltip gives its time.
     '.lws .lws-msg .hit{stroke:transparent;stroke-width:16;stroke-dasharray:none;fill:transparent;pointer-events:all}',
     '.lws .lws-msg:hover line:not(.hit),.lws .lws-msg:hover path:not(.hit){stroke-width:2.8}',
     '.lws .lws-msg:hover text{font-weight:650}',
     '.lws-msg path.lws-head-req{fill:var(--link)}',
     '.lws-msg path.lws-head-rep{fill:var(--accent)}',
+    '.lws-msg path.lws-head-note{fill:var(--maint,var(--muted))}',
+    '.lws-key{flex:none;display:flex;flex-wrap:wrap;gap:2px 14px;padding:5px 10px;border-top:1px solid var(--line);' +
+      'color:var(--muted);font:11px var(--font-ui)}',
+    '.lws-key span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}',
+    '.lws-key svg{flex:none}',
+    '.lws-key .req line{stroke:var(--link)}',
+    '.lws-key .rep line{stroke:var(--accent);stroke-dasharray:5 3}',
+    '.lws-key .note line{stroke:var(--maint,var(--muted));stroke-dasharray:1.5 3;stroke-linecap:round}',
+    '.lws-key line{stroke-width:1.6}',
+    '.lws-key .req path{fill:var(--link)}',
+    '.lws-key .rep path{fill:var(--accent)}',
+    '.lws-key .note path{fill:var(--maint,var(--muted))}',
     '.lws-gap line{stroke:var(--line);stroke-width:1;stroke-dasharray:1 3}',
     '.lws-gap text{font:10px var(--font-ui);fill:var(--muted);paint-order:stroke;stroke:var(--panel);stroke-width:3px}',
     '.lws-empty{position:absolute;left:0;right:0;top:40%;text-align:center;color:var(--muted);font:12px var(--font-ui);padding:0 16px}',
@@ -93,18 +120,14 @@
     return portOf(a) - portOf(b) || (a < b ? -1 : a > b ? 1 : 0);
   }
 
-  // The messages to draw: in time order, a run of the same message (kind and content) within SAME_MS as one
-  // arrow with a count, and a pause before a message that comes more than GAP_MS after the last.
+  // The messages to draw: each its own arrow, in time order, and a pause before a message that
+  // comes more than GAP_MS after the last. Two alike are two arrows: a run of the same message may
+  // be rounds of a protocol, such as ping-pong's pings with the pongs between them.
   function items(events) {
     var out = [], prev = null;
     events.forEach(function(e) {
-      var last = out[out.length - 1];
-      if (last && last.type === 'msg' && last.e.from === e.from && last.e.to === e.to && last.e.kind === e.kind &&
-          last.e.dir === e.dir && (last.e.what || '') === (e.what || '') && e.t - last.end <= SAME_MS) {
-        last.n++; last.end = e.t; prev = e; return;
-      }
       if (prev && e.t - prev.t > GAP_MS) out.push({type: 'gap', ms: e.t - prev.t});
-      out.push({type: 'msg', e: e, n: 1, end: e.t});
+      out.push({type: 'msg', e: e});
       prev = e;
     });
     return out;
@@ -150,7 +173,15 @@
 
     var el = doc.createElement('div');
     el.className = 'lws';
-    el.innerHTML = '<div class="lws-head"></div><div class="lws-body"></div><div class="lws-empty"></div>';
+    var keyLine = function(cls, words, what) {
+      return '<span class="' + cls + '" title="' + what + '"><svg width="26" height="8" aria-hidden="true"><line x1="1" x2="18" y1="4" y2="4"/>' +
+        '<path d="M25,4 l-7,-3.5 v7 z"/></svg>' + words + '</span>';
+    };
+    el.innerHTML = '<div class="lws-head"></div><div class="lws-body"></div><div class="lws-empty"></div>' +
+      '<div class="lws-key">' +
+      keyLine('req', 'request', 'A message that starts something: spawn, send, rpc, exit, monitor, a prompt for input') +
+      keyLine('rep', 'reply', 'An answer to an earlier message: spawned, answer, success, failure, a reply to a prompt') +
+      keyLine('note', 'notice', 'A message that answers nothing: down, output, halted') + '</div>';
     o.box.appendChild(el);
     var head = el.firstChild, body = head.nextSibling, emptyEl = body.nextSibling;
 
@@ -191,28 +222,30 @@
       }).join('');
       if (headHtml !== shownHead) { head.innerHTML = headHtml; shownHead = headHtml; }
 
-      var y = 6, out = '';
+      // Every arrow has a row of the same height. A pause takes no row of its own: its dotted
+      // line runs between the arrow before it and this arrow's label, and its length stands left of the lifelines.
+      var y = 6, out = '', pause = 0;
       items(list).forEach(function(it) {
-        if (it.type === 'gap') {
-          y += 14;
-          out += '<g class="lws-gap"><line x1="0" x2="' + W + '" y1="' + (y - 4) + '" y2="' + (y - 4) + '"/><text x="4" y="' + y + '">' +
-            seconds(it.ms) + '</text></g>';
-          y += 4;
-          return;
-        }
+        if (it.type === 'gap') { pause = it.ms; return; }
         y += ROW;
-        var e = it.e, cls = e.dir === 'rep' ? 'rep' : 'req', x1 = x[e.from], x2 = x[e.to];
+        if (pause) {
+          var py = y - ROW + Math.round((ROW - 14) / 2);
+          out += '<g class="lws-gap"><line x1="0" x2="' + W + '" y1="' + py + '" y2="' + py + '"/><text x="3" y="' + (py + 4) + '">' +
+            seconds(pause) + '</text></g>';
+          pause = 0;
+        }
+        var e = it.e, cls = classOf(e.kind), x1 = x[e.from], x2 = x[e.to];
         // What the message carries, as the node reported it (spawn(ping(30, pid@:3061)), pid@:3063 ! pong),
         // as much of it as fits along the arrow, or beside a node's arrow to itself; all of it in the tooltip.
-        var said = e.what || e.kind, count = it.n > 1 ? ' ×' + it.n : '';
-        var room = (e.from === e.to ? W - x1 - Math.min(18, colW / 2 - 4) - 10 : Math.abs(x2 - x1) - 14) - (count ? textWidth(count) : 0);
+        var said = e.what || e.kind;
+        var room = e.from === e.to ? W - x1 - Math.min(18, colW / 2 - 4) - 10 : Math.abs(x2 - x1) - 14;
         var cut = fit(said, Math.max(24, room));
-        var label = esc(cut) + (count ? ' <tspan class="n">' + count.slice(1) + '</tspan>' : '');
-        var title = '<title>' + esc((e.what || e.kind) + (it.n > 1 ? '  ×' + it.n : '')) + '</title>';
+        var label = esc(cut);
+        var title = '<title>' + esc(said) + '</title>';
         out += '<g class="lws-msg ' + cls + '" data-kind="' + esc(e.kind) + '" data-from="' + esc(e.from) + '" data-to="' + esc(e.to) + '">' + title;
         if (e.from === e.to) {
           var r = Math.min(18, colW / 2 - 4);
-          out += '<rect class="hit" x="' + (x1 - 2).toFixed(1) + '" y="' + (y - 14) + '" width="' + (r + 8 + textWidth(cut + count)).toFixed(1) + '" height="20"/>' +
+          out += '<rect class="hit" x="' + (x1 - 2).toFixed(1) + '" y="' + (y - 14) + '" width="' + (r + 8 + textWidth(cut)).toFixed(1) + '" height="20"/>' +
             '<path d="M' + x1.toFixed(1) + ',' + (y - 8) + ' h' + r.toFixed(1) + ' v10 h' + (-r + 6).toFixed(1) + '"/>' +
             '<path class="lws-head-' + cls + '" style="stroke:none" d="M' + (x1 + 1).toFixed(1) + ',' + (y + 2) + ' l6,-3.5 v7 z"/>' +
             '<text x="' + (x1 + r + 4).toFixed(1) + '" y="' + (y - 1) + '">' + label + '</text>';
@@ -273,5 +306,5 @@
     };
   }
 
-  return {create: create, items: items, columnOrder: columnOrder, groups: GROUPS, groupOf: groupOf, portOf: portOf};
+  return {create: create, items: items, columnOrder: columnOrder, groups: GROUPS, groupOf: groupOf, classOf: classOf, portOf: portOf};
 }));

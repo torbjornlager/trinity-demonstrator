@@ -1311,7 +1311,8 @@ drop_continuation(Bs, Bs).
 %!  traffic_add(+Source, +Events, +Dropped) is det.
 %
 %   Keep the events a node reported (local_web_traffic.pl): terms
-%   event(From, To, Kind, Dir, TimeMs, What), What being what the message
+%   event(From, To, Kind, Dir, TimeMs, What), TimeMs to the microsecond
+%   (a float, or an integer from an older node), What being what the message
 %   carries ('' for nothing; event/5 has none). Only the latest
 %   max_traffic/1 are kept.
 traffic_add(Source, Events, Dropped) :-
@@ -1394,7 +1395,7 @@ valid_event(E) :-
     forall(member(K, [from, to, kind, dir]),
            ( get_dict(K, E, V), string(V), string_length(V, L), L =< 200 )),
     get_dict(dir, E, Dir), memberchk(Dir, ["req", "rep"]),
-    get_dict(t, E, T), integer(T),
+    get_dict(t, E, T), number(T),
     (   get_dict(what, E, What)
     ->  string(What), string_length(What, WL), WL =< 200
     ;   true

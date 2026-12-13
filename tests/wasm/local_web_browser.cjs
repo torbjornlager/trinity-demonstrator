@@ -668,6 +668,11 @@ async function studioNetwork(context, errors, token) {
   await studio.waitForFunction(() => ['transport_hello', 'transport_welcome', 'spawn', 'spawned', 'browser_io_request', 'browser_io_reply', 'down']
     .every(k => document.querySelector('.lws-msg[data-kind="' + k + '"]')), null, {timeout: 15000});
   await ready(studio);
+  // An arrow's style says what the message is, whichever side sends it.
+  const style = await studio.evaluate(() => Object.fromEntries(['spawn', 'spawned', 'browser_io_request', 'browser_io_reply', 'down', 'rpc', 'answer']
+    .map(k => [k, ['req', 'rep', 'note'].filter(c => document.querySelector('.lws-msg[data-kind="' + k + '"]').classList.contains(c)).join()])));
+  assert.deepEqual(style, {spawn: 'req', spawned: 'rep', browser_io_request: 'req', browser_io_reply: 'rep', down: 'note', rpc: 'req', answer: 'rep'});
+  assert.equal(await studio.$$eval('.lws-key span', ss => ss.map(s => s.textContent).join(' ')), 'request reply notice');
   await studio.click('#network-seq-handshake');
   await studio.waitForFunction(() => !document.querySelector('.lws-msg[data-kind^="transport_"]'), null, {timeout: 5000});
   assert.equal(await shows('#network-seq-handshake'), 'false');
@@ -683,7 +688,7 @@ async function studioNetwork(context, errors, token) {
   await studio.click('#network-seq-handshake');
   await studio.click('#network-seq-io');
   assert.deepEqual(JSON.parse(await studio.evaluate(() => localStorage.getItem('wps.networkSeqHidden'))), []);
-  row('the sequence diagram can hide the handshake and terminal I/O, and keeps the choice');
+  row('arrows are requests, replies or notices by kind, with a key; the handshake and terminal I/O can be hidden, and the choice is kept');
 
   await studio.click('#network-seq-clear');
   await studio.waitForFunction(() => !document.querySelector('.lws-msg') && !document.querySelector('.lws-empty').hidden, null, {timeout: 5000});

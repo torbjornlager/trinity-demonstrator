@@ -652,7 +652,7 @@ directions are for this machine only: a request must name a loopback
 host and come from a loopback address, and a report must carry its
 node's token. An event is `{from, to, kind, dir, t}`: two endpoints, the
 message's kind (`rpc`, `spawn`, `send`, `answer`, `down`, ...), `req` or
-`rep`, and the time in milliseconds.
+`rep`, and the time in milliseconds (to the microsecond since §11.10).
 
 **What a launched node also gets.** The browser node's remote spawn opens
 a WebSocket from its page's origin, which a node refuses by default
@@ -947,9 +947,9 @@ dots, in order. On branch `claude-lw`.
   message, named by the protocol's own message (`transport_hello`,
   `spawn`, `spawned`, `send`, `browser_io_request`,
   `down`, `rpc`, `answer`, ...): requests violet and solid, replies
-  green and dashed, as the dots are, and a call to itself as a loop on
+  green and dashed, as the dots are (by kind since §11.10), and a call to itself as a loop on
   the lifeline. A run of the same message within 60 ms is one arrow
-  with a count, a pause of more than 200 ms is shown with its length,
+  with a count (until §11.10), a pause of more than 200 ms is shown with its length,
   and an arrow thickens when hovered, along a band wide enough to find. The view is redrawn
   only when it changes, so the tab's refresh of the hub's rows every 3 s
   leaves a tooltip be.
@@ -1080,6 +1080,39 @@ keeps its drawing (`local-web-network.js`), with its dots.
   (`spawned(pid@:3098)`, `pid@:3098 ! pong`, `output("Ping finished.")`),
   shortened with an ellipsis to the arrow's length; the tooltip keeps all
   of it. A message with nothing to say is labelled with its kind.
+- **What an arrow is.** The line's style says what the message is, by
+  its kind, not by which side sends it, which was the `req`/`rep` the
+  nodes report (whether it travels from the side that opened the
+  connection or back over it). That made output and `down` look like
+  replies, and a browser's `browser_io_reply` look like a request. Now a
+  request that starts something (`spawn`, `send`, `rpc`, `exit`,
+  `browser_io_request`, `transport_hello`, ...) is violet and solid, a
+  reply to an earlier one (`spawned`, `answer`, `success`, `failure`,
+  `browser_io_reply`, `transport_welcome`, `responded`, ...) green and
+  dashed, and a notice that answers nothing (`down`, `output`, `halted`)
+  blue and dotted; an unknown kind is a request. Colour and line say the
+  same, so the diagram reads without colour, as UML's solid call and
+  dashed return do; a key below the diagram names the three. The hub
+  page's dots keep the reported direction. Output reaches a browser node
+  as a `browser_io_request`, which its `browser_io_reply` acknowledges,
+  so there it is a request.
+- **Even rows.** Every arrow has a row of the same height, 36 pixels. A
+  pause of more than 200 ms no longer takes a row of its own, which had
+  spread the arrows unevenly: its dotted line runs midway between the
+  arrow before it and the next arrow's label, and its length stands in
+  the margin left of the lifelines.
+- **Every message its own arrow, in the order it happened.** A run of
+  the same message within 60 ms was one arrow with a count, "×2". In a
+  ping-pong without pauses that joined two rounds' pings, because the
+  pong between them had come out after them: times were whole
+  milliseconds, so within one the order was that in which the nodes'
+  reports reached the home node. Now each node notes the time in
+  milliseconds to the microsecond (`local_web_traffic.pl`; the launcher
+  takes any number), and the diagram merges nothing. The nodes of a
+  local web share one clock, and a message is noted before it is sent
+  and its reply after it arrived, so the times order cause before
+  effect. Three runs of a ping-pong without pauses between alpha and
+  beta drew ping and pong in turn throughout.
 
 **Tests.** The Chrome test checks the list's rows, the cards and their
 actions through the rows, the marks of Find nodes, an `rpc/2` from the
