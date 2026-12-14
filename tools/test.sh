@@ -187,6 +187,10 @@ wasm_checks () {
         echo "!!! Tier WASM shared examples FAILED"
         FAILED=1
     fi
+    if ! node tests/wasm/wp_client_program_examples.cjs; then
+        echo "!!! Tier WASM program examples FAILED"
+        FAILED=1
+    fi
     if ! node tests/wasm/wp_client_output_format.cjs; then
         echo "!!! Tier WASM shared output format FAILED"
         FAILED=1

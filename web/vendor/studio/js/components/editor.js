@@ -86,7 +86,7 @@
     var text;
     if (!recovered) {
       text = options.newText ? options.newText() : '';
-      return {name: options.defaultName, source: text, text: text, draft: false};
+      return {name: options.defaultName, source: text, text: text, draft: false, fresh: true};
     }
     return {name: recovered.name, source: recovered.source,
       text: recovered.draft === null ? recovered.source : recovered.draft, draft: recovered.draft !== null};
@@ -115,9 +115,10 @@
     },
     // mode-changed: 'prolog' or 'statechart'. chart-text: the SXML document's
     // text, soon after it changes. show-problem: a problem was chosen.
-    // chart-cursor: the cursor's offset in the SXML document.
+    // chart-cursor: the cursor's offset in the SXML document. program-text:
+    // the Web Prolog document's {name, text}, soon after a change, for the Runner.
     emits: ['document-changed', 'set-view', 'set-split', 'resize-source', 'toggle-shared', 'resize-shared',
-      'mode-changed', 'chart-text', 'chart-name', 'show-problem', 'chart-cursor'],
+      'mode-changed', 'chart-text', 'chart-name', 'show-problem', 'chart-cursor', 'program-text'],
     data: function() {
       var mode = MODES[this.initialMode] ? this.initialMode : 'prolog';
       return Object.assign(actions.data(MODES[mode]), {
@@ -180,7 +181,10 @@
       codeColoring: function() { this.applyCodeColoring(); },
       sxmlColoring: function() { this.applyCodeColoring(); },
       kind: function() { this.applyCodeColoring(); },
-      name: function(name) { this.$emit('document-changed', name); },
+      name: function(name) {
+        this.$emit('document-changed', name);
+        if (!this.chartMode && this.editor) this.emitProgramText(true);
+      },
       chartName: function(name) { this.$emit('chart-name', name); },
       view: function() { this.refreshSoon(); },
       split: function() { this.refreshSoon(); },
@@ -215,6 +219,8 @@
       this.stash = root.Vue.markRaw({name: other.name, source: other.source, handle: null,
         doc: root.CodeMirror.Doc(other.text, null)});
       this.otherName = other.name;
+      // No Web Prolog document was kept from an earlier visit: the page may open an example.
+      this.freshProgram = !!prolog.fresh && !migrated;
       this.otherDirty = docs.isDirty({name: other.name, source: other.source}, other.text);
       this.editor = root.Vue.markRaw(root.CodeMirror(this.$refs.host, {
         value: root.CodeMirror.Doc(active.text, null),
@@ -246,6 +252,7 @@
       if (active.draft) this.say('Recovered unsaved changes to ' + this.name);
       this.$emit('chart-text', chart.text);
       this.$emit('chart-name', this.chartName);
+      this.$emit('program-text', {name: prolog.name, text: prolog.text});
       this.emitHistory();
       this.onPageHide = function() { self.saveRecovery(); };
       this.onBeforeUnload = function(event) {
@@ -268,6 +275,7 @@
       root.document.removeEventListener('pointerdown', this.onDocumentPointer);
       root.clearTimeout(this.recoveryTimer);
       root.clearTimeout(this.chartTimer);
+      root.clearTimeout(this.programTimer);
     },
     methods: Object.assign({}, actions.methods, {
       // The shown document's text.
@@ -327,6 +335,7 @@
         replaced = actions.methods.replaceDocument.call(this, name, text, handle);
         if (!replaced) this.setMode(previous);
         else if (this.chartMode) this.emitChartText(true);
+        else this.emitProgramText(true);
         this.emitHistory();
         return replaced;
       },
@@ -463,6 +472,12 @@
         this.chartTimer = null;
         if (now) { this.writeBack(); this.$emit('chart-text', this.editor.getValue()); return; }
         this.chartTimer = root.setTimeout(function() { self.emitChartText(true); }, 250);
+      },
+      emitProgramText: function(now) {
+        var self = this;
+        root.clearTimeout(this.programTimer);
+        if (now) { this.$emit('program-text', {name: this.name, text: this.editor.getValue()}); return; }
+        this.programTimer = root.setTimeout(function() { self.emitProgramText(true); }, 300);
       },
       // An edit not yet passed on goes now: before src_text(<editor>) sends
       // the chart, so that the diagram knows the states it will report.
@@ -651,6 +666,8 @@
         if (this.chartMode) {
           this.markChartRange(null);
           this.emitChartText(false);
+        } else {
+          this.emitProgramText(false);
         }
         this.emitHistory();
         this.markChanged();

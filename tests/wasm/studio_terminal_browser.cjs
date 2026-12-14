@@ -280,12 +280,12 @@ function box(page, selector) {
 
 // The terminal shares the editor pane, in the place of SXML Studio's diagram:
 // Source, Split (side by side or stacked) and Terminal, a divider between
-// editor and terminal, and the layout kept across a reload. Logger and
-// Settings are the side panel's tabs.
+// editor and terminal, and the layout kept across a reload. Runner, Logger
+// and Settings are the side panel's tabs.
 async function layout(page, row) {
   const view = () => page.evaluate(() => [document.body.dataset.view, document.body.dataset.layout]);
   assert.deepEqual(await view(), ['split', 'vertical']);
-  assert.deepEqual(await page.$$eval('#side-panel [role=tab]', tabs => tabs.map(tab => tab.id)), ['tab-logger', 'tab-settings']);
+  assert.deepEqual(await page.$$eval('#side-panel [role=tab]', tabs => tabs.map(tab => tab.id)), ['tab-runner', 'tab-logger', 'tab-settings']);
   let editor = await box(page, '.source-pane .code-wrap');
   let terminal = await box(page, '.wps-terminal-host');
   const pane = await box(page, '.editor-pane');
@@ -315,7 +315,7 @@ async function layout(page, row) {
   const bars = await page.$$eval('.source-pane .CodeMirror-vscrollbar, .wps-terminal-host .terminal-scroller',
     elements => elements.map(e => getComputedStyle(e).scrollbarColor + ' / ' + getComputedStyle(e).scrollbarWidth));
   assert.equal(bars[0], bars[1]);
-  row('layout: terminal beside the editor, Logger and Settings in the side panel, icon toolbars, state in the status bar, text level and as far apart, one scrollbar style');
+  row('layout: terminal beside the editor, Runner, Logger and Settings in the side panel, icon toolbars, state in the status bar, text level and as far apart, one scrollbar style');
 
   await page.click('.view-switch [data-view=source]');
   assert.equal(await box(page, '.wps-terminal-host'), null);
@@ -430,7 +430,7 @@ async function sxmlMode(page, row) {
 
   // Back to Web Prolog: the program, and the terminal in the pane.
   await page.click('#mode-prolog');
-  assert.deepEqual([await cm(), await where(), await sideTabs()], [program, 'pane', ['tab-logger*', 'tab-settings']]);
+  assert.deepEqual([await cm(), await where(), await sideTabs()], [program, 'pane', ['tab-runner*', 'tab-logger', 'tab-settings']]);
   assert.ok(await box(page, '#terminal .wps-terminal-host'));
   assert.equal(await page.getAttribute('.view-switch [data-view=terminal]', 'aria-label'), 'Terminal');
   assert.match(await run(page, 'once(p(X)).'), /\nX = 1\.$/);
@@ -629,6 +629,65 @@ async function chartEditing(page, row) {
   await page.click('#mode-prolog');
 }
 
+// The Runner, on a first visit: an example the node runs is open, the Runner
+// shows it and the shared database is closed. The Runner's buttons run the
+// program's example queries in the terminal; one waits while the terminal is
+// busy, and an answer with more to come is kept first.
+async function runner(page, row) {
+  const queries = () => page.$$eval('.wps-runner-query code', codes => codes.map(code => code.textContent));
+  const terminalText = async () => (await shown(page)).replace(/\n/g, '');
+  await page.waitForFunction(() => document.querySelector('#filename').textContent === '06 ping-pong.pl');
+  assert.deepEqual([await page.getAttribute('#tab-runner', 'aria-selected'), await page.getAttribute('#toggle-shared', 'aria-pressed')],
+    ['true', 'false']);
+  assert.equal(await page.textContent('.wps-runner-name'), '06 ping-pong.pl');
+  assert.match(await page.textContent('.wps-runner-head'), /ping_pong is det\./);
+  const paragraphs = () => page.$$eval('.wps-runner-about p:not(.wps-runner-head)', ps => ps.length);
+  assert.equal(await paragraphs(), 1);
+  await page.click('.wps-runner-more');
+  assert.ok(await paragraphs() > 1);
+  assert.deepEqual(await queries(), ['ping_pong.']);
+  await page.evaluate(() => jQuery('.wps-terminal-host').terminal().clear());
+  await page.click('.wps-runner-query');
+  await page.waitForTimeout(300);
+  await idle(page);
+  // The two actors print after the answer.
+  await page.waitForFunction(() => /Ping received pong/.test(jQuery('.wps-terminal-host').terminal().get_output()));
+  assert.match(await terminalText(), /\?- ping_pong\..*true\..*Pong received ping/, await shown(page));
+  row('Runner: a first visit opens ping-pong, described, and runs its query from a button');
+
+  await setProgram(page, 'r(1).\nr(2).\n\n/** <examples>\n\n% All of them.\n\n?- r(X).\n\n?- r(2).\n\n?- sleep(1), writeln(slept).\n*/\n');
+  await page.waitForFunction(() => document.querySelectorAll('.wps-runner-query').length === 3);
+  assert.deepEqual(await queries(), ['r(X).', 'r(2).', 'sleep(1), writeln(slept).']);
+  assert.equal(await page.textContent('.wps-runner-note'), 'All of them.');
+  assert.match(await page.textContent('.wps-runner-about'), /A comment at the start of the program describes it here\./);
+  const button = n => page.click('.wps-runner-list li:nth-child(' + n + ') .wps-runner-query');
+  await page.evaluate(() => jQuery('.wps-terminal-host').terminal().clear());
+  await button(1);
+  await page.waitForTimeout(300);
+  await idle(page);
+  assert.match(await page.textContent('#terminal-state'), /^More answers/);
+  await button(2);
+  await page.waitForTimeout(300);
+  await idle(page);
+  assert.match(await terminalText(), /\?- r\(X\)\..*X = 1\..*\?- r\(2\)\..*true\.$/, await shown(page));
+  row('Runner: a query after an answer with more to come keeps the answer, then runs');
+  await page.evaluate(() => jQuery('.wps-terminal-host').terminal().clear());
+  await button(3);
+  await page.waitForFunction(() => /^Running/.test(document.querySelector('#terminal-state').textContent));
+  await button(2);
+  assert.match(await page.textContent('.wps-runner-status'), /^Runs when the running query ends\./);
+  await page.waitForFunction(() => document.querySelector('.wps-runner-status').textContent === '');
+  await idle(page);
+  assert.match(await terminalText(), /sleep\(1\), writeln\(slept\)\..*slept.*true\..*\?- r\(2\)\..*true\.$/, await shown(page));
+  row('Runner: a query while one runs waits for it');
+  // From the Source view, a query shows the terminal again.
+  await page.click('.view-switch [data-view=source]');
+  await button(2);
+  assert.equal(await page.evaluate(() => document.body.dataset.view), 'split');
+  await idle(page);
+  row('Runner: from the Source view a query shows the terminal');
+}
+
 // The browser node, with the demonstrator's portable-binding checks in Studio's terminal.
 async function browserNode(browser) {
   const server = createServer({webRoot, target: 'http://localhost:' + PORTS[3]});
@@ -637,6 +696,7 @@ async function browserNode(browser) {
   const row = (check, extra) => rows.push(Object.assign({node: 'SWI-WASM', check, passed: true}, extra || {}));
   try {
     assert.match(await page.textContent('#status'), /Node: SWI-WASM \(browser node\)/);
+    await runner(page, row);
     let output = await run(page, 'write(a),write(b).');
     assert.ok(output.includes('\nab\ntrue.'), output);
     row('output');
@@ -674,6 +734,8 @@ async function browserNode(browser) {
       await idle(page, 60000);
       return shown(page);
     }
+    // Closed on a first visit.
+    await page.click('#toggle-shared');
     let shared = await sharedDbLoaded(page);
     assert.match(shared.text, /ancestor_descendant/);
     const own = shared.text;

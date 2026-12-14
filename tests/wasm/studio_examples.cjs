@@ -27,7 +27,7 @@ function load(host, fetch) {
   return context;
 }
 function instance(component, extra) {
-  const self = Object.assign(component.data(), extra || {});
+  const self = Object.assign(component.data(), {$emit() {}}, extra || {});
   for (const [name, method] of Object.entries(component.methods || {})) self[name] = method.bind(self);
   for (const [name, getter] of Object.entries(component.computed || {})) {
     Object.defineProperty(self, name, {get: getter.bind(self)});

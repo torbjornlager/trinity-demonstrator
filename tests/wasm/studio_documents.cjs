@@ -100,7 +100,7 @@ async function main() {
   const component = context.WPStudio.components.WpEditorPane;
   const editor = {value: 'edited.', history: 1, focused: 0,
     getValue() { return this.value; }, setValue(v) { this.value = v; }, clearHistory() { this.history = 0; }, focus() { this.focused++; }};
-  const pane = Object.assign(component.data(), {editor, $refs: {}});
+  const pane = Object.assign(component.data(), {editor, $refs: {}, $emit() {}});
   for (const [name, method] of Object.entries(component.methods)) pane[name] = method.bind(pane);
   pane.name = 'old.pl'; pane.source = 'saved.'; pane.dirty = true;
 

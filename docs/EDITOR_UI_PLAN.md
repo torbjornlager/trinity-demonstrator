@@ -149,8 +149,8 @@ checked list with a v1 or later mark for each line.
   in SXML mode the editor holds a statechart, the diagram takes the
   terminal's place and the terminal moves to the side panel (decided 9
   December 2026; see [SXML mode](#sxml-mode-decided-9-december-2026)).
-- **Right:** tabs for Logger, Settings and Admin (Admin shown only with
-  admin access).
+- **Right:** tabs for the Runner (Web Prolog mode, first; added 14 December
+  2026), Logger, Settings and Admin (Admin shown only with admin access).
 - **Status bar:** node, runtime, transport and session state.
 
 ### Code structure
@@ -859,6 +859,34 @@ own, its own Find, and the level text.
 
 Tutorials, help, welcome and tour, admin (if v1), and anything else marked v1.
 
+**From SXML Studio's friendlier features (14 December 2026).** A comparison
+with the live SXML Studio gave eight suggestions; the first two are built:
+
+- **The Runner**, Web Prolog mode's first side tab, as SXML Studio's Runner
+  with its example events. It shows the open program's opening comment (its
+  `%%` heads, the first paragraph and Read more) and a button for each query
+  of its `/** <examples> */` comment, with the comment above the query as its
+  note. A button runs its query in the terminal, which the editor pane then
+  shows. While the terminal is busy (starting, running a query or waiting for
+  input) the query waits and the Runner says what for, with Cancel; while an
+  answer with more to come is shown, that answer is kept and the query runs.
+  The parsing is `web/vendor/wp-client/program-examples.js`, which finds the
+  queries as the demonstrator's terminal examples menu does, except that a
+  comment line ends a query and starts the next one's note.
+- **A friendlier first screen.** A first visit, with no Web Prolog document
+  kept from an earlier one, opens an example the node can run: ping-pong on
+  an ACTOR node (the browser node among them), queens otherwise. The Runner
+  is the side panel's default tab, and the shared database pane is closed by
+  default. A kept document, or a changed layout, stays as it was.
+
+Still to do from the comparison: a guided tour (until then the welcome text,
+which promises it, needs fixing); an Open example submenu and links such as
+`#06` that open an example; example lists for each mode, without file
+extensions; an input dialog for a program's questions; a status line about
+the document instead of the cursor's position; and Settings text (font size
+applies to the editor and terminal too, the Terminal section's "arrive with
+the terminal", and SXML Studio's "Show examples panel").
+
 **Done when** the v1 checklist is complete.
 
 ### Phase 7: serving and deployment
@@ -1020,6 +1048,7 @@ decided; each is a potential addition.
 | 9 Dec 2026 | SXML 1 | SXML mode: mode tabs with a document each, the diagram where the terminal is, Format XML, problems, Save diagram, and the terminal in the side panel |
 | 9 Dec 2026 | SXML 2 | Running charts: traces from every node kind to the diagram, the followed chart's states and fired transitions lit, and a click on a transition sending its event |
 | 9 Dec 2026 | SXML 3 | Editing in the diagram and the Inspector, Undo and Redo, direction, spacing and layout, and nested charts as documents |
+| 14 Dec 2026 | 6 | The Runner: the program's description and its example queries as buttons; a first visit opens an example, with the Runner shown and the shared database closed |
 
 ## Serving
 

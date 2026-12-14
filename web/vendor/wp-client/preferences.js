@@ -34,16 +34,17 @@
   // The terminal shares the editor pane, where SXML Studio has its diagram:
   // the editor alone (source), both (split) or the terminal alone, side by
   // side (beside) or stacked (below), at a remembered share of the pane for
-  // each arrangement. Logger and settings are the side panel's tabs, and in
+  // each arrangement. Logger and settings are the side panel's tabs, in Web
+  // Prolog mode the Runner too (shown first), and in
   // SXML mode (mode "statechart") the terminal, where the diagram has taken
   // its place in the editor pane.
-  var SIDE_TABS = ["inspector", "terminal", "logger", "settings"];
+  var SIDE_TABS = ["runner", "inspector", "terminal", "logger", "settings"];
   var MODES = ["prolog", "statechart"];
   var VIEWS = ["source", "split", "terminal"];
   var SPLITS = ["beside", "below"];
   var UI_DEFAULTS = Object.freeze({fontSize: 100, fontWeight: 500});
-  var LAYOUT_DEFAULTS = Object.freeze({examplesVisible: true, rightWidth: 320, sideTab: "logger",
-    view: "split", split: "beside", sourceWidth: 50, sourceHeight: 50, sharedVisible: true, sharedWidth: 30,
+  var LAYOUT_DEFAULTS = Object.freeze({examplesVisible: true, rightWidth: 320, sideTab: "runner",
+    view: "split", split: "beside", sourceWidth: 50, sourceHeight: 50, sharedVisible: false, sharedWidth: 30,
     mode: "prolog"});
 
   function isLoopbackHost(host) {

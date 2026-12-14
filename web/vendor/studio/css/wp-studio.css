@@ -337,3 +337,22 @@ body.light .wps-menu-dot-up{background:#1f9d55}body.light .wps-menu-dot-down{bac
 .wps-network-views button+button{border-left:1px solid var(--line)}
 .wps-network-show{display:inline-flex;flex:none;align-items:center;gap:6px;margin-left:auto;color:var(--muted);font-size:calc(12px * var(--ui-font-scale,1))}
 .wps-network-views button[aria-pressed="true"]{background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--fg)}
+/* The Runner (Web Prolog mode's first side tab): the program's opening comment and its example queries as buttons. */
+.wps-runner{padding:14px 16px 24px;font-size:calc(13px * var(--ui-font-scale,1));line-height:1.5}
+.wps-runner h2.wps-runner-name{margin:0 0 8px;font-size:calc(14px * var(--ui-font-scale,1));font-weight:600;overflow-wrap:anywhere}
+.wps-runner p{margin:0 0 8px}
+.wps-runner code{font-family:var(--font-mono);font-size:.95em}
+.wps-runner-about{color:var(--muted)}
+.wps-runner-head code{color:var(--fg)}
+.wps-runner-more{font-size:calc(12px * var(--ui-font-scale,1))}
+.wps-runner h3{font-size:calc(9px * var(--ui-font-scale,1));letter-spacing:1.3px;text-transform:uppercase;color:var(--muted);margin:18px 0 8px;font-weight:600}
+.wps-runner-list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.wps-runner-note{color:var(--muted);font-size:calc(12px * var(--ui-font-scale,1))}
+.wps-runner-list .wps-runner-note{margin:0 0 4px}
+.wps-runner-query{display:flex;align-items:flex-start;gap:8px;width:100%;padding:6px 8px;text-align:left;background:var(--editor);border:1px solid var(--line);border-radius:5px;color:var(--fg);cursor:pointer}
+.wps-runner-query:hover{border-color:var(--accent)}
+.wps-runner-query .ui-icon{flex:none;width:12px;height:12px;margin-top:.3em;color:var(--accent)}
+.wps-runner-query code{flex:1;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:calc(12.5px * var(--ui-font-scale,1))}
+.wps-runner-query.wps-runner-waiting{border-style:dashed;border-color:var(--accent)}
+.wps-runner-status{margin-top:12px;color:var(--muted);font-size:calc(12px * var(--ui-font-scale,1))}
+.wps-runner-status:empty{display:none}

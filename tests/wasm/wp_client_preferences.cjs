@@ -90,8 +90,8 @@ const prefs = p.create(browser.env);
 assert.deepEqual(prefs.ui(), {fontSize: 100, fontWeight: 500});
 assert.deepEqual(prefs.setUi({fontSize: 120, fontWeight: 300}), {fontSize: 120, fontWeight: 300});
 assert.deepEqual(prefs.setUi({fontSize: 300, fontWeight: 450}), {fontSize: 100, fontWeight: 500});
-const layoutDefaults = {examplesVisible: true, rightWidth: 320, sideTab: 'logger',
-  view: 'split', split: 'beside', sourceWidth: 50, sourceHeight: 50, sharedVisible: true, sharedWidth: 30, mode: 'prolog'};
+const layoutDefaults = {examplesVisible: true, rightWidth: 320, sideTab: 'runner',
+  view: 'split', split: 'beside', sourceWidth: 50, sourceHeight: 50, sharedVisible: false, sharedWidth: 30, mode: 'prolog'};
 assert.deepEqual(prefs.layout(), layoutDefaults);
 assert.deepEqual(prefs.setLayout({examplesVisible: false, rightWidth: 612.4, sideTab: 'settings',
   view: 'terminal', split: 'below', sourceWidth: 38.26, sourceHeight: 61, sharedVisible: false, sharedWidth: 22.25, mode: 'statechart'}),
@@ -111,6 +111,9 @@ assert.equal(prefs.welcomeDismissed(), false);
 prefs.setWelcomeDismissed(true);
 assert.equal(prefs.welcomeDismissed(), true);
 prefs.setUi({fontSize: 110, fontWeight: 600});
+// The Runner, in Web Prolog mode, is one as well.
+browser.storage.set(p.LAYOUT_KEY, JSON.stringify({sideTab: 'runner'}));
+assert.equal(prefs.layout().sideTab, 'runner');
 // In SXML mode the Inspector is a side panel tab too.
 browser.storage.set(p.LAYOUT_KEY, JSON.stringify({sideTab: 'inspector', mode: 'statechart'}));
 assert.equal(prefs.layout().sideTab, 'inspector');

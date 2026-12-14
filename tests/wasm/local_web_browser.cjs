@@ -419,6 +419,8 @@ async function studioLaunch(context, errors, token) {
   studio.on('pageerror', e => errors.push(String(e)));
   await studio.goto(home + '/studio?token=' + token);
   assert.equal(studio.url(), home + '/studio', 'the token leaves the address bar');
+  // The shared database pane is closed on a first visit.
+  await studio.click('#toggle-shared');
   await studio.waitForSelector('#shared-launch:not([disabled])', {timeout: 60000});
   const setShared = text => studio.evaluate(t => document.querySelector('.wps-shared-host .CodeMirror').CodeMirror.setValue(t), text);
   const gammaUrl = 'http://localhost:' + (OTHER + 2);
