@@ -1,0 +1,134 @@
+{
+  "release": "sandbox-deferred-2026-12-14",
+  "date": "2026-12-14",
+  "status": "deployed",
+  "sources": {
+    "swi-prolog-node": "816b985a956f5137b7f3e60121743532bf6a1a36",
+    "swi-wasm-node": "a8e010c737891bbd1d9effc6a31a557af1b8156e",
+    "trinity-demonstrator": "cf6fd4a5d46c8baf90ff541eb429ef18d747280f",
+    "swi_prolog": "11.0.0",
+    "browser_manifest_sha256": "aa107d4dd4fb90c7d5a25aa5a5ac88755310c67de7ee6d46720704cd2b5cc09c"
+  },
+  "fix_commits": {
+    "swi-prolog-node": [
+      "52999ae"
+    ]
+  },
+  "also_carried": {
+    "swi-prolog-node": [
+      "518e18b",
+      "96a2b77",
+      "3c7b02b",
+      "51568bd",
+      "816b985"
+    ]
+  },
+  "rehearsal": {
+    "start": "2026-12-14T20:15:42Z",
+    "end": "2026-12-14T20:24:03Z",
+    "result": "rehearsal_pass",
+    "production_untouched": true
+  },
+  "services": {
+    "wp_n1": {
+      "predecessor": "sha256:df83e4839cad2a730e5a059619ff748e851178a49ac1da88d2f8eaaadcff8651",
+      "candidate": "sha256:f35a23504e4807faea5d694983e45988abc465490a9830a0b3241d71e528cc51",
+      "start": "2026-12-14T20:26:10Z",
+      "verified": "2026-12-14T20:26:18Z",
+      "result": "verified",
+      "deferred_probes_refused": 12
+    },
+    "wp_n4": {
+      "predecessor": "sha256:df83e4839cad2a730e5a059619ff748e851178a49ac1da88d2f8eaaadcff8651",
+      "candidate": "sha256:f35a23504e4807faea5d694983e45988abc465490a9830a0b3241d71e528cc51",
+      "start": "2026-12-14T20:27:17Z",
+      "verified": "2026-12-14T20:28:29Z",
+      "result": "verified",
+      "deferred_probes_refused": 12,
+      "websocket_checks": {
+        "ws_send_call_rejected": true,
+        "toplevel_usable_after_reject": true,
+        "local_actor_send_rejected": true,
+        "format_portray_goal_rejected": true,
+        "computed_directive_rejected": true,
+        "toplevel_listen_refused": true,
+        "toplevel_usable_after_listen": true,
+        "spawned_listen_refused": true,
+        "directive_at_halt_refused": true,
+        "pingpong_timing": true
+      },
+      "pingpong_ms": 322,
+      "browser_gates": {
+        "http": true,
+        "race": true
+      }
+    },
+    "wp_n3": {
+      "predecessor": "sha256:df83e4839cad2a730e5a059619ff748e851178a49ac1da88d2f8eaaadcff8651",
+      "candidate": "sha256:f35a23504e4807faea5d694983e45988abc465490a9830a0b3241d71e528cc51",
+      "start": "2026-12-14T20:29:01Z",
+      "verified": "2026-12-14T20:30:17Z",
+      "result": "verified",
+      "deferred_probes_refused": 12,
+      "websocket_checks": {
+        "ws_send_call_rejected": true,
+        "toplevel_usable_after_reject": true,
+        "local_actor_send_rejected": true,
+        "format_portray_goal_rejected": true,
+        "computed_directive_rejected": true,
+        "toplevel_read_prompts_and_answers": true,
+        "safe_server_upgrade_works": true,
+        "toplevel_listen_refused": true,
+        "toplevel_usable_after_listen": true,
+        "spawned_listen_refused": true,
+        "directive_at_halt_refused": true,
+        "pingpong_timing": true
+      },
+      "pingpong_ms": 368,
+      "browser_gates": {
+        "http": true,
+        "race": true
+      }
+    },
+    "wp_n2": {
+      "predecessor": "sha256:a6f2b88a66686e5055952ef1db71e32db56faf0fafcc9c98b66f4fb323b97589",
+      "candidate": "sha256:b5328398e710f5398164decc414e3f5c9a328a47bf3f5f2aed9736433afc82c5",
+      "start": "2026-12-14T20:30:57Z",
+      "verified": "2026-12-14T20:31:11Z",
+      "result": "verified",
+      "deferred_probes_refused": 12,
+      "websocket_checks": {
+        "isotope_read_prompts_and_answers": true
+      },
+      "browser_gates": {
+        "http": true
+      }
+    },
+    "wp_admin": {
+      "predecessor": "sha256:89bc294582eddfe4778ff1b805eb5b1b39998a5baa76a72674118fd9d3b98c87",
+      "candidate": "sha256:f974f6abb0e34f409d25bb7d05453197bb0df77d0e998ca0a0339d6b77aa28ce",
+      "start": "2026-12-14T20:31:39Z",
+      "verified": "2026-12-14T20:31:42Z",
+      "result": "verified",
+      "loopback_after_switch": {
+        "deferred_probes_refused": 12,
+        "websocket_deferred_checks": "4 of 4 pass"
+      }
+    },
+    "n0": {
+      "predecessor": "sha256:6b0fdc3b7e746028c61b18bd529ec7c794075bfd7b806aeb8374eb6af7424954",
+      "candidate": "sha256:4fa50392b614ab5bd1a9fda69d91367192f55e457df00cb27a3b56a79e070a9d",
+      "start": "2026-12-14T20:32:09Z",
+      "verified": "2026-12-14T20:32:21Z",
+      "result": "verified",
+      "deferred_probes_refused": "relation profile, recorded only"
+    }
+  },
+  "untouched": [
+    "caddy",
+    "wp_n5",
+    "n5_admission",
+    "wp_n6",
+    "wp_n7"
+  ]
+}

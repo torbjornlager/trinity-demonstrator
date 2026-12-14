@@ -11,6 +11,49 @@ specification (wire protocol 2 draft), cross-node conformance on separate
 hosts, peer identity for the open internet, implementation work per node, and
 deployment on separate machines.
 
+## Sandbox release — 14 December 2026
+
+A public goal can no longer leave behind a goal for the node to run later,
+outside the sandbox, in either sandbox mode. In blacklist mode it can no longer
+change a Prolog flag through `create_prolog_flag/3` either.
+
+- **Node:** N0–N4 and admin run native swi-prolog-node `816b985`. The fix is
+  `52999ae`. By the owner's choice the release also carries the down-reason
+  changes and node events stage 1 (`51568bd`).
+- **Images:** they now carry demonstrator `cf6fd4a` and browser `a8e010c`.
+  N0's `/discovery-hub` comes from the node image, so N0 now serves `main`'s
+  page. It shows the globe, and switches to the local-web network view only
+  on a hub that admits loopback addresses.
+- **Caddy, N5, N6 and N7 were not touched.** No page release was needed.
+
+Live selection after this release:
+
+| Node | Runtime | Image |
+|---|---|---|
+| N0 | native SWI `816b985`, demonstrator `cf6fd4a`, browser `a8e010c`; SWI-Prolog 11.0.0; `pids_limit` 512 | `4fa50392b614` |
+| N1/N3/N4 | native SWI `816b985`, demonstrator `cf6fd4a`, browser `a8e010c`; SWI-Prolog 11.0.0 | `f35a23504e48` |
+| N2 | native SWI `816b985`, demonstrator `cf6fd4a`, browser `a8e010c`; SWI-Prolog 11.0.0 | `b5328398e710` |
+| admin | native SWI `816b985`, demonstrator `cf6fd4a`, browser `a8e010c`; SWI-Prolog 11.0.0 | `f974f6abb0e3` |
+| N5, N6, N7 | unchanged | unchanged |
+
+- **Record:** [deployment record](docs/verification/sandbox-deferred-2026-12-14/REPORT.md).
+- **Rollback:** `.trinity/sandbox-release-20261214/swi/deploy_swi.py --rollback <service>`
+  restores `6b0fdc3b`, `df83e483`, `a6f2b88a` or `89bc2945`.
+- **Rehearsals now take their probe baseline from the predecessor clone.** So
+  section 3 sends nothing to live nodes. The live mode takes its baseline from
+  the live predecessor just before the switch.
+- **127.0.0.1:3051–3055 are the live containers.** Port 3051 is N1, 3052 N2,
+  3053 N3, 3054 admin and 3055 N4. Tests that call them "native test nodes"
+  query production.
+- **Build note:** make the browser tar with
+  `COPYFILE_DISABLE=1 tar --no-xattrs --no-mac-metadata`. Otherwise macOS adds
+  `._*` files and setup_swi's inventory check fails.
+- **Still to do:**
+  - check Trealla (N5), GNU Prolog (N6) and ECLiPSe (N7) for the same kind
+    of goal (left out for now by the owner);
+  - adopt the SWI-Prolog release after 11.0.0 that carries the library fix
+    for whitelist mode.
+
 ## ISOTOPE timeout fix — 5 December 2026 (late evening)
 
 After an HTTP `timeout`, ISOTOPE sessions on N2 (and the HTTP sessions of N3
