@@ -77,6 +77,7 @@
 <script src="/vendor/studio/js/components/statusbar.js"></script>
 <script src="/vendor/studio/js/tour.js"></script>
 <script src="/vendor/studio/js/components/welcome.js"></script>
+<script src="/vendor/studio/js/components/input-dialog.js"></script>
 <script src="/vendor/studio/js/components/tour.js"></script>
 </head>
 <body data-view="split" data-layout="vertical">
@@ -106,7 +107,7 @@
     </template>
   </wp-studio-header>
   <main class="studio" :class="{'with-examples': examplesVisible}" :style="studioStyle">
-    <wp-examples-panel v-if="examplesVisible" :current-url="currentExample ? currentExample.url : ''"
+    <wp-examples-panel v-if="examplesVisible" :mode="mode" :current-url="currentExample ? currentExample.url : ''"
       @open-example="openExample"></wp-examples-panel>
     <wp-editor-pane ref="editor" :code-coloring="codeColoring" :sxml-coloring="sxmlColoring" :examples="menuExamples" @open-example="openExample"
       :initial-mode="mode" :problems="chartProblems" @mode-changed="modeChanged"
@@ -171,7 +172,8 @@
           @update-kinds="setLogKinds" @clear="clearLog"></wp-logger>
       </div>
       <div id="settings" class="side-view settings-view" role="tabpanel" aria-labelledby="tab-settings" v-show="activeSideTab === 'settings'">
-        <wp-settings :font-size="fontSize" :font-weight="fontWeight" :code-coloring="codeColoring"
+        <wp-settings :font-size="fontSize" :font-weight="fontWeight" :code-coloring="codeColoring" :input-dialog="terminalPrefs.inputDialog"
+          @update-terminal="setTerminalPrefs"
           :sxml-coloring="sxmlColoring" @update-ui="setUi" @reset-fonts="resetFonts"
           @update-code-coloring="setCodeColoring" @update-sxml-coloring="setSxmlColoring"
           @show-welcome="welcomeOpen = true" @reset-all="resetAll"></wp-settings>
@@ -182,6 +184,7 @@
   <button type="button" class="drawer-dismiss" aria-label="Close side panel" @click="drawerOpen = false"></button>
   <wp-welcome :open="welcomeOpen" :dismissed="welcomeDismissed" brand-src="/img/spider-agent.png"
     @close="welcomeOpen = false" @set-dismissed="setWelcomeDismissed" @tour="welcomeOpen = false; startTour()"></wp-welcome>
+  <wp-input-dialog :request="inputRequest" @send="inputSend" @abort="inputAbort" @terminal="inputInTerminal"></wp-input-dialog>
   <wp-tour-shell v-if="!tourDemo" ref="tourShell"></wp-tour-shell>
   <wp-tour-card v-else ref="tour" :steps="tourSteps" :show="tourShow" @finish="tourFinished"></wp-tour-card>
   <wp-launch-node v-if="launcherOn" ref="launchNode" @message="editorMessage" @launched="refreshLocalNodes"></wp-launch-node>
@@ -256,6 +259,9 @@
           tourDemo: window.WPStudio.tourStorage.isTourDemo(window.location.search),
           tourSteps: window.WPStudio.tour.stepsFor({localWeb: !!host.localWebHub}),
           tourStarted: false,
+          // The terminal's settings, and the program's request for input the dialog shows.
+          terminalPrefs: stored.terminal(),
+          inputRequest: null,
           welcomeOpen: !stored.welcomeDismissed(),
           welcomeDismissed: stored.welcomeDismissed(),
           // {kind: 'browser'} or the remote node's announced state; null until known.
@@ -615,8 +621,34 @@
           this.logStore.clear();
         },
         terminalStatus: function(state) {
+          var self = this;
           this.terminalState = state;
+          // The prompt is shown just after the state changes.
+          if (state === "prompt" && this.terminalPrefs.inputDialog) {
+            this.$nextTick(function() {
+              var terminal = self.$refs.terminal;
+              if (self.terminalState === "prompt" && terminal) self.inputRequest = terminal.inputRequest();
+            });
+          } else if (state !== "prompt") {
+            this.inputRequest = null;
+          }
           if (state === "query" && this.pendingQuery) this.runQuery(this.pendingQuery);
+        },
+        // The input dialog: its response, typed at the terminal's prompt; Abort; or the terminal itself.
+        inputSend: function(value) {
+          this.inputRequest = null;
+          if (this.$refs.terminal) this.$refs.terminal.answer(value);
+        },
+        inputAbort: function() {
+          this.inputRequest = null;
+          if (this.$refs.terminal) this.$refs.terminal.abort();
+        },
+        inputInTerminal: function() {
+          this.inputRequest = null;
+          if (this.$refs.terminal) this.$refs.terminal.focus();
+        },
+        setTerminalPrefs: function(value) {
+          this.terminalPrefs = stored.setTerminal(Object.assign({}, this.terminalPrefs, value));
         },
         // A Runner button: its query, run in the terminal, which the editor pane shows.
         // A query waits while the terminal is busy; an answer with more to come is kept.
@@ -939,6 +971,7 @@
           this.sharedWidth = layout.sharedWidth;
           this.welcomeDismissed = false;
           this.diagramPrefs = stored.diagram();
+          this.terminalPrefs = stored.terminal();
           // The documents stay, and so does the mode they are shown in.
           if (this.chartMode) this.sideTab = "terminal";
           this.saveLayout();

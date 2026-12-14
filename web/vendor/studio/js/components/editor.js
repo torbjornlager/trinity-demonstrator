@@ -667,6 +667,7 @@
       // Open: a menu of Open document and Open example, whose submenu lists the mode's examples.
       openButton: function() { return this.$el.querySelector('#open'); },
       modeExamples: function() { return this.examples[this.mode] || []; },
+      exampleLabel: function(example) { return root.WPClient.examples.exampleLabel(example.name); },
       toggleOpenMenu: function() {
         var self = this;
         var rect = this.openButton().getBoundingClientRect();
@@ -828,7 +829,7 @@
   </div>\
   <div v-if="exampleMenuOpen" id="example-menu" ref="exampleMenu" class="split-menu" role="menu"\
     :aria-label="chartMode ? \'SXML examples\' : \'Web Prolog examples\'" :style="exampleMenuStyle" @keydown="exampleMenuKey">\
-    <button v-for="example in modeExamples()" :key="example.url" type="button" role="menuitem" @click="chooseExample(example)">{{ example.name }}</button>\
+    <button v-for="example in modeExamples()" :key="example.url" type="button" role="menuitem" @click="chooseExample(example)">{{ exampleLabel(example) }}</button>\
   </div>\
   <div class="wps-editor-row" ref="row" :class="{\'with-shared\': sharedVisible}">\
   <section id="shared-db" ref="sharedPane" class="wps-shared-pane" aria-label="Shared database"\

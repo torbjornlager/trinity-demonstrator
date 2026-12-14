@@ -91,7 +91,7 @@ checked list with a v1 or later mark for each line.
 
 **Terminal**
 - Queries with `$Var` bindings carried between queries; Next, Stop and Abort;
-  input prompts answered from the terminal.
+  input prompts answered from the terminal, or in a dialog (below).
 - Streaming output, timing lines, answer formatting, pid display with dead pids
   marked, links, predicate highlighting, error detail setting.
 - History menu, an examples menu built from the buffer's example queries,
@@ -905,12 +905,21 @@ The third and fourth followed the same day:
   address does not replace a document with unsaved changes (it says so
   instead); a later change of the address opens the example as Open example
   does, asking first. The address keeps no example once it is opened.
+- **Examples by mode.** The Examples panel lists the examples of the mode
+  shown, Web Prolog or SXML, as SXML Studio lists only its charts; the panel
+  and Open example name them without extensions ("03 expert-system").
+- **Input dialog.** When a program reads input, SXML Studio's dialog
+  (`#input-dialog`, styled by the copied stylesheets) shows what it asked,
+  the last line it wrote, and its own prompt if it set one. Send response
+  (or Enter) answers as if typed at the terminal's prompt, so the terminal
+  shows question and answer as before; Abort query aborts; Answer in the
+  terminal, or Escape, leaves the prompt to the terminal. Settings ›
+  Terminal turns the dialog off (`wps.terminal.v1`; Reset all settings
+  turns it on again).
 
-Still to do from the comparison: example lists for each mode, without file
-extensions; an input dialog for a program's questions; a status line about
-the document instead of the cursor's position; and Settings text (font size
-applies to the editor and terminal too, the Terminal section's "arrive with
-the terminal", and SXML Studio's "Show examples panel").
+Still to do from the comparison: a status line about the document instead
+of the cursor's position; and Settings text (font size applies to the
+editor and terminal too, and SXML Studio's "Show examples panel").
 
 **Done when** the v1 checklist is complete.
 
@@ -1075,6 +1084,7 @@ decided; each is a potential addition.
 | 9 Dec 2026 | SXML 3 | Editing in the diagram and the Inspector, Undo and Redo, direction, spacing and layout, and nested charts as documents |
 | 14 Dec 2026 | 6 | The Runner: the program's description and its example queries as buttons; a first visit opens an example, with the Runner shown and the shared database closed |
 | 14 Dec 2026 | 6 | The guided tour, in a copy of the page in a frame; Open example in the Open menu; addresses such as #06 that open an example |
+| 14 Dec 2026 | 6 | Each mode's own examples, named without extensions; a dialog for a program's questions, or the terminal alone, as Settings says |
 
 ## Serving
 

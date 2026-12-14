@@ -357,3 +357,10 @@ body.light .wps-menu-dot-up{background:#1f9d55}body.light .wps-menu-dot-down{bac
 .wps-runner-status{margin-top:12px;color:var(--muted);font-size:calc(12px * var(--ui-font-scale,1))}
 .wps-runner-status:empty{display:none}
 .wps-runner .hint code{white-space:nowrap}
+/* A checkbox setting, and the input dialog (SXML Studio's #input-dialog): the program's question as it wrote it. */
+.wps-setting-check{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:calc(13px * var(--ui-font-scale,1))}
+.wps-setting-check input{margin:0;accent-color:var(--accent)}
+#input-question{font-family:var(--font-mono);font-size:calc(13px * var(--ui-font-scale,1));white-space:pre-wrap;overflow-wrap:anywhere}
+#input-prompt code{font-family:var(--font-mono)}
+#input-dialog form>div{flex-wrap:wrap}
+#input-terminal{margin-right:auto}

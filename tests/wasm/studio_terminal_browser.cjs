@@ -897,7 +897,7 @@ async function tourAndLinks(browser) {
     await page.keyboard.press('ArrowRight');
     await page.waitForFunction(() => document.activeElement.closest('#example-menu'));
     const items = await page.$$eval('#example-menu button', buttons => buttons.map(b => b.textContent));
-    assert.deepEqual([items.length, items[0], items[2]], [20, '01 queens.pl', '03 expert-system.pl']);
+    assert.deepEqual([items.length, items[0], items[2]], [20, '01 queens', '03 expert-system']);
     await page.keyboard.press('ArrowLeft');
     assert.equal(await page.evaluate(() => [!!document.querySelector('#example-menu'), document.activeElement.id].join()), 'false,open-example');
     await page.keyboard.press('Escape');
@@ -931,11 +931,89 @@ async function tourAndLinks(browser) {
     server.closeAllConnections();
   }
 }
+// On the browser node: each mode lists its own examples, without extensions;
+// a program's request for input is answered in a dialog (Enter sends; Escape
+// leaves it to the terminal; Abort query aborts), unless Settings turns that off.
+async function listsAndInput(browser) {
+  const server = createServer({webRoot, target: 'http://localhost:' + PORTS[3]});
+  const port = await listen(server);
+  const context = await browser.newContext({viewport: {width: 1440, height: 860}});
+  await context.addInitScript(() => localStorage.setItem('wps.welcomeDismissed', '1'));
+  const page = await context.newPage();
+  page.setDefaultTimeout(60000);
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  const row = check => rows.push({node: 'SWI-WASM', check, passed: true});
+  const listed = () => page.$$eval('.wps-example-group h3, .wps-example-group a', els => els.map(e => e.textContent.trim()));
+  const state = () => page.textContent('#terminal-state');
+  const dialogOpen = () => page.evaluate(() => document.querySelector('#input-dialog').open);
+  try {
+    await page.goto('http://localhost:' + port + '/studio?node=swi-wasm#03');
+    await page.waitForFunction(() => document.querySelector('#filename').textContent === '03 expert-system.pl');
+    await idle(page, 60000);
+    let names = await listed();
+    assert.deepEqual(names.slice(0, 4), ['Web Prolog code', '01 queens', '02 grammar', '03 expert-system']);
+    assert.ok(!names.includes('SXML code') && names.every(n => !/\.(pl|xml)$/.test(n)), names.join(' | '));
+    await page.click('#mode-sxml');
+    names = await listed();
+    assert.deepEqual(names.slice(0, 3), ['SXML code', '01 pause-and-resume', '02 spaghetti']);
+    assert.ok(!names.includes('Web Prolog code'));
+    await page.click('#open');
+    await page.hover('#open-example');
+    await page.waitForSelector('#example-menu');
+    assert.equal(await page.textContent('#example-menu button'), '01 pause-and-resume');
+    await page.keyboard.press('Escape');
+    await page.click('#mode-prolog');
+    row('examples: each mode lists its own, without extensions, in the panel and in Open example');
+
+    await page.evaluate(() => jQuery('.wps-terminal-host').terminal().clear());
+    await page.click('.wps-runner-query');
+    for (const question of ['Does it have feathers?', 'Does it tweet?', 'Is it small?']) {
+      await page.waitForFunction(q => document.querySelector('#input-dialog').open && document.querySelector('#input-question').textContent === q, question);
+      await page.fill('#input-value', 'yes.');
+      await page.press('#input-value', 'Enter');
+    }
+    await idle(page);
+    const output = await shown(page);
+    assert.match(output, /Does it have feathers\?\n\|: yes\.\nDoes it tweet\?\n\|: yes\.\nIs it small\?\n\|: yes\./, output);
+    assert.equal(await page.evaluate(() => jQuery('.wps-terminal-host').terminal().get_command()), '', 'nothing typed reached the command line');
+    row('input dialog: the program\'s questions, answered with Enter, show in the terminal as typed there');
+
+    await page.click('.wps-runner-query');
+    await page.waitForSelector('#input-dialog[open]');
+    await page.keyboard.press('Escape');
+    assert.deepEqual([await dialogOpen(), await state()], [false, 'Waiting for input']);
+    await page.keyboard.type('no.');
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => document.querySelector('#input-dialog').open && document.querySelector('#input-question').textContent === 'Is it cuddly?');
+    await page.click('#input-abort');
+    await idle(page);
+    assert.match(await shown(page), /\|: no\.\nIs it cuddly\?\n[\s\S]*Computation aborted\./);
+    row('input dialog: Escape leaves the question to the terminal, and Abort query aborts');
+
+    await page.click('#tab-settings');
+    await page.click('#input-dialog-setting');
+    assert.equal(await page.evaluate(() => localStorage.getItem('wps.terminal.v1')), '{"inputDialog":false}');
+    await page.click('#tab-runner');
+    await page.click('.wps-runner-query');
+    await page.waitForFunction(() => document.querySelector('#terminal-state').textContent === 'Waiting for input');
+    await page.waitForTimeout(500);
+    assert.equal(await dialogOpen(), false);
+    await page.click('#terminal-abort');
+    await idle(page);
+    row('input dialog: turned off in Settings, the terminal alone asks');
+  } finally {
+    assert.deepEqual(errors, [], 'no page errors in the lists and input checks');
+    await context.close();
+    server.close();
+    server.closeAllConnections();
+  }
+}
 (async () => {
   const browser = await chromium.launch({headless: true, executablePath: chrome});
   try {
     for (const node of nodes) {
-      if (node === 'browser') { await browserNode(browser); await tourAndLinks(browser); }
+      if (node === 'browser') { await browserNode(browser); await tourAndLinks(browser); await listsAndInput(browser); }
       else await remoteNode(browser, Number(node));
     }
   } finally {

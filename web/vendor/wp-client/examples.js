@@ -117,6 +117,12 @@
     };
   }
 
+  // An example's name as Web Prolog Studio lists it, without its extension,
+  // as SXML Studio lists its charts: "06 ping-pong.pl" is "06 ping-pong".
+  function exampleLabel(name) {
+    return String(name || "").replace(/\.(pl|xml|sxml)$/i, "");
+  }
+
   // The tutorials for a profile: "isobase", "isotope" or "actor".
   function tutorialsForProfile(profile) {
     if (profile === "isobase") {
@@ -163,6 +169,7 @@
     exampleUnavailableTitle: exampleUnavailableTitle,
     examplesIndexUrl: examplesIndexUrl,
     examplesFromIndex: examplesFromIndex,
+    exampleLabel: exampleLabel,
     tutorialsForProfile: tutorialsForProfile
   };
 }));

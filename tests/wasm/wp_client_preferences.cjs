@@ -118,6 +118,13 @@ assert.equal(prefs.layout().sideTab, 'runner');
 browser.storage.set(p.LAYOUT_KEY, JSON.stringify({sideTab: 'inspector', mode: 'statechart'}));
 assert.equal(prefs.layout().sideTab, 'inspector');
 
+// The terminal: a program's request for input is answered in a dialog unless that is turned off.
+assert.deepEqual(prefs.terminal(), {inputDialog: true});
+assert.deepEqual(prefs.setTerminal({inputDialog: false}), {inputDialog: false});
+assert.deepEqual(prefs.terminal(), {inputDialog: false});
+assert.deepEqual(prefs.setTerminal({inputDialog: 'no'}), {inputDialog: true});
+prefs.setTerminal({inputDialog: false});
+
 // The diagram's spacing (0 to 100 in steps of 5, else 50) and its advanced layout settings.
 assert.deepEqual(prefs.diagram(), {horizontalSpacing: 50, verticalSpacing: 50, layout: {}});
 assert.deepEqual(prefs.setDiagram({horizontalSpacing: 80, verticalSpacing: 0, layout: {effort: '20'}}),
@@ -128,6 +135,7 @@ assert.deepEqual(prefs.setDiagram({horizontalSpacing: 81, verticalSpacing: 120, 
 prefs.setDiagram({horizontalSpacing: 20});
 prefs.resetStudio();
 assert.equal(browser.storage.has(p.DIAGRAM_KEY), false, 'Reset all settings forgets the diagram\'s settings');
+assert.deepEqual(prefs.terminal(), {inputDialog: true}, 'and the terminal\'s');
 assert.equal(prefs.welcomeDismissed(), false);
 assert.deepEqual(prefs.ui(), {fontSize: 100, fontWeight: 500});
 assert.equal(prefs.theme(), 'dark', 'resetting Studio leaves the shared colour mode alone');

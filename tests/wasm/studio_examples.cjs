@@ -52,6 +52,12 @@ async function main() {
   assert.ok(!sxml.examples.some(e => e.name === '15 spawn-server.xml'));
   assert.deepEqual(Array.from(panel.tutorials, t => t.href), ['/actor-profile-tutorial', '/actor-api-tutorial']);
   assert.equal(panel.title(prolog.examples[0]), 'Open 01 queens.pl in the editor');
+  // Only the mode's examples are listed, without their extensions.
+  panel.mode = 'prolog';
+  assert.deepEqual(Array.from(panel.shown, g => g.title), ['Web Prolog code']);
+  panel.mode = 'statechart';
+  assert.deepEqual(Array.from(panel.shown, g => g.title), ['SXML code']);
+  assert.deepEqual([panel.label(prolog.examples[0]), panel.label(sxml.examples[1])], ['01 queens', '02 spaghetti']);
 
   // In the static build: the index file and tutorial pages come from the asset base.
   context = load({isStatic: true, asset: p => '/release/' + p}, url => { requested = url; return ok(index); });

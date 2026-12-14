@@ -1,7 +1,6 @@
 /* Web Prolog Studio settings: UI typography as in SXML Studio, editor code
-   colouring (shared with the demonstrator), the welcome screen and resetting
-   Studio's own settings. Terminal settings arrive with the terminal and use
-   the demonstrator's existing keys. */
+   colouring (shared with the demonstrator), the terminal's input dialog, the
+   welcome screen and resetting Studio's own settings. */
 (function(root) {
   'use strict';
   root.WPStudio = root.WPStudio || {components: {}};
@@ -11,9 +10,10 @@
       fontSize: {type: Number, required: true},
       fontWeight: {type: Number, required: true},
       codeColoring: {type: String, required: true},
-      sxmlColoring: {type: String, required: true}
+      sxmlColoring: {type: String, required: true},
+      inputDialog: {type: Boolean, required: true}
     },
-    emits: ['update-ui', 'reset-fonts', 'update-code-coloring', 'update-sxml-coloring', 'show-welcome', 'reset-all'],
+    emits: ['update-terminal', 'update-ui', 'reset-fonts', 'update-code-coloring', 'update-sxml-coloring', 'show-welcome', 'reset-all'],
     data: function() {
       return {weights: [
         {value: 300, label: 'Light'}, {value: 400, label: 'Regular'}, {value: 500, label: 'Medium'},
@@ -40,7 +40,9 @@
       <option value="none">None</option><option value="xml">XML</option></select></div>\
   <p class="hint">Built-in highlights Web Prolog\'s own predicates. Both settings are shared with the demonstrator.</p>\
   <h3>Terminal</h3>\
-  <p class="hint">Terminal font, output and pid display settings arrive with the terminal. They will be shared with the demonstrator.</p>\
+  <label class="wps-setting-check"><input id="input-dialog-setting" type="checkbox" :checked="inputDialog"\
+    @change="$emit(\'update-terminal\', {inputDialog: $event.target.checked})">Answer input requests in a dialog</label>\
+  <p class="hint">When a program reads input, a dialog asks for it. Without the dialog, answer at the terminal\'s prompt.</p>\
   <h3>Welcome</h3>\
   <button type="button" id="show-welcome" aria-haspopup="dialog" aria-controls="studio-welcome" @click="$emit(\'show-welcome\')">Show welcome screen</button>\
   <h3>Defaults</h3>\

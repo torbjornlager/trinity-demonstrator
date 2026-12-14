@@ -57,4 +57,8 @@ vm.runInNewContext(fs.readFileSync(file, 'utf8'), {window});
 assert.equal(window.WPClient.other, true);
 assert.equal(typeof window.WPClient.examples.examplesFromIndex, 'function');
 
+// Studio lists an example without its extension.
+assert.deepEqual(['06 ping-pong.pl', '02 spaghetti.xml', 'chart.sxml', 'notes.txt', ''].map(window.WPClient.examples.exampleLabel),
+  ['06 ping-pong', '02 spaghetti', 'chart', 'notes.txt', '']);
+
 console.log('wp-client examples: all checks passed');

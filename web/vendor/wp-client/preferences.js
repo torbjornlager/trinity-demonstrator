@@ -29,6 +29,10 @@
   // Web Prolog Studio's diagram: spacing (0 to 100 per cent, in steps of
   // 5) and SXML Studio's advanced layout settings, which the diagram checks.
   var DIAGRAM_KEY = "wps.diagram.v1";
+  // The terminal's settings in Studio: whether a program's request for input
+  // is answered in a dialog (as in SXML Studio) as well as at the terminal.
+  var TERMINAL_KEY = "wps.terminal.v1";
+  var TERMINAL_DEFAULTS = Object.freeze({inputDialog: true});
   var THEMES = ["system", "light", "dark"];
   var FONT_WEIGHTS = [300, 400, 500, 600, 700];
   // The terminal shares the editor pane, where SXML Studio has its diagram:
@@ -154,6 +158,11 @@
     };
   }
 
+  function normalizeTerminal(value) {
+    value = value && typeof value === "object" ? value : {};
+    return {inputDialog: typeof value.inputDialog === "boolean" ? value.inputDialog : TERMINAL_DEFAULTS.inputDialog};
+  }
+
   function share(value, fallback) {
     return typeof value === "number" && isFinite(value) && value > 0 && value < 100
       ? Math.round(value * 10) / 10 : fallback;
@@ -263,6 +272,12 @@
         writeJson(DIAGRAM_KEY, next);
         return next;
       },
+      terminal: function() { return normalizeTerminal(readJson(TERMINAL_KEY)); },
+      setTerminal: function(value) {
+        var next = normalizeTerminal(value);
+        writeJson(TERMINAL_KEY, next);
+        return next;
+      },
       welcomeDismissed: function() { return env.storage.getItem(WELCOME_KEY) === "1"; },
       setWelcomeDismissed: function(dismissed) {
         if (dismissed) env.storage.setItem(WELCOME_KEY, "1");
@@ -271,7 +286,7 @@
       // Studio's own settings go back to their defaults. The colour mode and
       // code colouring are shared with the demonstrator and are left alone.
       resetStudio: function() {
-        [UI_KEY, LAYOUT_KEY, WELCOME_KEY, DIAGRAM_KEY].forEach(function(key) { env.storage.removeItem(key); });
+        [UI_KEY, LAYOUT_KEY, WELCOME_KEY, DIAGRAM_KEY, TERMINAL_KEY].forEach(function(key) { env.storage.removeItem(key); });
       }
     };
   }
@@ -303,6 +318,8 @@
     LAYOUT_KEY: LAYOUT_KEY,
     WELCOME_KEY: WELCOME_KEY,
     DIAGRAM_KEY: DIAGRAM_KEY,
+    TERMINAL_KEY: TERMINAL_KEY,
+    TERMINAL_DEFAULTS: TERMINAL_DEFAULTS,
     normalizeDiagram: normalizeDiagram,
     THEMES: THEMES,
     FONT_WEIGHTS: FONT_WEIGHTS,

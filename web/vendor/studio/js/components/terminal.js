@@ -331,15 +331,19 @@
         if (pending.length) flushTimer = root.setTimeout(function() { flush(false); }, OUTPUT_FLUSH_MS);
       }
       function shown(write) { return function(text) { flush(true); write(text); }; }
+      // What the program has written since the last command, for the input dialog's question.
+      var recent = '';
+      function heard(text) { recent = (recent + text).slice(-2000); }
+      this.recentOutput = function() { return recent; };
       this.flushOutput = function() { flush(true); };
       this.screen = {
-        echo: function(text) { queue({kind: 'line', text: String(text)}); },
-        command: shown(function(text) { echo(text, 'terminal-command', {convertLinks: false}); }),
+        echo: function(text) { heard(String(text) + '\n'); queue({kind: 'line', text: String(text)}); },
+        command: shown(function(text) { recent = ''; echo(text, 'terminal-command', {convertLinks: false}); }),
         info: shown(function(text) { echo(text, 'terminal-system-info', {convertLinks: false}); }),
         error: shown(function(text) { echo(text, 'wps-terminal-error'); }),
         timing: function(text) { queue({kind: 'timing', text: String(text)}); },
         // Program output as a character stream, as the demonstrator's echoTerminalStream.
-        stream: function(text) { queue({kind: 'stream', text: String(text)}); },
+        stream: function(text) { heard(String(text)); queue({kind: 'stream', text: String(text)}); },
         endStream: function() { queue({kind: 'end'}); },
         setPrompt: shown(function(text) { prompt = String(text); term.set_prompt(escape(prompt)); }),
         getPrompt: function() { return prompt; },
@@ -448,6 +452,18 @@
           : 'Restart the browser node? Its actors are stopped and its bindings forgotten.';
         if (!this.toplevel || !this.canRestart || !root.confirm(question)) return;
         this.toplevel.restart();
+      },
+      // While the program waits for input: what it asks (the last line it wrote) and its prompt.
+      inputRequest: function() {
+        var lines = this.recentOutput ? this.recentOutput().split('\n').map(function(l) { return l.trim(); }).filter(Boolean) : [];
+        if (this.state !== 'prompt' || !this.screen) return null;
+        return {question: lines.length ? lines[lines.length - 1] : '', prompt: String(this.screen.getPrompt() || '').trim()};
+      },
+      // The dialog's answer, as if typed at the terminal's prompt.
+      answer: function(text) {
+        if (!this.toplevel || this.state !== 'prompt') return false;
+        this.term.exec(String(text));
+        return true;
       },
       // A transition chosen in the diagram: `Pid ! Event.`, typed into the
       // terminal so that it shows as any query does; only when it is ready.
