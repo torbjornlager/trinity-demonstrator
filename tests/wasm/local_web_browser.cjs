@@ -331,6 +331,7 @@ async function launcher(context, errors) {
   await studioLaunch(context, errors, token);
   await traffic(context, errors, page);
   await studioNetwork(context, errors, token);
+  await studioTour(context, errors);
 
   // Remove: out of the panel, the description and the network.
   await page.reload();
@@ -564,6 +565,30 @@ async function traffic(context, errors, page) {
 }
 
 // Slice 6: the Studio's Network tab, with alpha (ACTOR) and gamma running.
+// The guided tour on a local Prolog Web has the Network step, and Skip tour ends it.
+async function studioTour(context, errors) {
+  const studio = await context.newPage();
+  studio.on('pageerror', e => errors.push(String(e)));
+  await studio.goto(home + '/studio');
+  await ready(studio);
+  await studio.click('#start-tour');
+  await studio.waitForSelector('#tour-demo-shell[open] iframe');
+  const frame = await (await studio.$('#tour-demo-shell iframe')).contentFrame();
+  await frame.waitForSelector('#studio-tour[open]', {timeout: 90000});
+  assert.equal(await frame.textContent('#tour-count'), 'Step 1 of 14');
+  for (let i = 1; i < 11; i++) {
+    await frame.waitForFunction(() => !document.querySelector('#tour-next').disabled, null, {timeout: 60000});
+    await frame.click('#tour-next');
+  }
+  await frame.waitForFunction(() => !document.querySelector('#tour-next').disabled, null, {timeout: 60000});
+  assert.deepEqual([await frame.textContent('#tour-title'), await frame.evaluate(() => document.querySelector('#tour-highlight').hidden),
+    await frame.getAttribute('#tab-network', 'aria-selected')], ['See the network', false, 'true']);
+  await frame.click('#tour-skip');
+  await studio.waitForFunction(() => !document.querySelector('#tour-demo-shell').open);
+  row('the guided tour on the home node\'s Studio shows the Network tab, and Skip tour ends it');
+  await studio.close();
+}
+
 async function studioNetwork(context, errors, token) {
   const alpha = 'http://localhost:' + (OTHER + 1);
   const studio = await context.newPage();

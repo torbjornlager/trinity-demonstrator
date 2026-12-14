@@ -133,7 +133,7 @@ body[data-view=terminal] .editor-tabs.wps-with-shared .wps-shared-tab{display:no
 #shared-rename input{box-sizing:border-box;min-width:0;min-height:var(--field-height);padding:var(--field-padding-block) 8px;line-height:var(--field-line-height)}
 #shared-rename button{min-height:var(--field-height);padding:var(--field-padding-block) 10px;line-height:var(--field-line-height)}
 body[data-view=terminal] .source-pane,body[data-view=terminal] .hdivider{display:none}
-#split-menu{z-index:40}
+#split-menu,#open-menu,#example-menu{z-index:40}
 .wps-terminal{display:flex;flex-direction:column;flex:1;min-height:0}
 /* Its toolbar is the editor's: SXML Studio's grouped icon controls. Its
    state is shown in the status bar. */
@@ -356,3 +356,4 @@ body.light .wps-menu-dot-up{background:#1f9d55}body.light .wps-menu-dot-down{bac
 .wps-runner-query.wps-runner-waiting{border-style:dashed;border-color:var(--accent)}
 .wps-runner-status{margin-top:12px;color:var(--muted);font-size:calc(12px * var(--ui-font-scale,1))}
 .wps-runner-status:empty{display:none}
+.wps-runner .hint code{white-space:nowrap}

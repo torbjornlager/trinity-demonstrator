@@ -1,5 +1,5 @@
 /* Web Prolog Studio header: brand, panel toggles, the node menu (the page's
-   "node" slot), the demonstrator link, colour mode and Help. Asset and page
+   "node" slot), the demonstrator link, colour mode and the guided tour. Asset and page
    URLs come in as props, so that the static build can rewrite them in
    studio.html. */
 (function(root) {
@@ -19,7 +19,7 @@
       examplesVisible: {type: Boolean, required: true},
       drawerOpen: {type: Boolean, required: true}
     },
-    emits: ['set-theme', 'toggle-examples', 'toggle-drawer', 'help'],
+    emits: ['set-theme', 'toggle-examples', 'toggle-drawer', 'tour'],
     data: function() { return {modes: modes}; },
     template: '\
 <header class="topbar">\
@@ -37,8 +37,8 @@
         :aria-label="mode.label" :aria-pressed="String(theme === mode.theme)" :title="mode.title"\
         @click="$emit(\'set-theme\', mode.theme)"><wp-icon :name="mode.icon"></wp-icon><span class="ui-button-label">{{ mode.label }}</span></button>\
     </div>\
-    <button type="button" id="studio-help" class="ui-button" aria-haspopup="dialog" aria-controls="studio-welcome"\
-      title="About Web Prolog Studio" @click="$emit(\'help\')"><wp-icon name="help"></wp-icon><span class="ui-button-label">Help</span></button>\
+    <button type="button" id="start-tour" class="ui-button" aria-haspopup="dialog"\
+      title="Take a guided tour" @click="$emit(\'tour\')"><wp-icon name="help"></wp-icon><span class="ui-button-label">Tour</span></button>\
     <button type="button" id="toggle-drawer" class="ui-button icon-only" :aria-pressed="String(drawerOpen)"\
       aria-controls="side-panel" aria-label="Side panel" title="Show or hide the side panel" @click="$emit(\'toggle-drawer\')">\
       <wp-icon name="panel-right"></wp-icon><span class="ui-button-label">Side panel</span></button>\

@@ -841,11 +841,101 @@ async function browserNode(browser) {
   }
 }
 
+// On the browser node: the welcome's Take the tour, the whole guided tour in
+// its own copy of the page (which leaves the visitor's documents and storage
+// alone), Open's Open example menu, and addresses that open an example.
+async function tourAndLinks(browser) {
+  const server = createServer({webRoot, target: 'http://localhost:' + PORTS[3]});
+  const port = await listen(server);
+  const base = 'http://localhost:' + port + '/studio?node=swi-wasm';
+  const context = await browser.newContext({viewport: {width: 1440, height: 860}});
+  const page = await context.newPage();
+  page.setDefaultTimeout(60000);
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  const row = check => rows.push({node: 'SWI-WASM', check, passed: true});
+  const file = () => page.textContent('#filename');
+  const program = () => page.evaluate(() => document.querySelector('.source-pane .CodeMirror').CodeMirror.getValue());
+  try {
+    await page.goto(base);
+    await page.waitForSelector('#studio-welcome[open]');
+    await page.waitForFunction(() => document.querySelector('#filename').textContent === '06 ping-pong.pl');
+    await idle(page, 60000);
+    await setProgram(page, 'mine(1).\n');
+    await page.waitForTimeout(600);
+    const stored = () => page.evaluate(() => JSON.stringify(Object.assign({}, localStorage)));
+    const before = await stored();
+    await page.click('#welcome-tour');
+    await page.waitForSelector('#tour-demo-shell[open] iframe');
+    const frame = await (await page.$('#tour-demo-shell iframe')).contentFrame();
+    await frame.waitForSelector('#studio-tour[open]', {timeout: 90000});
+    await page.waitForFunction(() => document.querySelector('#tour-demo-loading').hidden);
+    const total = Number(/of (\d+)$/.exec(await frame.textContent('#tour-count'))[1]);
+    assert.equal(total, 13);
+    const seen = [];
+    for (let i = 0; i < total; i++) {
+      await frame.waitForFunction(() => !document.querySelector('#tour-next').disabled, null, {timeout: 60000});
+      seen.push(await frame.evaluate(() => ({title: document.querySelector('#tour-title').textContent,
+        highlight: !document.querySelector('#tour-highlight').hidden, file: document.querySelector('#filename').textContent,
+        output: jQuery('.wps-terminal-host').terminal().get_output()})));
+      await frame.click('#tour-next');
+    }
+    assert.deepEqual(seen.map(step => step.highlight), [false].concat(Array(total - 1).fill(true)), 'every step but the first highlights its part');
+    assert.equal(seen[0].file, '06 ping-pong.pl');
+    assert.match(seen[5].output, /\?- ping_pong\.[\s\S]*Pong received ping/, 'the tour ran the Runner\'s query');
+    assert.match(seen[11].file, /\.xml$/, 'the tour opened an SXML example');
+    await page.waitForFunction(() => !document.querySelector('#tour-demo-shell').open);
+    assert.equal(await page.locator('#tour-demo-shell iframe').count(), 0);
+    assert.deepEqual([await stored(), await program()], [before, 'mine(1).\n'], 'the visitor\'s storage and program are untouched');
+    row('tour: Take the tour runs all 13 steps in a copy of the page, the Runner\'s query and an SXML example included, and leaves the visitor\'s program alone');
+
+    // Open: Open document and Open example, whose submenu lists the mode's examples; and its keys.
+    await page.click('#open');
+    await page.waitForSelector('#open-menu');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'open-document');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowRight');
+    await page.waitForFunction(() => document.activeElement.closest('#example-menu'));
+    const items = await page.$$eval('#example-menu button', buttons => buttons.map(b => b.textContent));
+    assert.deepEqual([items.length, items[0], items[2]], [20, '01 queens.pl', '03 expert-system.pl']);
+    await page.keyboard.press('ArrowLeft');
+    assert.equal(await page.evaluate(() => [!!document.querySelector('#example-menu'), document.activeElement.id].join()), 'false,open-example');
+    await page.keyboard.press('Escape');
+    assert.equal(await page.evaluate(() => [!!document.querySelector('#open-menu'), document.activeElement.id].join()), 'false,open');
+    await page.click('#open');
+    await page.hover('#open-example');
+    await page.waitForSelector('#example-menu');
+    page.once('dialog', dialog => dialog.accept());
+    await page.click('#example-menu button:nth-child(3)');
+    await page.waitForFunction(() => document.querySelector('#filename').textContent === '03 expert-system.pl');
+    row('Open: Open example lists the examples, by mouse and by keys, and opens one after asking about unsaved changes');
+
+    // #12 opens example 12 and leaves the address; #sxml-02 an SXML example; unsaved changes are kept.
+    await page.goto(base + '#12');
+    await page.waitForFunction(() => document.querySelector('#filename').textContent === '12 dining_philosophers.pl');
+    assert.equal(await page.evaluate(() => location.hash), '');
+    await page.evaluate(() => { location.hash = '#sxml-02'; });
+    await page.waitForFunction(() => /^02 .*\.xml$/.test(document.querySelector('#filename').textContent));
+    assert.equal(await page.getAttribute('#mode-sxml', 'aria-selected'), 'true');
+    await page.click('#mode-prolog');
+    await setProgram(page, 'edited.\n');
+    await page.waitForTimeout(700);
+    await page.goto(base + '#01');
+    await page.waitForFunction(() => /Kept your unsaved changes/.test(document.body.textContent));
+    assert.deepEqual([await file(), await program()], ['12 dining_philosophers.pl', 'edited.\n']);
+    row('links: #12 and #sxml-02 open those examples, and an address does not replace unsaved changes');
+  } finally {
+    assert.deepEqual(errors, [], 'no page errors in the tour and links checks');
+    await context.close();
+    server.close();
+    server.closeAllConnections();
+  }
+}
 (async () => {
   const browser = await chromium.launch({headless: true, executablePath: chrome});
   try {
     for (const node of nodes) {
-      if (node === 'browser') await browserNode(browser);
+      if (node === 'browser') { await browserNode(browser); await tourAndLinks(browser); }
       else await remoteNode(browser, Number(node));
     }
   } finally {

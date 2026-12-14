@@ -97,6 +97,8 @@
     name: 'WpEditorPane',
     props: {
       codeColoring: {type: String, required: true},
+      // The examples Open example offers in each mode: {prolog: [...], statechart: [...]}.
+      examples: {type: Object, default: function() { return {prolog: [], statechart: []}; }},
       sxmlColoring: {type: String, required: true},
       // The mode at the start: 'prolog' or 'statechart'; then the mode tabs choose.
       initialMode: {type: String, default: 'prolog'},
@@ -118,7 +120,7 @@
     // chart-cursor: the cursor's offset in the SXML document. program-text:
     // the Web Prolog document's {name, text}, soon after a change, for the Runner.
     emits: ['document-changed', 'set-view', 'set-split', 'resize-source', 'toggle-shared', 'resize-shared',
-      'mode-changed', 'chart-text', 'chart-name', 'show-problem', 'chart-cursor', 'program-text'],
+      'mode-changed', 'chart-text', 'chart-name', 'show-problem', 'chart-cursor', 'program-text', 'open-example'],
     data: function() {
       var mode = MODES[this.initialMode] ? this.initialMode : 'prolog';
       return Object.assign(actions.data(MODES[mode]), {
@@ -136,10 +138,13 @@
         search: null,
         // The Split menu's position while it is open.
         splitMenuStyle: null,
+        // The Open menu's and its Open example submenu's, as SXML Studio's.
+        openMenuStyle: null,
+        exampleMenuStyle: null,
         tools: [
           {group: 'Document actions', items: [
             {id: 'new', icon: 'file-new', label: 'New document', action: 'newDocument'},
-            {id: 'open', icon: 'folder', label: 'Open document', action: 'openDocument'},
+            {id: 'open', icon: 'folder', label: 'Open', action: 'toggleOpenMenu', menu: 'open-menu'},
             {id: 'save', icon: 'download', label: 'Save document', action: 'saveDocument'},
             {id: 'save-as', icon: 'copy', label: 'Save as', action: 'saveDocumentAs'}]}
         ],
@@ -170,6 +175,7 @@
       beside: function() { return this.split !== 'below'; },
       splitIcon: function() { return this.beside ? 'split' : 'splitrows'; },
       splitMenuOpen: function() { return !!this.splitMenuStyle; },
+      exampleMenuOpen: function() { return !!this.openMenuStyle && !!this.exampleMenuStyle; },
       sharedShare: function() { return Math.round(this.sharedWidth); },
       sourceShare: function() { return Math.round(this.beside ? this.sourceWidth : this.sourceHeight); },
       dividerLabel: function() {
@@ -260,9 +266,11 @@
       };
       root.addEventListener('pagehide', this.onPageHide);
       root.addEventListener('beforeunload', this.onBeforeUnload);
-      // The Split menu closes on a click elsewhere, as SXML Studio's popover.
+      // The Split and Open menus close on a click elsewhere, as SXML Studio's popovers.
       this.onDocumentPointer = function(event) {
         var menu = self.$refs.splitMenu;
+        var inside = function(ref) { return self.$refs[ref] && self.$refs[ref].contains(event.target); };
+        if (self.openMenuStyle && !inside('openMenu') && !inside('exampleMenu') && !self.openButton().contains(event.target)) self.closeOpenMenu();
         if (!self.splitMenuStyle || (menu && menu.contains(event.target)) || self.$refs.splitButton.contains(event.target)) return;
         self.closeSplitMenu();
       };
@@ -545,6 +553,7 @@
         var self = this;
         var rect;
         if (this.splitMenuStyle) { this.closeSplitMenu(); return; }
+        this.closeOpenMenu();
         rect = this.$refs.splitButton.getBoundingClientRect();
         this.splitMenuStyle = {left: Math.max(8, Math.min(rect.left, root.innerWidth - 198)) + 'px', top: (rect.bottom + 6) + 'px'};
         this.$nextTick(function() {
@@ -562,6 +571,8 @@
       splitMenuKey: function(event) {
         var items;
         var at;
+        // Not on to the document, where the terminal would take the keys.
+        event.stopPropagation();
         if (event.key === 'Escape') {
           event.preventDefault();
           this.closeSplitMenu();
@@ -653,6 +664,84 @@
       },
       say: function(text) { this.message = text; },
       run: function(action) { this[action](); },
+      // Open: a menu of Open document and Open example, whose submenu lists the mode's examples.
+      openButton: function() { return this.$el.querySelector('#open'); },
+      modeExamples: function() { return this.examples[this.mode] || []; },
+      toggleOpenMenu: function() {
+        var self = this;
+        var rect = this.openButton().getBoundingClientRect();
+        if (this.openMenuStyle) { this.closeOpenMenu(); return; }
+        this.closeSplitMenu();
+        this.openMenuStyle = {left: Math.max(8, Math.min(rect.left, root.innerWidth - 198)) + 'px', top: (rect.bottom + 6) + 'px'};
+        this.$nextTick(function() {
+          var first = self.$refs.openMenu && self.$refs.openMenu.querySelector('button');
+          if (first) first.focus();
+        });
+      },
+      closeOpenMenu: function(focus) {
+        this.openMenuStyle = null;
+        this.exampleMenuStyle = null;
+        if (focus) this.openButton().focus();
+      },
+      showExampleMenu: function(focus) {
+        var self = this;
+        if (!this.modeExamples().length) return;
+        if (!this.exampleMenuStyle) this.exampleMenuStyle = {left: '0px', top: '0px', visibility: 'hidden'};
+        this.$nextTick(function() {
+          var menu = self.$refs.exampleMenu, parent = self.$refs.openMenu;
+          var button, outer, size, left;
+          if (!menu || !parent) return;
+          button = parent.querySelector('#open-example').getBoundingClientRect();
+          outer = parent.getBoundingClientRect();
+          size = menu.getBoundingClientRect();
+          left = outer.right + size.width <= root.innerWidth - 8 ? outer.right - 1 : outer.left - size.width + 1;
+          self.exampleMenuStyle = {left: Math.max(8, Math.min(left, root.innerWidth - size.width - 8)) + 'px',
+            top: Math.max(8, Math.min(button.top, root.innerHeight - size.height - 8)) + 'px'};
+          // Once placed: a hidden menu takes no focus.
+          if (focus) self.$nextTick(function() { if (self.$refs.exampleMenu) self.$refs.exampleMenu.querySelector('button').focus(); });
+        });
+      },
+      openDocumentFromMenu: function() {
+        this.closeOpenMenu(true);
+        this.openDocument();
+      },
+      chooseExample: function(example) {
+        this.closeOpenMenu(true);
+        this.$emit('open-example', example);
+      },
+      menuKeys: function(event, items) {
+        var index = items.indexOf(root.document.activeElement);
+        var next;
+        if (['ArrowDown', 'ArrowUp', 'Home', 'End'].indexOf(event.key) < 0) return false;
+        event.preventDefault();
+        next = event.key === 'Home' ? 0 : event.key === 'End' ? items.length - 1
+          : (index + (event.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length;
+        items[next].focus();
+        return true;
+      },
+      openMenuKey: function(event) {
+        event.stopPropagation();
+        if (event.key === 'ArrowRight' && root.document.activeElement && root.document.activeElement.id === 'open-example') {
+          event.preventDefault(); this.showExampleMenu(true); return;
+        }
+        if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); this.closeOpenMenu(true); return; }
+        if (this.menuKeys(event, Array.prototype.slice.call(this.$refs.openMenu.querySelectorAll('button:not([disabled])')))) this.exampleMenuStyle = null;
+      },
+      exampleMenuKey: function(event) {
+        event.stopPropagation();
+        if (event.key === 'Escape' || event.key === 'ArrowLeft') {
+          event.preventDefault();
+          this.exampleMenuStyle = null;
+          this.$refs.openMenu.querySelector('#open-example').focus();
+          return;
+        }
+        this.menuKeys(event, Array.prototype.slice.call(this.$refs.exampleMenu.querySelectorAll('button')));
+      },
+      mouseOver: function(event, show) {
+        if (event.pointerType !== 'mouse') return;
+        if (show) this.showExampleMenu(false);
+        else this.exampleMenuStyle = null;
+      },
       // As the demonstrator's editor frame: XML mode for SXML with XML
       // colouring, the predicate overlay for Web Prolog with Built-in.
       applyCodeColoring: function() {
@@ -729,6 +818,18 @@
     <button type="button" role="menuitemradio" data-split="below" :aria-checked="String(!beside)" @click="chooseSplit(\'below\')">\
       <wp-icon name="splitrows"></wp-icon>Stacked</button>\
   </div>\
+  <div v-if="openMenuStyle" id="open-menu" ref="openMenu" class="split-menu" role="menu" aria-label="Open"\
+    :style="openMenuStyle" @keydown="openMenuKey">\
+    <button id="open-document" type="button" role="menuitem" @click="openDocumentFromMenu" @pointerenter="mouseOver($event, false)">\
+      <wp-icon name="folder"></wp-icon>Open document…</button>\
+    <button id="open-example" type="button" role="menuitem" aria-haspopup="menu" aria-controls="example-menu"\
+      :aria-expanded="String(!!exampleMenuStyle)" :disabled="!modeExamples().length"\
+      @click="showExampleMenu(true)" @pointerenter="mouseOver($event, true)"><wp-icon name="book"></wp-icon>Open example</button>\
+  </div>\
+  <div v-if="exampleMenuOpen" id="example-menu" ref="exampleMenu" class="split-menu" role="menu"\
+    :aria-label="chartMode ? \'SXML examples\' : \'Web Prolog examples\'" :style="exampleMenuStyle" @keydown="exampleMenuKey">\
+    <button v-for="example in modeExamples()" :key="example.url" type="button" role="menuitem" @click="chooseExample(example)">{{ example.name }}</button>\
+  </div>\
   <div class="wps-editor-row" ref="row" :class="{\'with-shared\': sharedVisible}">\
   <section id="shared-db" ref="sharedPane" class="wps-shared-pane" aria-label="Shared database"\
     :style="{flexBasis: sharedWidth + \'%\'}"><slot name="shared"></slot></section>\
@@ -741,7 +842,8 @@
       <div class="source-toolbar" role="toolbar" aria-label="Document tools">\
         <div v-for="tool in tools" :key="tool.group" class="toolbar-group" role="group" :aria-label="tool.group">\
           <button v-for="item in tool.items" :key="item.id" :id="item.id" type="button" class="ui-button icon-only"\
-            :aria-label="item.label" :title="item.label" @click="run(item.action)">\
+            :aria-label="item.label" :title="item.label" :aria-haspopup="item.menu ? \'menu\' : null"\
+            :aria-controls="item.menu || null" :aria-expanded="item.menu ? String(!!openMenuStyle) : null" @click="run(item.action)">\
             <wp-icon :name="item.icon"></wp-icon><span class="ui-button-label">{{ item.label }}</span></button>\
         </div>\
         <div class="toolbar-group wps-undo-group" role="group" aria-label="Undo and redo edits">\

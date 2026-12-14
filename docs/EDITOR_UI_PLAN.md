@@ -139,7 +139,8 @@ checked list with a v1 or later mark for each line.
 
 ### Layout
 
-- **Header:** brand, node picker, sign-in state, mode switch, Help, Tour.
+- **Header:** brand, node picker, sign-in state, mode switch, Tour (Help became
+  Tour on 14 December 2026; the welcome screen stays in Settings).
 - **Left:** Examples and Tutorials, collapsible.
 - **Centre:** the editor with document toolbar, Web Prolog / SXML kind, find and
   replace, and a problems strip. The terminal shares the pane, in the place
@@ -879,9 +880,33 @@ with the live SXML Studio gave eight suggestions; the first two are built:
   is the side panel's default tab, and the shared database pane is closed by
   default. A kept document, or a changed layout, stays as it was.
 
-Still to do from the comparison: a guided tour (until then the welcome text,
-which promises it, needs fixing); an Open example submenu and links such as
-`#06` that open an example; example lists for each mode, without file
+The third and fourth followed the same day:
+
+- **A guided tour**, as SXML Studio's: the header's Tour button, and the
+  welcome screen's Take the tour, open a copy of Studio (`/studio?tour=demo`,
+  with the page's node) in a frame over the page, where a card walks through
+  thirteen steps (fourteen on a local Prolog Web, with the Network tab):
+  examples, Open, the editor, the Runner, running its first query, the
+  terminal's buttons, the views, the shared database, the Logger, the node
+  menu, SXML mode with an SXML example, and Settings. The copy keeps its
+  storage in memory (`web/vendor/studio/js/tour-storage.js`, loaded before
+  anything else), starting with the visitor's appearance settings only, so
+  the visitor's documents and layout are neither shown nor changed. The steps
+  and the card's placement (SXML Studio's `placeCard`) are in
+  `web/vendor/studio/js/tour.js`, the card and the frame in
+  `components/tour.js`, in the look of the copied `studio-tour.css`. The
+  welcome screen no longer promises a tour or sends visitors to the
+  demonstrator.
+- **Open example and links.** The editor's Open button opens a menu, as SXML
+  Studio's: Open document… and Open example, whose submenu lists the
+  examples of the mode shown; arrow keys, Escape and the mouse work as
+  there. An address such as `/studio#06` opens Web Prolog example 06 (`#`
+  and the start of its name), `#sxml-02` SXML example 02. On arrival an
+  address does not replace a document with unsaved changes (it says so
+  instead); a later change of the address opens the example as Open example
+  does, asking first. The address keeps no example once it is opened.
+
+Still to do from the comparison: example lists for each mode, without file
 extensions; an input dialog for a program's questions; a status line about
 the document instead of the cursor's position; and Settings text (font size
 applies to the editor and terminal too, the Terminal section's "arrive with
@@ -1049,6 +1074,7 @@ decided; each is a potential addition.
 | 9 Dec 2026 | SXML 2 | Running charts: traces from every node kind to the diagram, the followed chart's states and fired transitions lit, and a click on a transition sending its event |
 | 9 Dec 2026 | SXML 3 | Editing in the diagram and the Inspector, Undo and Redo, direction, spacing and layout, and nested charts as documents |
 | 14 Dec 2026 | 6 | The Runner: the program's description and its example queries as buttons; a first visit opens an example, with the Runner shown and the shared database closed |
+| 14 Dec 2026 | 6 | The guided tour, in a copy of the page in a frame; Open example in the Open menu; addresses such as #06 that open an example |
 
 ## Serving
 

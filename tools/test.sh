@@ -223,6 +223,10 @@ wasm_checks () {
         echo "!!! Tier WASM Web Prolog Studio examples FAILED"
         FAILED=1
     fi
+    if ! node tests/wasm/studio_tour.cjs; then
+        echo "!!! Tier WASM Web Prolog Studio tour FAILED"
+        FAILED=1
+    fi
     if ! node tests/wasm/studio_toplevel.cjs; then
         echo "!!! Tier WASM Web Prolog Studio terminal FAILED"
         FAILED=1

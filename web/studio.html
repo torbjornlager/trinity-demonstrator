@@ -17,6 +17,8 @@
 <link rel="stylesheet" href="/vendor/studio/css/studio-tour.css">
 <link rel="stylesheet" href="/vendor/studio/css/studio-welcome.css">
 <link rel="stylesheet" href="/vendor/studio/css/wp-studio.css">
+<!-- First: the guided tour's copy of the page (?tour=demo) keeps its storage in memory. -->
+<script src="/vendor/studio/js/tour-storage.js"></script>
 <script src="/vendor/trinity-host.js"></script>
 <script src="/vendor/vue.global.prod.js"></script>
 <script src="/vendor/jquery.min.js"></script>
@@ -73,7 +75,9 @@
 <script src="/vendor/studio/js/components/logger.js"></script>
 <script src="/vendor/studio/js/components/settings.js"></script>
 <script src="/vendor/studio/js/components/statusbar.js"></script>
+<script src="/vendor/studio/js/tour.js"></script>
 <script src="/vendor/studio/js/components/welcome.js"></script>
+<script src="/vendor/studio/js/components/tour.js"></script>
 </head>
 <body data-view="split" data-layout="vertical">
 <script>
@@ -93,7 +97,7 @@
   <wp-studio-header :theme="theme" brand-src="/img/spider-agent.png" demonstrator-href="/demonstrator"
     :examples-visible="examplesVisible" :drawer-open="drawerOpen"
     @set-theme="setTheme" @toggle-examples="toggleExamples" @toggle-drawer="drawerOpen = !drawerOpen"
-    @help="welcomeOpen = true">
+    @tour="startTour">
     <template #node>
       <wp-node-menu :label="nodeMenuLabel" :links="nodeLinks" :notes="nodeNotes" :admin="nodeIsAdmin"
         :network="localWeb" :launcher="launcherOn"
@@ -104,7 +108,7 @@
   <main class="studio" :class="{'with-examples': examplesVisible}" :style="studioStyle">
     <wp-examples-panel v-if="examplesVisible" :current-url="currentExample ? currentExample.url : ''"
       @open-example="openExample"></wp-examples-panel>
-    <wp-editor-pane ref="editor" :code-coloring="codeColoring" :sxml-coloring="sxmlColoring"
+    <wp-editor-pane ref="editor" :code-coloring="codeColoring" :sxml-coloring="sxmlColoring" :examples="menuExamples" @open-example="openExample"
       :initial-mode="mode" :problems="chartProblems" @mode-changed="modeChanged"
       @chart-text="chartText = $event" @chart-name="chartName = $event" @show-problem="showProblem"
       @chart-cursor="chartCursor"
@@ -177,7 +181,9 @@
   <wp-status-bar :runtime="runtimeLabel" :node="nodeLabel" :transport="transportLabel" :state="terminalStateText"></wp-status-bar>
   <button type="button" class="drawer-dismiss" aria-label="Close side panel" @click="drawerOpen = false"></button>
   <wp-welcome :open="welcomeOpen" :dismissed="welcomeDismissed" brand-src="/img/spider-agent.png"
-    demonstrator-href="/demonstrator" @close="welcomeOpen = false" @set-dismissed="setWelcomeDismissed"></wp-welcome>
+    @close="welcomeOpen = false" @set-dismissed="setWelcomeDismissed" @tour="welcomeOpen = false; startTour()"></wp-welcome>
+  <wp-tour-shell v-if="!tourDemo" ref="tourShell"></wp-tour-shell>
+  <wp-tour-card v-else ref="tour" :steps="tourSteps" :show="tourShow" @finish="tourFinished"></wp-tour-card>
   <wp-launch-node v-if="launcherOn" ref="launchNode" @message="editorMessage" @launched="refreshLocalNodes"></wp-launch-node>
 </script>
 
@@ -217,6 +223,8 @@
           // query that waits for the terminal to be ready.
           programText: "",
           programName: "",
+          // The examples the editor's Open example offers, in each mode.
+          menuExamples: {prolog: [], statechart: []},
           pendingQuery: "",
           logEntries: [],
           logFilters: ACTOR_FILTERS,
@@ -244,6 +252,10 @@
           diagramPrefs: stored.diagram(),
           darkTheme: stored.resolvedTheme() === "dark",
           drawerOpen: false,
+          // The guided tour's copy of the page, in a frame over the visitor's page (?tour=demo).
+          tourDemo: window.WPStudio.tourStorage.isTourDemo(window.location.search),
+          tourSteps: window.WPStudio.tour.stepsFor({localWeb: !!host.localWebHub}),
+          tourStarted: false,
           welcomeOpen: !stored.welcomeDismissed(),
           welcomeDismissed: stored.welcomeDismissed(),
           // {kind: 'browser'} or the remote node's announced state; null until known.
@@ -283,6 +295,10 @@
         },
         sidePanelLabel: function() {
           return (this.chartMode ? "Inspector, terminal, " : "Runner, ") + (this.localWeb ? "network, " : "") + "logger and settings";
+        },
+        // The tour's copy starts its tour once its example is open and the terminal is ready.
+        tourReady: function() {
+          return this.tourDemo && !!this.currentExample && this.terminalState === "query";
         },
         // What a Runner query waits for.
         pendingReason: function() {
@@ -355,8 +371,14 @@
         }
       },
       watch: {
+        tourReady: function(ready) {
+          if (!ready || this.tourStarted) return;
+          this.tourStarted = true;
+          this.startTour();
+          window.parent.postMessage({type: "wps-tour-ready"}, window.location.origin);
+        },
         terminalNode: function(node, previous) {
-          if (node && !previous) this.openFirstExample(node);
+          if (node && !previous) this.openInitialDocument(node);
         },
         drawerOpen: function(open) {
           document.body.dataset.drawer = open ? "inspector" : "";
@@ -393,6 +415,10 @@
         this.rightWidth = this.clampRightWidth(this.rightWidth);
         this.applyAppearance();
         this.editorReady = true;
+        this.examplesIndex().then(function(index) {
+          self.menuExamples = {prolog: index.actors, statechart: index.statecharts};
+        }).catch(function() {});
+        window.addEventListener("hashchange", function() { self.followLink(); });
       },
       methods: {
         applyAppearance: function() {
@@ -612,21 +638,79 @@
           }
           term.focus();
         },
-        // A first visit opens an example the node can run, not an empty document.
-        openFirstExample: function(node) {
+        // The examples index, fetched once: {actors, statecharts}, as the Examples panel shows them.
+        examplesIndex: function() {
+          var catalogue = window.WPClient.examples;
+          if (!this.indexPromise) {
+            this.indexPromise = fetch(catalogue.examplesIndexUrl(host), {cache: "no-store", headers: {Accept: "application/json"}}).then(function(response) {
+              if (!response.ok) throw new Error(response.status + " " + response.statusText);
+              return response.json();
+            }).then(function(json) {
+              var examples = catalogue.examplesFromIndex(json, true);
+              return {actors: examples.actors.filter(catalogue.isDrawerExampleVisible),
+                statecharts: examples.statecharts.filter(catalogue.isDrawerExampleVisible)};
+            });
+            this.indexPromise.catch(function() {});
+          }
+          return this.indexPromise;
+        },
+        // An address such as /studio#06 names an example: #06 (or the start of its name) a Web
+        // Prolog example, #sxml-06 an SXML one. The address keeps no example once one is opened.
+        linkedExample: function(index, hash) {
+          var text = decodeURIComponent(String(hash || "").replace(/^#/, "")).trim();
+          var sxml = /^sxml-/i.test(text);
+          var list = sxml ? index.statecharts : index.actors;
+          var prefix = (sxml ? text.slice(5) : text).toLowerCase();
+          if (!/^\d{2}/.test(prefix)) return null;
+          return list.filter(function(e) { return e.name.toLowerCase().indexOf(prefix) === 0; })[0] || null;
+        },
+        // On arrival: the example the address names, unless the document it would replace has
+        // unsaved changes; otherwise, on a first visit, an example the node can run (ping-pong on
+        // an ACTOR node, queens otherwise) instead of an empty document.
+        openInitialDocument: function(node) {
           var self = this;
           var editor = this.$refs.editor;
-          var catalogue = window.WPClient.examples;
-          var name = node.transport === "actor" ? "06 ping-pong.pl" : "01 queens.pl";
-          if (!editor || !editor.freshProgram || this.chartMode) return;
-          editor.freshProgram = false;
-          fetch(catalogue.examplesIndexUrl(host), {cache: "no-store", headers: {Accept: "application/json"}}).then(function(response) {
-            return response.ok ? response.json() : null;
-          }).then(function(json) {
-            var example = json && catalogue.examplesFromIndex(json, true).actors.filter(function(e) { return e.name === name; })[0];
+          var fresh = editor && editor.freshProgram && !this.chartMode;
+          var hash = window.location.hash;
+          if (editor) editor.freshProgram = false;
+          this.examplesIndex().then(function(index) {
+            var linked = hash && self.linkedExample(index, hash);
+            var name = node.transport === "actor" ? "06 ping-pong.pl" : "01 queens.pl";
+            var first = index.actors.filter(function(e) { return e.name === name; })[0];
             var doc = editor.programDocument();
+            if (hash) self.forgetLink();
+            if (linked) return self.openLinked(linked, false);
             // Not if something was written or opened meanwhile.
-            if (example && !self.chartMode && doc && doc.text.trim() === "") self.openExample(example);
+            if (fresh && first && !self.chartMode && doc && doc.text.trim() === "") return self.openExample(first);
+            if (self.tourDemo) throw new Error("no example for the tour");
+          }).then(function(opened) {
+            if (self.tourDemo && !opened) throw new Error("the tour's example did not open");
+          }).catch(function() {
+            if (self.tourDemo) window.parent.postMessage({type: "wps-tour-error"}, window.location.origin);
+          });
+        },
+        // An example the address names: on arrival not over unsaved changes; later, as Open example does.
+        openLinked: function(example, ask) {
+          var editor = this.$refs.editor;
+          var dirty = example.kind === "statechart" ? editor.chartDirty : editor.prologDirty;
+          if (dirty && !ask) {
+            this.editorMessage("Kept your unsaved changes · open " + example.name + " from the Examples");
+            return;
+          }
+          this.openExample(example);
+        },
+        forgetLink: function() {
+          if (window.location.hash) history.replaceState(null, "", window.location.pathname + window.location.search);
+        },
+        followLink: function() {
+          var self = this;
+          var hash = window.location.hash;
+          if (!hash) return;
+          this.examplesIndex().then(function(index) {
+            var linked = self.linkedExample(index, hash);
+            if (!linked) return;
+            self.forgetLink();
+            self.openLinked(linked, true);
           }).catch(function() {});
         },
         // The browser node, or the page's own node once its announcement is read.
@@ -685,8 +769,70 @@
         },
         openExample: function(example) {
           var self = this;
-          this.$refs.editor.openExample(example).then(function(opened) {
+          return this.$refs.editor.openExample(example).then(function(opened) {
             if (opened) self.currentExample = example;
+            return opened;
+          });
+        },
+        // The tour: on the visitor's page in a frame (WpTourShell), in the frame its card (WpTourCard).
+        startTour: function() {
+          var tour = this.tourDemo ? this.$refs.tour : this.$refs.tourShell;
+          if (tour) tour.start();
+        },
+        tourFinished: function() {
+          window.parent.postMessage({type: "wps-tour-done"}, window.location.origin);
+        },
+        // The page as a tour step wants it. Its example query and its SXML example run once.
+        tourShow: function(step, isCurrent) {
+          var self = this;
+          var editor = this.$refs.editor;
+          var frames = function() {
+            return new Promise(function(resolve) { requestAnimationFrame(function() { requestAnimationFrame(resolve); }); });
+          };
+          var mode = step.mode || "prolog";
+          var chart = Promise.resolve();
+          if (step.chart && !this.tourChart) {
+            this.tourChart = this.examplesIndex().then(function(index) {
+              return index.statecharts[0] && self.openExample(index.statecharts[0]);
+            });
+            chart = this.tourChart;
+          }
+          return chart.then(function() {
+            if (!isCurrent()) return null;
+            if (mode !== self.mode) editor.setMode(mode);
+            if (step.examples !== undefined && step.examples !== self.examplesVisible) self.toggleExamples();
+            if (step.shared !== undefined && step.shared !== self.sharedVisible) self.toggleShared();
+            if (step.view) self.setView(step.view);
+            if (step.side) self.selectTab(step.side);
+            self.drawerOpen = !!step.side && window.matchMedia("(max-width:860px)").matches;
+            self.refreshPanes();
+            return frames();
+          }).then(function() {
+            var queries;
+            if (!isCurrent() || !step.run || self.tourRan) return null;
+            queries = window.WPClient.programExamples.queries(self.programText);
+            if (!queries.length) return null;
+            self.tourRan = true;
+            self.runQuery(queries[0].query);
+            return self.terminalSettles(30000).then(function() {
+              // Actors may print after the answer.
+              return new Promise(function(resolve) { setTimeout(resolve, 1200); });
+            });
+          });
+        },
+        // Resolves once the terminal has an answer, or is ready again.
+        terminalSettles: function(timeout) {
+          var self = this;
+          return new Promise(function(resolve) {
+            var stop;
+            var done = function() { if (stop) stop(); clearTimeout(timer); resolve(); };
+            var timer = setTimeout(done, timeout);
+            setTimeout(function() {
+              if (["query", "more"].indexOf(self.terminalState) >= 0) { done(); return; }
+              stop = self.$watch("terminalState", function(state) {
+                if (state === "query" || state === "more") done();
+              });
+            }, 200);
           });
         },
         // The example stays marked while its document is open under its name.
