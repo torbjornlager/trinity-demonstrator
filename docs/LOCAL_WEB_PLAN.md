@@ -1156,9 +1156,10 @@ it), moves it with Alt+Right, and puts all back with Show all lifelines.
 
 Built 14 December 2026, on the node events of NODE_EVENTS_PROPOSAL.md:
 swi-prolog-node publishes what its actors do as `web_prolog(Event)` with
-library(broadcast), while a listener exists. Stage 1 is on branch
-`feature/node-events-stage1` there, not yet in the pinned revision, so on
-today's nodes the Actors mode says it has nothing to draw.
+library(broadcast), while a listener exists. Stage 1 is in
+swi-prolog-node 816b985, pinned here with swi-wasm-node d27c3eb, which
+only records the new native revision for its schema. On nodes of an
+older swi-prolog-node the Actors mode says it has nothing to draw.
 
 - **The reporter.** `Deployment/local_web_traffic.pl` listens for the
   events where `actors:node_event/1` exists, and reports each with

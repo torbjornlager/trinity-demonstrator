@@ -3,12 +3,13 @@
 Draft of 14 December 2026, for swi-prolog-node. Written here because the
 local Prolog Web needs it (docs/LOCAL_WEB_PLAN.md §11.11, §13.7), but the
 emission points, the vocabulary and their tests belong upstream; this
-repository would only listen. Line references are to the pinned
-swi-prolog-node, 3c7b02b.
+repository would only listen. Line references are to swi-prolog-node
+3c7b02b, the revision pinned when it was written.
 
-Stage 1 (§7) is built, unreleased, on swi-prolog-node branch
-`feature/node-events-stage1`; where it settled a question this draft
-left open, the text below says what it does.
+Stage 1 (§7) is built, on swi-prolog-node branch
+`feature/node-events-stage1`, and is in its local main as 816b985, which
+this repository pins; where it settled a question this draft left open,
+the text below says what it does.
 
 ## 1. Why
 
