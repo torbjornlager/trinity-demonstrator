@@ -68,4 +68,23 @@ for (const file of files) {
   assert.ok(p.queries(source).length > 0, file + ' has example queries');
   p.queries(source).forEach(q => assert.match(q.query, /\.$/, file + ': ' + q.query));
 }
+// Counting clauses and predicates for the status line, as SWI-Prolog reads them.
+const counts = text => ({...p.counts(text)});
+assert.deepEqual(counts(''), {clauses: 0, predicates: 0, directives: 0});
+assert.deepEqual(counts(`:- dynamic f/1.
+f(1). f(2).
+% g(x).
+/* g(y). */
+g(X) :- X = "a. b", Y = 'it''s. ok', Z = 0'., W =.. [f, a], V = 1.5, f(V).
+s --> [a], s.
+s --> [].
+'odd name'(a, (b, c), [d, e]).
+X ! Y :- send(X, Y).
+p :- q`), {clauses: 8, predicates: 5, directives: 1}, "an operator's head counts as a clause only");
+assert.deepEqual(counts('a.%c\nb.\nc.'), {clauses: 3, predicates: 3, directives: 0}, 'a full stop before % or the end');
+assert.deepEqual(counts('m:a(1). a(2).'), {clauses: 2, predicates: 1, directives: 0}, 'a module-qualified head');
+assert.deepEqual(counts('?- go.\ngo :- true.'), {clauses: 1, predicates: 1, directives: 1});
+assert.deepEqual(counts(fs.readFileSync(path.join(dir, '02 grammar.pl'), 'utf8')), {clauses: 17, predicates: 9, directives: 0});
+assert.deepEqual(counts(fs.readFileSync(path.join(dir, '03 expert-system.pl'), 'utf8')), {clauses: 12, predicates: 4, directives: 1});
+
 console.log('wp-client program examples: all checks passed (' + files.length + ' examples)');

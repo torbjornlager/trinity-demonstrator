@@ -4,7 +4,8 @@
    comment above it. The queries are found as the demonstrator's terminal
    examples menu finds them (extractFileExamples in web/demonstrator.html):
    a query starts at ?- and runs to the next blank line (here, or to a
-   comment line, which starts the next query's note). */
+   comment line, which starts the next query's note). Also, for Studio's
+   status line, how many clauses and predicates the program defines. */
 (function(root, factory) {
   var api = factory();
   if (typeof module === 'object' && module.exports) module.exports = api;
@@ -97,5 +98,87 @@
       .filter(function(span) { return span.text !== ''; });
   }
 
-  return {queries: queries, about: about, spans: spans};
+  // The program's clauses and directives, without comments, each up to its end
+  // token: a full stop followed by layout, a % or the end, and not part of a
+  // symbol atom (such as =..). Quoted atoms, strings and 0'c are kept whole.
+  // A last term without its full stop counts too: it is being written.
+  var SYMBOL = '#$&*+-./:<=>?@^~\\';
+  function quoted(s, i) {
+    var q = s[i], j = i + 1;
+    while (j < s.length) {
+      if (s[j] === '\\') { j += 2; continue; }
+      if (s[j] === q) { if (s[j + 1] === q) { j += 2; continue; } return j + 1; }
+      j++;
+    }
+    return s.length;
+  }
+  function terms(text) {
+    var s = String(text || ''), out = [], cur = '', i = 0, n = s.length, c, j, end;
+    function push() { if (cur.trim()) out.push(cur.trim()); cur = ''; }
+    while (i < n) {
+      c = s[i];
+      if (c === '%') { j = s.indexOf('\n', i); i = j < 0 ? n : j; cur += ' '; continue; }
+      if (c === '/' && s[i + 1] === '*') { j = s.indexOf('*/', i + 2); i = j < 0 ? n : j + 2; cur += ' '; continue; }
+      if (c === '0' && s[i + 1] === "'" && !/[A-Za-z0-9_]/.test(s[i - 1] || '')) {
+        end = i + (s[i + 2] === '\\' || (s[i + 2] === "'" && s[i + 3] === "'") ? 4 : 3);
+        cur += s.slice(i, end); i = end; continue;
+      }
+      if (c === "'" || c === '"' || c === '`') { end = quoted(s, i); cur += s.slice(i, end); i = end; continue; }
+      if (c === '.' && SYMBOL.indexOf(s[i - 1] || ' ') < 0 && (i + 1 >= n || /[\s%]/.test(s[i + 1]))) { push(); i++; continue; }
+      cur += c; i++;
+    }
+    push();
+    return out;
+  }
+  // Where a clause's body starts: the first :- or --> outside brackets and quotes.
+  function neck(clause) {
+    var depth = 0, i = 0, c;
+    while (i < clause.length) {
+      c = clause[i];
+      if (c === "'" || c === '"' || c === '`') { i = quoted(clause, i); continue; }
+      if ('([{'.indexOf(c) >= 0) depth++;
+      else if (')]}'.indexOf(c) >= 0) depth--;
+      else if (depth === 0 && clause.substr(i, 3) === '-->') return {at: i, dcg: true};
+      else if (depth === 0 && clause.substr(i, 2) === ':-' && SYMBOL.indexOf(clause[i + 2] || ' ') < 0) return {at: i, dcg: false};
+      i++;
+    }
+    return {at: clause.length, dcg: false};
+  }
+  // A head's name/arity, or null for one this does not read (an operator's).
+  var NAME = /^([a-z][A-Za-z0-9_]*|'(?:[^'\\]|\\.|'')*'|[#$&*+\-.\/:<=>?@^~\\]+|\[\]|\{\}|!|;)/;
+  function indicator(head, dcg) {
+    var m, rest, arity = 0, depth = 0, i, c;
+    head = head.trim().replace(/^[a-z][A-Za-z0-9_]*:(?![-=])/, '');
+    m = NAME.exec(head);
+    if (!m) return null;
+    rest = head.slice(m[0].length);
+    if (rest[0] === '(') {
+      arity = 1;
+      for (i = 0; i < rest.length; i++) {
+        c = rest[i];
+        if (c === "'" || c === '"' || c === '`') { i = quoted(rest, i) - 1; continue; }
+        if ('([{'.indexOf(c) >= 0) depth++;
+        else if (')]}'.indexOf(c) >= 0) { depth--; if (depth === 0) { rest = rest.slice(i + 1); break; } }
+        else if (c === ',' && depth === 1) arity++;
+      }
+    }
+    if (rest.trim()) return null;
+    return m[0].replace(/^'(.*)'$/, '$1') + '/' + (arity + (dcg ? 2 : 0));
+  }
+  // {clauses, predicates, directives}: predicates counts the distinct
+  // name/arity of the clauses' heads.
+  function counts(text) {
+    var seen = {}, out = {clauses: 0, predicates: 0, directives: 0};
+    terms(text).forEach(function(term) {
+      var at, key;
+      if (/^(:-|\?-)/.test(term)) { out.directives++; return; }
+      out.clauses++;
+      at = neck(term);
+      key = indicator(term.slice(0, at.at), at.dcg);
+      if (key && !seen[key]) { seen[key] = true; out.predicates++; }
+    });
+    return out;
+  }
+
+  return {queries: queries, about: about, spans: spans, counts: counts};
 }));

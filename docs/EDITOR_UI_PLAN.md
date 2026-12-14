@@ -916,10 +916,18 @@ The third and fourth followed the same day:
   terminal, or Escape, leaves the prompt to the terminal. Settings ›
   Terminal turns the dialog off (`wps.terminal.v1`; Reset all settings
   turns it on again).
+- **Status line.** The editor's status line says what the document holds
+  before the cursor's position: "Web Prolog · 4 predicates · 12 clauses",
+  counted as SWI-Prolog reads the program (comments, quoted text and `0'c`
+  skipped; a head that is an operator's counts as a clause only), or, as
+  SXML Studio's, "SXML · 9 states · 14 transitions", none while the chart
+  cannot be read.
+- **Settings.** A Workspace section with Show examples panel, as SXML
+  Studio's, in step with the header's Examples button. The font size hint
+  says what it reaches: interface text, source code, the terminal and the
+  Network tab's message labels, not a statechart diagram.
 
-Still to do from the comparison: a status line about the document instead
-of the cursor's position; and Settings text (font size applies to the
-editor and terminal too, and SXML Studio's "Show examples panel").
+Everything from the comparison with SXML Studio is now built.
 
 **Done when** the v1 checklist is complete.
 
@@ -1085,6 +1093,7 @@ decided; each is a potential addition.
 | 14 Dec 2026 | 6 | The Runner: the program's description and its example queries as buttons; a first visit opens an example, with the Runner shown and the shared database closed |
 | 14 Dec 2026 | 6 | The guided tour, in a copy of the page in a frame; Open example in the Open menu; addresses such as #06 that open an example |
 | 14 Dec 2026 | 6 | Each mode's own examples, named without extensions; a dialog for a program's questions, or the terminal alone, as Settings says |
+| 14 Dec 2026 | 6 | A status line that counts predicates and clauses, or states and transitions; Settings › Workspace › Show examples panel; Settings text that says what the font size reaches |
 
 ## Serving
 

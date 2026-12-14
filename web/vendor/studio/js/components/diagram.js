@@ -183,7 +183,7 @@
     // or null; open-nested: {text, title, index} of an inline chart;
     // update-layout-prefs: as layoutPrefs.
     emits: ['problems', 'message', 'send-event', 'edit', 'undo', 'redo', 'show-inspector', 'source-range', 'open-nested',
-      'update-layout-prefs'],
+      'update-layout-prefs', 'stats'],
     data: function() {
       // run: the followed chart's pid, active states, and whether it has
       // reached a final state; null when no chart is followed. menu: the
@@ -275,6 +275,7 @@
           this.adoptedText = null;
           this.$emit('problems', [{severity: 'error', message: 'Not well-formed XML: ' + parsed.error.message,
             line: parsed.error.line, key: null, fatal: true}]);
+          this.$emit('stats', null);
           return;
         }
         this.adopt(parsed.doc, text);
@@ -292,8 +293,12 @@
           this.adoptedText = null;
           this.$emit('problems', [{severity: 'error', message: 'Could not read the statechart: ' + error.message,
             line: null, key: null, fatal: false}]);
+          this.$emit('stats', null);
           return;
         }
+        // For the status line, as SXML Studio's: its states and transitions.
+        this.$emit('stats', {states: model.nodes.filter(function(n) { return n.kind !== 'statechart'; }).length,
+          transitions: model.transitions.length});
         this.stale = false;
         this.adoptedText = text;
         this.snap = root.SXML.snapshot(text, doc);

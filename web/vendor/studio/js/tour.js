@@ -11,7 +11,7 @@
     {title: 'Welcome to Web Prolog Studio', examples: true, view: 'split', side: 'runner',
       text: 'This tour uses a temporary copy of Studio, with an example open, to show its main features. Your own programs, including unsaved changes, stay untouched. Finish or skip to return to them.'},
     {title: 'Browse the examples', target: '#examples-panel', examples: true,
-      text: 'The Examples panel lists the Web Prolog and SXML examples; one click opens one in the editor. Tutorials open in a new tab. {panel-left} Examples at the top shows or hides the panel.'},
+      text: 'The Examples panel lists the examples of the mode you are in, Web Prolog or SXML; one click opens one in the editor. Tutorials open in a new tab. {panel-left} Examples at the top, or Show examples panel in {settings} Settings, shows or hides the panel.'},
     {title: 'Open, create and save', target: '.source-toolbar [aria-label="Document actions"]', examples: false, view: 'split',
       text: '{folder} Open opens a document of your own, or an example from its Open example menu. {file-new} New starts an empty program, {download} Save saves it and {copy} Save as saves a copy. Unsaved work is recovered after a reload. An address ending in #06 opens example 06.'},
     {title: 'Write the program', target: '.source-pane .code-wrap', view: 'split',
@@ -35,7 +35,7 @@
     {title: 'Statecharts in SXML mode', target: '.wps-mode-tabs', also: '#chart', mode: 'statechart', chart: true, view: 'split',
       text: 'The SXML tab holds a statechart document of its own, with its diagram where the terminal was and the terminal in the side panel. The tour has opened an SXML example; the Web Prolog tab brings the program back.'},
     {title: 'Make the workspace yours', target: '#settings', mode: 'prolog', view: 'split', side: 'settings',
-      text: '{settings} Settings adjusts the text size and weight and the code colouring. Your preferences are kept in this browser. The {help} Tour button at the top starts this tour again.'}
+      text: '{settings} Settings shows or hides the Examples panel, adjusts the text size and weight and the code colouring, and chooses whether a program asks for input in a dialog. Your preferences are kept in this browser. The {help} Tour button at the top starts this tour again.'}
   ];
 
   // The steps for this page: the Network step only on a local Prolog Web.

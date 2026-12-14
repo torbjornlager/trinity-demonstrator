@@ -100,6 +100,8 @@
       // The examples Open example offers in each mode: {prolog: [...], statechart: [...]}.
       examples: {type: Object, default: function() { return {prolog: [], statechart: []}; }},
       sxmlColoring: {type: String, required: true},
+      // What the shown document holds, for the status line: "4 predicates · 12 clauses".
+      stats: {type: String, default: ''},
       // The mode at the start: 'prolog' or 'statechart'; then the mode tabs choose.
       initialMode: {type: String, default: 'prolog'},
       // The SXML document's problems: [{severity, message, line, key, fatal}].
@@ -169,8 +171,10 @@
       },
       problemsShown: function() { return this.chartMode && this.problems.length > 0; },
       kindLabel: function() { return this.kind === 'statechart' ? 'SXML' : 'Web Prolog'; },
+      // The kind, what the document holds (stats, from the page) and where the cursor is.
       footText: function() {
-        return this.message || (this.kindLabel + ' · Line ' + this.cursor.line + ', column ' + this.cursor.ch);
+        return this.message || [this.kindLabel, this.stats, 'Line ' + this.cursor.line + ', column ' + this.cursor.ch]
+          .filter(Boolean).join(' · ');
       },
       beside: function() { return this.split !== 'below'; },
       splitIcon: function() { return this.beside ? 'split' : 'splitrows'; },

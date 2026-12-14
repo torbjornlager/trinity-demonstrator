@@ -110,6 +110,7 @@
     <wp-examples-panel v-if="examplesVisible" :mode="mode" :current-url="currentExample ? currentExample.url : ''"
       @open-example="openExample"></wp-examples-panel>
     <wp-editor-pane ref="editor" :code-coloring="codeColoring" :sxml-coloring="sxmlColoring" :examples="menuExamples" @open-example="openExample"
+      :stats="documentStats"
       :initial-mode="mode" :problems="chartProblems" @mode-changed="modeChanged"
       @chart-text="chartText = $event" @chart-name="chartName = $event" @show-problem="showProblem"
       @chart-cursor="chartCursor"
@@ -133,7 +134,7 @@
       <template #diagram>
         <wp-diagram ref="diagram" :text="chartText" :name="chartName" :visible="diagramVisible" :dark="darkTheme"
           :source-text="chartSourceText" :layout-prefs="diagramPrefs"
-          @problems="chartProblems = $event" @message="editorMessage" @send-event="sendChartEvent"
+          @problems="chartProblems = $event" @stats="chartStats = $event" @message="editorMessage" @send-event="sendChartEvent"
           @edit="chartEdit" @undo="chartHistoryCommand('undo')" @redo="chartHistoryCommand('redo')" @show-inspector="showInspector"
           @source-range="chartSourceRange" @open-nested="openNestedChart" @update-layout-prefs="setDiagramPrefs"></wp-diagram>
       </template>
@@ -173,7 +174,7 @@
       </div>
       <div id="settings" class="side-view settings-view" role="tabpanel" aria-labelledby="tab-settings" v-show="activeSideTab === 'settings'">
         <wp-settings :font-size="fontSize" :font-weight="fontWeight" :code-coloring="codeColoring" :input-dialog="terminalPrefs.inputDialog"
-          @update-terminal="setTerminalPrefs"
+          :examples-visible="examplesVisible" @toggle-examples="toggleExamples" @update-terminal="setTerminalPrefs"
           :sxml-coloring="sxmlColoring" @update-ui="setUi" @reset-fonts="resetFonts"
           @update-code-coloring="setCodeColoring" @update-sxml-coloring="setSxmlColoring"
           @show-welcome="welcomeOpen = true" @reset-all="resetAll"></wp-settings>
@@ -251,6 +252,8 @@
           chartText: "",
           chartName: "",
           chartProblems: [],
+          // The SXML document's {states, transitions}, as the diagram reads them; null if it cannot.
+          chartStats: null,
           // The diagram's spacing and layout settings.
           diagramPrefs: stored.diagram(),
           darkTheme: stored.resolvedTheme() === "dark",
@@ -285,6 +288,17 @@
         studioStyle: function() {
           return {"--right": this.rightWidth + "px", "--source-width": this.sourceWidth + "%",
             "--source-height": this.sourceHeight + "%"};
+        },
+        // For the editor's status line: what the program defines, or the chart's states and transitions.
+        documentStats: function() {
+          var count = function(n, word) { return n + " " + word + (n === 1 ? "" : "s"); };
+          var stats;
+          if (this.chartMode) {
+            stats = this.chartStats;
+            return stats ? count(stats.states, "state") + " · " + count(stats.transitions, "transition") : "";
+          }
+          stats = window.WPClient.programExamples.counts(this.programText);
+          return stats.clauses ? count(stats.predicates, "predicate") + " · " + count(stats.clauses, "clause") : "no clauses";
         },
         chartMode: function() {
           return this.mode === "statechart";

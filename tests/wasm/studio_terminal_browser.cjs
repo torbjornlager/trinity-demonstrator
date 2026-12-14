@@ -1009,11 +1009,73 @@ async function listsAndInput(browser) {
     server.closeAllConnections();
   }
 }
+// On the browser node: the editor's status line says what the document
+// holds (a program's predicates and clauses, a chart's states and
+// transitions), and Settings › Workspace shows or hides the Examples panel.
+async function statusAndWorkspace(browser) {
+  const server = createServer({webRoot, target: 'http://localhost:' + PORTS[3]});
+  const port = await listen(server);
+  const context = await browser.newContext({viewport: {width: 1440, height: 860}});
+  await context.addInitScript(() => localStorage.setItem('wps.welcomeDismissed', '1'));
+  const page = await context.newPage();
+  page.setDefaultTimeout(60000);
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  const row = check => rows.push({node: 'SWI-WASM', check, passed: true});
+  const foot = () => page.textContent('.editor-foot span[role=status]');
+  const footIs = pattern => page.waitForFunction(source => new RegExp(source).test(document.querySelector('.editor-foot span[role=status]').textContent), pattern.source);
+  try {
+    await page.goto('http://localhost:' + port + '/studio?node=swi-wasm#03');
+    await page.waitForFunction(() => document.querySelector('#filename').textContent === '03 expert-system.pl');
+    await page.evaluate(() => { const cm = document.querySelector('.source-pane .CodeMirror').CodeMirror; cm.focus(); cm.setCursor({line: 2, ch: 3}); });
+    await footIs(/^Web Prolog · 4 predicates · 12 clauses · Line 3, column 4$/);
+    await page.evaluate(() => { const cm = document.querySelector('.source-pane .CodeMirror').CodeMirror; cm.replaceRange('\nextra(1).\nextra(2).\n', {line: cm.lastLine()}); });
+    await footIs(/^Web Prolog · 5 predicates · 14 clauses · Line \d+, column \d+$/);
+    await page.evaluate(() => { const cm = document.querySelector('.source-pane .CodeMirror').CodeMirror; cm.setValue(''); });
+    await footIs(/^Web Prolog · no clauses · Line 1, column 1$/);
+    row('status line: a program\'s predicates and clauses, kept up to date as it is edited');
+
+    page.on('dialog', dialog => dialog.accept());
+    await page.click('#mode-sxml');
+    await page.click('#open');
+    await page.hover('#open-example');
+    await page.waitForSelector('#example-menu');
+    await page.click('#example-menu button:nth-child(2)');
+    await page.waitForFunction(() => /02 spaghetti/.test(document.querySelector('#filename').textContent));
+    const expected = await page.evaluate(() => {
+      const model = SXML.build(SXML.parse(document.querySelector('.source-pane .CodeMirror').CodeMirror.getValue()).doc);
+      return [model.nodes.filter(n => n.kind !== 'statechart').length, model.transitions.length];
+    });
+    await page.evaluate(() => { const cm = document.querySelector('.source-pane .CodeMirror').CodeMirror; cm.focus(); cm.setCursor({line: 1, ch: 0}); });
+    await footIs(new RegExp('^SXML · ' + expected[0] + ' states · ' + expected[1] + ' transitions · Line 2, column 1$'));
+    await page.evaluate(() => { const cm = document.querySelector('.source-pane .CodeMirror').CodeMirror; cm.replaceRange('<', {line: cm.lastLine()}); });
+    await footIs(/^SXML · Line \d+, column \d+$/);
+    await page.click('#mode-prolog');
+    await footIs(/^Web Prolog · no clauses · /);
+    row('status line: a chart\'s states and transitions, as SXML Studio counts them, and none while it cannot be read');
+
+    await page.click('#tab-settings');
+    assert.equal(await page.isChecked('#show-examples'), true);
+    await page.click('#show-examples');
+    await page.waitForSelector('#examples-panel', {state: 'detached'});
+    assert.equal(JSON.parse(await page.evaluate(() => localStorage.getItem('wps.layout.v1') || '{}')).examplesVisible, false);
+    await page.click('#toggle-examples');
+    await page.waitForSelector('#examples-panel');
+    assert.equal(await page.isChecked('#show-examples'), true, 'the header button and the setting agree');
+    assert.match(await page.textContent('#settings'), /Applies to interface text, source code, the terminal/);
+    row('settings: Workspace › Show examples panel, in step with the header\'s Examples button');
+  } finally {
+    assert.deepEqual(errors, [], 'no page errors in the status line and workspace checks');
+    await context.close();
+    server.close();
+    server.closeAllConnections();
+  }
+}
 (async () => {
   const browser = await chromium.launch({headless: true, executablePath: chrome});
   try {
     for (const node of nodes) {
-      if (node === 'browser') { await browserNode(browser); await tourAndLinks(browser); await listsAndInput(browser); }
+      if (node === 'browser') { await browserNode(browser); await tourAndLinks(browser); await listsAndInput(browser); await statusAndWorkspace(browser); }
       else await remoteNode(browser, Number(node));
     }
   } finally {
