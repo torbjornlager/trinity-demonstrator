@@ -201,6 +201,12 @@ async function remoteNode(browser, number) {
       output = await run(page, 'write(a).');
       assert.match(output, /Unknown procedure: write\/1/, output);
       row('ISOBASE: no Abort, no output predicates');
+      await page.click('#mode-sxml');
+      await page.waitForSelector('#chart-start');
+      assert.deepEqual([await page.isDisabled('#chart-start'), await page.getAttribute('#chart-start', 'title')],
+        [true, 'Charts run on an ACTOR node · choose one from the node menu']);
+      await page.click('#mode-prolog');
+      row('ISOBASE: Run in SXML mode says charts run on an ACTOR node');
       return;
     }
 
@@ -487,6 +493,17 @@ async function chartRun(page, row) {
   assert.equal(await page.$('#chart-run'), null);
   assert.deepEqual((await lit()).active, []);
   row('running chart: a changed source or Stop following ends the following');
+
+  await page.evaluate(() => jQuery('.wps-terminal-host').terminal().clear());
+  await page.click('#chart-start');
+  await page.waitForFunction(() => /^In idle$/.test((document.querySelector('#chart-run') || {}).textContent || ''));
+  await idle(page);
+  await page.click('#chart-stop');
+  await page.waitForSelector('#chart-start');
+  await idle(page);
+  output = await shown(page);
+  assert.match(output.replace(/\n/g, ''), /\?- statechart_spawn\(Pid, \[src_text\(<editor>\)\]\)\..*Pid = (\S+)\.\?- statechart_halt\(\1, _, 1\)\.true\.$/, output);
+  row('running chart: Run spawns the chart from the editor and Stop halts it');
   await page.click('#mode-prolog');
 }
 
@@ -877,17 +894,20 @@ async function tourAndLinks(browser) {
       await frame.waitForFunction(() => !document.querySelector('#tour-next').disabled, null, {timeout: 60000});
       seen.push(await frame.evaluate(() => ({title: document.querySelector('#tour-title').textContent,
         highlight: !document.querySelector('#tour-highlight').hidden, file: document.querySelector('#filename').textContent,
-        output: jQuery('.wps-terminal-host').terminal().get_output()})));
+        output: jQuery('.wps-terminal-host').terminal().get_output(),
+        chart: (document.querySelector('#chart-run') || {}).textContent || ''})));
       await frame.click('#tour-next');
     }
     assert.deepEqual(seen.map(step => step.highlight), [false].concat(Array(total - 1).fill(true)), 'every step but the first highlights its part');
     assert.equal(seen[0].file, '06 ping-pong.pl');
     assert.match(seen[5].output, /\?- ping_pong\.[\s\S]*Pong received ping/, 'the tour ran the Runner\'s query');
     assert.match(seen[11].file, /\.xml$/, 'the tour opened an SXML example');
+    assert.match(seen[11].output, /\?- statechart_spawn\(Pid, [\s\S]*\?- \$Pid ! play\.\ntrue\./, 'and ran it, with its first event');
+    assert.match(seen[11].chart, /^In /, 'the diagram follows the chart');
     await page.waitForFunction(() => !document.querySelector('#tour-demo-shell').open);
     assert.equal(await page.locator('#tour-demo-shell iframe').count(), 0);
     assert.deepEqual([await stored(), await program()], [before, 'mine(1).\n'], 'the visitor\'s storage and program are untouched');
-    row('tour: Take the tour runs all 13 steps in a copy of the page, the Runner\'s query and an SXML example included, and leaves the visitor\'s program alone');
+    row('tour: Take the tour runs all 13 steps in a copy of the page, the Runner\'s query and a running SXML example included, and leaves the visitor\'s program alone');
 
     // Open: Open document and Open example, whose submenu lists the mode's examples; and its keys.
     await page.click('#open');
@@ -1071,11 +1091,74 @@ async function statusAndWorkspace(browser) {
     server.closeAllConnections();
   }
 }
+// On the browser node: in SXML mode the chart's Runner sits above the
+// terminal (its description and example queries), Run in the diagram's
+// toolbar spawns the chart and the diagram follows it, and Stop halts it.
+async function chartRunner(browser) {
+  const server = createServer({webRoot, target: 'http://localhost:' + PORTS[3]});
+  const port = await listen(server);
+  const context = await browser.newContext({viewport: {width: 1440, height: 860}});
+  await context.addInitScript(() => localStorage.setItem('wps.welcomeDismissed', '1'));
+  const page = await context.newPage();
+  page.setDefaultTimeout(60000);
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  const row = check => rows.push({node: 'SWI-WASM', check, passed: true});
+  const runLabel = () => page.evaluate(() => (document.querySelector('#chart-run') || {}).textContent || '');
+  try {
+    await page.goto('http://localhost:' + port + '/studio?node=swi-wasm#sxml-02');
+    await page.waitForFunction(() => /02 spaghetti/.test(document.querySelector('#filename').textContent));
+    await idle(page, 60000);
+    assert.equal(await page.getAttribute('#tab-terminal', 'aria-selected'), 'true');
+    assert.equal(await page.textContent('#chart-runner .wps-runner-name'), '02 spaghetti.xml');
+    assert.match((await page.textContent('#chart-runner .wps-runner-about')).trim(), /^Spaghetti: transition selection in a deeply nested chart\./);
+    const queries = await page.$$eval('#chart-runner .wps-runner-query code', codes => codes.map(c => c.textContent));
+    assert.equal(queries.length, 10);
+    assert.match(queries[0], /^statechart_spawn\(Pid, \[/);
+    assert.deepEqual([queries[1], queries[9]], ['$Pid ! a.', 'statechart_halt($Pid, Reply, 1).']);
+    const box = await page.$eval('#side-terminal-panel', panel => [panel.getBoundingClientRect().height,
+      panel.querySelector('#chart-runner').getBoundingClientRect().height]);
+    assert.ok(box[1] <= box[0] * 0.46, 'the Runner leaves the terminal most of the panel: ' + box);
+    assert.equal(await page.isEnabled('#chart-start'), true);
+    row('chart Runner: in SXML mode, the chart\'s description and example queries above the terminal');
+
+    await page.evaluate(() => jQuery('.wps-terminal-host').terminal().clear());
+    await page.click('#chart-start');
+    await page.waitForFunction(() => /^In /.test((document.querySelector('#chart-run') || {}).textContent || ''));
+    await idle(page);
+    assert.match((await shown(page)).replace(/\n/g, ''), /\?- statechart_spawn\(Pid, \[\s*src_text\(<editor>\)\s*\]\)\.% <editor> expanded from "02 spaghetti\.xml"\.Pid = \S+\./);
+    const before = await runLabel();
+    await page.click('#chart-runner .wps-runner-query:has-text("$Pid ! c.")');
+    await page.waitForFunction(label => (document.querySelector('#chart-run') || {}).textContent !== label, before);
+    await idle(page);
+    assert.match(await shown(page), /\?- \$Pid ! c\.\ntrue\./);
+    row('chart Runner: Run spawns the chart and the diagram follows it; a Runner button sends an event');
+
+    await page.click('#chart-stop');
+    await page.waitForSelector('#chart-start');
+    await idle(page);
+    assert.match(await shown(page), /\?- statechart_halt\(\S+, _, 1\)\.\ntrue\.$/);
+    assert.equal(await page.$('#chart-run'), null);
+    await page.click('#chart-runner .wps-runner-fold');
+    assert.equal(await page.$('#chart-runner .wps-runner-query'), null);
+    assert.equal(await page.getAttribute('#chart-runner .wps-runner-fold', 'aria-expanded'), 'false');
+    await page.click('#chart-runner .wps-runner-fold');
+    assert.equal(await page.$$eval('#chart-runner .wps-runner-query', b => b.length), 10);
+    await page.click('#mode-prolog');
+    assert.equal(await page.$('#chart-runner'), null, 'the Web Prolog Runner is a side tab of its own');
+    row('chart Runner: Stop halts the chart, Run comes back, and the chart\'s name folds the Runner away');
+  } finally {
+    assert.deepEqual(errors, [], 'no page errors in the chart Runner checks');
+    await context.close();
+    server.close();
+    server.closeAllConnections();
+  }
+}
 (async () => {
   const browser = await chromium.launch({headless: true, executablePath: chrome});
   try {
     for (const node of nodes) {
-      if (node === 'browser') { await browserNode(browser); await tourAndLinks(browser); await listsAndInput(browser); await statusAndWorkspace(browser); }
+      if (node === 'browser') { await browserNode(browser); await tourAndLinks(browser); await listsAndInput(browser); await statusAndWorkspace(browser); await chartRunner(browser); }
       else await remoteNode(browser, Number(node));
     }
   } finally {

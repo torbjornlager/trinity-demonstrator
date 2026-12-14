@@ -927,6 +927,18 @@ The third and fourth followed the same day:
   says what it reaches: interface text, source code, the terminal and the
   Network tab's message labels, not a statechart diagram.
 
+- **Running a chart.** In SXML mode the chart's Runner sits above the
+  terminal in the side panel, compact and folded by a click on the chart's
+  name: the chart's opening comment and the queries of its
+  `<!-- <examples> -->` comment as buttons, notes included, as the Web
+  Prolog Runner reads a program's. Run in the diagram's toolbar, as SXML
+  Studio's, types the chart's own spawn query (or
+  `statechart_spawn(Pid, [src_text(<editor>)])`) and the diagram follows the
+  chart; Stop halts it with `statechart_halt(Pid, _, 1)` unless it has
+  finished, and Stop following leaves it running. Run says when the node
+  cannot run charts (not ACTOR). The tour's SXML step runs an example and
+  sends it its first event.
+
 Everything from the comparison with SXML Studio is now built.
 
 **Done when** the v1 checklist is complete.
@@ -1094,6 +1106,7 @@ decided; each is a potential addition.
 | 14 Dec 2026 | 6 | The guided tour, in a copy of the page in a frame; Open example in the Open menu; addresses such as #06 that open an example |
 | 14 Dec 2026 | 6 | Each mode's own examples, named without extensions; a dialog for a program's questions, or the terminal alone, as Settings says |
 | 14 Dec 2026 | 6 | A status line that counts predicates and clauses, or states and transitions; Settings › Workspace › Show examples panel; Settings text that says what the font size reaches |
+| 14 Dec 2026 | 6 | Running a chart: the chart's Runner above the terminal, and Run and Stop in the diagram's toolbar |
 
 ## Serving
 

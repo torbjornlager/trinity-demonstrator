@@ -68,6 +68,37 @@ for (const file of files) {
   assert.ok(p.queries(source).length > 0, file + ' has example queries');
   p.queries(source).forEach(q => assert.match(q.query, /\.$/, file + ': ' + q.query));
 }
+// An SXML chart: its opening comment, and the queries of its <!-- <examples> --> comment, notes included.
+const chart = `<?xml version="1.0"?>
+<!--
+    Lamp: a switch.
+
+    It turns on and off.
+-->
+<!-- <layout> {} -->
+<statechart initial="off"><state id="off"/></statechart>
+<!-- <examples>
+
+% Spawn it.
+?- statechart_spawn(Pid, [
+       src_text(<editor>)
+   ]).
+
+?- $Pid ! on.
+
+-->`;
+assert.deepEqual(JSON.parse(JSON.stringify(p.chartAbout(chart))), {heads: [], paragraphs: ['Lamp: a switch.', 'It turns on and off.']});
+assert.deepEqual(JSON.parse(JSON.stringify(p.chartQueries(chart))), [
+  {note: 'Spawn it.', query: 'statechart_spawn(Pid, [\n       src_text(<editor>)\n   ]).'},
+  {note: '', query: '$Pid ! on.'}]);
+assert.deepEqual(JSON.parse(JSON.stringify(p.chartAbout('<statechart/><!-- late -->'))), {heads: [], paragraphs: []}, 'only comments before the chart');
+assert.deepEqual(p.chartQueries('<statechart/>').length, 0);
+for (const file of fs.readdirSync(path.join(__dirname, '../../examples/statecharts')).filter(f => /^\d\d .*\.xml$/.test(f))) {
+  const source = fs.readFileSync(path.join(__dirname, '../../examples/statecharts', file), 'utf8');
+  assert.ok(p.chartAbout(source).paragraphs.length, file + ' is described');
+  if (!/^20 /.test(file)) assert.ok(p.chartQueries(source).some(q => /statechart_spawn\(/.test(q.query)), file + ' spawns itself');
+}
+
 // Counting clauses and predicates for the status line, as SWI-Prolog reads them.
 const counts = text => ({...p.counts(text)});
 assert.deepEqual(counts(''), {clauses: 0, predicates: 0, directives: 0});

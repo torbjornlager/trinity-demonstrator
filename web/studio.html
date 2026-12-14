@@ -133,7 +133,7 @@
       </template>
       <template #diagram>
         <wp-diagram ref="diagram" :text="chartText" :name="chartName" :visible="diagramVisible" :dark="darkTheme"
-          :source-text="chartSourceText" :layout-prefs="diagramPrefs"
+          :source-text="chartSourceText" :layout-prefs="diagramPrefs" :run-blocked="chartRunBlocked" @run-chart="runChart" @halt-chart="haltChart"
           @problems="chartProblems = $event" @stats="chartStats = $event" @message="editorMessage" @send-event="sendChartEvent"
           @edit="chartEdit" @undo="chartHistoryCommand('undo')" @redo="chartHistoryCommand('redo')" @show-inspector="showInspector"
           @source-range="chartSourceRange" @open-nested="openNestedChart" @update-layout-prefs="setDiagramPrefs"></wp-diagram>
@@ -157,7 +157,10 @@
       <div id="side-inspector-panel" class="side-view wps-side-inspector" role="tabpanel" aria-labelledby="tab-inspector"
         v-show="activeSideTab === 'inspector'"><div id="side-inspector"></div></div>
       <div id="side-terminal-panel" class="side-view wps-side-terminal" role="tabpanel" aria-labelledby="tab-terminal"
-        v-show="activeSideTab === 'terminal'"><div id="side-terminal" class="wps-side-terminal-host"></div></div>
+        v-show="activeSideTab === 'terminal'">
+        <wp-runner v-if="chartMode" id="chart-runner" kind="statechart" compact :text="chartText" :name="chartName"
+          :pending="pendingQuery" :busy="pendingReason" @run="runQuery" @cancel="pendingQuery = ''"></wp-runner>
+        <div id="side-terminal" class="wps-side-terminal-host"></div></div>
       <div v-if="!chartMode" id="side-runner-panel" class="side-view wps-side-runner" role="tabpanel" aria-labelledby="tab-runner"
         v-show="activeSideTab === 'runner'">
         <wp-runner :text="programText" :name="programName" :pending="pendingQuery" :busy="pendingReason"
@@ -288,6 +291,19 @@
         studioStyle: function() {
           return {"--right": this.rightWidth + "px", "--source-width": this.sourceWidth + "%",
             "--source-height": this.sourceHeight + "%"};
+        },
+        // Why Run cannot spawn the chart on this node ('' when it can): charts need an ACTOR node.
+        chartRunBlocked: function() {
+          var node = this.terminalNode;
+          if (!node) return "Waiting for the node";
+          return node.browser || node.transport === "actor" ? "" : "Charts run on an ACTOR node · choose one from the node menu";
+        },
+        // What Run types: the chart's own spawn query, from its example queries, or the plain one.
+        chartSpawnQuery: function() {
+          var spawn = window.WPClient.programExamples.chartQueries(this.chartText).filter(function(item) {
+            return /statechart_spawn\(/.test(item.query);
+          })[0];
+          return spawn ? spawn.query : "statechart_spawn(Pid, [src_text(<editor>)]).";
         },
         // For the editor's status line: what the program defines, or the chart's states and transitions.
         documentStats: function() {
@@ -580,6 +596,15 @@
         statechartTrace: function(trace) {
           if (this.$refs.diagram) this.$refs.diagram.trace(trace);
         },
+        // The diagram's Run: the chart's spawn query, in the terminal shown beside it.
+        runChart: function() {
+          if (this.chartMode && this.sideTab !== "terminal") this.selectTab("terminal");
+          this.runQuery(this.chartSpawnQuery);
+        },
+        // The diagram's Stop: halt the chart, unless it has finished.
+        haltChart: function(chart) {
+          if (!chart.done) this.runQuery("statechart_halt(" + chart.pid + ", _, 1).");
+        },
         // A transition clicked in the diagram: its event, typed into the terminal.
         sendChartEvent: function(send) {
           var terminal = this.$refs.terminal;
@@ -853,6 +878,20 @@
             self.drawerOpen = !!step.side && window.matchMedia("(max-width:860px)").matches;
             self.refreshPanes();
             return frames();
+          }).then(function() {
+            var events;
+            if (!isCurrent() || !step.runChart || self.tourChartRan || self.chartRunBlocked) return null;
+            // Run the chart, then send it its first example event.
+            self.tourChartRan = true;
+            events = window.WPClient.programExamples.chartQueries(self.chartText).filter(function(item) {
+              return /^\$\w+ ! [^,]+\.$/.test(item.query);
+            });
+            self.runChart();
+            return self.terminalSettles(30000).then(function() {
+              if (!events.length || !isCurrent()) return null;
+              self.runQuery(events[0].query);
+              return self.terminalSettles(30000);
+            });
           }).then(function() {
             var queries;
             if (!isCurrent() || !step.run || self.tourRan) return null;

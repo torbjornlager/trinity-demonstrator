@@ -4,8 +4,10 @@
    comment above it. The queries are found as the demonstrator's terminal
    examples menu finds them (extractFileExamples in web/demonstrator.html):
    a query starts at ?- and runs to the next blank line (here, or to a
-   comment line, which starts the next query's note). Also, for Studio's
-   status line, how many clauses and predicates the program defines. */
+   comment line, which starts the next query's note). The same for an SXML
+   chart: its opening comment and the queries of its <!-- <examples> -->
+   comment. Also, for Studio's status line, how many clauses and predicates
+   the program defines. */
 (function(root, factory) {
   var api = factory();
   if (typeof module === 'object' && module.exports) module.exports = api;
@@ -20,12 +22,49 @@
 
   // The example queries: [{note, query}], note being the comment above the query ('' for none).
   function queries(text) {
-    var source = String(text || ''), start = source.indexOf(OPEN), end, block;
-    var out = [], note = [], lines = null;
-    if (start < 0) return out;
+    var source = String(text || ''), start = source.indexOf(OPEN), end;
+    if (start < 0) return [];
     end = source.indexOf(CLOSE, start + OPEN.length);
-    if (end < 0) return out;
-    block = source.slice(start + OPEN.length, end);
+    if (end < 0) return [];
+    return queriesIn(source.slice(start + OPEN.length, end));
+  }
+
+  // A chart's example queries, from its <!-- <examples> --> comment, as a program's.
+  function chartQueries(text) {
+    var found = /<!--\s*<examples>([\s\S]*?)-->/.exec(String(text || ''));
+    return found ? queriesIn(found[1]) : [];
+  }
+
+  // A chart's opening comment, before its root element, as {heads, paragraphs}
+  // (no heads): the first comment that is not the chart's examples, layout or Studio data.
+  function chartAbout(text) {
+    var source = String(text || ''), i = 0, end, body, paragraphs = [], current = [];
+    for (;;) {
+      while (i < source.length && /\s/.test(source[i])) i++;
+      if (source.startsWith('<?', i)) {
+        end = source.indexOf('?>', i);
+        if (end < 0) break;
+        i = end + 2;
+      } else if (source.startsWith('<!--', i)) {
+        end = source.indexOf('-->', i + 4);
+        if (end < 0) break;
+        body = source.slice(i + 4, end);
+        i = end + 3;
+        if (/<examples>|<example events>|<layout>|<studio>/.test(body)) continue;
+        body.split('\n').forEach(function(line) {
+          line = line.trim();
+          if (line) current.push(line);
+          else if (current.length) { paragraphs.push(current.join(' ')); current = []; }
+        });
+        if (current.length) paragraphs.push(current.join(' '));
+        break;
+      } else break;
+    }
+    return {heads: [], paragraphs: paragraphs};
+  }
+
+  function queriesIn(block) {
+    var out = [], note = [], lines = null;
     function flush() {
       var query = lines ? lines.join('\n').replace(/\s+$/, '') : '';
       if (query.trim()) {
@@ -180,5 +219,5 @@
     return out;
   }
 
-  return {queries: queries, about: about, spans: spans, counts: counts};
+  return {queries: queries, about: about, chartQueries: chartQueries, chartAbout: chartAbout, spans: spans, counts: counts};
 }));
