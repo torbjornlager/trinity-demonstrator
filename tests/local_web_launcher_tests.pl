@@ -507,4 +507,12 @@ test(only_this_machine_reads_the_traffic) :-
     assertion(\+ local_web_launcher:loopback_request([host('evil.example'), peer(ip(127,0,0,1))])),
     assertion(\+ local_web_launcher:loopback_request([host(localhost), peer(ip(192,168,1,5))])).
 
+%   The home node, which this process is (the launcher is loaded), does not
+%   listen for its actors: they are the hub's own work, not traffic.
+test(the_home_node_reports_no_actors,
+     [ cleanup(ignore(unlisten(local_web_traffic, web_prolog(_), _))) ]) :-
+    assertion(local_web_traffic:home_node),
+    local_web_traffic:observe_actors,
+    assertion(\+ broadcast:listener(web_prolog(_), local_web_traffic, _, _)).
+
 :- end_tests(local_web_traffic).

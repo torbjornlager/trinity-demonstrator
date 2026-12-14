@@ -84,6 +84,8 @@
   // spawns the actor, and its reply goes back to the actor that asked.)
   var COVERED = ['send', 'exit', 'down'];
   var GROUP_ROW = 18;
+  // An arrow's label, before the Studio's font size setting (--ui-font-scale) scales it.
+  var LABEL_PX = 11.5;
   function classOf(kind) {
     kind = String(kind);
     return REPLIES.indexOf(kind) >= 0 ? 'rep' : NOTICES.indexOf(kind) >= 0 ? 'note' : 'req';
@@ -125,7 +127,7 @@
     '.lws-msg.req line,.lws-msg.req path{stroke:var(--link)}',
     '.lws-msg.rep line,.lws-msg.rep path{stroke:var(--accent);stroke-dasharray:5 3}',
     '.lws-msg.note line,.lws-msg.note path{stroke:var(--maint,var(--muted));stroke-dasharray:1.5 3;stroke-linecap:round}',
-    '.lws-msg text{font:10.5px var(--font-ui);fill:var(--fg);paint-order:stroke;stroke:var(--panel);stroke-width:3px;stroke-linejoin:round}',
+    '.lws-msg text{font:' + LABEL_PX + 'px var(--font-ui);font-size:calc(' + LABEL_PX + 'px * var(--ui-font-scale,1));fill:var(--fg);paint-order:stroke;stroke:var(--panel);stroke-width:3px;stroke-linejoin:round}',
     // An arrow can be hovered along a wide band, and thickens when it is; its tooltip gives its time.
     '.lws .lws-msg .hit{stroke:transparent;stroke-width:16;stroke-dasharray:none;fill:transparent;pointer-events:all}',
     '.lws .lws-msg:hover line:not(.hit),.lws .lws-msg:hover path:not(.hit){stroke-width:2.8}',
@@ -233,12 +235,18 @@
     function quiet(actor) { return !showQuiet && !talking[actor]; }
     injectStyle(doc);
 
-    // An arrow's label is what the message carries, shortened to the room it has.
-    var measurer = null, fitted = new Map();
+    // An arrow's label is what the message carries, shortened to the room it has, in the size the
+    // font size setting gives it (labelFont, read again at each drawing).
+    var measurer = null, fitted = new Map(), labelFont = '';
+    function readLabelFont() {
+      var style = win.getComputedStyle(el), scale = parseFloat(style.getPropertyValue('--ui-font-scale')) || 1;
+      var font = (LABEL_PX * scale).toFixed(2) + 'px ' + (style.getPropertyValue('--font-ui') || 'sans-serif');
+      if (font !== labelFont) { labelFont = font; fitted.clear(); if (measurer) measurer.font = font; }
+    }
     function textWidth(t) {
       if (!measurer) {
         measurer = doc.createElement('canvas').getContext('2d');
-        if (measurer) measurer.font = '10.5px ' + (win.getComputedStyle(el).getPropertyValue('--font-ui') || 'sans-serif');
+        if (measurer) measurer.font = labelFont || LABEL_PX + 'px sans-serif';
       }
       return measurer ? measurer.measureText(t).width : t.length * 6;
     }
@@ -303,13 +311,17 @@
       var a = side === 'from' ? e.fromActor : e.toActor || e.replyTo, ep = side === 'from' ? e.from : e.to;
       return mode === 'actors' && a && !folded(ep) && !quiet(a) ? 'a:' + a : ep;
     }
+    // What this mode draws, before the reader's choices: what a folded node's actors do among
+    // themselves stays inside it, as does a quiet actor's start and end.
+    function drawable(e) {
+      if (!inMode(e)) return false;
+      return !(mode === 'actors' && e.layer === 'actor' && endOf(e, 'from') === endOf(e, 'to') && !actorKey(endOf(e, 'from')));
+    }
     function shown() {
       var only = Object.keys(picked).length > 0;
       return events.filter(function(e) {
-        if (!inMode(e)) return false;
+        if (!drawable(e)) return false;
         var g = groupOf(e.kind), f = endOf(e, 'from'), t = endOf(e, 'to');
-        // What a folded node's actors do among themselves stays inside it.
-        if (mode === 'actors' && e.layer === 'actor' && f === t && !actorKey(f)) return false;
         if ((g && hidden[g]) || dropped[f] || dropped[t]) return false;
         return !only || picked[f] || picked[t];
       });
@@ -478,11 +490,12 @@
     function draw() {
       var W = body.clientWidth || o.box.clientWidth;
       if (!W) return;   // not shown: drawn when it is
+      readLabelFont();
       learnNames();
       var list = shown(), seen = {};
       // A chosen lifeline stays, with nothing to draw on it, so that it can be unchosen.
       cols = Object.keys(picked).filter(function(ep) {
-        return events.some(function(e) { return inMode(e) && (endOf(e, 'from') === ep || endOf(e, 'to') === ep); });
+        return events.some(function(e) { return drawable(e) && (endOf(e, 'from') === ep || endOf(e, 'to') === ep); });
       });
       list.forEach(function(e, i) {
         [endOf(e, 'from'), endOf(e, 'to')].forEach(function(ep) {
@@ -491,11 +504,14 @@
         });
       });
       arrange(cols, seen);
-      var inThisMode = events.filter(inMode).length, actors = events.some(function(e) { return e.layer === 'actor'; });
+      // Hidden are only what the reader hid (a group, a lifeline, or not chosen): what a folded
+      // node or a quiet actor keeps is not, and is no message between actors.
+      var inThisMode = events.filter(drawable).length, actors = events.some(function(e) { return e.layer === 'actor'; });
       emptyEl.hidden = cols.length > 0;
       emptyEl.textContent = mode === 'actors' && !actors && events.length ?
         'No actors to draw: these nodes do not report their actors\' events. Their swi-prolog-node publishes them from the version with node events on.' :
         inThisMode ? 'The ' + inThisMode + ' messages so far are all hidden.' :
+        mode === 'actors' && actors ? 'No messages between actors yet.' :
         o.empty ? o.empty() : 'No messages yet.';
       // Above the actors, each node's name, spanning its lifelines.
       var top = mode === 'actors' ? GROUP_ROW : 0;
@@ -639,6 +655,9 @@
 
     var resize = typeof win.ResizeObserver === 'function' ? new win.ResizeObserver(schedule) : null;
     if (resize) resize.observe(o.box);
+    // The font size setting changes --ui-font-scale on the page's root: draw the labels anew.
+    var restyle = typeof win.MutationObserver === 'function' ? new win.MutationObserver(schedule) : null;
+    if (restyle) restyle.observe(doc.documentElement, {attributes: true, attributeFilter: ['style']});
     schedule();
     poll();
 
@@ -647,7 +666,7 @@
       // The lifelines from left to right, as drawn.
       lifelines: function() { return cols.slice(); },
       count: function() { return events.length; },
-      hiddenCount: function() { learnNames(); return events.filter(inMode).length - shown().length; },
+      hiddenCount: function() { learnNames(); return events.filter(drawable).length - shown().length; },
       // What a lifeline is: 'nodes' or 'actors'.
       mode: function(m) { if (m !== undefined) setMode(m); return mode; },
       // A lifeline's heading, as drawn: {main, sub}.
@@ -655,7 +674,7 @@
       show: function(on) { el.hidden = !on; if (on) schedule(); },
       stop: function() {
         stopped = true; win.clearTimeout(timer);
-        if (resize) resize.disconnect(); if (frame) win.cancelAnimationFrame(frame); el.remove();
+        if (resize) resize.disconnect(); if (restyle) restyle.disconnect(); if (frame) win.cancelAnimationFrame(frame); el.remove();
       }
     };
   }

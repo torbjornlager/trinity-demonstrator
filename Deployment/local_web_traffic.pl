@@ -480,8 +480,15 @@ goal_name(Goal, Name) :-
     ;   Name = "actor"
     ).
 
+%   Not on the home node: it is the hub, a RELATION node where no page can
+%   spawn an actor, and its actors are its own work (its registry, its
+%   probes of the nodes, a toplevel for each of the pages' queries about the
+%   nodes, several a second). Like the pages' asking it, that is discovery,
+%   not traffic, and would soon push the traffic out of the home node's
+%   store. (The launcher is loaded before this reporter there.)
 observe_actors :-
-    (   catch(current_predicate(actors:node_event/1), _, fail)
+    (   catch(current_predicate(actors:node_event/1), _, fail),
+        \+ home_node
     ->  listen(local_web_traffic, web_prolog(Event), actor_event(Event)),
         assertz(observer(actors))
     ;   true

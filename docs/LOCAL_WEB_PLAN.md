@@ -1209,6 +1209,17 @@ older swi-prolog-node the Actors mode says it has nothing to draw.
   on the key's line draws them, and "Hide" leaves them out again.
   Without this, the first ping-pong in a node's Studio drew about thirty
   lifelines, most of them the hub's, and ping and pong at the edge.
+- **Not the hub's actors.** The home node's reporter does not listen
+  for actor events at all. The hub is a RELATION node where no page can
+  spawn an actor; its actors are its own work, a toplevel for each of a
+  Studio's queries about the nodes and a probe for each node, about
+  three events a second with nothing else going on. That is discovery,
+  not traffic, and filled the home node's store of 2000 events in about
+  ten minutes, pushing out the traffic itself.
+- **Hidden** counts only what the reader hid (a group, a lifeline, or
+  lifelines not chosen). What a folded node or a quiet actor keeps is not
+  hidden; with nothing else, the diagram says "No messages between
+  actors yet."
 
 **Tests.** `tests/local_web_launcher_tests.pl` checks the reporter's
 reports for each event with synthetic events, and the launcher's

@@ -88,6 +88,15 @@ async function main() {
     assert.ok(has(list, 'undelivered', a(top), a(top)));
     assert.ok(!list.some(([k]) => k === 'registered'), 'a name is the heading, not an arrow');
     console.log('ok   messages, exit signals and down notices go between actors, each drawn once');
+    // An arrow's label is 11.5px, scaled by the Studio's font size setting, and redrawn when it changes.
+    const labelPx = () => tab.$eval('#box .lws-msg text', t => parseFloat(getComputedStyle(t).fontSize));
+    assert.equal(await labelPx(), 11.5);
+    await tab.evaluate(() => document.documentElement.style.setProperty('--ui-font-scale', '1.5'));
+    await settle();
+    assert.equal(await labelPx(), 17.25);
+    await tab.evaluate(() => document.documentElement.style.removeProperty('--ui-font-scale'));
+    await settle();
+    console.log('ok   an arrow\'s label follows the font size setting');
     // A remote spawn: the toplevel asks beta, beta spawns the actor, and its reply goes back to the toplevel.
     assert.ok(has(list, 'spawn', a(top), B) && has(list, 'spawn', B, a(ponger)) && has(list, 'spawned', B, a(top)), JSON.stringify(list));
     assert.ok(has(list, 'spawn', a(top), a(echo)) && has(list, 'spawn', A, a(top)));
@@ -147,6 +156,17 @@ async function main() {
     await settle();
     assert.deepEqual(await cols2(), [A, a(top), a(echo), a(stopped), a(quietPid), B, a(ponger)], 'a click unfolds a node folded first');
     console.log('ok   a node\'s actors may start folded, and an actor that only starts and ends is shown on request');
+    // Only what a quiet actor did: nothing is hidden, and there is no message between actors.
+    await tab.evaluate(extra => { seq2.clear(); seq2.add(extra.map(e => Object.assign({}, e, {t: Date.now() + e.t}))); }, extra);
+    await settle();
+    // Quiet actors are still shown, from above: the key's line leaves them out again.
+    assert.equal(await tab.textContent('#box2 .lws-lines button[data-quiet]'), 'Hide 1 quiet actor');
+    await tab.click('#box2 .lws-lines button[data-quiet]');
+    await settle();
+    assert.deepEqual(await cols2(), []);
+    assert.equal(await tab.textContent('#box2 .lws-empty'), 'No messages between actors yet.');
+    assert.equal(await tab.textContent('#box2 .lws-lines button[data-quiet]'), 'Show 1 quiet actor');
+    console.log('ok   what folded nodes and quiet actors keep is not called hidden');
     await tab.evaluate(() => { seq2.stop(); document.getElementById('box2').remove(); });
 
     // Nodes whose swi-prolog-node reports no actors: the actors mode says so.
