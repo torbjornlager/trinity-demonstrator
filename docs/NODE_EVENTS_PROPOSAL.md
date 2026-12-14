@@ -325,3 +325,11 @@ Settled for stage 1:
   the `sent`, as et has `send_to_non_existing_process`.
 - **`received`** comes later, in stage 3.
 - **One switch** for all events: a listener for `web_prolog(_)` (§2).
+
+Open:
+
+- **Statechart events.** Publish a chart's configurations and datamodel
+  snapshots as node events, for node-side observers such as the local web's
+  sequence diagram? This is separate from the client-side inspection traces
+  Studio needs, which go through the chart's own trace channel. See
+  EDITOR_UI_PLAN.md, "Statechart inspection on native nodes".

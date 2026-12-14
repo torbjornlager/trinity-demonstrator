@@ -1080,6 +1080,58 @@ decided; each is a potential addition.
    "edited since it was applied" apart from "a different document" would
    say how far the editor is from what runs.
 
+#### Statechart inspection on native nodes (agenda, 14 December 2026)
+
+**The gap.**
+- **Studio follows a native chart from its ordinary traces.** It does this
+  on N1–N4, and on the home node and its local nodes. The chart's actor sends
+  each trace through `statechart_actor:emit_trace/1` as terminal output
+  (`statechart_trace(Event)`).
+- **The browser runtime sends more:** `transition_fired`, `guard_result`,
+  `datamodel_snapshot`, `chart_invoked` and `macrostep_complete`, while
+  inspection is on (`statechart_wasm:set_inspection_enabled/1`).
+- **So two things work only on the browser node:**
+  - A datamodel note shows the running chart's facts there only (commit
+    `0b9effa`). On a native node it keeps showing the source.
+  - The fired transitions are guessed from the event and the
+    `transition` trace, as SXML Studio's `firedTransition` does. They are
+    not reported.
+
+**Proposal (upstream, swi-prolog-node).** Send the same inspection traces
+from the native runtime, through the same trace channel, and only when the
+client asks for them.
+- **The switch:** a client option beside `statechart_trace`, on the
+  ISOTOPE options and the WebSocket action, as `set_statechart_trace` is.
+- **The snapshot:** as the browser's `emit_datamodel_snapshot`.
+  - It is taken after each piece of executable content.
+  - Only stored clauses of the chart's own datamodel are read; no rule body
+    is called.
+  - It is sent only when it differs from the last one.
+- **Studio needs no change:** its diagram already reads these traces.
+- **Tests:** the snapshot's term and when it comes match the browser's,
+  as `test_statechart_inspection.pl` checks them in swi-wasm-node.
+- **Cost:** with inspection off it costs nothing. With it on, each piece
+  of executable content costs one `findall` over the datamodel's clauses.
+  That is the reason for the switch.
+
+**library(broadcast)?** Not for this. The traces have to reach the client
+that runs the chart.
+- **The client cannot listen.** A listener is node-side code, and since the
+  sandbox release public code cannot `listen/2`.
+- **The trace channel is already the client's.** It carries the chart's
+  traces to whoever spawned the chart, which is what the note needs.
+
+Broadcast would fit a second use: node-side observers of every chart on a
+node.
+- **Who:** the local web's traffic reporter and sequence diagram, or an
+  operator's log.
+- **How:** publish chart events as node events, for example
+  `web_prolog(statechart(Pid, Event))` for configurations and snapshots,
+  with the same switch as [`NODE_EVENTS_PROPOSAL.md`](NODE_EVENTS_PROPOSAL.md)
+  §2. That is, they are sent only while a listener exists.
+- **A further stage:** that would come after the proposal's transport
+  events, and it is decided separately from the client traces above.
+
 ## Progress
 
 | Date | Phase | Step |
