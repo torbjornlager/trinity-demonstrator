@@ -736,6 +736,18 @@ async function studioNetwork(context, errors, token) {
   assert.deepEqual(JSON.parse(await studio.evaluate(() => localStorage.getItem('wps.networkSeqHidden'))), []);
   row('the handshake and terminal I/O can be hidden, and the choice is kept');
 
+  // The lifelines are nodes, or actors where the nodes report them (local_web_sequence_actors.cjs
+  // draws those). These nodes' swi-prolog-node reports no actors, and the diagram says so.
+  assert.deepEqual([await shows('#network-seq-nodes'), await shows('#network-seq-actors')], ['true', 'false']);
+  await studio.click('#network-seq-actors');
+  await studio.waitForFunction(() => !document.querySelector('.lws-col') && /report their actors/.test(document.querySelector('.lws-empty').textContent),
+    null, {timeout: 5000});
+  assert.equal(await studio.evaluate(() => localStorage.getItem('wps.networkSeqMode')), 'actors');
+  await studio.click('#network-seq-nodes');
+  await studio.waitForSelector('.lws-col', {timeout: 5000});
+  assert.equal(await shows('#network-seq-actors'), 'false');
+  row('the lifelines are nodes or actors, and without actors to draw the diagram says so');
+
   await studio.click('#network-seq-clear');
   await studio.waitForFunction(() => !document.querySelector('.lws-msg') && !document.querySelector('.lws-empty').hidden, null, {timeout: 5000});
   row('the traffic as a sequence diagram: a lifeline per node, an arrow per message, in order');

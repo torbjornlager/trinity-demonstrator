@@ -51,6 +51,11 @@
     } catch (e) { return []; }
   }
 
+  // What the sequence diagram's lifelines are, nodes or actors, as the reader last chose.
+  function storedMode() {
+    try { return root.localStorage.getItem('wps.networkSeqMode') === 'actors' ? 'actors' : 'nodes'; } catch (e) { return 'nodes'; }
+  }
+
   function unq(s) {
     if (s == null) return '';
     s = String(s);
@@ -100,7 +105,7 @@
       return {rows: [], launched: [], answered: false, offline: false, selectedKey: '', tick: 0,
         busy: false, result: '', bad: false, log: '', logName: '',
         profile: '', status: '', provides: '', matches: null, matchError: false,
-        seqHidden: storedHidden()};
+        seqHidden: storedHidden(), seqMode: storedMode()};
     },
     computed: {
       filtering: function() { return filterGoal(this.filters).length > 0; },
@@ -167,6 +172,10 @@
       seqHidden: function(v) {
         try { root.localStorage.setItem('wps.networkSeqHidden', JSON.stringify(v)); } catch (e) {}
         if (this.seq) this.seq.hide(v);
+      },
+      seqMode: function(v) {
+        try { root.localStorage.setItem('wps.networkSeqMode', v); } catch (e) {}
+        if (this.seq) this.seq.mode(v);
       }
     },
     mounted: function() {
@@ -178,6 +187,7 @@
           label: function(ep) { return self.endpointLabel(ep); },
           empty: function() { return 'No messages yet. Run a goal that talks to a node, and each message appears here in turn.'; },
           hidden: this.seqHidden,
+          mode: this.seqMode,
           url: this.hub + '/local-web/traffic',
           active: function() { return self.visible; }
         }));
@@ -374,6 +384,13 @@
   <div class="wps-network-viewbar">\
     <b class="wps-network-messages">Messages</b>\
     <span class="wps-network-show">\
+    <span aria-hidden="true">Lifelines</span>\
+    <span class="wps-network-views" role="group" aria-label="Lifelines">\
+      <button type="button" id="network-seq-nodes" :aria-pressed="seqMode === \'nodes\' ? \'true\' : \'false\'" @click="seqMode = \'nodes\'"\
+        title="A lifeline for each node and browser page, with what crosses between them">Nodes</button>\
+      <button type="button" id="network-seq-actors" :aria-pressed="seqMode === \'actors\' ? \'true\' : \'false\'" @click="seqMode = \'actors\'"\
+        title="A lifeline for each actor, from its spawn to its exit, with the messages between actors, on one node or across nodes">Actors</button>\
+    </span>\
     <span aria-hidden="true">Show</span>\
     <span class="wps-network-views" role="group" aria-label="Show">\
       <button type="button" id="network-seq-handshake" :aria-pressed="seqShows(\'handshake\') ? \'true\' : \'false\'" @click="toggleSeqGroup(\'handshake\')"\

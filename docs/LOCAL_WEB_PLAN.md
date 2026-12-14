@@ -1152,6 +1152,65 @@ messages are left, hides gamma with its × and shows it again from the
 key's line, drags gamma's heading to the left edge (which must not choose
 it), moves it with Alt+Right, and puts all back with Show all lifelines.
 
+### 11.12 A lifeline per actor
+
+Built 14 December 2026, on the node events of NODE_EVENTS_PROPOSAL.md:
+swi-prolog-node publishes what its actors do as `web_prolog(Event)` with
+library(broadcast), while a listener exists. Stage 1 is on branch
+`feature/node-events-stage1` there, not yet in the pinned revision, so on
+today's nodes the Actors mode says it has nothing to draw.
+
+- **The reporter.** `Deployment/local_web_traffic.pl` listens for the
+  events where `actors:node_event/1` exists, and reports each with
+  `layer: actor` and `fromActor` and `toActor` as `Id@Origin`:
+  - `spawn` (with the actor's `name`), `send`, `exit`, `down` (a
+    monitor's notice), `exited` (the actor stopped, with its reason),
+    `registered` and `undelivered`;
+  - each is reported once, by the node where it happens; a send is the
+    sender's, so a message between nodes is reported by its sender's
+    node;
+  - a message to `Name@Node` goes to that node's lifeline, since the
+    sender's node does not know the pid;
+  - the node's own reports gain `fromActor` or `toActor` when made in an
+    actor's thread.
+  The launcher accepts and keeps the new fields (`what`, `layer`,
+  `fromActor`, `toActor`, `name`: strings of at most 200 characters).
+- **The switch.** "Lifelines: Nodes | Actors" in the Network tab's
+  toolbar, stored in `wps.networkSeqMode`. Nodes is the diagram as
+  before; actor events are left out of it.
+- **Actors.** A lifeline per actor, after its node's own lifeline, in
+  the order the actors appear:
+  - named by its registered name, else `toplevel` for a toplevel (whose
+    goal is its protocol, `ptcp/3`), else its goal's functor, with its
+    node below;
+  - drawn from the arrow that spawns it to a cross where it stopped,
+    labelled with the reason (`true`, `stop`, `kill`, …);
+  - messages, exit signals and down notices go between actors, on one
+    node or across nodes; a message to an actor that has stopped is
+    followed by `undelivered` on the sender's lifeline;
+  - what a node reports and its actors' events say too (`send`, `exit`,
+    `down`) is drawn once, as the actor's, where the sender's node
+    reports its actors; what no actor says (a browser page's calls, an
+    rpc, the handshake) stays on the node's or the page's lifeline;
+  - a remote spawn goes from the actor to the node asked, which spawns
+    the actor, and the node's reply goes back to the actor that asked.
+- **Folding.** Above the actors, each node's name spans its lifelines.
+  Clicking it folds them into the node's lifeline, and again unfolds
+  them; it is a button with `aria-expanded`, and keeps the focus.
+  Choosing, hiding and moving (§11.11) work on actors' lifelines too.
+
+**Tests.** `tests/local_web_launcher_tests.pl` checks the reporter's
+reports for each event with synthetic events, and the launcher's
+fields. The events in `tests/fixtures/local_web_actor_events.json` are
+what two nodes on the stage-1 branch reported, through this reporter,
+for a toplevel that spawns an actor on another node and pings it, sends
+to a registered actor, stops one with an exit signal and then sends to
+it. `tests/wasm/local_web_sequence_actors.cjs` draws them in Chrome and
+checks the two modes, the names, the lifelines' ends, the single
+drawing of each message, the remote spawn, folding, and the message for
+nodes that report no actors. The Chrome test of the local web checks
+the switch, and that with today's nodes the Actors mode says so.
+
 ## 12. Decisions and open questions
 
 Decided in slice 1 (section 11.1):
@@ -1365,6 +1424,10 @@ Erlang/OTP 26.2.5 (their manuals and source):
   message behind each arrow, a saved trace to replay in a tutorial, and
   other views of the same events (an actor's lifeline instead of a
   node's, the wire message beside the term) need no protocol change.
+- One lifeline per actor needs the node to report actors, including
+  messages between actors on one node, which the wrappers of
+  local_web_traffic.pl cannot see. docs/NODE_EVENTS_PROPOSAL.md proposes
+  that swi-prolog-node publish such events with library(broadcast).
 
 ### 13.8 Distribution as a documented protocol
 

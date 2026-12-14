@@ -28,6 +28,22 @@
    again, and puts every lifeline back as it was. These choices last as long
    as the page: ports change from one web to the next.
 
+   Lifelines are nodes or actors. With nodes (the default), a lifeline is a
+   node or a browser page, and the arrows are what the nodes see cross
+   their boundaries. With actors, where the nodes report their actors'
+   events (layer actor, Deployment/local_web_traffic.pl), a lifeline is an
+   actor: it begins at the arrow that spawns it, or at the top if that came
+   earlier, and ends with a cross where the actor stopped, labelled with its
+   reason. An actor is named by its registered name, `toplevel`, or its
+   goal's functor, with its node below. Messages between actors on one node
+   are drawn too. What no actor sends or gets (a browser page, a node's
+   rpc) keeps the page's or the node's own lifeline, and an actor's message
+   the nodes also report as theirs (send, exit, down) is drawn once, as the
+   actor's, where the sender's node reports its actors. A remote spawn goes
+   from the actor to the node asked, which spawns the new actor, and its
+   reply goes back to the actor that asked. Above the actors, each node's name spans its actors; a
+   click folds them into one lifeline for the node, and unfolds it again.
+
    It asks the home node for the events (/local-web/traffic, every half
    second while it is wanted), as the hub page's network drawing does. Events
    come from several nodes, each posting its own every quarter second, so they
@@ -55,7 +71,12 @@
   // nothing, or else a request that starts something. Which side sends it does not matter.
   var REPLIES = ['spawned', 'answer', 'success', 'failure', 'error', 'timeout', 'transport_welcome', 'transport_error',
     'browser_io_reply', 'browser_io_result', 'io_reply', 'toplevel_respond', 'toplevel_reply', 'responded'];
-  var NOTICES = ['down', 'toplevel_down', 'output', 'halted', 'statechart_trace'];
+  var NOTICES = ['down', 'toplevel_down', 'output', 'halted', 'statechart_trace', 'exited', 'undelivered'];
+  // What a node reports as its own that its actors' events say already: a message, an exit
+  // signal or a down notice that an actor sends. (A remote spawn is not: the node asked
+  // spawns the actor, and its reply goes back to the actor that asked.)
+  var COVERED = ['send', 'exit', 'down'];
+  var GROUP_ROW = 18;
   function classOf(kind) {
     kind = String(kind);
     return REPLIES.indexOf(kind) >= 0 ? 'rep' : NOTICES.indexOf(kind) >= 0 ? 'note' : 'req';
@@ -125,7 +146,16 @@
     '.lws-gap line{stroke:var(--line);stroke-width:1;stroke-dasharray:1 3}',
     '.lws-gap text{font:10px var(--font-ui);fill:var(--muted);paint-order:stroke;stroke:var(--panel);stroke-width:3px}',
     '.lws-empty{position:absolute;left:0;right:0;top:40%;text-align:center;color:var(--muted);font:12px var(--font-ui);padding:0 16px}',
-    '.lws-empty[hidden]{display:none}'
+    '.lws-empty[hidden]{display:none}',
+    // A node's name above its actors: a button that folds them into one lifeline.
+    '.lws-grp{position:absolute;top:1px;height:' + (GROUP_ROW - 3) + 'px;margin:0;padding:0 4px;border:0;border-bottom:1px solid var(--line);' +
+      'border-radius:0;background:none;color:var(--muted);font:600 10.5px/' + (GROUP_ROW - 4) + 'px var(--font-ui);' +
+      'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}',
+    '.lws-grp:hover{color:var(--fg);border-bottom-color:var(--link)}',
+    '.lws-grp:focus-visible{outline:2px solid var(--link)}',
+    '.lws-grp.folded{color:var(--fg)}',
+    '.lws-end line{stroke:var(--fg);stroke-width:1.8}',
+    '.lws-end text{font:10.5px var(--font-ui);fill:var(--muted);paint-order:stroke;stroke:var(--panel);stroke-width:3px}'
   ].join('\n');
 
   function injectStyle(doc) {
@@ -166,6 +196,11 @@
     return out;
   }
 
+  // An actor's lifeline is keyed 'a:' and the actor, Id@Origin.
+  function actorKey(key) { return String(key).indexOf('a:') === 0; }
+  function actorNode(key) { var a = String(key).slice(2), i = a.indexOf('@'); return i >= 0 ? a.slice(i + 1) : a; }
+  function actorId(key) { var a = String(key).slice(2), i = a.indexOf('@'); return i >= 0 ? a.slice(0, i) : a; }
+
   // options:
   //   box        the element the diagram fills (positioned)
   //   label(ep)  {main, sub} for an endpoint: 'browser:<origin>' or a node's origin
@@ -173,6 +208,7 @@
   //   hidden     the groups (GROUPS) not to draw, to begin with (optional)
   //   url        where to ask for the traffic (optional; without it, events come only by add())
   //   active()   whether to ask now, such as while the view is shown (optional)
+  //   mode       'nodes' or 'actors': what a lifeline is, to begin with (optional)
   function create(o) {
     var doc = o.box.ownerDocument, win = doc.defaultView || root;
     var events = [], frame = 0, cleared = 0, shownHead = '', shownBody = '', hidden = {};
@@ -180,6 +216,8 @@
     // The reader's lifelines: those chosen, those hidden, and the order the reader gave them.
     var picked = {}, dropped = {}, placed = [], cols = [], x = {}, drag = null, dragged = false, refocus = null, shownLines = '';
     (o.hidden || []).forEach(function(g) { hidden[g] = true; });
+    // What a lifeline is, the nodes whose actors are folded into one, and the actors' names.
+    var mode = o.mode === 'actors' ? 'actors' : 'nodes', folded = {}, names = {}, groups = [], reporting = {}, anyReporting = false;
     injectStyle(doc);
 
     // An arrow's label is what the message carries, shortened to the room it has.
@@ -233,20 +271,70 @@
     }
     function clear() { cleared = Date.now(); events = []; schedule(); }
     function hide(groups) { hidden = {}; (groups || []).forEach(function(g) { hidden[g] = true; }); schedule(); }
+    // The events of this mode: the nodes' own reports, or the actors' and what no actor says
+    // (none, if no node reports its actors: the diagram says so).
+    function inMode(e) {
+      if (mode === 'nodes') return e.layer !== 'actor';
+      if (!anyReporting) return false;
+      if (e.layer === 'actor') return e.kind !== 'registered';
+      return COVERED.indexOf(String(e.kind)) < 0 || !reporting[e.from];
+    }
+    // The lifeline an event's end is on: its actor's, unless that actor's node is folded.
+    function endOf(e, side) {
+      var a = side === 'from' ? e.fromActor : e.toActor || e.replyTo, ep = side === 'from' ? e.from : e.to;
+      return mode === 'actors' && a && !folded[ep] ? 'a:' + a : ep;
+    }
     function shown() {
       var only = Object.keys(picked).length > 0;
       return events.filter(function(e) {
-        var g = groupOf(e.kind);
-        if ((g && hidden[g]) || dropped[e.from] || dropped[e.to]) return false;
-        return !only || picked[e.from] || picked[e.to];
+        if (!inMode(e)) return false;
+        var g = groupOf(e.kind), f = endOf(e, 'from'), t = endOf(e, 'to');
+        if ((g && hidden[g]) || dropped[f] || dropped[t]) return false;
+        return !only || picked[f] || picked[t];
       });
     }
-    function named(ep) { var l = o.label ? o.label(ep) : {main: ep, sub: ''}; return l.sub ? l.main + ' ' + l.sub : l.main; }
-    function title(ep) { return ep.indexOf('browser:') === 0 ? 'browser node at ' + ep.slice(8) : ep; }
+    // An actor is named by its registered name, or else by its goal's functor (spawn's name).
+    // Also the nodes that report their actors, and the actor each remote spawn's reply goes to:
+    // the one whose request to that node came last before it.
+    function learnNames() {
+      names = {}; reporting = {}; anyReporting = false;
+      var given = {}, asked = {};
+      events.forEach(function(e) {
+        if (e.layer === 'actor') { reporting[e.from] = true; reporting[e.to] = true; anyReporting = true; }
+        else if (e.kind === 'spawn' && e.fromActor) asked[e.from + ' ' + e.to] = e.fromActor;
+        else if (e.kind === 'spawned' && !e.toActor && asked[e.to + ' ' + e.from]) e.replyTo = asked[e.to + ' ' + e.from];
+      });
+      events.forEach(function(e) {
+        if (e.layer !== 'actor' || !e.name) return;
+        if (e.kind === 'registered') { names[e.fromActor] = e.name; given[e.fromActor] = true; }
+        else if (e.kind === 'spawn' && !given[e.toActor]) names[e.toActor] = e.name;
+      });
+    }
+    function labelOf(key) {
+      if (actorKey(key)) {
+        var a = key.slice(2), node = labelOf(actorNode(key));
+        return {main: names[a] || 'pid ' + actorId(key), sub: node.sub ? node.main + ' ' + node.sub : node.main};
+      }
+      return o.label ? o.label(key) : {main: key, sub: ''};
+    }
+    function named(ep) { var l = labelOf(ep); return l.sub ? l.main + ' ' + l.sub : l.main; }
+    function title(ep) {
+      if (actorKey(ep)) return 'actor ' + (names[ep.slice(2)] || actorId(ep)) + ' (pid ' + actorId(ep) + ') on ' + actorNode(ep);
+      return ep.indexOf('browser:') === 0 ? 'browser node at ' + ep.slice(8) : folded[ep] ? ep + ', its actors folded' : ep;
+    }
+    function nodeOf(key) { return actorKey(key) ? actorNode(key) : key; }
 
-    // The lifelines in the default order (columnOrder), but those the reader has moved in the order given.
-    function arrange(list) {
-      list.sort(columnOrder);
+    // The lifelines in the default order, but those the reader has moved in the order given. By
+    // default the browser nodes come first, then the nodes by port (columnOrder); an actor comes
+    // with its node, after the node's own lifeline, in the order the actors first appear.
+    function arrange(list, seen) {
+      list.sort(function(a, b) {
+        var na = nodeOf(a), nb = nodeOf(b);
+        if (na !== nb) return columnOrder(na, nb);
+        var aa = actorKey(a), ab = actorKey(b);
+        if (aa !== ab) return aa ? 1 : -1;
+        return (seen[a] || 0) - (seen[b] || 0);
+      });
       if (!placed.length) return list;
       var base = list.slice();
       function rank(ep) { var i = placed.indexOf(ep); return i >= 0 ? i : placed.length + base.indexOf(ep); }
@@ -263,11 +351,15 @@
       order.splice(i, 1); order.splice(j, 0, ep);
       place(order); refocus = ep; schedule();
     }
-    function reset() { picked = {}; dropped = {}; placed = []; schedule(); }
+    function reset() { picked = {}; dropped = {}; placed = []; folded = {}; schedule(); }
+    function fold(node) { if (folded[node]) delete folded[node]; else folded[node] = true; refocus = 'g:' + node; schedule(); }
+    function setMode(m) { m = m === 'actors' ? 'actors' : 'nodes'; if (m !== mode) { mode = m; shownHead = ''; schedule(); } }
     function colOf(t) { var c = t && t.closest ? t.closest('.lws-col') : null; return c && head.contains(c) ? c : null; }
 
     // Choosing, hiding and moving by the headings.
     head.addEventListener('click', function(ev) {
+      var g = ev.target.closest ? ev.target.closest('.lws-grp') : null;
+      if (g && head.contains(g)) { fold(g.getAttribute('data-node')); return; }
       var c = colOf(ev.target);
       if (!c) return;
       if (ev.target.closest('.lws-x')) { drop(c.getAttribute('data-ep')); return; }
@@ -341,23 +433,54 @@
     function draw() {
       var W = body.clientWidth || o.box.clientWidth;
       if (!W) return;   // not shown: drawn when it is
-      var list = shown();
+      learnNames();
+      var list = shown(), seen = {};
       // A chosen lifeline stays, with nothing to draw on it, so that it can be unchosen.
-      cols = Object.keys(picked).filter(function(ep) { return events.some(function(e) { return e.from === ep || e.to === ep; }); });
-      list.forEach(function(e) { [e.from, e.to].forEach(function(ep) { if (cols.indexOf(ep) < 0) cols.push(ep); }); });
-      arrange(cols);
+      cols = Object.keys(picked).filter(function(ep) {
+        return events.some(function(e) { return inMode(e) && (endOf(e, 'from') === ep || endOf(e, 'to') === ep); });
+      });
+      list.forEach(function(e, i) {
+        [endOf(e, 'from'), endOf(e, 'to')].forEach(function(ep) {
+          if (cols.indexOf(ep) < 0) cols.push(ep);
+          if (!(ep in seen)) seen[ep] = i;
+        });
+      });
+      arrange(cols, seen);
+      var inThisMode = events.filter(inMode).length, actors = events.some(function(e) { return e.layer === 'actor'; });
       emptyEl.hidden = cols.length > 0;
-      emptyEl.textContent = events.length ? 'The ' + events.length + ' messages so far are all hidden.' :
+      emptyEl.textContent = mode === 'actors' && !actors && events.length ?
+        'No actors to draw: these nodes do not report their actors\' events. Their swi-prolog-node publishes them from the version with node events on.' :
+        inThisMode ? 'The ' + inThisMode + ' messages so far are all hidden.' :
         o.empty ? o.empty() : 'No messages yet.';
+      // Above the actors, each node's name, spanning its lifelines.
+      var top = mode === 'actors' ? GROUP_ROW : 0;
+      head.style.flexBasis = (HEAD + top) + 'px';
       // The outer lifelines are SPAN of the width apart, centred; with many, as far apart as
       // equal shares of the width put them, so that the headings still fit.
       var n = cols.length, inner = W - 2 * PAD;
       x = {};
       var span = n > 1 ? inner * Math.max(SPAN, (n - 1) / n) : 0, colW = n > 1 ? span / (n - 1) : inner;
       cols.forEach(function(ep, i) { x[ep] = PAD + (inner - span) / 2 + colW * i; });
-      var headHtml = cols.map(function(ep) {
-        var l = o.label ? o.label(ep) : {main: ep, sub: ''}, on = !!picked[ep];
-        return '<div class="lws-col' + (on ? ' on' : '') + '" data-ep="' + esc(ep) + '" style="left:' + x[ep].toFixed(1) + 'px;max-width:' +
+      groups = [];
+      if (top) {
+        cols.forEach(function(ep) {
+          var node = nodeOf(ep);
+          if (node.indexOf('browser:') === 0 || (!actorKey(ep) && !folded[ep])) return;
+          var grp = groups.filter(function(g) { return g.node === node; })[0];
+          if (!grp) groups.push(grp = {node: node, lo: x[ep], hi: x[ep]});
+          grp.lo = Math.min(grp.lo, x[ep]); grp.hi = Math.max(grp.hi, x[ep]);
+        });
+      }
+      var half = Math.max(20, Math.min(colW, inner) / 2 - 3);
+      var headHtml = groups.map(function(g) {
+        var l = labelOf(g.node), lo = Math.max(0, g.lo - half), hi = Math.min(W, g.hi + half), name = l.sub ? l.main + ' ' + l.sub : l.main;
+        return '<button type="button" class="lws-grp' + (folded[g.node] ? ' folded' : '') + '" data-node="' + esc(g.node) + '" style="left:' +
+          lo.toFixed(1) + 'px;width:' + (hi - lo).toFixed(1) + 'px" aria-expanded="' + !folded[g.node] + '" title="' +
+          esc(folded[g.node] ? 'Show ' + name + '\'s actors, a lifeline each' : 'Fold ' + name + '\'s actors into one lifeline') + '">' +
+          esc(name) + (folded[g.node] ? ' ▸' : '') + '</button>';
+      }).join('') + cols.map(function(ep) {
+        var l = labelOf(ep), on = !!picked[ep];
+        return '<div class="lws-col' + (on ? ' on' : '') + '" data-ep="' + esc(ep) + '" style="top:' + (2 + top) + 'px;left:' + x[ep].toFixed(1) + 'px;max-width:' +
           Math.max(40, Math.min(colW, 2 * Math.min(x[ep], W - x[ep])) - 4).toFixed(0) + 'px">' +
           '<button type="button" class="lws-name" aria-pressed="' + on + '" title="' + esc(title(ep) + (on ?
             '. Click to show the other lifelines\' messages too' : '. Click to show only the messages to or from it') +
@@ -367,7 +490,10 @@
       // Not while a heading is dragged: it is redrawn when it is dropped.
       if (headHtml !== shownHead && !drag) {
         head.innerHTML = headHtml; shownHead = headHtml;
-        if (refocus) {
+        if (refocus && refocus.indexOf('g:') === 0) {
+          var grp = [].filter.call(head.querySelectorAll('.lws-grp'), function(b) { return b.getAttribute('data-node') === refocus.slice(2); })[0];
+          if (grp) grp.focus();
+        } else if (refocus) {
           var again = [].filter.call(head.querySelectorAll('.lws-col'), function(c) { return c.getAttribute('data-ep') === refocus; })[0];
           if (again) again.querySelector('.lws-name').focus();
         }
@@ -383,6 +509,8 @@
 
       // Every arrow has a row of the same height. A pause takes no row of its own: its dotted
       // line runs between the arrow before it and this arrow's label, and its length stands left of the lifelines.
+      // An actor's lifeline runs from the arrow that spawns it to the cross where it stopped.
+      var from = {}, upto = {};
       var y = 6, out = '', pause = 0;
       items(list).forEach(function(it) {
         if (it.type === 'gap') { pause = it.ms; return; }
@@ -393,16 +521,26 @@
             seconds(pause) + '</text></g>';
           pause = 0;
         }
-        var e = it.e, cls = classOf(e.kind), x1 = x[e.from], x2 = x[e.to];
+        var e = it.e, cls = classOf(e.kind), f = endOf(e, 'from'), t = endOf(e, 'to'), x1 = x[f], x2 = x[t];
+        if (e.layer === 'actor' && e.kind === 'spawn' && actorKey(t) && !(t in from) && !(t in upto)) from[t] = y;
+        if (e.layer === 'actor' && e.kind === 'exited' && actorKey(f)) {
+          upto[f] = y;
+          var why = e.what || 'stopped';
+          out += '<g class="lws-end" data-ep="' + esc(f) + '"><title>' + esc(named(f) + ' stopped: ' + why) + '</title>' +
+            '<line x1="' + (x1 - 5).toFixed(1) + '" x2="' + (x1 + 5).toFixed(1) + '" y1="' + (y - 9) + '" y2="' + (y + 1) + '"/>' +
+            '<line x1="' + (x1 - 5).toFixed(1) + '" x2="' + (x1 + 5).toFixed(1) + '" y1="' + (y + 1) + '" y2="' + (y - 9) + '"/>' +
+            '<text x="' + (x1 + 9).toFixed(1) + '" y="' + (y - 1) + '">' + esc(fit(why, Math.max(24, W - x1 - 14))) + '</text></g>';
+          return;
+        }
         // What the message carries, as the node reported it (spawn(ping(30, pid@:3061)), pid@:3063 ! pong),
         // as much of it as fits along the arrow, or beside a node's arrow to itself; all of it in the tooltip.
         var said = e.what || e.kind;
-        var room = e.from === e.to ? W - x1 - Math.min(18, colW / 2 - 4) - 10 : Math.abs(x2 - x1) - 14;
+        var room = f === t ? W - x1 - Math.min(18, colW / 2 - 4) - 10 : Math.abs(x2 - x1) - 14;
         var cut = fit(said, Math.max(24, room));
         var label = esc(cut);
         var title = '<title>' + esc(said) + '</title>';
-        out += '<g class="lws-msg ' + cls + '" data-kind="' + esc(e.kind) + '" data-from="' + esc(e.from) + '" data-to="' + esc(e.to) + '">' + title;
-        if (e.from === e.to) {
+        out += '<g class="lws-msg ' + cls + '" data-kind="' + esc(e.kind) + '" data-from="' + esc(f) + '" data-to="' + esc(t) + '">' + title;
+        if (f === t) {
           var r = Math.min(18, colW / 2 - 4);
           out += '<rect class="hit" x="' + (x1 - 2).toFixed(1) + '" y="' + (y - 14) + '" width="' + (r + 8 + textWidth(cut)).toFixed(1) + '" height="20"/>' +
             '<path d="M' + x1.toFixed(1) + ',' + (y - 8) + ' h' + r.toFixed(1) + ' v10 h' + (-r + 6).toFixed(1) + '"/>' +
@@ -419,12 +557,14 @@
       });
       var H = Math.max(y + 14, body.clientHeight);
       var lives = cols.map(function(ep) {
-        return '<line class="lws-life' + (picked[ep] ? ' on' : '') + '" x1="' + x[ep].toFixed(1) + '" x2="' + x[ep].toFixed(1) + '" y1="0" y2="' + H + '"/>';
+        var y1 = ep in from ? from[ep] : 0, y2 = ep in upto ? upto[ep] - 4 : H;
+        return '<line class="lws-life' + (picked[ep] ? ' on' : '') + '" data-ep="' + esc(ep) + '" x1="' + x[ep].toFixed(1) + '" x2="' +
+          x[ep].toFixed(1) + '" y1="' + y1 + '" y2="' + y2 + '"/>';
       }).join('');
       // Redrawn only when something changed, so that the arrow being hovered keeps its tooltip.
       var bodyHtml = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' +
-        esc(list.length + ' messages between ' + cols.length + ' endpoints' +
-          (list.length < events.length ? ', ' + (events.length - list.length) + ' hidden' : '')) + '">' + lives + out + '</svg>';
+        esc(list.length + ' messages between ' + cols.length + (mode === 'actors' ? ' lifelines' : ' endpoints') +
+          (list.length < inThisMode ? ', ' + (inThisMode - list.length) + ' hidden' : '')) + '">' + lives + out + '</svg>';
       if (bodyHtml === shownBody) return;
       // Follow the newest messages, unless the reader has scrolled up to older ones.
       var atEnd = body.scrollTop + body.clientHeight >= body.scrollHeight - 6;
@@ -458,7 +598,11 @@
       // The lifelines from left to right, as drawn.
       lifelines: function() { return cols.slice(); },
       count: function() { return events.length; },
-      hiddenCount: function() { return events.length - shown().length; },
+      hiddenCount: function() { learnNames(); return events.filter(inMode).length - shown().length; },
+      // What a lifeline is: 'nodes' or 'actors'.
+      mode: function(m) { if (m !== undefined) setMode(m); return mode; },
+      // A lifeline's heading, as drawn: {main, sub}.
+      label: function(key) { learnNames(); return labelOf(key); },
       show: function(on) { el.hidden = !on; if (on) schedule(); },
       stop: function() {
         stopped = true; win.clearTimeout(timer);
@@ -467,5 +611,6 @@
     };
   }
 
-  return {create: create, items: items, columnOrder: columnOrder, groups: GROUPS, groupOf: groupOf, classOf: classOf, portOf: portOf};
+  return {create: create, items: items, columnOrder: columnOrder, groups: GROUPS, groupOf: groupOf, classOf: classOf, portOf: portOf,
+    covered: COVERED};
 }));

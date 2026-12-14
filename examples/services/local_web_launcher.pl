@@ -1311,25 +1311,30 @@ drop_continuation(Bs, Bs).
 %!  traffic_add(+Source, +Events, +Dropped) is det.
 %
 %   Keep the events a node reported (local_web_traffic.pl): terms
-%   event(From, To, Kind, Dir, TimeMs, What), TimeMs to the microsecond
-%   (a float, or an integer from an older node), What being what the message
-%   carries ('' for nothing; event/5 has none). Only the latest
-%   max_traffic/1 are kept.
+%   event(From, To, Kind, Dir, TimeMs, What, Extra), TimeMs to the
+%   microsecond (a float, or an integer from an older node), What being what
+%   the message carries ('' for nothing), Extra a dict of an actor event's
+%   further parts (layer, fromActor, toActor, name), or _{}. Older nodes
+%   report event/6 or event/5, without them. Only the latest max_traffic/1
+%   are kept.
 traffic_add(Source, Events, Dropped) :-
     with_mutex(local_web_traffic_store,
-               ( forall(( member(Event, Events), event_parts(Event, From, To, Kind, Dir, T, What) ),
+               ( forall(( member(Event, Events), event_parts(Event, From, To, Kind, Dir, T, What, Extra) ),
                         ( flag(local_web_traffic_store, Seq0, Seq0 + 1),
                           Seq is Seq0 + 1,
-                          assertz(traffic(Seq, _{seq:Seq, from:From, to:To, kind:Kind, dir:Dir, t:T,
-                                                 what:What, source:Source})) )),
+                          put_dict(Extra, _{seq:Seq, from:From, to:To, kind:Kind, dir:Dir, t:T,
+                                            what:What, source:Source}, Stored),
+                          assertz(traffic(Seq, Stored)) )),
                  (   Dropped > 0
                  ->  flag(local_web_traffic_dropped, D, D + Dropped)
                  ;   true
                  ),
                  prune_traffic )).
 
-event_parts(event(From, To, Kind, Dir, T, What), From, To, Kind, Dir, T, What).
-event_parts(event(From, To, Kind, Dir, T), From, To, Kind, Dir, T, '').
+event_parts(event(From, To, Kind, Dir, T, What, Extra), From, To, Kind, Dir, T, What, Extra) :-
+    is_dict(Extra).
+event_parts(event(From, To, Kind, Dir, T, What), From, To, Kind, Dir, T, What, _{}).
+event_parts(event(From, To, Kind, Dir, T), From, To, Kind, Dir, T, '', _{}).
 
 prune_traffic :-
     max_traffic(Max),
@@ -1396,18 +1401,22 @@ valid_event(E) :-
            ( get_dict(K, E, V), string(V), string_length(V, L), L =< 200 )),
     get_dict(dir, E, Dir), memberchk(Dir, ["req", "rep"]),
     get_dict(t, E, T), number(T),
-    (   get_dict(what, E, What)
-    ->  string(What), string_length(What, WL), WL =< 200
-    ;   true
-    ).
+    forall(member(K, [what, layer, fromActor, toActor, name]),
+           (   get_dict(K, E, V)
+           ->  string(V), string_length(V, L), L =< 200
+           ;   true
+           )),
+    (   get_dict(layer, E, Layer) -> Layer == "actor" ; true ).
 
-json_event(E, event(From, To, Kind, Dir, T, What)) :-
+json_event(E, event(From, To, Kind, Dir, T, What, Extra)) :-
     atom_string(From, E.from),
     atom_string(To, E.to),
     atom_string(Kind, E.kind),
     atom_string(Dir, E.dir),
     get_dict(t, E, T),
-    (   get_dict(what, E, What0) -> atom_string(What, What0) ; What = '' ).
+    (   get_dict(what, E, What0) -> atom_string(What, What0) ; What = '' ),
+    findall(K-V, ( member(K, [layer, fromActor, toActor, name]), get_dict(K, E, V) ), Pairs),
+    dict_pairs(Extra, _, Pairs).
 
 
                 /*******************************

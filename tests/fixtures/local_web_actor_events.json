@@ -1,0 +1,267 @@
+{
+ "comment": "What two nodes on the stage-1 swi-prolog-node (feature/node-events-stage1) reported to the hub, through Deployment/local_web_traffic.pl, for a toplevel on :3097 that spawns an actor on :3098 and pings it, spawns a local actor, registers it as echo and sends it hi, then spawns one more, sends it an exit signal, and sends it a message after it stopped. Times are shifted to start at 1000.",
+ "events": [
+  {
+   "dir": "req",
+   "from": "http://localhost:3097",
+   "kind": "spawn",
+   "layer": "actor",
+   "name": "toplevel",
+   "t": 1000.0,
+   "to": "http://localhost:3097",
+   "toActor": "9000143283@http://localhost:3097",
+   "what": "spawn(toplevel)"
+  },
+  {
+   "dir": "req",
+   "from": "http://localhost:3097",
+   "fromActor": "9000143283@http://localhost:3097",
+   "kind": "spawn",
+   "t": 1007.646,
+   "to": "http://localhost:3098",
+   "what": "spawn(receive({ping(A)->A!pong}))"
+  },
+  {
+   "dir": "req",
+   "from": "http://localhost:3098",
+   "kind": "spawn",
+   "layer": "actor",
+   "name": "receive",
+   "t": 1025.829,
+   "to": "http://localhost:3098",
+   "toActor": "8322730796@http://localhost:3098",
+   "what": "spawn(receive({ping(A)->A!pong}))"
+  },
+  {
+   "dir": "rep",
+   "from": "http://localhost:3098",
+   "kind": "spawned",
+   "t": 1029.729,
+   "to": "http://localhost:3097",
+   "what": "spawned(pid@:3098)"
+  },
+  {
+   "dir": "req",
+   "from": "http://localhost:3097",
+   "fromActor": "9000143283@http://localhost:3097",
+   "kind": "send",
+   "layer": "actor",
+   "t": 1029.844,
+   "to": "http://localhost:3098",
+   "toActor": "8322730796@http://localhost:3098",
+   "what": "ping(pid@:3097)"
+  },
+  {
+   "dir": "req",
+   "from": "http://localhost:3097",
+   "fromActor": "9000143283@http://localhost:3097",
+   "kind": "send",
+   "t": 1029.873,
+   "to": "http://localhost:3098",
+   "what": "pid@:3098 ! ping(pid@:3097)"
+  },
+  {
+   "dir": "req",
+   "from": "http://localhost:3098",
+   "fromActor": "8322730796@http://localhost:3098",
+   "kind": "send",
+   "layer": "actor",
+   "t": 1030.149,
+   "to": "http://localhost:3097",
+   "toActor": "9000143283@http://localhost:3097",
+   "what": "pong"
+  },
+  {
+   "dir": "req",
+   "from": "http://localhost:3098",
+   "fromActor": "8322730796@http://localhost:3098",
+   "kind": "send",
+   "t": 1030.227,
+   "to": "http://localhost:3097",
+   "what": "pid@:3097 ! pong"
+  },
+  {
+   "dir": "rep",
+   "from": "http://localhost:3098",
+   "fromActor": "8322730796@http://localhost:3098",
+   "kind": "exited",
+   "layer": "actor",
+   "t": 1037.582,
+   "to": "http://localhost:3098",
+   "toActor": "8322730796@http://localhost:3098",
+   "what": "true"
+  },
+  {
+   "dir": "rep",
+   "from": "http://localhost:3098",
+   "kind": "down",
+   "t": 1037.85,
+   "to": "http://localhost:3097",
+   "what": "down(pid@:3098, true)"
+  },
+  {
+   "dir": "rep",
+   "from": "http://localhost:3098",
+   "fromActor": "8322730796@http://localhost:3098",
+   "kind": "down",
+   "layer": "actor",
+   "t": 1037.944,
+   "to": "http://localhost:3097",
+   "toActor": "9000143283@http://localhost:3097",
+   "what": "down(true)"
+  },
+  {
+   "dir": "req",
+   "from": "http://localhost:3097",
+   "fromActor": "9000143283@http://localhost:3097",
+   "kind": "spawn",
+   "layer": "actor",
+   "name": "receive",
+   "t": 1039.529,
+   "to": "http://localhost:3097",
+   "toActor": "6102654378@http://localhost:3097",
+   "what": "spawn(receive({hi->true}))"
+  },
+  {
+   "dir": "rep",
+   "from": "http://localhost:3097",
+   "fromActor": "6102654378@http://localhost:3097",
+   "kind": "registered",
+   "layer": "actor",
+   "name": "echo",
+   "t": 1042.786,
+   "to": "http://localhost:3097",
+   "toActor": "6102654378@http://localhost:3097",
+   "what": "echo"
+  },
+  {
+   "dir": "req",
+   "from": "http://localhost:3097",
+   "fromActor": "9000143283@http://localhost:3097",
+   "kind": "send",
+   "layer": "actor",
+   "t": 1042.809,
+   "to": "http://localhost:3097",
+   "toActor": "6102654378@http://localhost:3097",
+   "what": "hi"
+  },
+  {
+   "dir": "rep",
+   "from": "http://localhost:3097",
+   "fromActor": "6102654378@http://localhost:3097",
+   "kind": "exited",
+   "layer": "actor",
+   "t": 1042.935,
+   "to": "http://localhost:3097",
+   "toActor": "6102654378@http://localhost:3097",
+   "what": "true"
+  },
+  {
+   "dir": "rep",
+   "from": "http://localhost:3097",
+   "fromActor": "6102654378@http://localhost:3097",
+   "kind": "down",
+   "layer": "actor",
+   "t": 1042.954,
+   "to": "http://localhost:3097",
+   "toActor": "9000143283@http://localhost:3097",
+   "what": "down(true)"
+  },
+  {
+   "dir": "req",
+   "from": "http://localhost:3097",
+   "fromActor": "9000143283@http://localhost:3097",
+   "kind": "spawn",
+   "layer": "actor",
+   "name": "receive",
+   "t": 1044.507,
+   "to": "http://localhost:3097",
+   "toActor": "1811831489@http://localhost:3097",
+   "what": "spawn(receive({never->true}))"
+  },
+  {
+   "dir": "req",
+   "from": "http://localhost:3097",
+   "fromActor": "9000143283@http://localhost:3097",
+   "kind": "exit",
+   "layer": "actor",
+   "t": 1047.657,
+   "to": "http://localhost:3097",
+   "toActor": "1811831489@http://localhost:3097",
+   "what": "exit(stop)"
+  },
+  {
+   "dir": "rep",
+   "from": "http://localhost:3097",
+   "fromActor": "1811831489@http://localhost:3097",
+   "kind": "exited",
+   "layer": "actor",
+   "t": 1102.747,
+   "to": "http://localhost:3097",
+   "toActor": "1811831489@http://localhost:3097",
+   "what": "stop"
+  },
+  {
+   "dir": "rep",
+   "from": "http://localhost:3097",
+   "fromActor": "1811831489@http://localhost:3097",
+   "kind": "down",
+   "layer": "actor",
+   "t": 1102.775,
+   "to": "http://localhost:3097",
+   "toActor": "9000143283@http://localhost:3097",
+   "what": "down(stop)"
+  },
+  {
+   "dir": "req",
+   "from": "http://localhost:3097",
+   "fromActor": "9000143283@http://localhost:3097",
+   "kind": "send",
+   "layer": "actor",
+   "t": 1102.877,
+   "to": "http://localhost:3097",
+   "toActor": "1811831489@http://localhost:3097",
+   "what": "late"
+  },
+  {
+   "dir": "rep",
+   "from": "http://localhost:3097",
+   "fromActor": "9000143283@http://localhost:3097",
+   "kind": "undelivered",
+   "layer": "actor",
+   "t": 1102.957,
+   "to": "http://localhost:3097",
+   "toActor": "9000143283@http://localhost:3097",
+   "what": "pid@:3097 ! late"
+  },
+  {
+   "dir": "req",
+   "from": "http://localhost:3097",
+   "kind": "exit",
+   "layer": "actor",
+   "t": 1103.886,
+   "to": "http://localhost:3097",
+   "toActor": "9000143283@http://localhost:3097",
+   "what": "exit(kill)"
+  },
+  {
+   "dir": "rep",
+   "from": "http://localhost:3097",
+   "fromActor": "9000143283@http://localhost:3097",
+   "kind": "exited",
+   "layer": "actor",
+   "t": 1158.196,
+   "to": "http://localhost:3097",
+   "toActor": "9000143283@http://localhost:3097",
+   "what": "kill"
+  },
+  {
+   "dir": "req",
+   "from": "http://localhost:3097",
+   "kind": "lineage_close",
+   "t": 1158.348,
+   "to": "http://localhost:3098",
+   "what": ""
+  }
+ ]
+}

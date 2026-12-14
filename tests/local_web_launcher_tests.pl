@@ -345,7 +345,7 @@ test(events_are_noted_once_per_message) :-
     retractall(local_web_traffic:pending(_, _)),
     local_web_traffic:traffic_event(self, 'http://localhost:3062/call?x', rpc, req),
     local_web_traffic:traffic_event(self, 'http://localhost:3061/call?x', rpc, req),
-    findall(F-T-K-D, local_web_traffic:pending(_, event(F, T, K, D, _, _)), Es),
+    findall(F-T-K-D, local_web_traffic:pending(_, event(F, T, K, D, _, _, _)), Es),
     retractall(local_web_traffic:pending(_, _)),
     assertion(Es == ['http://localhost:3061'-'http://localhost:3062'-rpc-req,
                      'http://localhost:3061'-'http://localhost:3061'-rpc-req]).
@@ -355,12 +355,33 @@ test(event_times_are_milliseconds_to_the_microsecond) :-
     get_time(T0),
     local_web_traffic:traffic_event(self, 'http://localhost:3062/call?x', rpc, req),
     local_web_traffic:traffic_event(self, 'http://localhost:3062/call?x', rpc, req),
-    findall(T, local_web_traffic:pending(_, event(_, _, _, _, T, _)), [T1, T2]),
+    findall(T, local_web_traffic:pending(_, event(_, _, _, _, T, _, _)), [T1, T2]),
     retractall(local_web_traffic:pending(_, _)),
     assertion(float(T1)),
     assertion(abs(T1 - T0 * 1000) < 1000),
     assertion(T1 < T2),
     assertion(T2 - T1 < 1000).
+
+test(an_actor_event_keeps_its_actors) :-
+    A = "5@http://localhost:3061", B = "7@http://localhost:3062",
+    Json = _{from:"http://localhost:3061", to:"http://localhost:3062", kind:"send", dir:"req", t:1,
+             what:"ping", layer:"actor", fromActor:A, toActor:B},
+    assertion(local_web_launcher:valid_event(Json)),
+    assertion(\+ local_web_launcher:valid_event(Json.put(layer, "other"))),
+    assertion(\+ local_web_launcher:valid_event(Json.put(fromActor, 5))),
+    length(Codes, 201), maplist(=(0'x), Codes), string_codes(Long, Codes),
+    assertion(\+ local_web_launcher:valid_event(Json.put(name, Long))),
+    local_web_launcher:json_event(Json.put(name, "ping"), event(F, T, K, D, Time, What, Extra)),
+    assertion(F-T-K-D-Time-What == 'http://localhost:3061'-'http://localhost:3062'-send-req-1-ping),
+    assertion(Extra.fromActor == A), assertion(Extra.toActor == B),
+    assertion(Extra.layer == "actor"), assertion(Extra.name == "ping"),
+    flag(local_web_traffic_store, Before, Before),
+    traffic_add(beta, [event(F, T, K, D, Time, What, Extra)], 0),
+    traffic_since(Before, Last, [Stored]),
+    % The store as it was, for the tests that count on it.
+    retractall(local_web_launcher:traffic(Last, _)),
+    flag(local_web_traffic_store, _, Before),
+    assertion(Stored.fromActor == A), assertion(Stored.source == beta).
 
 test(the_home_node_keeps_the_latest) :-
     numlist(1, 2005, Ns),
@@ -381,12 +402,67 @@ test(a_report_is_checked) :-
     assertion(\+ local_web_launcher:valid_event(_{from:"a", to:"b", kind:"send", dir:"req"})),
     assertion(\+ local_web_launcher:valid_event(_{from:1, to:"b", kind:"send", dir:"req", t:1})),
     local_web_launcher:json_event(_{from:"a", to:"b", kind:"send", dir:"req", t:7}, E),
-    assertion(E == event(a, b, send, req, 7, '')),
+    assertion(E =@= event(a, b, send, req, 7, '', _{})),
     local_web_launcher:json_event(_{from:"a", to:"b", kind:"send", dir:"req", t:7, what:"pid@:3062 ! pong"}, E2),
-    assertion(E2 == event(a, b, send, req, 7, 'pid@:3062 ! pong')),
+    assertion(E2 =@= event(a, b, send, req, 7, 'pid@:3062 ! pong', _{})),
     length(Codes, 201), maplist(=(0'x), Codes), string_codes(Long, Codes),
     assertion(\+ local_web_launcher:valid_event(_{from:"a", to:"b", kind:"send", dir:"req", t:1, what:Long})),
     assertion(\+ local_web_launcher:valid_event(_{from:"a", to:"b", kind:"send", dir:"req", t:1, what:7})).
+
+%   The node's actor events (web_prolog(Event)), as the reporter notes them.
+actor_noted(Event, Noted) :-
+    retractall(local_web_traffic:pending(_, _)),
+    local_web_traffic:actor_event(Event),
+    findall(event(F, T, K, D, W, X),
+            local_web_traffic:pending(_, event(F, T, K, D, _, W, X)), Noted),
+    retractall(local_web_traffic:pending(_, _)).
+
+test(what_actors_do) :-
+    P61 = 5@'http://localhost:3061', P62 = 7@'http://localhost:3062',
+    A61 = "5@http://localhost:3061", A62 = "7@http://localhost:3062",
+    N61 = 'http://localhost:3061', N62 = 'http://localhost:3062',
+    actor_noted(spawned(P61, P62, user:ping(3, P61), [monitor(true)]), [S]),
+    assertion(S = event(N61, N62, spawn, req, "spawn(ping(3, pid@:3061))", _)),
+    S = event(_, _, _, _, _, SX),
+    assertion(SX.layer == actor), assertion(SX.fromActor == A61),
+    assertion(SX.toActor == A62), assertion(SX.name == "ping"),
+    actor_noted(sent(P61, P62, P62, pong(P61)), [M]),
+    assertion(M = event(N61, N62, send, req, "pong(pid@:3061)", _{layer:actor, fromActor:A61, toActor:A62})),
+    actor_noted(sent(system, P61, P61, down(P62, ref, normal)), [Dn]),
+    assertion(Dn = event(N62, N61, down, rep, "down(normal)", _{layer:actor, fromActor:A62, toActor:A61})),
+    actor_noted(exit_sent(P61, P62, kill), [X]),
+    assertion(X = event(N61, N62, exit, req, "exit(kill)", _)),
+    actor_noted(down(P62, kill), [E]),
+    assertion(E = event(N62, N62, exited, rep, "kill", _{layer:actor, fromActor:A62, toActor:A62})),
+    actor_noted(registered(echo, P62), [R]),
+    assertion(R = event(N62, N62, registered, rep, "echo", _{layer:actor, fromActor:A62, toActor:A62, name:"echo"})),
+    actor_noted(sent(P61, svc@N62, unknown, hi), [Svc]),
+    assertion(Svc = event(N61, N62, send, req, "svc ! hi", _{layer:actor, fromActor:A61})),
+    actor_noted(undelivered(P61, P62, late), [U]),
+    assertion(U = event(N61, N61, undelivered, rep, "pid@:3062 ! late", _)),
+    % What goes to no actor (a terminal, a queue) is no actor event.
+    actor_noted(sent(P61, '$browser_io'(q), '$browser_io'(q), output(x)), []),
+    actor_noted(spawned(none, P62, toplevel_actors:ptcp(P61, q, opts), []), [T]),
+    assertion(T = event(_, N62, spawn, req, "spawn(toplevel)", _)),
+    T = event(_, _, _, _, _, TX),
+    assertion(TX.name == "toplevel").
+
+%   A message from no actor: from the browser page whose WebSocket command
+%   is being dispatched, from this node, or, when another node's command is
+%   dispatched, not at all, since that node reported it as its actor's.
+test(messages_from_no_actor) :-
+    P62 = 7@'http://localhost:3062',
+    setup_call_cleanup(nb_setval(local_web_dispatch, browser('http://localhost:3060')),
+                       actor_noted(sent(none, P62, P62, hi), [B]),
+                       nb_setval(local_web_dispatch, none)),
+    assertion(B = event('browser:http://localhost:3060', 'http://localhost:3062', send, req, "hi", _)),
+    setup_call_cleanup(nb_setval(local_web_dispatch, peer),
+                       actor_noted(sent(none, P62, P62, hi), Peer),
+                       nb_setval(local_web_dispatch, none)),
+    assertion(Peer == []),
+    local_web_traffic:self_url(Self),
+    actor_noted(sent(none, P62, P62, hi), [S]),
+    assertion(S = event(Self, 'http://localhost:3062', send, req, "hi", _)).
 
 %   What a message carries, as the sequence diagram's tooltip shows it:
 %   Prolog text, a pid shortened to its node's port, cut at 160 characters.

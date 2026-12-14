@@ -54,6 +54,31 @@ its launcher, elsewhere by POST to WP_LOCAL_WEB_HUB's /local-web/traffic
 with the node's report token, WP_LOCAL_WEB_REPORT_TOKEN, which the
 launcher gave it.
 
+**Actors.** Where the node's swi-prolog-node publishes its actors'
+events (web_prolog(Event) by library(broadcast), docs/NODE_EVENTS_PROPOSAL.md),
+the node listens to them too and reports what its actors do, so that the
+sequence diagram can draw a lifeline per actor. Such a report has the
+same parts and, besides, `layer: actor`, and fromActor and toActor, the
+actors at either end as `Id@Origin` (`"4711@http://localhost:3061"`); an
+end that is no actor (a browser page, a node's own machinery) has none
+and is the node or the page. Its Kind is one of:
+
+  - spawn: an actor started; What is its goal, and `name` names it by
+    that goal's functor (or `toplevel`);
+  - send: one actor's message to another, on this node or another; What
+    is the message;
+  - down: a monitor's down message, from the actor that stopped;
+  - exit: an exit signal;
+  - exited: an actor stopped (fromActor and toActor are that actor), What
+    its reason;
+  - registered: an actor got a name (`name`);
+  - undelivered: a message to an actor that had gone.
+
+Each is reported once, by the node it happens on: a message is sent by
+its sender's node, and the node that delivers it from another node over
+the WebSocket does not report it again. Node-level reports made in an
+actor's thread (a remote spawn, an rpc) name that actor too.
+
 The module also lets the pages of this machine read a node's /call
 across origins (loopback_origin/1), so that the browser node's rpc
 reaches the other local nodes, as the edge proxy allows it for the
@@ -68,8 +93,10 @@ public nodes.
 :- use_module(library(apply)).
 :- use_module(library(uri)).
 
+:- use_module(library(broadcast), [listen/3]).
+
 :- dynamic
-    pending/2,                    % Seq, event(From, To, Kind, Dir, TimeMs, What)
+    pending/2,                    % Seq, event(From, To, Kind, Dir, TimeMs, What, Extra)
     dropped/1,
     observer/1,
     queue_origin/2,               % WS Queue, browser Origin
@@ -104,6 +131,31 @@ traffic_event_(From0, To0, Kind0, Dir, Content) :-
     ->  What = What0
     ;   What = ''
     ),
+    acting_actor(From0, To0, Extra),
+    note_event(From, To, Kind, Dir, What, Extra).
+
+%   A node-level report made in an actor's thread names the actor at this
+%   node's end: the actor making an rpc or a remote spawn, and getting the
+%   answer.
+acting_actor(From, To, Extra) :-
+    (   current_actor(Actor)
+    ->  (   From == self -> Extra = _{fromActor:Actor}
+        ;   To == self -> Extra = _{toActor:Actor}
+        ;   Extra = _{}
+        )
+    ;   Extra = _{}
+    ).
+
+current_actor(Actor) :-
+    catch(( thread_self(Thread),
+            thread_property(Thread, id(Id)),
+            actors:thread_pid(Id, Local),
+            actors:canonical_pid(Local, Pid) ), _, fail),
+    actor_text(Pid, Actor).
+
+%   Note one event: Extra is a dict of the further parts (layer, fromActor,
+%   toActor, name), or _{}.
+note_event(From, To, Kind, Dir, What, Extra) :-
     % In milliseconds, to the microsecond: the nodes of a local web share this
     % machine's clock, and a message is noted before it is sent and its reply
     % after it arrived, so the times order them as they happened, even
@@ -116,7 +168,7 @@ traffic_event_(From0, To0, Kind0, Dir, Content) :-
                ->  ( retract(dropped(D0)) -> D is D0 + 1 ; D = 1 ),
                    assertz(dropped(D))
                ;   flag(local_web_traffic_seq, Seq, Seq + 1),
-                   assertz(pending(Seq, event(From, To, Kind, Dir, Time, What)))
+                   assertz(pending(Seq, event(From, To, Kind, Dir, Time, What, Extra)))
                )).
 
 %   A node URL without its path and trailing slash, or browser:Origin.
@@ -315,6 +367,128 @@ short_pids(T, T).
 
 
                 /*******************************
+                *            ACTORS            *
+                *******************************/
+
+%!  actor_event(+Event) is det.
+%
+%   A listener for the node's web_prolog(Event): note what an actor did.
+%   It runs in the thread of the event and only notes it, as
+%   traffic_event/5 does; it never uses the actor primitives.
+actor_event(Event) :-
+    ignore(catch(actor_event_(Event), _, true)).
+
+actor_event_(spawned(Parent, Pid, Goal, _Options)) :-
+    actor_text(Pid, To),
+    goal_name(Goal, Name),
+    strip_module(Goal, _, Plain),
+    (   Name == "toplevel"
+    ->  What = "spawn(toplevel)"
+    ;   term_text(spawn(Plain), What)
+    ),
+    actor_end(Parent, From),
+    actor_note(From, pid(Pid), spawn, req, What, _{toActor:To, name:Name}).
+actor_event_(sent(system, _To, Pid, down(Dead, _Ref, Reason))) :-
+    !,
+    term_text(down(Reason), What),
+    actor_note(pid(Dead), pid(Pid), down, rep, What, _{}).
+actor_event_(sent(From0, To, Pid, Message)) :-
+    actor_end(From0, From),
+    (   actor_text(Pid, _)
+    ->  term_text(Message, What),
+        actor_note(From, pid(Pid), send, req, What, _{})
+    ;   compound(To), To = '@'(Name, Node), atom(Name)
+    ->  term_text(Name ! Message, What),
+        actor_note(From, node(Node), send, req, What, _{})
+    ).
+actor_event_(exit_sent(From0, Pid, Reason)) :-
+    actor_text(Pid, _),
+    actor_end(From0, From),
+    term_text(exit(Reason), What),
+    actor_note(From, pid(Pid), exit, req, What, _{}).
+actor_event_(down(Pid, Reason)) :-
+    term_text(Reason, What),
+    actor_note(pid(Pid), pid(Pid), exited, rep, What, _{}).
+actor_event_(registered(Name, Pid)) :-
+    atom_string(Name, NameS),
+    actor_note(pid(Pid), pid(Pid), registered, rep, NameS, _{name:NameS}).
+actor_event_(undelivered(From0, Pid, Message)) :-
+    actor_end(From0, From),
+    term_text(Pid ! Message, What),
+    actor_note(From, From, undelivered, rep, What, _{}).
+
+%   Who did something: an actor, a browser page whose WebSocket command
+%   this thread is dispatching, or this node itself. Nothing for a command
+%   from another node: that node reported it, as its actor's.
+actor_end(Pid, pid(Pid)) :-
+    actor_text(Pid, _),
+    !.
+actor_end(_, End) :-
+    (   nb_current(local_web_dispatch, Dispatch)
+    ->  true
+    ;   Dispatch = none
+    ),
+    (   Dispatch = browser(Origin)
+    ->  End = browser(Origin)
+    ;   Dispatch == peer
+    ->  fail
+    ;   End = self
+    ).
+
+%   Note an actor event between two ends: pid(Pid), node(URL), browser(O)
+%   or self.
+actor_note(From, To, Kind, Dir, What, Extra0) :-
+    end_parts(From, FromEp, fromActor, Extra0, Extra1),
+    end_parts(To, ToEp, toActor, Extra1, Extra2),
+    put_dict(layer, Extra2, actor, Extra),
+    note_event(FromEp, ToEp, Kind, Dir, What, Extra).
+
+end_parts(pid(Pid), Endpoint, Key, Extra0, Extra) :-
+    !,
+    Pid = '@'(_, Node),
+    endpoint(Node, Endpoint),
+    actor_text(Pid, Actor),
+    put_dict(Key, Extra0, Actor, Extra).
+end_parts(node(Node), Endpoint, _, Extra, Extra) :-
+    !,
+    endpoint(Node, Endpoint).
+end_parts(End, Endpoint, _, Extra, Extra) :-
+    endpoint(End, Endpoint).
+
+%!  actor_text(+Pid, -Text) is semidet.
+%
+%   A global pid Id@Node as Id@Origin.
+actor_text(Pid, Text) :-
+    nonvar(Pid),
+    Pid = '@'(Id, Node),
+    integer(Id),
+    atomic(Node),
+    sub_atom(Node, _, _, _, '://'),
+    url_origin(Node, Origin),
+    format(string(Text), "~w@~w", [Id, Origin]).
+
+%   An actor's name, by its goal: the toplevel (whose goal runs its
+%   protocol, ptcp/3), or the goal's functor.
+goal_name(Goal, Name) :-
+    strip_module(Goal, _, Plain),
+    (   callable(Plain)
+    ->  functor(Plain, Name0, _),
+        (   ( Name0 == ptcp ; sub_atom(Name0, _, _, _, toplevel) )
+        ->  Name = "toplevel"
+        ;   atom_string(Name0, Name)
+        )
+    ;   Name = "actor"
+    ).
+
+observe_actors :-
+    (   catch(current_predicate(actors:node_event/1), _, fail)
+    ->  listen(local_web_traffic, web_prolog(Event), actor_event(Event)),
+        assertz(observer(actors))
+    ;   true
+    ).
+
+
+                /*******************************
                 *          OBSERVERS           *
                 *******************************/
 
@@ -332,6 +506,7 @@ start_observing :-
 observe :-
     forall(observer_spec(Name, Head, Body),
            install_observer(Name, Head, Body)),
+    observe_actors,
     thread_create(report_loop, _, [alias(local_web_traffic_reporter), detached(true)]).
 
 install_observer(Name, Head, Body) :-
@@ -354,6 +529,15 @@ call_observed(around(Before, After), Wrapped) :-
     ignore(catch(Before, _, true)),
     call(Wrapped),
     ignore(catch(After, _, true)).
+%   A WebSocket command: noted, and while it is dispatched the actors'
+%   events in this thread know whose command it is (actor_end/2).
+call_observed(dispatch(Queue, Dict), Wrapped) :-
+    ignore(catch(browser_command_event(Queue, Dict), _, true)),
+    (   queue_origin(Queue, Origin) -> Dispatch = browser(Origin) ; Dispatch = peer ),
+    (   nb_current(local_web_dispatch, Outer) -> true ; Outer = none ),
+    setup_call_cleanup(nb_setval(local_web_dispatch, Dispatch),
+                       Wrapped,
+                       nb_setval(local_web_dispatch, Outer)).
 %   A predicate that calls itself: only the outermost call is noted.
 call_observed(outermost(Key, Before), Wrapped) :-
     (   nb_current(Key, true)
@@ -385,7 +569,7 @@ observer_spec(browser_connection,
               before(note_ws_origin(Request))).
 observer_spec(browser_command,
               node_ws:ws_dispatch(Dict, Queue, _, _),
-              before(browser_command_event(Queue, Dict))).
+              dispatch(Queue, Dict)).
 observer_spec(browser_reply,
               node_ws:ws_relay_message(_, Queue, Message),
               outermost(local_web_relaying, browser_reply_event(Queue, Message))).
@@ -569,8 +753,8 @@ deliver(Events, Dropped) :-
           _, true).
 deliver(_, _).
 
-event_json(event(From, To, Kind, Dir, Time, What),
-           _{from:From, to:To, kind:Kind, dir:Dir, t:Time, what:What}).
+event_json(event(From, To, Kind, Dir, Time, What, Extra), Json) :-
+    put_dict(Extra, _{from:From, to:To, kind:Kind, dir:Dir, t:Time, what:What}, Json).
 
 
                 /*******************************
