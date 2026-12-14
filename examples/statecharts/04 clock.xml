@@ -9,7 +9,7 @@
     Internal events still broadcast to every parallel region, not just the
     region that raised them.
 
-    Run the chart from the Queries menu.
+    Run the chart with the example queries below.
     Keep the Logger open and SXML trace selected.
 
 -->

@@ -8,7 +8,7 @@
     between volleys, so startup returns and halt remains available in a
     browser worker as well as on a native node. No outside input is needed.
 
-    Run the chart from the Queries menu.
+    Run the chart with the example queries below.
     Keep the Logger open and SXML trace selected.
 
 -->

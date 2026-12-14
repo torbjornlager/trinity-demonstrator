@@ -14,7 +14,7 @@
     event, and waits for the monitored notification down(Pid, Ref, Reason)
     before entering Final.
 
-    Run the chart from the Queries menu.
+    Run the chart with the example queries below.
     Keep the Logger open and SXML trace selected.
 
 -->
