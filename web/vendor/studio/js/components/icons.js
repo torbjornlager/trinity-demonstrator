@@ -13,7 +13,7 @@
     trash: 'M3 6h18 M9 6V3h6v3 M5 6l1 15h12l1-15 M10 10v7 M14 10v7',
     undo: 'M3 9h11a6 6 0 0 1 0 12h-3 M3 9l6-6 M3 9l6 6',
     redo: 'M21 9H10a6 6 0 0 0 0 12h3 M21 9l-6-6 M21 9l-6 6',
-    plus: 'M12 5v14 M5 12h14', minus: 'M5 12h14',
+    plus: 'M12 5v14 M5 12h14', minus: 'M5 12h14', fit: 'M4 9V4h5 M15 4h5v5 M20 15v5h-5 M9 20H4v-5 M8 8h8v8H8z',
     extras: 'M6.5 12a1.5 1.5 0 1 1-3 0a1.5 1.5 0 1 1 3 0 M13.5 12a1.5 1.5 0 1 1-3 0a1.5 1.5 0 1 1 3 0 M20.5 12a1.5 1.5 0 1 1-3 0a1.5 1.5 0 1 1 3 0',
     file: 'M14 3H5v18h14V8z M14 3v5h5 M8 12h8 M8 16h5',
     'file-new': 'M14 3H5v18h14V8z M14 3v5h5 M8 14h8 M12 10v8',

@@ -204,7 +204,7 @@ body.light .wps-terminal-host .terminal-output .wps-terminal-timing,body.light .
 .wps-diagram-export .wps-menu{left:0;right:auto;min-width:180px}
 .wps-diagram-export #export[aria-expanded=true]{background:var(--accent-bg);color:var(--accent)}
 .wps-menu .wps-menu-option{display:flex;align-items:center;gap:8px;padding:7px 10px;color:var(--muted);font-size:calc(12px * var(--ui-font-scale,1));cursor:pointer}
-.wps-diagram #zoom{min-width:42px;text-align:center;color:var(--muted);font-size:calc(11px * var(--ui-font-scale,1))}
+.wps-diagram #zoom{min-width:4ch;text-align:center;color:var(--muted);font-size:calc(11px * var(--ui-font-scale,1))}
 /* ... and the terminal in the side panel's Terminal tab. */
 #side-panel #side-terminal-panel{display:flex;flex-direction:column;overflow:hidden}
 .wps-side-terminal-host{display:flex;flex-direction:column;flex:1;min-height:0}
@@ -246,11 +246,14 @@ body.light .wps-terminal-host .terminal-output .wps-terminal-timing,body.light .
 #inspector .wps-collapse{margin-top:14px}
 /* The way back from a nested chart to its parent, before its name. */
 #nested-back{flex:none;min-width:24px;height:26px;padding:0 6px;font-size:calc(16px * var(--ui-font-scale,1));line-height:1}
-/* The diagram's toolbar in a narrow pane: tighter, and the zoom level only
-   in the zoom buttons' titles. */
+/* The diagram's toolbar in a narrow pane: tighter, so that Run and Stop
+   keep their place at the end of the row, and, narrower still, the zoom
+   level only in the zoom buttons' titles. */
 .wps-diagram{container:wps-diagram / inline-size}
-@container wps-diagram (max-width:380px){
+@container wps-diagram (max-width:460px){
   .wps-diagram .chart-toolbar{padding-inline:8px;gap:4px}
+}
+@container wps-diagram (max-width:380px){
   .wps-diagram #zoom{display:none}
 }
 /* Undo and Redo where the source toolbar has room for them on its row;
@@ -375,6 +378,3 @@ body.light .wps-menu-dot-up{background:#1f9d55}body.light .wps-menu-dot-down{bac
 .wps-runner-fold{display:flex;align-items:center;gap:6px;width:100%;padding:0;border:0;background:none;color:var(--fg);font:inherit;text-align:left;cursor:pointer}
 .wps-runner-chevron{flex:none;width:0;height:0;border-left:4px solid transparent;border-right:4px solid transparent;border-top:5px solid var(--muted);transition:transform .15s}
 .wps-runner-fold[aria-expanded=false] .wps-runner-chevron{transform:rotate(-90deg)}
-/* Run in the diagram's toolbar, and Stop beside the followed chart. */
-.wps-diagram #chart-start,.wps-diagram #chart-stop{display:inline-flex;align-items:center;gap:5px}
-.wps-diagram #chart-start .ui-icon,.wps-diagram #chart-stop .ui-icon{width:13px;height:13px}

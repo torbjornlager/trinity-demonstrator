@@ -32,9 +32,11 @@
    followed chart (send-event, which the page types into the terminal),
    asking for a concrete event where the pattern has variables. A change to
    the chart's states or transitions in the source stops the following.
-   Run asks the page to spawn the chart in the terminal (run-chart), which
-   the diagram then follows from its traces; Stop halts the followed chart
-   (halt-chart) and stops following it. */
+   Run and Stop sit at the end of the toolbar, as SXML Studio's: Run asks
+   the page to spawn the chart in the terminal (run-chart), which the
+   diagram then follows from its traces, and becomes Restart while a chart
+   is followed (restart-chart); Stop halts the followed chart (halt-chart)
+   and stops following it. */
 (function(root) {
   'use strict';
   var CHART_CSS = '/vendor/studio/css/chart.css';
@@ -188,7 +190,7 @@
     // or null; open-nested: {text, title, index} of an inline chart;
     // update-layout-prefs: as layoutPrefs.
     emits: ['problems', 'message', 'send-event', 'edit', 'undo', 'redo', 'show-inspector', 'source-range', 'open-nested',
-      'update-layout-prefs', 'stats', 'run-chart', 'halt-chart'],
+      'update-layout-prefs', 'stats', 'run-chart', 'halt-chart', 'restart-chart'],
     data: function() {
       // run: the followed chart's pid, active states, and whether it has
       // reached a final state; null when no chart is followed. menu: the
@@ -204,15 +206,18 @@
         if (!run) return '';
         return (run.done ? 'Finished in ' : 'In ') + (run.active.length ? run.active.join(', ') : '…');
       },
-      // Run: spawn the chart in the terminal (run-chart), as SXML Studio's Run.
+      // Run, or Restart while a chart is followed, as SXML Studio's.
+      runDisabled: function() { return !!this.runBlocked || this.stale; },
+      startLabel: function() { return this.run ? 'Restart chart' : 'Run chart'; },
       startTitle: function() {
         if (this.runBlocked) return this.runBlocked;
         if (this.stale) return 'Fix the chart\'s problems to run it';
-        return 'Spawn this chart in the terminal and follow it in the diagram';
+        return this.run ? 'Restart chart: halt it and spawn it again' : 'Run chart: spawn it in the terminal and follow it here';
       },
       // Stop: halt the followed chart (halt-chart), unless it has finished, and stop following it.
       stopTitle: function() {
-        return this.run && this.run.done ? 'The chart has finished · stop following it' : 'Halt the chart and stop following it';
+        if (!this.run) return 'Stop chart';
+        return this.run.done ? 'Stop chart: it has finished · stop following it' : 'Stop chart: halt it and stop following it';
       },
       runTitle: function() {
         return this.run ? 'Following the chart ' + this.run.pid + '. Click a transition to send its event.' : '';
@@ -895,8 +900,11 @@
         this.renderInspector();
       },
       start: function() {
-        if (this.runBlocked || this.stale || this.run) return;
-        this.$emit('run-chart');
+        var run = this.run;
+        if (this.runDisabled) return;
+        if (!run) { this.$emit('run-chart'); return; }
+        this.unfollow();
+        this.$emit('restart-chart', {pid: run.pid, done: run.done});
       },
       stop: function() {
         var run = this.run;
@@ -964,17 +972,6 @@
     template: '\
 <div class="wps-diagram">\
   <div class="chart-toolbar" role="toolbar" aria-label="Diagram tools">\
-    <div v-if="!run" class="toolbar-group wps-chart-start" role="group" aria-label="Run the chart">\
-      <button id="chart-start" type="button" class="ui-button primary" :disabled="!!runBlocked || stale" :title="startTitle"\
-        @click="start"><wp-icon name="play"></wp-icon><span class="ui-button-label">Run</span></button>\
-    </div>\
-    <div v-else class="toolbar-group wps-chart-run" role="group" aria-label="Running chart">\
-      <button id="chart-stop" type="button" class="ui-button" :title="stopTitle" @click="stop">\
-        <wp-icon name="stop"></wp-icon><span class="ui-button-label">Stop</span></button>\
-      <span id="chart-run" role="status" :title="runTitle"><span class="wps-chart-run-dot" aria-hidden="true"></span>{{ runLabel }}</span>\
-      <button id="chart-unfollow" type="button" class="ui-button icon-only" aria-label="Stop following the chart"\
-        title="Stop following the chart, leaving it running" @click="unfollow"><wp-icon name="close"></wp-icon><span class="ui-button-label">Stop following</span></button>\
-    </div>\
     <div ref="exportGroup" class="toolbar-group wps-diagram-export" role="group" aria-label="Save diagram">\
       <button id="export" type="button" class="ui-button icon-only" aria-label="Save diagram" title="Save diagram"\
         aria-haspopup="menu" aria-controls="export-menu" :aria-expanded="String(exportOpen)" @click="toggleExport">\
@@ -1042,10 +1039,25 @@
       </div>\
     </div>\
     <div class="toolbar-group" role="group" aria-label="Zoom">\
-      <button id="zoom-out" type="button" title="Zoom out" aria-label="Zoom out" @click="zoomOut">−</button>\
+      <button id="zoom-out" type="button" class="ui-button icon-only" title="Zoom out" aria-label="Zoom out" @click="zoomOut">\
+        <wp-icon name="minus"></wp-icon><span class="ui-button-label">Zoom out</span></button>\
       <span id="zoom" aria-live="polite">{{ zoom }}%</span>\
-      <button id="zoom-in" type="button" title="Zoom in" aria-label="Zoom in" @click="zoomIn">+</button>\
-      <button id="fit" type="button" title="Fit the chart to the pane" @click="fit">Fit</button>\
+      <button id="zoom-in" type="button" class="ui-button icon-only" title="Zoom in" aria-label="Zoom in" @click="zoomIn">\
+        <wp-icon name="plus"></wp-icon><span class="ui-button-label">Zoom in</span></button>\
+      <button id="fit" type="button" class="ui-button icon-only" title="Fit the chart to the pane" aria-label="Fit" @click="fit">\
+        <wp-icon name="fit"></wp-icon><span class="ui-button-label">Fit</span></button>\
+    </div>\
+    <div v-if="run" class="toolbar-group wps-chart-run" role="group" aria-label="Running chart">\
+      <span id="chart-run" role="status" :title="runTitle"><span class="wps-chart-run-dot" aria-hidden="true"></span>{{ runLabel }}</span>\
+      <button id="chart-unfollow" type="button" class="ui-button icon-only" aria-label="Stop following the chart"\
+        title="Stop following the chart, leaving it running" @click="unfollow"><wp-icon name="close"></wp-icon><span class="ui-button-label">Stop following</span></button>\
+    </div>\
+    <div class="toolbar-group" role="group" aria-label="Run controls">\
+      <button id="toolbar-run" type="button" class="ui-button icon-only primary" :disabled="runDisabled" :title="startTitle"\
+        :aria-label="startLabel" @click="start"><wp-icon :name="run ? \'restart\' : \'play\'"></wp-icon>\
+        <span class="ui-button-label">{{ run ? \'Restart\' : \'Run\' }}</span></button>\
+      <button id="toolbar-stop" type="button" class="ui-button icon-only" :disabled="!run" :title="stopTitle" aria-label="Stop chart"\
+        @click="stop"><wp-icon name="stop"></wp-icon><span class="ui-button-label">Stop</span></button>\
     </div>\
   </div>\
   <div id="chart" ref="host" class="chart-host" :class="{stale: stale, connect: connecting}"></div>\

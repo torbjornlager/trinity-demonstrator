@@ -931,11 +931,12 @@ The third and fourth followed the same day:
   terminal in the side panel, compact and folded by a click on the chart's
   name: the chart's opening comment and the queries of its
   `<!-- <examples> -->` comment as buttons, notes included, as the Web
-  Prolog Runner reads a program's. Run in the diagram's toolbar, as SXML
-  Studio's, types the chart's own spawn query (or
+  Prolog Runner reads a program's. Run and Stop end the diagram's toolbar,
+  as SXML Studio's icon pair: Run types the chart's own spawn query (or
   `statechart_spawn(Pid, [src_text(<editor>)])`) and the diagram follows the
-  chart; Stop halts it with `statechart_halt(Pid, _, 1)` unless it has
-  finished, and Stop following leaves it running. Run says when the node
+  chart, and becomes Restart while it does (halt, then spawn again); Stop
+  halts it with `statechart_halt(Pid, _, 1)` unless it has finished, and
+  Stop following leaves it running. Zoom and Fit are icons, as there. Run says when the node
   cannot run charts (not ACTOR). The tour's SXML step runs an example and
   sends it its first event.
 

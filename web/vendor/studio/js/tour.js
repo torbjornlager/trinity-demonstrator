@@ -33,7 +33,7 @@
     {title: 'Choose the node', target: '#node-menu', view: 'split', side: 'runner',
       text: 'The node the terminal runs on. Its menu says what the node offers and links to Studio on other nodes. The browser node runs SWI-Prolog in this page, with no server.'},
     {title: 'Statecharts in SXML mode', target: '.wps-mode-tabs', also: '#chart', mode: 'statechart', chart: true, runChart: true, view: 'split', side: 'terminal',
-      text: 'The SXML tab holds a statechart document of its own, with its diagram where the terminal was. {play} Run spawns the chart and the diagram follows it; the tour has run an example and sent it an event. Click a transition to send its event, or use the example queries above the terminal; {stop} Stop halts the chart. The Web Prolog tab brings the program back.'},
+      text: 'The SXML tab holds a statechart document of its own, with its diagram where the terminal was. {play} Run, at the end of the diagram\'s toolbar, spawns the chart and the diagram follows it; the tour has run an example and sent it an event. Click a transition to send its event, or use the example queries above the terminal; {restart} restarts the chart and {stop} stops it. The Web Prolog tab brings the program back.'},
     {title: 'Make the workspace yours', target: '#settings', mode: 'prolog', view: 'split', side: 'settings',
       text: '{settings} Settings shows or hides the Examples panel, adjusts the text size and weight and the code colouring, and chooses whether a program asks for input in a dialog. Your preferences are kept in this browser. The {help} Tour button at the top starts this tour again.'}
   ];

@@ -202,9 +202,9 @@ async function remoteNode(browser, number) {
       assert.match(output, /Unknown procedure: write\/1/, output);
       row('ISOBASE: no Abort, no output predicates');
       await page.click('#mode-sxml');
-      await page.waitForSelector('#chart-start');
-      assert.deepEqual([await page.isDisabled('#chart-start'), await page.getAttribute('#chart-start', 'title')],
-        [true, 'Charts run on an ACTOR node · choose one from the node menu']);
+      await page.waitForSelector('#toolbar-run');
+      assert.deepEqual([await page.isDisabled('#toolbar-run'), await page.getAttribute('#toolbar-run', 'title'), await page.isDisabled('#toolbar-stop')],
+        [true, 'Charts run on an ACTOR node · choose one from the node menu', true]);
       await page.click('#mode-prolog');
       row('ISOBASE: Run in SXML mode says charts run on an ACTOR node');
       return;
@@ -495,11 +495,11 @@ async function chartRun(page, row) {
   row('running chart: a changed source or Stop following ends the following');
 
   await page.evaluate(() => jQuery('.wps-terminal-host').terminal().clear());
-  await page.click('#chart-start');
+  await page.click('#toolbar-run');
   await page.waitForFunction(() => /^In idle$/.test((document.querySelector('#chart-run') || {}).textContent || ''));
   await idle(page);
-  await page.click('#chart-stop');
-  await page.waitForSelector('#chart-start');
+  await page.click('#toolbar-stop');
+  await page.waitForSelector('#toolbar-run[aria-label="Run chart"]');
   await idle(page);
   output = await shown(page);
   assert.match(output.replace(/\n/g, ''), /\?- statechart_spawn\(Pid, \[src_text\(<editor>\)\]\)\..*Pid = (\S+)\.\?- statechart_halt\(\1, _, 1\)\.true\.$/, output);
@@ -1119,11 +1119,13 @@ async function chartRunner(browser) {
     const box = await page.$eval('#side-terminal-panel', panel => [panel.getBoundingClientRect().height,
       panel.querySelector('#chart-runner').getBoundingClientRect().height]);
     assert.ok(box[1] <= box[0] * 0.46, 'the Runner leaves the terminal most of the panel: ' + box);
-    assert.equal(await page.isEnabled('#chart-start'), true);
+    assert.deepEqual([await page.isEnabled('#toolbar-run'), await page.getAttribute('#toolbar-run', 'aria-label'), await page.isDisabled('#toolbar-stop')],
+      [true, 'Run chart', true], 'Run and Stop at the end of the toolbar, as SXML Studio\'s');
+    assert.equal(await page.$eval('.wps-diagram .chart-toolbar', bar => bar.lastElementChild.getAttribute('aria-label')), 'Run controls');
     row('chart Runner: in SXML mode, the chart\'s description and example queries above the terminal');
 
     await page.evaluate(() => jQuery('.wps-terminal-host').terminal().clear());
-    await page.click('#chart-start');
+    await page.click('#toolbar-run');
     await page.waitForFunction(() => /^In /.test((document.querySelector('#chart-run') || {}).textContent || ''));
     await idle(page);
     assert.match((await shown(page)).replace(/\n/g, ''), /\?- statechart_spawn\(Pid, \[\s*src_text\(<editor>\)\s*\]\)\.% <editor> expanded from "02 spaghetti\.xml"\.Pid = \S+\./);
@@ -1134,11 +1136,25 @@ async function chartRunner(browser) {
     assert.match(await shown(page), /\?- \$Pid ! c\.\ntrue\./);
     row('chart Runner: Run spawns the chart and the diagram follows it; a Runner button sends an event');
 
-    await page.click('#chart-stop');
-    await page.waitForSelector('#chart-start');
+    // Restart: Run, while a chart is followed, halts it and spawns it again.
+    assert.equal(await page.getAttribute('#toolbar-run', 'aria-label'), 'Restart chart');
+    const first = /Pid = (\S+)\./.exec((await shown(page)).replace(/\n/g, ''))[1];
+    await page.evaluate(() => jQuery('.wps-terminal-host').terminal().clear());
+    await page.click('#toolbar-run');
+    await page.waitForFunction(() => /^In /.test((document.querySelector('#chart-run') || {}).textContent || '') &&
+      /Pid = /.test(jQuery('.wps-terminal-host').terminal().get_output()), null, {timeout: 60000});
+    await idle(page);
+    let output = (await shown(page)).replace(/\n/g, '');
+    assert.match(output, new RegExp('^\\?- statechart_halt\\(' + first + ', _, 1\\)\\.true\\.\\?- statechart_spawn\\(.*Pid = (?!' + first + '\\.)\\S+\\.$'), output);
+    assert.equal(await page.getAttribute('#toolbar-run', 'aria-label'), 'Restart chart');
+    row('chart Runner: Restart halts the chart and spawns it again, and the diagram follows the new one');
+
+    await page.click('#toolbar-stop');
+    await page.waitForSelector('#toolbar-run[aria-label="Run chart"]');
     await idle(page);
     assert.match(await shown(page), /\?- statechart_halt\(\S+, _, 1\)\.\ntrue\.$/);
     assert.equal(await page.$('#chart-run'), null);
+    assert.equal(await page.isDisabled('#toolbar-stop'), true);
     await page.click('#chart-runner .wps-runner-fold');
     assert.equal(await page.$('#chart-runner .wps-runner-query'), null);
     assert.equal(await page.getAttribute('#chart-runner .wps-runner-fold', 'aria-expanded'), 'false');

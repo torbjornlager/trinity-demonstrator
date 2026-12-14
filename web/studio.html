@@ -133,7 +133,7 @@
       </template>
       <template #diagram>
         <wp-diagram ref="diagram" :text="chartText" :name="chartName" :visible="diagramVisible" :dark="darkTheme"
-          :source-text="chartSourceText" :layout-prefs="diagramPrefs" :run-blocked="chartRunBlocked" @run-chart="runChart" @halt-chart="haltChart"
+          :source-text="chartSourceText" :layout-prefs="diagramPrefs" :run-blocked="chartRunBlocked" @run-chart="runChart" @halt-chart="haltChart" @restart-chart="restartChart"
           @problems="chartProblems = $event" @stats="chartStats = $event" @message="editorMessage" @send-event="sendChartEvent"
           @edit="chartEdit" @undo="chartHistoryCommand('undo')" @redo="chartHistoryCommand('redo')" @show-inspector="showInspector"
           @source-range="chartSourceRange" @open-nested="openNestedChart" @update-layout-prefs="setDiagramPrefs"></wp-diagram>
@@ -604,6 +604,13 @@
         // The diagram's Stop: halt the chart, unless it has finished.
         haltChart: function(chart) {
           if (!chart.done) this.runQuery("statechart_halt(" + chart.pid + ", _, 1).");
+        },
+        // The diagram's Restart: halt the chart, unless it has finished, and once that is answered run it again.
+        restartChart: function(chart) {
+          var self = this;
+          if (chart.done) { this.runChart(); return; }
+          this.haltChart(chart);
+          this.terminalSettles(30000).then(function() { self.runChart(); });
         },
         // A transition clicked in the diagram: its event, typed into the terminal.
         sendChartEvent: function(send) {
