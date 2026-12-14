@@ -505,6 +505,22 @@ async function chartRun(page, row) {
   assert.match(output.replace(/\n/g, ''), /\?- statechart_spawn\(Pid, \[src_text\(<editor>\)\]\)\..*Pid = (\S+)\.\?- statechart_halt\(\1, _, 1\)\.true\.$/, output);
   assert.deepEqual((await lit()).active, [], 'Stop ends the following');
   row('running chart: Run spawns the chart from the editor and Stop halts it');
+
+  // A datamodel and initial onentry content are traced before the chart's
+  // first configuration (examples 04, 09 and 10); the chart is still followed.
+  await setChart('<statechart version="0.2" initial="start">\n    <datamodel>\n        seed(1).\n    </datamodel>\n' +
+    '    <state id="start">\n        <onentry>seed(X), X == 1</onentry>\n        <go on="next" to="start"/>\n    </state>\n</statechart>\n');
+  await page.waitForFunction(() => document.querySelectorAll('#chart svg.chart g.state').length === 1);
+  await page.waitForSelector('#toolbar-run[aria-label="Run chart"]');
+  await page.click('#toolbar-run');
+  await activeIs(page, 'start');
+  await idle(page);
+  assert.equal(await following(page), true);
+  assert.equal(await page.isDisabled('#toolbar-stop'), false, 'Stop is enabled (red) while the chart is followed');
+  await page.click('#toolbar-stop');
+  await page.waitForSelector('#toolbar-run[aria-label="Run chart"]');
+  await idle(page);
+  row('running chart: a chart whose datamodel and onentry are traced before its first configuration is followed');
   await page.click('#mode-prolog');
 }
 

@@ -22,8 +22,8 @@
    document of its own in the editor (open-nested).
 
    It follows a running chart from the traces the page passes in (trace()):
-   a chart not seen before whose configuration names only this document's
-   states is followed from then on, the latest one spawned winning. As in
+   a chart whose first configuration names only this document's states is
+   followed from then on, the latest one spawned winning. As in
    SXML Studio's runner, its active states and the transitions the last
    event fired are lit; fired transitions come from the browser runtime's
    transition_fired where it sends them, and are otherwise worked out from
@@ -236,7 +236,7 @@
     },
     mounted: function() {
       var self = this;
-      // The charts seen in traces, and the followed one's fired transitions.
+      // The charts whose first configuration has been traced, and the followed one's fired transitions.
       this.seen = new Set();
       this.fired = new Set();
       // The selection, by element (it survives an edit) and by key.
@@ -855,10 +855,13 @@
         var state;
         var transition;
         var only;
-        var isNew = !this.seen.has(pid);
+        var isNew;
         if (!model) return;
-        this.seen.add(pid);
         if (t.name === 'configuration') {
+          // A chart is judged by its first configuration: the traces of its
+          // datamodel and its initial onentry content come before it.
+          isNew = !this.seen.has(pid);
+          this.seen.add(pid);
           ids = listOf(t.args[0] || '[]');
           if (!this.run || this.run.pid !== pid) {
             if (!isNew || !ids.length || !ids.every(function(id) { return model.byId.has(id); })) return;
