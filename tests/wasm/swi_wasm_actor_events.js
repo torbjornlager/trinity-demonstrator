@@ -1,0 +1,1 @@
+../../.trinity/browser-runtime/current/tests/wasm/swi_wasm_actor_events.js

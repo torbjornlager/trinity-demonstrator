@@ -409,7 +409,8 @@
     }
     function reset() { picked = {}; dropped = {}; placed = []; foldChoice = {}; schedule(); }
     function fold(node) { foldChoice[node] = !folded(node); refocus = 'g:' + node; schedule(); }
-    function setMode(m) { m = m === 'actors' ? 'actors' : 'nodes'; if (m !== mode) { mode = m; shownHead = ''; schedule(); } }
+    // The headings are drawn anew (null: the other mode's may be none at all, '').
+    function setMode(m) { m = m === 'actors' ? 'actors' : 'nodes'; if (m !== mode) { mode = m; shownHead = null; schedule(); } }
     function colOf(t) { var c = t && t.closest ? t.closest('.lws-col') : null; return c && head.contains(c) ? c : null; }
 
     // Choosing, hiding and moving by the headings.
@@ -503,6 +504,15 @@
           if (!(ep in seen)) seen[ep] = i;
         });
       });
+      // A folded node keeps its lifeline, and so the heading that unfolds it, while its actors did
+      // anything, though all of it was among themselves (as the browser node's ping-pong is).
+      if (mode === 'actors') events.forEach(function(e) {
+        if (e.layer !== 'actor') return;
+        [e.from, e.to].forEach(function(node) {
+          if (!folded(node) || dropped[node] || cols.indexOf(node) >= 0 || (Object.keys(picked).length && !picked[node])) return;
+          cols.push(node); seen[node] = list.length;
+        });
+      });
       arrange(cols, seen);
       // Hidden are only what the reader hid (a group, a lifeline, or not chosen): what a folded
       // node or a quiet actor keeps is not, and is no message between actors.
@@ -526,7 +536,8 @@
       if (top) {
         cols.forEach(function(ep) {
           var node = nodeOf(ep);
-          if (node.indexOf('browser:') === 0 || (!actorKey(ep) && !folded(ep))) return;
+          // The browser node too, whose page reports its own actors (local-web-actor-events.js).
+          if (!actorKey(ep) && !folded(ep)) return;
           var grp = groups.filter(function(g) { return g.node === node; })[0];
           if (!grp) groups.push(grp = {node: node, lo: x[ep], hi: x[ep]});
           grp.lo = Math.min(grp.lo, x[ep]); grp.hi = Math.max(grp.hi, x[ep]);
