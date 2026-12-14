@@ -239,8 +239,16 @@ wasm_checks () {
         echo "!!! Tier WASM Web Prolog Studio remote node FAILED"
         FAILED=1
     fi
+    if ! node tests/wasm/local_web_actor_events.cjs; then
+        echo "!!! Tier WASM browser node actor events FAILED"
+        FAILED=1
+    fi
     if ! node tests/wasm/swi_wasm_standalone.js; then
         echo "!!! Tier WASM standalone host FAILED"
+        FAILED=1
+    fi
+    if ! node tests/wasm/swi_wasm_actor_events.js; then
+        echo "!!! Tier WASM browser node actor events (runtime) FAILED"
         FAILED=1
     fi
     if ! node tests/wasm/swi_wasm_contracts.js; then

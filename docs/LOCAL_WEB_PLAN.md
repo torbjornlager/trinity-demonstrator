@@ -1228,6 +1228,51 @@ opening 06 ping-pong.pl in alpha's Studio and running `ping_pong.`
 draws alpha, its toplevel, pong and ping, with one quiet actor (the
 toplevel the Studio replaced when the example loaded).
 
+**The browser node's own actors.** Built 14 December 2026. The browser
+node runs its actors as Web Workers managed in JavaScript, not with
+swi-prolog-node's `actors.pl`, so it published nothing, and a ping-pong in
+the browser node drew nothing in Actors mode. Now swi-wasm-node reports
+them (NODE_EVENTS_PROPOSAL.md §9), and the Studio draws them itself:
+
+- **In the runtime.** `SwiWasmNode.listenActorEvents(listener)` returns a
+  function that stops it. While a listener exists, the coordinator reports
+  `spawned`, `sent`, `undelivered`, `exit_sent`, `down`, `registered` and
+  `unregistered`, the native vocabulary, as JavaScript objects with the
+  native argument names and a `time`; with none, each emission point costs
+  one length test. Pids are as Prolog sees them, `Id@localhost` for the
+  page's, `Id@'URL'` for a node's.
+- **In the Studio.** `web/vendor/studio/js/local-web-actor-events.js`
+  maps each event as `Deployment/local_web_traffic.pl` maps the native
+  ones, and the Network tab adds it to its diagram with `add()`, while the
+  Studio runs on the browser node: no round trip through the hub. The
+  browser node is the endpoint `browser:<page origin>`, as the nodes
+  report a page, its actors `Id@browser:<page origin>`, and a label's pid
+  `pid@browser`, as the nodes shorten it. So the diagram's rules apply
+  unchanged: an actor is named by its goal's functor (`toplevel` for the
+  page's toplevel, whose goal is `ptcp/3`), its lifeline comes under the
+  browser node's heading, which folds it, and an actor that only starts
+  and ends is quiet. Once the page reports its actors, what the nodes
+  report of its sends and exits (a page's remote send) is drawn once, as
+  the actor's.
+- **In the diagram.** The browser node's heading spans its actors and
+  folds them, as a node's does; it had none, since a page had no actors.
+  A folded node keeps its lifeline while its actors did anything, though
+  all of it among themselves: folding the browser node's ping-pong left no
+  lifeline, and so no heading to unfold it with. And switching to a mode
+  with no lifelines now clears the other mode's headings, which stayed.
+- **Not drawn yet.** A message from a node's actor to one of the page's:
+  the node cannot name the page's actor, and the page leaves a message
+  that arrives from a node to the node that sent it. A send to self, which
+  a Worker delivers without the coordinator, is not reported.
+
+**Tests.** swi-wasm-node's `tests/wasm/swi_wasm_actor_events.js` runs each
+event with real Workers. Here, `tests/wasm/local_web_actor_events.cjs`
+(tier WASM) checks the mapping, and `tests/wasm/local_web_browser_actors.cjs`
+runs `ping_pong.` (examples/actors/06) in the home node's Studio in headless
+Chrome and checks the lifelines of the toplevel, pong and ping under the
+browser node, the spawns, the seven messages between ping and pong, both
+ends, and that the Nodes mode draws none of it.
+
 ## 12. Decisions and open questions
 
 Decided in slice 1 (section 11.1):

@@ -301,12 +301,25 @@ LOCAL_WEB_PLAN.md §11.12.
 
 ## 9. Open questions
 
-- **The browser node.** Does swi-wasm-node's actor runtime run
-  `actors.pl`, or actors of its own in the worker? If it can emit the
-  same events, the Studio page can draw the browser node's own actors
-  without the hub. This belongs to swi-wasm-node.
-
 Settled for stage 1:
+
+- **The browser node** runs actors of its own: Web Workers, each a
+  SWI-WASM engine, which a coordinator in the page's JavaScript spawns,
+  sends between, links and monitors; `actors.pl` does not run there. So
+  swi-wasm-node emits the same events itself, from that coordinator:
+  `SwiWasmNode.listenActorEvents(listener)` returns a function that stops
+  it, and while a listener exists `spawned`, `sent`, `undelivered`,
+  `exit_sent`, `down`, `registered` and `unregistered` are reported as
+  objects with the arguments of §3.1 by name (`{type: 'sent', from, to,
+  pid, message, time}`). The switch is the same: with no listener, each
+  emission point costs one length test. Differences from §3.1: `spawned`
+  gives only the `link` option; `From` for the page's own deliveries is
+  `system`, and the page's toplevel has the parent `none`; a message that
+  arrives from another node, a node's rollback of a startup and a send to
+  self (delivered in the Worker) are not reported; `received` is not
+  emitted. The Studio draws them without the hub (LOCAL_WEB_PLAN.md
+  §11.12). Built 14 December 2026, swi-wasm-node branch
+  `browser-actor-events`; see its docs/runtime.md, "Actor events".
 
 - **Undelivered messages** are their own event, `undelivered`, after
   the `sent`, as et has `send_to_non_existing_process`.

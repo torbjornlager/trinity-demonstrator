@@ -40,7 +40,7 @@ def aliases(include_tests=True):
         'web/vendor/swi-wasm-node.js':'web/vendor/swi-wasm-node.js',
         'web/vendor/swi-wasm-minimal.html':'web/vendor/swi-wasm-minimal.html'}
     if include_tests:
-        for name in ['swi_wasm_actor_worker_smoke.js','swi_wasm_standalone.js']:rows['tests/wasm/'+name]='tests/wasm/'+name
+        for name in ['swi_wasm_actor_worker_smoke.js','swi_wasm_standalone.js','swi_wasm_actor_events.js']:rows['tests/wasm/'+name]='tests/wasm/'+name
     for name in ['statechart_wasm.pl','statechart_wasm_exec.pl','statechart_wasm_model.pl','statechart_wasm_runtime.pl']:rows['prolog/web_prolog/wasm/'+name]='web/wasm/'+name
     return rows
 

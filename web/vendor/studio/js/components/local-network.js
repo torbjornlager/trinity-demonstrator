@@ -14,7 +14,11 @@
    query against the hub's stateless API. Find nodes (slice 7) shows it: its
    filters build a goal, the nodes that match it are marked in the list, and
    Run in terminal runs it there as an rpc/2 to the hub, so the answers are
-   ordinary bindings a user can go on with. */
+   ordinary bindings a user can go on with.
+
+   On the browser node, the diagram also draws the page's own actors, which
+   swi-wasm-node reports in the page (local-web-actor-events.js), with no
+   round trip through the hub. */
 (function(root) {
   'use strict';
 
@@ -176,7 +180,9 @@
       seqMode: function(v) {
         try { root.localStorage.setItem('wps.networkSeqMode', v); } catch (e) {}
         if (this.seq) this.seq.mode(v);
-      }
+      },
+      // The browser node's actors are this page's: they are drawn while the Studio runs on it.
+      browserNode: function() { this.listenActors(); }
     },
     mounted: function() {
       var self = this;
@@ -194,15 +200,24 @@
           active: function() { return self.visible; }
         }));
       }
+      this.listenActors();
       this.refresh();
     },
     beforeUnmount: function() {
       this.gone = true;
       root.clearTimeout(this.timer);
       root.clearTimeout(this.findTimer);
+      if (this.unlistenActors) this.unlistenActors();
       if (this.seq) this.seq.stop();
     },
     methods: {
+      listenActors: function() {
+        var seq = this.seq, Events = root.LocalWebActorEvents;
+        if (this.unlistenActors) { this.unlistenActors(); this.unlistenActors = null; }
+        if (this.browserNode && seq && Events) {
+          this.unlistenActors = Events.listen(root.SwiWasmNode, root.location.origin, function(list) { seq.add(list); });
+        }
+      },
       // The hub's rows, and the launcher's nodes when the token is here.
       refresh: function() {
         var self = this;
