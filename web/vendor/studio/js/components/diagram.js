@@ -28,7 +28,9 @@
    event fired are lit; fired transitions come from the browser runtime's
    transition_fired where it sends them, and are otherwise worked out from
    the event and the transition trace, as SXML Studio's firedTransition
-   does. A click on a transition with an event sends that event to the
+   does. Its datamodel notes show the chart's facts from its latest
+   datamodel_snapshot, the changed ones marked, as SXML Studio's do; the
+   snapshot traced before the first configuration is kept until then. A click on a transition with an event sends that event to the
    followed chart (send-event, which the page types into the terminal),
    asking for a concrete event where the pattern has variables. A change to
    the chart's states or transitions in the source stops the following.
@@ -83,9 +85,12 @@
   }
   function unquote(a) {
     if (!/^'[\s\S]*'$/.test(a)) return a;
-    return a.slice(1, -1).replace(/''|\\([\s\S])/g, function(all, escaped) {
+    return a.slice(1, -1).replace(/''|\\(u[\da-fA-F]{4}|U[\da-fA-F]{8}|x[\da-fA-F]+\\|[0-7]{1,3}\\|[\s\S])/g, function(all, escaped) {
       if (all === "''") return "'";
-      return ({n: '\n', t: '\t'})[escaped] || escaped;
+      if (/^[uUx]/.test(escaped) && escaped.length > 1) return String.fromCodePoint(parseInt(escaped.slice(1).replace(/\\$/, ''), 16));
+      if (/^[0-7]+\\$/.test(escaped)) return String.fromCodePoint(parseInt(escaped, 8));
+      var named = ({n: '\n', r: '\r', t: '\t', b: '\b', f: '\f', v: '\v', a: '\x07'})[escaped];
+      return named === undefined ? escaped : named;
     });
   }
   function listOf(t) {
@@ -94,6 +99,26 @@
   function termOf(text) {
     var m = /^([a-z]\w*)\(([\s\S]*)\)$/.exec(String(text).trim());
     return m ? {name: m[1], args: splitTop(m[2])} : {name: String(text).trim(), args: []};
+  }
+
+  // A datamodel_snapshot(StateIds, Data) trace as updates for the diagram's
+  // datamodel notes, as SXML Studio reads it: null unless its states are
+  // exactly the chart's, so a nested or another chart's snapshot is passed by.
+  function datamodelUpdates(model, t) {
+    var ids = listOf(t.args[0] || '[]');
+    var states = model.nodes.filter(function(n) { return n.kind !== 'statechart' && n.kind !== 'history'; });
+    var updates = [];
+    if (states.length !== ids.length || !ids.every(function(id) { return model.byId.has(id); })) return null;
+    listOf(t.args[1] || '[]').forEach(function(item) {
+      var data = termOf(item);
+      var owner = unquote(data.args[0] || '');
+      var node = owner === '#root' ? model.root : model.byId.get(owner);
+      if (data.name !== 'data' || !node) return;
+      node.datamodels.forEach(function(dm) {
+        updates.push({key: dm.key, facts: listOf(data.args[1] || '[]'), truncated: data.args[2] === 'true'});
+      });
+    });
+    return updates.length ? updates : null;
   }
 
   // The transition taken from sourceId to targets, as SXML Studio's
@@ -239,6 +264,8 @@
       // The charts whose first configuration has been traced, and the followed one's fired transitions.
       this.seen = new Set();
       this.fired = new Set();
+      // A datamodel snapshot traced before its chart's first configuration: {pid, updates}.
+      this.earlyFacts = null;
       // The selection, by element (it survives an edit) and by key.
       this.selEl = null;
       this.selKey = '#root';
@@ -857,6 +884,13 @@
         var only;
         var isNew;
         if (!model) return;
+        if (t.name === 'datamodel_snapshot') {
+          var updates = datamodelUpdates(model, t);
+          if (!updates) return;
+          if (this.run && this.run.pid === pid) this.showFacts(updates);
+          else if (!this.seen.has(pid)) this.earlyFacts = {pid: pid, updates: updates};
+          return;
+        }
         if (t.name === 'configuration') {
           // A chart is judged by its first configuration: the traces of its
           // datamodel and its initial onentry content come before it.
@@ -871,6 +905,8 @@
           this.run.active = ids;
           this.run.done = !!(only && only.kind === 'final' && only.parent === model.root);
           this.paint();
+          if (this.earlyFacts && this.earlyFacts.pid === pid) this.showFacts(this.earlyFacts.updates);
+          this.earlyFacts = null;
           return;
         }
         if (!this.run || this.run.pid !== pid) return;
@@ -916,8 +952,15 @@
         this.unfollow();
         this.$emit('halt-chart', {pid: run.pid, done: run.done});
       },
+      // The followed chart's facts, in its datamodel notes.
+      showFacts: function(updates) {
+        this.diagram.setDatamodelFacts(updates).catch(function(error) {
+          console.warn('Could not display live facts:', error);
+        });
+      },
       unfollow: function() {
         this.run = null;
+        this.earlyFacts = null;
         this.fired = new Set();
         if (!this.diagram) return;
         this.diagram.setRun(false);

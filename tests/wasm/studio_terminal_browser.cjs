@@ -451,10 +451,10 @@ async function sxmlMode(page, row) {
 // A running chart, in SXML mode: the diagram follows the chart spawned from
 // the editor, lights its state and the transition taken, and a click on a
 // transition sends its event through the terminal.
-async function chartRun(page, row) {
+async function chartRun(page, row, browserNode = false) {
   const setChart = text => page.evaluate(text => document.querySelector('.source-pane .CodeMirror').CodeMirror.setValue(text), text);
   const clickTransition = event => page.evaluate(event => {
-    const label = [...document.querySelectorAll('#chart svg.chart g.tlabel')].find(g => g.textContent.trim() === event);
+    const label = [...document.querySelectorAll('#chart svg.chart g.tlabel')].find(g => g.textContent.trim().split(' / ')[0] === event);
     const rect = label.getBoundingClientRect();
     return {x: rect.x + rect.width / 2, y: rect.y + rect.height / 2};
   }, event).then(point => page.mouse.click(point.x, point.y));
@@ -508,8 +508,11 @@ async function chartRun(page, row) {
 
   // A datamodel and initial onentry content are traced before the chart's
   // first configuration (examples 04, 09 and 10); the chart is still followed.
-  await setChart('<statechart version="0.2" initial="start">\n    <datamodel>\n        seed(1).\n    </datamodel>\n' +
-    '    <state id="start">\n        <onentry>seed(X), X == 1</onentry>\n        <go on="next" to="start"/>\n    </state>\n</statechart>\n');
+  // On the browser node its datamodel note shows the chart's facts, as SXML
+  // Studio's does (examples 08 and 09); only that runtime traces them.
+  const note = () => page.evaluate(() => [...document.querySelectorAll('#chart svg.chart g.note')].map(g => g.textContent).join(' '));
+  await setChart('<statechart version="0.2" initial="start">\n    <datamodel>\n        :- dynamic seed/1.\n    </datamodel>\n' +
+    '    <state id="start">\n        <onentry>assertz(seed(1))</onentry>\n        <go on="next" to="start">assertz(seed(2))</go>\n    </state>\n</statechart>\n');
   await page.waitForFunction(() => document.querySelectorAll('#chart svg.chart g.state').length === 1);
   await page.waitForSelector('#toolbar-run[aria-label="Run chart"]');
   await page.click('#toolbar-run');
@@ -517,10 +520,22 @@ async function chartRun(page, row) {
   await idle(page);
   assert.equal(await following(page), true);
   assert.equal(await page.isDisabled('#toolbar-stop'), false, 'Stop is enabled (red) while the chart is followed');
+  if (browserNode) {
+    await page.waitForFunction(() => /seed\(1\)\./.test([...document.querySelectorAll('#chart svg.chart g.note')].map(g => g.textContent).join(' ')));
+    assert.doesNotMatch(await note(), /dynamic/);
+    await clickTransition('next');
+    await page.waitForFunction(() => /seed\(2\)\./.test([...document.querySelectorAll('#chart svg.chart g.note')].map(g => g.textContent).join(' ')));
+    await idle(page);
+  }
   await page.click('#toolbar-stop');
   await page.waitForSelector('#toolbar-run[aria-label="Run chart"]');
   await idle(page);
-  row('running chart: a chart whose datamodel and onentry are traced before its first configuration is followed');
+  if (browserNode) {
+    await page.waitForFunction(() => /dynamic seed\/1/.test([...document.querySelectorAll('#chart svg.chart g.note')].map(g => g.textContent).join(' ')));
+    assert.doesNotMatch(await note(), /seed\(1\)/, 'Stop shows the datamodel\'s source again');
+  }
+  row('running chart: a chart whose datamodel and onentry are traced before its first configuration is followed' +
+    (browserNode ? ', and its datamodel note shows its facts' : ''));
   await page.click('#mode-prolog');
 }
 
@@ -866,7 +881,7 @@ async function browserNode(browser) {
     row('shared database: shown and hidden');
     await layout(page, row);
     await sxmlMode(page, row);
-    await chartRun(page, row);
+    await chartRun(page, row, true);
     await chartEditing(page, row);
   } finally {
     assert.deepEqual(errors, [], 'no page errors on the browser node');
