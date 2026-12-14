@@ -737,23 +737,22 @@ async function studioNetwork(context, errors, token) {
   row('the handshake and terminal I/O can be hidden, and the choice is kept');
 
   // The lifelines are nodes, or actors, which these nodes report (local_web_sequence_actors.cjs
-  // checks how actors are drawn). The actors above that talked get lifelines; one that only
-  // printed and stopped, as the one spawned on gamma, is quiet: shown when the key's line asks.
-  assert.deepEqual([await shows('#network-seq-nodes'), await shows('#network-seq-actors')], ['true', 'false']);
-  const actorLines = async () => (await lifelines()).filter(ep => /^a:\d+@/.test(ep));
+  // checks how actors are drawn). The actor spawned on gamma above printed: gamma names it as
+  // the writer, so its output starts at its own lifeline, and it gets the page's acknowledgement.
+  assert.deepEqual([await shows('#network-seq-nodes'), await shows('#network-seq-actors'), await shows('#network-seq-io')], ['true', 'false', 'true']);
   await studio.click('#network-seq-actors');
-  await studio.waitForFunction(() => [...document.querySelectorAll('.lws-col')].some(c => c.getAttribute('data-ep').startsWith('a:')), null, {timeout: 10000});
   assert.equal(await studio.evaluate(() => localStorage.getItem('wps.networkSeqMode')), 'actors');
-  const talking = (await actorLines()).length;
-  await studio.click('.lws-lines button[data-quiet]');
-  await studio.waitForFunction(n => [...document.querySelectorAll('.lws-col')].filter(c => c.getAttribute('data-ep').startsWith('a:')).length > n,
-    talking, {timeout: 5000});
-  assert.ok((await actorLines()).some(ep => ep.endsWith('@' + gamma)), 'an actor on gamma: ' + (await actorLines()).join(' '));
-  await studio.click('.lws-lines button[data-quiet]');
+  const onGamma = new RegExp('^a:\\d+@' + gamma.replace(/[.:/]/g, '\\$&') + '$');
+  await studio.waitForFunction(re => [...document.querySelectorAll('.lws-msg[data-kind="browser_io_request"]')]
+    .some(g => new RegExp(re).test(g.getAttribute('data-from')) && g.getAttribute('data-to').startsWith('browser:')), onGamma.source, {timeout: 10000});
+  assert.ok(await studio.evaluate(re => [...document.querySelectorAll('.lws-msg[data-kind="browser_io_reply"]')]
+    .some(g => new RegExp(re).test(g.getAttribute('data-to'))), onGamma.source), 'the acknowledgement goes to the actor that wrote: ' +
+    JSON.stringify(await studio.$$eval('.lws-msg[data-kind^="browser_io"]', gs => gs.map(g => [g.getAttribute('data-kind'), g.getAttribute('data-from'), g.getAttribute('data-to')]))) +
+    JSON.stringify((await (await fetch(home + '/local-web/traffic?after=0')).json()).events.filter(e => /browser_io/.test(e.kind))));
   await studio.click('#network-seq-nodes');
   await studio.waitForFunction(() => ![...document.querySelectorAll('.lws-col')].some(c => c.getAttribute('data-ep').startsWith('a:')), null, {timeout: 5000});
   assert.equal(await shows('#network-seq-actors'), 'false');
-  row('the lifelines are nodes or actors, and an actor that only starts and ends is shown on request');
+  row('the lifelines are nodes or actors, and an actor\'s terminal output starts at its own lifeline');
 
   await studio.click('#network-seq-clear');
   await studio.waitForFunction(() => !document.querySelector('.lws-msg') && !document.querySelector('.lws-empty').hidden, null, {timeout: 5000});

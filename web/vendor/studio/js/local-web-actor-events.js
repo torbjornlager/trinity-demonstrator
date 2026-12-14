@@ -59,6 +59,15 @@
     return name === 'ptcp' || name.indexOf('toplevel') >= 0 ? 'toplevel' : name;
   }
 
+  // The goal's first argument, when it is a short atom, string or number: what may tell actors of
+  // the same name apart (philosopher('Kant', ...)). As the reporter of the native nodes does.
+  function goalArg(goal) {
+    var c = args(plainGoal(goal)), a = c && c.args.length ? c.args[0].trim() : '', m;
+    if ((m = /^'((?:[^'\\]|\\.|'')*)'$/.exec(a)) || (m = /^"((?:[^"\\]|\\.)*)"$/.exec(a))) a = m[1];
+    else if (!/^[a-z][A-Za-z0-9_]*$/.test(a) && !/^-?[0-9]+(\.[0-9]+)?$/.test(a)) return '';
+    return a.length <= 24 ? a : '';
+  }
+
   function originOf(url) { try { return new URL(url).origin; } catch (e) { return ''; } }
   function portOf(url) { try { var u = new URL(url); return u.port || (u.protocol === 'https:' ? '443' : '80'); } catch (e) { return ''; } }
 
@@ -100,9 +109,9 @@
       case 'spawned':
         to = pidEnd(e.pid, browser);
         if (!to) return null;
-        var name = goalName(e.goal);
+        var name = goalName(e.goal), arg = name === 'toplevel' ? '' : goalArg(e.goal);
         return note(e, fromEnd(e.parent, browser), to, 'spawn', 'req',
-          name === 'toplevel' ? 'spawn(toplevel)' : short('spawn(' + plainGoal(e.goal) + ')'), {name: name});
+          name === 'toplevel' ? 'spawn(toplevel)' : short('spawn(' + plainGoal(e.goal) + ')'), arg ? {name: name, arg: arg} : {name: name});
       case 'sent':
         var c = e.from === 'system' && /^down\(/.test(String(e.message)) ? args(String(e.message)) : null;
         if (c && c.args.length === 3) {

@@ -20,11 +20,17 @@ function only(e) { const d = E.toDiagram(e, O); assert.ok(d, JSON.stringify(e));
 assert.deepEqual(only(ev('spawned', {parent: TOP + '@localhost', pid: PONG + '@localhost', goal: ':(user,pong)', options: {link: true}})),
   {t, from: B, to: B, fromActor: a(TOP), toActor: a(PONG), kind: 'spawn', dir: 'req', what: 'spawn(pong)', name: 'pong', layer: 'actor'});
 assert.deepEqual(only(ev('spawned', {parent: TOP + '@localhost', pid: PING + '@localhost', goal: ':(user,ping(3,@(' + PONG + ',localhost)))'})),
-  {t, from: B, to: B, fromActor: a(TOP), toActor: a(PING), kind: 'spawn', dir: 'req', what: 'spawn(ping(3,pid@browser))', name: 'ping', layer: 'actor'});
+  {t, from: B, to: B, fromActor: a(TOP), toActor: a(PING), kind: 'spawn', dir: 'req', what: 'spawn(ping(3,pid@browser))', name: 'ping', arg: '3', layer: 'actor'});
 // The page's toplevel: no parent, so from the browser node itself; named toplevel.
 assert.deepEqual(only(ev('spawned', {parent: 'none', pid: TOP + '@localhost', goal: 'swi_wasm_actor_bridge:ptcp(' + TOP + '@localhost,terminal,true)'})),
   {t, from: B, to: B, toActor: a(TOP), kind: 'spawn', dir: 'req', what: 'spawn(toplevel)', name: 'toplevel', layer: 'actor'});
 assert.equal(E.goalName("'$wrap'(x)"), '$wrap');
+// The goal's first argument, when it is a short atom, string or number: what tells actors of
+// one name apart.
+assert.equal(only(ev('spawned', {parent: 'none', pid: PING + '@localhost', goal: ":(user,philosopher('Kant',{1,2},20))"})).arg, 'Kant');
+assert.equal(only(ev('spawned', {parent: 'none', pid: PING + '@localhost', goal: ':(user,greet("Ann"))'})).arg, 'Ann');
+assert.equal(only(ev('spawned', {parent: 'none', pid: PING + '@localhost', goal: ':(user,worker([1,2]))'})).arg, undefined);
+assert.equal(only(ev('spawned', {parent: 'none', pid: PING + '@localhost', goal: ':(user,echo)'})).arg, undefined);
 assert.equal(E.goalName(''), 'actor');
 console.log('ok   spawned: an arrow from the parent, or the page, to the actor, named by its goal');
 

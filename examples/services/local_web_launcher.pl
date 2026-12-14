@@ -1314,7 +1314,7 @@ drop_continuation(Bs, Bs).
 %   event(From, To, Kind, Dir, TimeMs, What, Extra), TimeMs to the
 %   microsecond (a float, or an integer from an older node), What being what
 %   the message carries ('' for nothing), Extra a dict of an actor event's
-%   further parts (layer, fromActor, toActor, name), or _{}. Older nodes
+%   further parts (layer, fromActor, toActor, name, arg), or _{}. Older nodes
 %   report event/6 or event/5, without them. Only the latest max_traffic/1
 %   are kept.
 traffic_add(Source, Events, Dropped) :-
@@ -1401,7 +1401,7 @@ valid_event(E) :-
            ( get_dict(K, E, V), string(V), string_length(V, L), L =< 200 )),
     get_dict(dir, E, Dir), memberchk(Dir, ["req", "rep"]),
     get_dict(t, E, T), number(T),
-    forall(member(K, [what, layer, fromActor, toActor, name]),
+    forall(member(K, [what, layer, fromActor, toActor, name, arg]),
            (   get_dict(K, E, V)
            ->  string(V), string_length(V, L), L =< 200
            ;   true
@@ -1415,7 +1415,7 @@ json_event(E, event(From, To, Kind, Dir, T, What, Extra)) :-
     atom_string(Dir, E.dir),
     get_dict(t, E, T),
     (   get_dict(what, E, What0) -> atom_string(What, What0) ; What = '' ),
-    findall(K-V, ( member(K, [layer, fromActor, toActor, name]), get_dict(K, E, V) ), Pairs),
+    findall(K-V, ( member(K, [layer, fromActor, toActor, name, arg]), get_dict(K, E, V) ), Pairs),
     dict_pairs(Extra, _, Pairs).
 
 

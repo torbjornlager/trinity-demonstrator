@@ -100,6 +100,7 @@ public nodes.
     dropped/1,
     observer/1,
     queue_origin/2,               % WS Queue, browser Origin
+    io_request_actor/2,           % I/O request id, the actor that wrote
     self_url_cache/1.
 
 max_batch(400).
@@ -120,9 +121,15 @@ traffic_event(From0, To0, Kind0, Dir) :-
     traffic_event(From0, To0, Kind0, Dir, none).
 
 traffic_event(From0, To0, Kind0, Dir, Content) :-
-    ignore(catch(traffic_event_(From0, To0, Kind0, Dir, Content), _, true)).
+    traffic_event(From0, To0, Kind0, Dir, Content, _{}).
 
-traffic_event_(From0, To0, Kind0, Dir, Content) :-
+%   Actors names the actors at the ends, when the report is not made in
+%   the actor's thread: the actor that wrote to a page, and the actor the
+%   page's acknowledgement or answer goes to.
+traffic_event(From0, To0, Kind0, Dir, Content, Actors) :-
+    ignore(catch(traffic_event_(From0, To0, Kind0, Dir, Content, Actors), _, true)).
+
+traffic_event_(From0, To0, Kind0, Dir, Content, Actors) :-
     endpoint(From0, From),
     endpoint(To0, To),
     text_atom(Kind0, Kind),
@@ -131,7 +138,8 @@ traffic_event_(From0, To0, Kind0, Dir, Content) :-
     ->  What = What0
     ;   What = ''
     ),
-    acting_actor(From0, To0, Extra),
+    acting_actor(From0, To0, Extra0),
+    put_dict(Actors, Extra0, Extra),
     note_event(From, To, Kind, Dir, What, Extra).
 
 %   A node-level report made in an actor's thread names the actor at this
@@ -387,7 +395,12 @@ actor_event_(spawned(Parent, Pid, Goal, _Options)) :-
     ;   term_text(spawn(Plain), What)
     ),
     actor_end(Parent, From),
-    actor_note(From, pid(Pid), spawn, req, What, _{toActor:To, name:Name}).
+    (   Name \== "toplevel",
+        goal_arg(Plain, Arg)
+    ->  Extra = _{toActor:To, name:Name, arg:Arg}
+    ;   Extra = _{toActor:To, name:Name}
+    ),
+    actor_note(From, pid(Pid), spawn, req, What, Extra).
 actor_event_(sent(system, _To, Pid, down(Dead, _Ref, Reason))) :-
     !,
     term_text(down(Reason), What),
@@ -479,6 +492,19 @@ goal_name(Goal, Name) :-
         )
     ;   Name = "actor"
     ).
+
+%   The goal's first argument, when it is a short atom, string or number:
+%   what may tell actors of the same name apart (philosopher('Kant', ...)).
+goal_arg(Goal, Arg) :-
+    compound(Goal),
+    arg(1, Goal, A),
+    (   atom(A) -> A \== []
+    ;   string(A) -> true
+    ;   number(A)
+    ),
+    format(string(Arg), "~w", [A]),
+    string_length(Arg, Len),
+    Len > 0, Len =< 24.
 
 %   Not on the home node: it is the hub, a RELATION node where no page can
 %   spawn an actor, and its actors are its own work (its registry, its
@@ -645,16 +671,79 @@ forget_closed_queues :-
 browser_command_event(Queue, Dict) :-
     (   queue_browser(Queue, Origin),
         is_dict(Dict), get_dict(command, Dict, Kind)
-    ->  traffic_event(browser(Origin), self, Kind, req, command(Dict))
+    ->  (   text_atom(Kind, Command),
+            command_actor(Command, Dict, Actor)
+        ->  Actors = _{toActor:Actor}
+        ;   Actors = _{}
+        ),
+        traffic_event(browser(Origin), self, Kind, req, command(Dict), Actors)
     ;   true
     ).
 
 browser_reply_event(Queue, Message) :-
     (   queue_origin(Queue, Origin)
     ->  reply_kind(Message, Kind),
-        traffic_event(self, browser(Origin), Kind, rep, term(Message))
+        (   writing_actor(Message, Actor)
+        ->  Actors = _{fromActor:Actor}
+        ;   Actors = _{}
+        ),
+        traffic_event(self, browser(Origin), Kind, rep, term(Message), Actors)
     ;   true
     ).
+
+%   Terminal I/O between an actor and a page is relayed in the page's
+%   connection, not in the actor's thread: the actor that wrote or asked
+%   is named by the relayed message, and the page's acknowledgement of
+%   output goes to the actor whose request it names.
+writing_actor(browser_io_request(Ref, Dict), Actor) :-
+    is_dict(Dict), get_dict(pid, Dict, Pid),
+    pid_actor(Pid, Actor),
+    remember_io_request(Ref, Actor).
+writing_actor('$input_prompt'(Pid, _, _), Actor) :- pid_actor(Pid, Actor).
+writing_actor(output(Pid, _), Actor) :- pid_actor(Pid, Actor).
+writing_actor(prompt(Pid, _), Actor) :- pid_actor(Pid, Actor).
+writing_actor(prompt(Pid, _, _), Actor) :- pid_actor(Pid, Actor).
+
+command_actor(browser_io_reply, Dict, Actor) :-
+    get_dict(request_id, Dict, Ref0),
+    text_atom(Ref0, Ref),
+    with_mutex(local_web_traffic_io, retract(io_request_actor(Ref, Actor))),
+    !.
+command_actor(toplevel_respond, Dict, Actor) :-
+    get_dict(pid, Dict, Pid),
+    pid_actor(Pid, Actor).
+
+%   A page that never acknowledges leaves its requests: keep the latest.
+remember_io_request(Ref0, Actor) :-
+    text_atom(Ref0, Ref),
+    with_mutex(local_web_traffic_io,
+               ( assertz(io_request_actor(Ref, Actor)),
+                 aggregate_all(count, io_request_actor(_, _), N),
+                 (   N > 200
+                 ->  once(retract(io_request_actor(_, _)))
+                 ;   true
+                 ) )).
+
+%   An actor of this node, as the relayed message or the page's command
+%   names it: its local number, its text (Id@URL), or a pid term.
+pid_actor(Pid0, Actor) :-
+    (   integer(Pid0)
+    ->  self_url(Self), Pid = '@'(Pid0, Self)
+    ;   ( string(Pid0) ; atom(Pid0) )
+    ->  atom_string(Pid0, Text),
+        (   sub_string(Text, Before, 1, After, "@")
+        ->  sub_string(Text, 0, Before, _, IdText),
+            sub_string(Text, _, After, 0, NodeText),
+            number_string(Id, IdText), atom_string(Node, NodeText),
+            Pid = '@'(Id, Node)
+        ;   number_string(Id, Text),
+            self_url(Self), Pid = '@'(Id, Self)
+        )
+    ;   catch(actors:canonical_pid(Pid0, Pid), _, fail)
+    ->  true
+    ;   Pid = Pid0
+    ),
+    actor_text(Pid, Actor).
 
 %   A spawn's reply is named by what it says, spawned (or the error), as
 %   the reply between nodes is.

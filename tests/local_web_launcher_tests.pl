@@ -371,10 +371,11 @@ test(an_actor_event_keeps_its_actors) :-
     assertion(\+ local_web_launcher:valid_event(Json.put(fromActor, 5))),
     length(Codes, 201), maplist(=(0'x), Codes), string_codes(Long, Codes),
     assertion(\+ local_web_launcher:valid_event(Json.put(name, Long))),
-    local_web_launcher:json_event(Json.put(name, "ping"), event(F, T, K, D, Time, What, Extra)),
+    assertion(\+ local_web_launcher:valid_event(Json.put(arg, 3))),
+    local_web_launcher:json_event(Json.put(_{name:"ping", arg:"3"}), event(F, T, K, D, Time, What, Extra)),
     assertion(F-T-K-D-Time-What == 'http://localhost:3061'-'http://localhost:3062'-send-req-1-ping),
     assertion(Extra.fromActor == A), assertion(Extra.toActor == B),
-    assertion(Extra.layer == "actor"), assertion(Extra.name == "ping"),
+    assertion(Extra.layer == "actor"), assertion(Extra.name == "ping"), assertion(Extra.arg == "3"),
     flag(local_web_traffic_store, Before, Before),
     traffic_add(beta, [event(F, T, K, D, Time, What, Extra)], 0),
     traffic_since(Before, Last, [Stored]),
@@ -425,7 +426,12 @@ test(what_actors_do) :-
     assertion(S = event(N61, N62, spawn, req, "spawn(ping(3, pid@:3061))", _)),
     S = event(_, _, _, _, _, SX),
     assertion(SX.layer == actor), assertion(SX.fromActor == A61),
-    assertion(SX.toActor == A62), assertion(SX.name == "ping"),
+    assertion(SX.toActor == A62), assertion(SX.name == "ping"), assertion(SX.arg == "3"),
+    % The goal's first argument, when it is a short atom, string or number.
+    actor_noted(spawned(P61, P62, user:philosopher('Kant', {1, 2}, 20), []), [Ph]),
+    Ph = event(_, _, _, _, _, PhX), assertion(PhX.arg == "Kant"),
+    actor_noted(spawned(P61, P62, user:worker([1, 2]), []), [Wk]),
+    Wk = event(_, _, _, _, _, WkX), assertion(\+ get_dict(arg, WkX, _)),
     actor_noted(sent(P61, P62, P62, pong(P61)), [M]),
     assertion(M = event(N61, N62, send, req, "pong(pid@:3061)", _{layer:actor, fromActor:A61, toActor:A62})),
     actor_noted(sent(system, P61, P61, down(P62, ref, normal)), [Dn]),
@@ -506,6 +512,35 @@ test(only_this_machine_reads_the_traffic) :-
     assertion(local_web_launcher:loopback_request([host(localhost), peer(ip(127,0,0,1))])),
     assertion(\+ local_web_launcher:loopback_request([host('evil.example'), peer(ip(127,0,0,1))])),
     assertion(\+ local_web_launcher:loopback_request([host(localhost), peer(ip(192,168,1,5))])).
+
+%   Terminal I/O between an actor and a page is relayed in the page's
+%   connection: the relayed output or prompt names the actor that wrote,
+%   and the page's acknowledgement or answer goes back to it. The page's
+%   commands come as JSON: their names are strings.
+test(terminal_io_names_the_actor,
+     [ cleanup(( retractall(local_web_traffic:pending(_, _)),
+                 retractall(local_web_traffic:queue_origin(_, _)),
+                 retractall(local_web_traffic:io_request_actor(_, _)) )) ]) :-
+    retractall(local_web_traffic:self_url_cache(_)),
+    retractall(local_web_traffic:pending(_, _)),
+    Page = 'http://localhost:3060', Q = '$test_queue',
+    assertz(local_web_traffic:queue_origin(Q, Page)),
+    A = "12@http://localhost:3061",
+    % In the page's connection thread, which is no actor (this test's main thread is one).
+    thread_create(( local_web_traffic:browser_reply_event(Q, browser_io_request("r1", _{type:output, pid:12, data:"hello\n"})),
+                    local_web_traffic:browser_command_event(Q, _{command:"browser_io_reply", request_id:"r1", status:ok}),
+                    local_web_traffic:browser_reply_event(Q, '$input_prompt'(12@'http://localhost:3061', correlated(k), '|: ')),
+                    local_web_traffic:browser_command_event(Q, _{command:"toplevel_respond", pid:"12@http://localhost:3061", input:"yes"}),
+                    % An acknowledgement the node did not ask for names no actor.
+                    local_web_traffic:browser_command_event(Q, _{command:"browser_io_reply", request_id:"r9", status:ok}) ),
+                  Thread),
+    thread_join(Thread, Status),
+    assertion(Status == true),
+    findall(K-X, local_web_traffic:pending(_, event(_, _, K, _, _, _, X)), Es),
+    assertion(Es = [browser_io_request-_{fromActor:A}, browser_io_reply-_{toActor:A},
+                    '$input_prompt'-_{fromActor:A}, toplevel_respond-_{toActor:A},
+                    browser_io_reply-_{}]),
+    assertion(\+ local_web_traffic:io_request_actor(_, _)).
 
 %   The home node, which this process is (the launcher is loaded), does not
 %   listen for its actors: they are the hub's own work, not traffic.

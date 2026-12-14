@@ -34,8 +34,8 @@ const stopped = spawnOf('never');
 
 const page = `<!DOCTYPE html><html><head><style>
 :root{--line:#ccc;--muted:#666;--fg:#111;--link:#06c;--panel:#fff;--font-ui:sans-serif;--font-mono:monospace}
-html,body{margin:0;height:100%} #box,#box2{position:relative;width:1100px;height:760px}
-</style></head><body><div id="box"></div><div id="box2"></div><script>${script}</script></body></html>`;
+html,body{margin:0;height:100%} #box,#box2,#box3{position:relative;width:1100px;height:760px}
+</style></head><body><div id="box"></div><div id="box2"></div><div id="box3"></div><script>${script}</script></body></html>`;
 
 async function main() {
   const browser = await chromium.launch({executablePath: chrome, headless: true});
@@ -168,6 +168,92 @@ async function main() {
     assert.equal(await tab.textContent('#box2 .lws-lines button[data-quiet]'), 'Show 1 quiet actor');
     console.log('ok   what folded nodes and quiet actors keep is not called hidden');
     await tab.evaluate(() => { seq2.stop(); document.getElementById('box2').remove(); });
+
+    // Terminal I/O: an actor on beta that only writes to a page, and the page's acknowledgement.
+    // The node names the actor that wrote: in the actors mode the output starts at its lifeline,
+    // and the actor is not quiet; in the nodes mode it starts at beta.
+    const P = 'browser:http://localhost:3060', writer = '4343@' + B;
+    const io = [{from: B, to: B, kind: 'spawn', dir: 'req', t: last + 1, what: 'spawn(greet)', layer: 'actor', toActor: writer, name: 'greet'},
+      {from: B, to: P, kind: 'browser_io_request', dir: 'rep', t: last + 2, what: 'output("hello")', fromActor: writer},
+      {from: P, to: B, kind: 'browser_io_reply', dir: 'req', t: last + 3, what: '', toActor: writer},
+      {from: B, to: B, kind: 'exited', dir: 'rep', t: last + 4, what: 'true', layer: 'actor', fromActor: writer, toActor: writer}];
+    await tab.evaluate(({io}) => {
+      window.seq3 = LocalWebSequence.create({box: document.getElementById('box3'), label: ep => ({main: ep, sub: ''}), mode: 'actors'});
+      seq3.add(io);
+    }, {io: events.concat(io)});
+    await settle();
+    const arrows3 = () => tab.$$eval('#box3 .lws-msg', gs => gs.map(g => [g.getAttribute('data-kind'), g.getAttribute('data-from'), g.getAttribute('data-to')]));
+    let list3 = await arrows3();
+    assert.ok(has(list3, 'browser_io_request', a(writer), P) && has(list3, 'browser_io_reply', P, a(writer)), JSON.stringify(list3));
+    assert.ok(has(list3, 'spawn', B, a(writer)), 'an actor that writes to a page is not quiet: ' + JSON.stringify(list3));
+    await tab.evaluate(() => seq3.mode('nodes'));
+    await settle();
+    list3 = await arrows3();
+    assert.ok(has(list3, 'browser_io_request', B, P) && has(list3, 'browser_io_reply', P, B), JSON.stringify(list3));
+    await tab.evaluate(() => { seq3.stop(); document.getElementById('box3').remove(); });
+    console.log('ok   terminal I/O starts at the actor that wrote, or at its node');
+
+    // A long run: only the latest 500 events are kept, but an actor registered at the start keeps
+    // its name, and the diagram says how many earlier events it no longer keeps.
+    const W1 = '5151@' + A, W2 = '5252@' + A, t0 = last + 10;
+    const long = [{from: A, to: A, kind: 'spawn', dir: 'req', t: t0, what: 'spawn(doWaiter([]))', layer: 'actor', toActor: W1, name: 'doWaiter'},
+      {from: A, to: A, kind: 'registered', dir: 'rep', t: t0 + 0.1, what: 'waiter', layer: 'actor', fromActor: W1, toActor: W1, name: 'waiter'},
+      {from: A, to: A, kind: 'spawn', dir: 'req', t: t0 + 0.2, what: 'spawn(guest(1))', layer: 'actor', toActor: W2, name: 'guest'}];
+    for (let i = 0; i < 600; i++)
+      long.push({from: A, to: A, kind: 'send', dir: 'req', t: t0 + 1 + i, what: '{waiting}', layer: 'actor', fromActor: W2, toActor: W1});
+    await tab.evaluate(long => {
+      const box = document.createElement('div'); box.id = 'box4'; box.style.cssText = 'position:relative;width:1100px;height:760px';
+      document.body.appendChild(box);
+      window.seq4 = LocalWebSequence.create({box, label: ep => ({main: ep, sub: ''}), mode: 'actors'});
+      seq4.add(long);
+    }, long);
+    await settle();
+    assert.equal(await tab.evaluate(() => seq4.count()), 500);
+    assert.equal(await tab.evaluate(() => seq4.older()), 103);
+    assert.deepEqual(await tab.evaluate(() => seq4.lifelines().map(ep => seq4.label(ep).main).sort()), ['guest', 'waiter']);
+    assert.equal(await tab.textContent('#box4 .lws-older text'), '103 earlier events are no longer kept');
+    assert.equal(await tab.textContent('#box4 .lws-older title'), '103 earlier events are no longer kept: the diagram keeps the latest 500.');
+    await tab.evaluate(() => seq4.clear());
+    await settle();
+    assert.equal(await tab.evaluate(() => seq4.older()), 0);
+    assert.equal(await tab.$('#box4 .lws-older'), null);
+    await tab.evaluate(() => { seq4.stop(); document.getElementById('box4').remove(); });
+    console.log('ok   in a long run an actor keeps its name, and the earlier events no longer kept are counted');
+
+    // Actors of one name on a node are told apart: by the goal's first argument when theirs all
+    // differ (philosopher(Kant)), else by spawn order (worker 2). A registered name, or a name no
+    // other actor there has, stays as it is. The heading's tooltip names the goal.
+    const t1 = t0 + 700, sp = (id, what, name, arg, dt) => Object.assign({from: A, to: A, kind: 'spawn', dir: 'req', t: t1 + dt, what,
+      layer: 'actor', toActor: id + '@' + A, name}, arg === undefined ? {} : {arg});
+    const many = [sp(6001, "spawn(philosopher('Kant', {1, 2}, 20))", 'philosopher', 'Kant', 0),
+      sp(6002, "spawn(philosopher('Marx', {3, 4}, 20))", 'philosopher', 'Marx', 1),
+      sp(6003, 'spawn(worker([1]))', 'worker', undefined, 2), sp(6004, 'spawn(worker([2]))', 'worker', undefined, 3),
+      sp(6005, 'spawn(doWaiter([]))', 'doWaiter', undefined, 4), sp(6006, 'spawn(doWaiter([]))', 'doWaiter', undefined, 5),
+      {from: A, to: A, kind: 'registered', dir: 'rep', t: t1 + 6, what: 'waiter', layer: 'actor', fromActor: '6005@' + A, toActor: '6005@' + A, name: 'waiter'}];
+    for (let i = 6001; i <= 6006; i++)
+      many.push({from: A, to: A, kind: 'send', dir: 'req', t: t1 + 10 + i - 6001, what: 'hi', layer: 'actor', fromActor: i + '@' + A, toActor: '6001@' + A});
+    await tab.evaluate(many => {
+      const box = document.createElement('div'); box.id = 'box5'; box.style.cssText = 'position:relative;width:1100px;height:760px';
+      document.body.appendChild(box);
+      window.seq5 = LocalWebSequence.create({box, label: ep => ({main: ep, sub: ''}), mode: 'actors'});
+      seq5.add(many);
+    }, many);
+    await settle();
+    const heads5 = await tab.evaluate(() => Object.fromEntries(seq5.lifelines().filter(ep => ep.startsWith('a:')).map(ep => [ep.slice(2, 6), seq5.label(ep).main])));
+    assert.deepEqual(heads5, {6001: 'philosopher(Kant)', 6002: 'philosopher(Marx)', 6003: 'worker 1', 6004: 'worker 2', 6005: 'waiter', 6006: 'doWaiter'});
+    assert.match(await tab.getAttribute('#box5 .lws-col[data-ep="a:6001@' + A + '"] .lws-name', 'title'), /^actor philosopher\(Kant\), running philosopher\('Kant', \{1, 2\}, 20\) \(pid 6001\)/);
+    // In a narrow heading the name is shortened, and what tells the actor apart stays.
+    assert.equal(await tab.textContent('#box5 .lws-col[data-ep="a:6001@' + A + '"] b'), 'philosopher(Kant)');
+    await tab.evaluate(() => { document.getElementById('box5').style.width = '420px'; });
+    await settle(); await settle();
+    const kant = await tab.$eval('#box5 .lws-col[data-ep="a:6001@' + A + '"] b', b => {
+      const i = b.querySelector('i'), r = b.getBoundingClientRect(), c = b.closest('.lws-name').getBoundingClientRect();
+      const em = b.querySelector('em');
+      return {cut: i.scrollWidth > i.clientWidth, fits: r.right <= c.right + 0.5, apart: em.textContent, whole: em.scrollWidth <= em.clientWidth};
+    });
+    assert.deepEqual(kant, {cut: true, fits: true, apart: '(Kant)', whole: true});
+    await tab.evaluate(() => { seq5.stop(); document.getElementById('box5').remove(); });
+    console.log('ok   actors of one name are told apart by their first argument or spawn order');
 
     // Nodes whose swi-prolog-node reports no actors: the actors mode says so.
     await tab.evaluate(evs => { seq.clear(); seq.add(evs.filter(e => e.layer !== 'actor').map(e => Object.assign({}, e, {t: Date.now() + e.t}))); },

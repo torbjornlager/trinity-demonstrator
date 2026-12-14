@@ -101,6 +101,9 @@
     '.lws-head{position:relative;flex:0 0 ' + HEAD + 'px;border-bottom:1px solid var(--line)}',
     '.lws-col{position:absolute;top:2px;transform:translateX(-50%);text-align:center;white-space:nowrap;line-height:1.2}',
     '.lws-col b{display:block;overflow:hidden;text-overflow:ellipsis;font:650 12px var(--font-ui);color:var(--fg);font-variant-numeric:tabular-nums}',
+    '.lws-col b.lws-apart{display:flex;justify-content:center;white-space:pre}',
+    '.lws-apart i,.lws-apart em{font-style:normal;min-width:0;overflow:hidden;text-overflow:ellipsis}',
+    '.lws-apart i{flex-shrink:1000}',
     '.lws-col span{display:block;overflow:hidden;text-overflow:ellipsis;font:11px var(--font-ui);color:var(--muted)}',
     // A heading is a button that chooses its lifeline, and a handle to drag it by; its × hides it.
     '.lws-name{display:block;max-width:100%;margin:0;padding:2px 5px;border:0;border-radius:4px;background:none;color:inherit;' +
@@ -153,6 +156,7 @@
       'padding:0 6px;cursor:pointer}',
     '.lws-lines button:hover{border-color:var(--link)}',
     '.lws-gap line{stroke:var(--line);stroke-width:1;stroke-dasharray:1 3}',
+    '.lws-older text{font:11px var(--font-ui);font-size:calc(11px * var(--ui-font-scale,1));fill:var(--muted);font-style:italic}',
     '.lws-gap text{font:10px var(--font-ui);fill:var(--muted);paint-order:stroke;stroke:var(--panel);stroke-width:3px}',
     '.lws-empty{position:absolute;left:0;right:0;top:40%;text-align:center;color:var(--muted);font:12px var(--font-ui);padding:0 16px}',
     '.lws-empty[hidden]{display:none}',
@@ -222,6 +226,41 @@
   function create(o) {
     var doc = o.box.ownerDocument, win = doc.defaultView || root;
     var events = [], frame = 0, cleared = 0, shownHead = '', shownBody = '', hidden = {};
+    // Only the latest MAX events are kept. What an event no longer kept said of its actors (their
+    // names, which nodes report them, who spawned whom, who talked) is: an actor keeps its name
+    // through a long run. older counts the events no longer kept.
+    var older = 0, past = fresh();
+    function fresh() { return {names: {}, given: {}, reporting: {}, asked: {}, parent: {}, talking: {}, args: {}, goals: {}, order: []}; }
+    // What a spawn says of its actor besides its name: the goal's first argument, the goal, and
+    // that it came after the actors spawned before it.
+    function spawnFacts(e, args, goals, order) {
+      var a = e.toActor;
+      if (!a) return;
+      if (e.arg !== undefined && e.arg !== '') args[a] = String(e.arg);
+      var w = String(e.what || '');
+      if (/^spawn\(.*\)$/.test(w) && w !== 'spawn(toplevel)') goals[a] = w.slice(6, -1);
+      if (order.indexOf(a) < 0) order.push(a);
+    }
+    function talks(e) {
+      if (e.layer === 'actor' && ['send', 'exit', 'down', 'undelivered'].indexOf(String(e.kind)) < 0) return false;
+      return !/^'?\$/.test(String(e.what || ''));
+    }
+    function remember(e) {
+      if (e.layer === 'actor') {
+        past.reporting[e.from] = past.reporting[e.to] = true;
+        if (e.kind === 'registered' && e.name) { past.names[e.fromActor] = e.name; past.given[e.fromActor] = true; }
+        else if (e.kind === 'spawn' && e.name && !past.given[e.toActor]) past.names[e.toActor] = e.name;
+        if (e.kind === 'spawn') {
+          if (e.fromActor && e.toActor) past.parent[e.toActor] = e.fromActor;
+          spawnFacts(e, past.args, past.goals, past.order);
+          return;
+        }
+      } else if (e.kind === 'spawn' && e.fromActor) past.asked[e.from + ' ' + e.to] = e.fromActor;
+      if (talks(e)) {
+        if (e.fromActor) past.talking[e.fromActor] = true;
+        if (e.toActor || e.replyTo) past.talking[e.toActor || e.replyTo] = true;
+      }
+    }
     var last = -1, timer = 0, stopped = false;
     // The reader's lifelines: those chosen, those hidden, and the order the reader gave them.
     var picked = {}, dropped = {}, placed = [], cols = [], x = {}, drag = null, dragged = false, refocus = null, shownLines = '';
@@ -230,7 +269,7 @@
     var mode = o.mode === 'actors' ? 'actors' : 'nodes', names = {}, groups = [], reporting = {}, anyReporting = false;
     // A node's actors are folded as the reader chose, else as foldFirst says. Actors that only
     // start and end are quiet: left out, unless the reader asks for them.
-    var foldChoice = {}, talking = {}, showQuiet = false;
+    var foldChoice = {}, talking = {}, showQuiet = false, heads = {}, apartBy = {}, args = {}, goals = {};
     function folded(node) { return node in foldChoice ? foldChoice[node] : !!(o.foldFirst && o.foldFirst(node)); }
     function quiet(actor) { return !showQuiet && !talking[actor]; }
     injectStyle(doc);
@@ -287,10 +326,14 @@
         while (lo < hi) { var mid = (lo + hi) >> 1; if (events[mid].t <= e.t) lo = mid + 1; else hi = mid; }
         events.splice(lo, 0, e);
       });
-      if (events.length > MAX) events.splice(0, events.length - MAX);
+      if (events.length > MAX) {
+        var cut = events.splice(0, events.length - MAX);
+        cut.forEach(remember);
+        older += cut.length;
+      }
       schedule();
     }
-    function clear() { cleared = Date.now(); events = []; schedule(); }
+    function clear() { cleared = Date.now(); events = []; older = 0; past = fresh(); schedule(); }
     function hide(groups) { hidden = {}; (groups || []).forEach(function(g) { hidden[g] = true; }); schedule(); }
     // The events of this mode: the nodes' own reports, or the actors' and what no actor says
     // (none, if no node reports its actors: the diagram says so).
@@ -330,27 +373,52 @@
     // Also the nodes that report their actors, and the actor each remote spawn's reply goes to:
     // the one whose request to that node came last before it.
     function learnNames() {
-      names = {}; reporting = {}; anyReporting = false;
-      var given = {}, asked = {};
+      var copy = function(o) { return Object.assign({}, o); };
+      names = copy(past.names); reporting = copy(past.reporting); anyReporting = Object.keys(reporting).length > 0;
+      var given = copy(past.given), asked = copy(past.asked);
       events.forEach(function(e) {
         if (e.layer === 'actor') { reporting[e.from] = true; reporting[e.to] = true; anyReporting = true; }
         else if (e.kind === 'spawn' && e.fromActor) asked[e.from + ' ' + e.to] = e.fromActor;
         else if (e.kind === 'spawned' && !e.toActor && asked[e.to + ' ' + e.from]) e.replyTo = asked[e.to + ' ' + e.from];
       });
+      args = copy(past.args); goals = copy(past.goals);
+      var order = past.order.slice();
       events.forEach(function(e) {
-        if (e.layer !== 'actor' || !e.name) return;
+        if (e.layer !== 'actor') return;
+        if (e.kind === 'spawn') spawnFacts(e, args, goals, order);
+        if (!e.name) return;
         if (e.kind === 'registered') { names[e.fromActor] = e.name; given[e.fromActor] = true; }
         else if (e.kind === 'spawn' && !given[e.toActor]) names[e.toActor] = e.name;
+      });
+      // A heading tells an actor apart from the others of its name on its node: by the goal's
+      // first argument (philosopher(Kant)) when theirs all differ, else by spawn order (toplevel 2).
+      // A registered name is the actor's own.
+      heads = {}; apartBy = {};
+      var same = {};
+      order.forEach(function(a) {
+        if (!names[a] || given[a]) return;
+        var k = names[a] + ' ' + a.slice(a.indexOf('@') + 1);
+        (same[k] = same[k] || []).push(a);
+      });
+      Object.keys(same).forEach(function(k) {
+        var list = same[k], seen = {}, apart = list.every(function(a) {
+          var x = args[a];
+          if (x === undefined || seen[x]) return false;
+          return (seen[x] = true);
+        });
+        if (list.length > 1) list.forEach(function(a, i) {
+          apartBy[a] = apart ? '(' + args[a] + ')' : ' ' + (i + 1);
+          heads[a] = names[a] + apartBy[a];
+        });
       });
       // An actor talks when it sends or gets a message, an exit signal or a down notice, or a
       // message between nodes is its; and so does an actor that spawns one that talks. A node's
       // own protocol messages, named with a $ ('$call' to a toplevel), are no talk.
-      talking = {};
-      var parent = {};
+      talking = copy(past.talking);
+      var parent = copy(past.parent);
       events.forEach(function(e) {
         if (e.layer === 'actor' && e.kind === 'spawn') { if (e.fromActor && e.toActor) parent[e.toActor] = e.fromActor; return; }
-        if (e.layer === 'actor' && ['send', 'exit', 'down', 'undelivered'].indexOf(String(e.kind)) < 0) return;
-        if (/^'?\$/.test(String(e.what || ''))) return;
+        if (!talks(e)) return;
         if (e.fromActor) talking[e.fromActor] = true;
         if (e.toActor || e.replyTo) talking[e.toActor || e.replyTo] = true;
       });
@@ -369,13 +437,18 @@
     function labelOf(key) {
       if (actorKey(key)) {
         var a = key.slice(2), node = labelOf(actorNode(key));
-        return {main: names[a] || 'pid ' + actorId(key), sub: node.sub ? node.main + ' ' + node.sub : node.main};
+        return {main: heads[a] || names[a] || 'pid ' + actorId(key), sub: node.sub ? node.main + ' ' + node.sub : node.main,
+                name: names[a], apart: apartBy[a]};
       }
       return o.label ? o.label(key) : {main: key, sub: ''};
     }
     function named(ep) { var l = labelOf(ep); return l.sub ? l.main + ' ' + l.sub : l.main; }
     function title(ep) {
-      if (actorKey(ep)) return 'actor ' + (names[ep.slice(2)] || actorId(ep)) + ' (pid ' + actorId(ep) + ') on ' + actorNode(ep);
+      if (actorKey(ep)) {
+        var a = ep.slice(2);
+        return 'actor ' + (heads[a] || names[a] || actorId(ep)) + (goals[a] ? ', running ' + goals[a] : '') +
+          ' (pid ' + actorId(ep) + ') on ' + actorNode(ep);
+      }
       return ep.indexOf('browser:') === 0 ? 'browser node at ' + ep.slice(8) : folded(ep) ? ep + ', its actors folded' : ep;
     }
     function nodeOf(key) { return actorKey(key) ? actorNode(key) : key; }
@@ -557,7 +630,10 @@
           Math.max(40, Math.min(colW, 2 * Math.min(x[ep], W - x[ep])) - 4).toFixed(0) + 'px">' +
           '<button type="button" class="lws-name" aria-pressed="' + on + '" title="' + esc(title(ep) + (on ?
             '. Click to show the other lifelines\' messages too' : '. Click to show only the messages to or from it') +
-            '; drag to move it (Alt+Left, Alt+Right); Delete hides it') + '"><b>' + esc(l.main) + '</b><span>' + esc(l.sub || ' ') + '</span></button>' +
+            '; drag to move it (Alt+Left, Alt+Right); Delete hides it') + '">' +
+            // What tells an actor apart stays when its heading is too narrow: the name is shortened
+            // first, to nothing if need be, and only then what tells it apart.
+            (l.apart ? '<b class="lws-apart"><i>' + esc(l.name) + '</i><em>' + esc(l.apart) + '</em></b>' : '<b>' + esc(l.main) + '</b>') + '<span>' + esc(l.sub || ' ') + '</span></button>' +
           '<button type="button" class="lws-x" aria-label="Hide ' + esc(named(ep)) + '" title="Hide this lifeline and its messages"></button></div>';
       }).join('');
       // Not while a heading is dragged: it is redrawn when it is dropped.
@@ -588,6 +664,13 @@
       // An actor's lifeline runs from the arrow that spawns it to the cross where it stopped.
       var from = {}, upto = {};
       var y = 6, out = '', pause = 0;
+      // Above the first arrow: that the events before it are no longer kept.
+      if (older && list.length) {
+        y += ROW;
+        var said = older + ' earlier event' + (older === 1 ? ' is' : 's are') + ' no longer kept';
+        out += '<g class="lws-older"><title>' + esc(said) + ': the diagram keeps the latest ' + MAX + '.</title>' +
+          '<text x="' + (W / 2).toFixed(1) + '" y="' + (y - 8) + '" text-anchor="middle">' + esc(fit(said, W - 8)) + '</text></g>';
+      }
       items(list).forEach(function(it) {
         if (it.type === 'gap') { pause = it.ms; return; }
         y += ROW;
@@ -677,6 +760,8 @@
       // The lifelines from left to right, as drawn.
       lifelines: function() { return cols.slice(); },
       count: function() { return events.length; },
+      // How many earlier events are no longer kept.
+      older: function() { return older; },
       hiddenCount: function() { learnNames(); return events.filter(drawable).length - shown().length; },
       // What a lifeline is: 'nodes' or 'actors'.
       mode: function(m) { if (m !== undefined) setMode(m); return mode; },

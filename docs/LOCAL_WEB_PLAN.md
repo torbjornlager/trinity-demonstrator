@@ -1216,6 +1216,38 @@ older swi-prolog-node the Actors mode says it has nothing to draw.
   three events a second with nothing else going on. That is discovery,
   not traffic, and filled the home node's store of 2000 events in about
   ten minutes, pushing out the traffic itself.
+- **Terminal I/O starts at the actor.** An actor's output to a page,
+  and its prompts, are relayed in the page's connection, not in the
+  actor's thread, so they used to start at the node's lifeline. The
+  relayed message names the actor that wrote (the `pid` of the output's
+  event, the pid of `'$input_prompt'`), and the reporter gives it as
+  `fromActor`; it remembers each output request's id, so the page's
+  `browser_io_reply` goes back to that actor as `toActor`, and the
+  page's `toplevel_respond` names it by its pid. An actor that only
+  writes to a page is therefore not quiet. Output that a remote
+  toplevel forwards from node to node still starts at the node: the
+  receiving node does not know which of its actors it is for.
+- **A long run.** The diagram keeps the latest 500 events. What an
+  event it no longer keeps said of the actors (their names, which nodes
+  report them, who spawned whom, who talked) is kept, so an actor keeps
+  its name through a long run; above the first arrow the diagram says
+  how many earlier events it no longer keeps. 12
+  dining_philosophers.pl, about a thousand events, showed both: all its
+  lifelines had become "pid …", and nothing said the diagram began
+  midway. Checked against that run: every send the program makes was
+  reported once, with the right ends (100 of each of a philosopher's six
+  messages per cycle, 199 availability questions and as many answers),
+  and the arrows drawn are the sends among the kept events, in order.
+- **Actors of one name.** An actor's heading is its registered name,
+  else its goal's functor. Actors of one name on a node are told apart:
+  by the goal's first argument when it is a short atom, string or
+  number and differs among them (philosopher(Kant), philosopher(Marx)),
+  else by spawn order (toplevel 1, toplevel 2). An actor whose name no
+  other actor there has keeps it as it is (ping, not ping(3)). Both
+  reporters send the first argument as `arg` with the spawn, and the hub
+  keeps it. In a narrow heading the name is shortened first, to nothing
+  if need be, and only then what tells the actor apart. The heading's
+  tooltip names the goal the actor runs.
 - **Hidden** counts only what the reader hid (a group, a lifeline, or
   lifelines not chosen). What a folded node or a quiet actor keeps is not
   hidden; with nothing else, the diagram says "No messages between
