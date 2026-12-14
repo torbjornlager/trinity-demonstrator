@@ -42,7 +42,14 @@
    actor's, where the sender's node reports its actors. A remote spawn goes
    from the actor to the node asked, which spawns the new actor, and its
    reply goes back to the actor that asked. Above the actors, each node's name spans its actors; a
-   click folds them into one lifeline for the node, and unfolds it again.
+   click folds them into one lifeline for the node, and unfolds it again; what
+   a folded node's actors do among themselves is not drawn.
+   Some nodes' actors start folded (foldFirst, such as the hub's own, which
+   answer the pages' queries). An actor that only starts and ends, sending and
+   getting nothing (a node's own protocol messages, named with a $, do not
+   count) and spawning no actor that does, is left out with its
+   spawn and its end, as are the many a node starts for its own work; the
+   key's line counts them and shows them on request.
 
    It asks the home node for the events (/local-web/traffic, every half
    second while it is wanted), as the hub page's network drawing does. Events
@@ -209,6 +216,7 @@
   //   url        where to ask for the traffic (optional; without it, events come only by add())
   //   active()   whether to ask now, such as while the view is shown (optional)
   //   mode       'nodes' or 'actors': what a lifeline is, to begin with (optional)
+  //   foldFirst(node)  whether a node's actors start folded into one lifeline (optional)
   function create(o) {
     var doc = o.box.ownerDocument, win = doc.defaultView || root;
     var events = [], frame = 0, cleared = 0, shownHead = '', shownBody = '', hidden = {};
@@ -217,7 +225,12 @@
     var picked = {}, dropped = {}, placed = [], cols = [], x = {}, drag = null, dragged = false, refocus = null, shownLines = '';
     (o.hidden || []).forEach(function(g) { hidden[g] = true; });
     // What a lifeline is, the nodes whose actors are folded into one, and the actors' names.
-    var mode = o.mode === 'actors' ? 'actors' : 'nodes', folded = {}, names = {}, groups = [], reporting = {}, anyReporting = false;
+    var mode = o.mode === 'actors' ? 'actors' : 'nodes', names = {}, groups = [], reporting = {}, anyReporting = false;
+    // A node's actors are folded as the reader chose, else as foldFirst says. Actors that only
+    // start and end are quiet: left out, unless the reader asks for them.
+    var foldChoice = {}, talking = {}, showQuiet = false;
+    function folded(node) { return node in foldChoice ? foldChoice[node] : !!(o.foldFirst && o.foldFirst(node)); }
+    function quiet(actor) { return !showQuiet && !talking[actor]; }
     injectStyle(doc);
 
     // An arrow's label is what the message carries, shortened to the room it has.
@@ -276,19 +289,27 @@
     function inMode(e) {
       if (mode === 'nodes') return e.layer !== 'actor';
       if (!anyReporting) return false;
-      if (e.layer === 'actor') return e.kind !== 'registered';
+      if (e.layer === 'actor') {
+        if (e.kind === 'registered') return false;
+        if (e.kind === 'spawn' && e.toActor && quiet(e.toActor)) return false;
+        if (e.kind === 'exited' && quiet(e.fromActor)) return false;
+        return true;
+      }
       return COVERED.indexOf(String(e.kind)) < 0 || !reporting[e.from];
     }
-    // The lifeline an event's end is on: its actor's, unless that actor's node is folded.
+    // The lifeline an event's end is on: its actor's, unless that actor's node is folded or the
+    // actor is quiet.
     function endOf(e, side) {
       var a = side === 'from' ? e.fromActor : e.toActor || e.replyTo, ep = side === 'from' ? e.from : e.to;
-      return mode === 'actors' && a && !folded[ep] ? 'a:' + a : ep;
+      return mode === 'actors' && a && !folded(ep) && !quiet(a) ? 'a:' + a : ep;
     }
     function shown() {
       var only = Object.keys(picked).length > 0;
       return events.filter(function(e) {
         if (!inMode(e)) return false;
         var g = groupOf(e.kind), f = endOf(e, 'from'), t = endOf(e, 'to');
+        // What a folded node's actors do among themselves stays inside it.
+        if (mode === 'actors' && e.layer === 'actor' && f === t && !actorKey(f)) return false;
         if ((g && hidden[g]) || dropped[f] || dropped[t]) return false;
         return !only || picked[f] || picked[t];
       });
@@ -309,6 +330,29 @@
         if (e.kind === 'registered') { names[e.fromActor] = e.name; given[e.fromActor] = true; }
         else if (e.kind === 'spawn' && !given[e.toActor]) names[e.toActor] = e.name;
       });
+      // An actor talks when it sends or gets a message, an exit signal or a down notice, or a
+      // message between nodes is its; and so does an actor that spawns one that talks. A node's
+      // own protocol messages, named with a $ ('$call' to a toplevel), are no talk.
+      talking = {};
+      var parent = {};
+      events.forEach(function(e) {
+        if (e.layer === 'actor' && e.kind === 'spawn') { if (e.fromActor && e.toActor) parent[e.toActor] = e.fromActor; return; }
+        if (e.layer === 'actor' && ['send', 'exit', 'down', 'undelivered'].indexOf(String(e.kind)) < 0) return;
+        if (/^'?\$/.test(String(e.what || ''))) return;
+        if (e.fromActor) talking[e.fromActor] = true;
+        if (e.toActor || e.replyTo) talking[e.toActor || e.replyTo] = true;
+      });
+      Object.keys(talking).forEach(function(a) {
+        for (var p = parent[a], n = 0; p && !talking[p] && n < 1000; p = parent[p], n++) talking[p] = true;
+      });
+    }
+    // The quiet actors on the nodes whose actors are shown.
+    function quietCount() {
+      var seen = {};
+      events.forEach(function(e) {
+        if (e.layer === 'actor' && e.kind === 'spawn' && e.toActor && !talking[e.toActor] && !folded(e.to)) seen[e.toActor] = true;
+      });
+      return Object.keys(seen).length;
     }
     function labelOf(key) {
       if (actorKey(key)) {
@@ -320,7 +364,7 @@
     function named(ep) { var l = labelOf(ep); return l.sub ? l.main + ' ' + l.sub : l.main; }
     function title(ep) {
       if (actorKey(ep)) return 'actor ' + (names[ep.slice(2)] || actorId(ep)) + ' (pid ' + actorId(ep) + ') on ' + actorNode(ep);
-      return ep.indexOf('browser:') === 0 ? 'browser node at ' + ep.slice(8) : folded[ep] ? ep + ', its actors folded' : ep;
+      return ep.indexOf('browser:') === 0 ? 'browser node at ' + ep.slice(8) : folded(ep) ? ep + ', its actors folded' : ep;
     }
     function nodeOf(key) { return actorKey(key) ? actorNode(key) : key; }
 
@@ -351,8 +395,8 @@
       order.splice(i, 1); order.splice(j, 0, ep);
       place(order); refocus = ep; schedule();
     }
-    function reset() { picked = {}; dropped = {}; placed = []; folded = {}; schedule(); }
-    function fold(node) { if (folded[node]) delete folded[node]; else folded[node] = true; refocus = 'g:' + node; schedule(); }
+    function reset() { picked = {}; dropped = {}; placed = []; foldChoice = {}; schedule(); }
+    function fold(node) { foldChoice[node] = !folded(node); refocus = 'g:' + node; schedule(); }
     function setMode(m) { m = m === 'actors' ? 'actors' : 'nodes'; if (m !== mode) { mode = m; shownHead = ''; schedule(); } }
     function colOf(t) { var c = t && t.closest ? t.closest('.lws-col') : null; return c && head.contains(c) ? c : null; }
 
@@ -426,6 +470,7 @@
       var b = ev.target.closest('button');
       if (!b) return;
       if (b.hasAttribute('data-show')) { delete dropped[b.getAttribute('data-show')]; schedule(); }
+      else if (b.hasAttribute('data-quiet')) { showQuiet = !showQuiet; schedule(); }
       else reset();
     });
     function schedule() { if (!frame) frame = win.requestAnimationFrame(function() { frame = 0; draw(); }); }
@@ -465,7 +510,7 @@
       if (top) {
         cols.forEach(function(ep) {
           var node = nodeOf(ep);
-          if (node.indexOf('browser:') === 0 || (!actorKey(ep) && !folded[ep])) return;
+          if (node.indexOf('browser:') === 0 || (!actorKey(ep) && !folded(ep))) return;
           var grp = groups.filter(function(g) { return g.node === node; })[0];
           if (!grp) groups.push(grp = {node: node, lo: x[ep], hi: x[ep]});
           grp.lo = Math.min(grp.lo, x[ep]); grp.hi = Math.max(grp.hi, x[ep]);
@@ -474,10 +519,11 @@
       var half = Math.max(20, Math.min(colW, inner) / 2 - 3);
       var headHtml = groups.map(function(g) {
         var l = labelOf(g.node), lo = Math.max(0, g.lo - half), hi = Math.min(W, g.hi + half), name = l.sub ? l.main + ' ' + l.sub : l.main;
-        return '<button type="button" class="lws-grp' + (folded[g.node] ? ' folded' : '') + '" data-node="' + esc(g.node) + '" style="left:' +
-          lo.toFixed(1) + 'px;width:' + (hi - lo).toFixed(1) + 'px" aria-expanded="' + !folded[g.node] + '" title="' +
-          esc(folded[g.node] ? 'Show ' + name + '\'s actors, a lifeline each' : 'Fold ' + name + '\'s actors into one lifeline') + '">' +
-          esc(name) + (folded[g.node] ? ' ▸' : '') + '</button>';
+        var f = folded(g.node);
+        return '<button type="button" class="lws-grp' + (f ? ' folded' : '') + '" data-node="' + esc(g.node) + '" style="left:' +
+          lo.toFixed(1) + 'px;width:' + (hi - lo).toFixed(1) + 'px" aria-expanded="' + !f + '" title="' +
+          esc(f ? 'Show ' + name + '\'s actors, a lifeline each' : 'Fold ' + name + '\'s actors into one lifeline') + '">' +
+          esc(name) + (f ? ' ▸' : '') + '</button>';
       }).join('') + cols.map(function(ep) {
         var l = labelOf(ep), on = !!picked[ep];
         return '<div class="lws-col' + (on ? ' on' : '') + '" data-ep="' + esc(ep) + '" style="top:' + (2 + top) + 'px;left:' + x[ep].toFixed(1) + 'px;max-width:' +
@@ -499,8 +545,11 @@
         }
       }
       refocus = null;
-      var only = Object.keys(picked), off = Object.keys(dropped);
-      var linesHtml = (only.length ? '<em>Only messages to or from ' + esc(only.map(named).join(', ')) + '</em>' : '') +
+      var only = Object.keys(picked), off = Object.keys(dropped), nQuiet = mode === 'actors' && anyReporting ? quietCount() : 0;
+      var linesHtml = (nQuiet ? '<button type="button" data-quiet aria-pressed="' + showQuiet + '" title="' +
+          (showQuiet ? 'Leave out the actors that only start and end' : 'Draw the actors that only start and end, sending and getting nothing') + '">' +
+          (showQuiet ? 'Hide ' : 'Show ') + nQuiet + ' quiet actor' + (nQuiet === 1 ? '' : 's') + '</button>' : '') +
+        (only.length ? '<em>Only messages to or from ' + esc(only.map(named).join(', ')) + '</em>' : '') +
         (off.length ? '<span>Hidden:</span>' + off.map(function(ep) {
           return '<button type="button" data-show="' + esc(ep) + '" title="Show ' + esc(title(ep)) + ' and its messages again">' + esc(named(ep)) + '</button>';
         }).join('') : '') +

@@ -8,7 +8,9 @@
 // goal's functor, from its spawn to a cross where it stopped; that what a
 // node reports and its actors say too is drawn once; that a remote spawn goes
 // through the node asked and its reply back to the actor that asked; and that
-// a node's heading folds its actors into one lifeline and unfolds them.
+// a node's heading folds its actors into one lifeline and unfolds them; that
+// a node's actors can start folded (the Studio folds the hub's); and that an
+// actor that only starts and ends is left out until the key's line shows it.
 //
 // Run it with Playwright, for example from eclipse-node:
 //   NODE_PATH=~/eclipse-node/node_modules node tests/wasm/local_web_sequence_actors.cjs
@@ -32,8 +34,8 @@ const stopped = spawnOf('never');
 
 const page = `<!DOCTYPE html><html><head><style>
 :root{--line:#ccc;--muted:#666;--fg:#111;--link:#06c;--panel:#fff;--font-ui:sans-serif;--font-mono:monospace}
-html,body{margin:0;height:100%} #box{position:relative;width:1100px;height:760px}
-</style></head><body><div id="box"></div><script>${script}</script></body></html>`;
+html,body{margin:0;height:100%} #box,#box2{position:relative;width:1100px;height:760px}
+</style></head><body><div id="box"></div><div id="box2"></div><script>${script}</script></body></html>`;
 
 async function main() {
   const browser = await chromium.launch({executablePath: chrome, headless: true});
@@ -107,13 +109,45 @@ async function main() {
     await settle();
     assert.deepEqual(await cols(), [A, B, a(ponger)]);
     list = await arrows();
-    assert.ok(has(list, 'send', A, a(ponger)) && has(list, 'send', a(ponger), A) && has(list, 'undelivered', A, A), JSON.stringify(list));
+    assert.ok(has(list, 'send', A, a(ponger)) && has(list, 'send', a(ponger), A), JSON.stringify(list));
+    assert.ok(!list.some(([k, f, t]) => f === A && t === A && ['spawn', 'send', 'undelivered', 'exit', 'down'].includes(k)),
+      'what alpha\'s actors do among themselves stays inside it: ' + JSON.stringify(list));
     assert.equal(await tab.getAttribute('.lws-grp[data-node="' + A + '"]', 'aria-expanded'), 'false');
     assert.equal(await tab.evaluate(() => document.activeElement.getAttribute('data-node')), A, 'the heading keeps the focus');
     await tab.click('.lws-grp[data-node="' + A + '"]');
     await settle();
     assert.deepEqual(await cols(), lifelines);
     console.log('ok   a node\'s heading folds its actors into one lifeline and unfolds them');
+
+    // A node's actors folded to begin with, and a quiet actor: one that starts and ends on
+    // alpha, sending and getting nothing but its node's query, as a page's toplevel may.
+    const last = events[events.length - 1].t;
+    const quietPid = '4242@' + A;
+    const extra = [{from: A, to: A, kind: 'spawn', dir: 'req', t: last + 1, what: 'spawn(toplevel)', layer: 'actor', toActor: quietPid, name: 'toplevel'},
+      // The node's own protocol message to it ('$call', a query) is no talk.
+      {from: A, to: A, kind: 'send', dir: 'req', t: last + 1.5, what: "'$call'(node_engine:true, [])", layer: 'actor', toActor: quietPid},
+      {from: A, to: A, kind: 'exited', dir: 'rep', t: last + 2, what: 'true', layer: 'actor', fromActor: quietPid, toActor: quietPid}];
+    await tab.evaluate(({events, B}) => {
+      window.seq2 = LocalWebSequence.create({box: document.getElementById('box2'), label: ep => ({main: ep, sub: ''}), mode: 'actors',
+        foldFirst: ep => ep === B});
+      seq2.add(events);
+    }, {events: events.concat(extra), B});
+    await settle();
+    const cols2 = () => tab.$$eval('#box2 .lws-col', cs => cs.map(c => c.getAttribute('data-ep')));
+    assert.deepEqual(await cols2(), [A, a(top), a(echo), a(stopped), B], 'beta\'s actors start folded, and the quiet actor is left out');
+    assert.equal(await tab.getAttribute('#box2 .lws-grp[data-node="' + B + '"]', 'aria-expanded'), 'false');
+    assert.ok(!(await tab.$$eval('#box2 .lws-msg', gs => gs.map(g => g.getAttribute('data-to')))).includes(A),
+      'no spawn or end of the quiet actor on alpha\'s own lifeline');
+    assert.equal(await tab.textContent('#box2 .lws-lines button[data-quiet]'), 'Show 1 quiet actor');
+    await tab.click('#box2 .lws-lines button[data-quiet]');
+    await settle();
+    assert.deepEqual(await cols2(), [A, a(top), a(echo), a(stopped), a(quietPid), B]);
+    assert.equal(await tab.textContent('#box2 .lws-lines button[data-quiet]'), 'Hide 1 quiet actor');
+    await tab.click('#box2 .lws-grp[data-node="' + B + '"]');
+    await settle();
+    assert.deepEqual(await cols2(), [A, a(top), a(echo), a(stopped), a(quietPid), B, a(ponger)], 'a click unfolds a node folded first');
+    console.log('ok   a node\'s actors may start folded, and an actor that only starts and ends is shown on request');
+    await tab.evaluate(() => { seq2.stop(); document.getElementById('box2').remove(); });
 
     // Nodes whose swi-prolog-node reports no actors: the actors mode says so.
     await tab.evaluate(evs => { seq.clear(); seq.add(evs.filter(e => e.layer !== 'actor').map(e => Object.assign({}, e, {t: Date.now() + e.t}))); },

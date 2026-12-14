@@ -1198,7 +1198,17 @@ older swi-prolog-node the Actors mode says it has nothing to draw.
 - **Folding.** Above the actors, each node's name spans its lifelines.
   Clicking it folds them into the node's lifeline, and again unfolds
   them; it is a button with `aria-expanded`, and keeps the focus.
-  Choosing, hiding and moving (§11.11) work on actors' lifelines too.
+  What a folded node's actors do among themselves is not drawn. The
+  hub's actors (its registry, its probes, the toplevels that answer the
+  pages' queries) start folded; a click unfolds them. Choosing, hiding
+  and moving (§11.11) work on actors' lifelines too.
+- **Quiet actors.** An actor that only starts and ends, sending and
+  getting nothing and spawning no actor that does, is left out with its
+  spawn and its end. A node's own protocol messages, named with a `$`
+  (`'$call'` to a toplevel), do not count as talk. "Show N quiet actors"
+  on the key's line draws them, and "Hide" leaves them out again.
+  Without this, the first ping-pong in a node's Studio drew about thirty
+  lifelines, most of them the hub's, and ping and pong at the edge.
 
 **Tests.** `tests/local_web_launcher_tests.pl` checks the reporter's
 reports for each event with synthetic events, and the launcher's
@@ -1209,8 +1219,14 @@ to a registered actor, stops one with an exit signal and then sends to
 it. `tests/wasm/local_web_sequence_actors.cjs` draws them in Chrome and
 checks the two modes, the names, the lifelines' ends, the single
 drawing of each message, the remote spawn, folding, and the message for
-nodes that report no actors. The Chrome test of the local web checks
-the switch, and that with today's nodes the Actors mode says so.
+nodes that report no actors, and, in a second diagram, a node folded
+first and a quiet actor shown on request. The Chrome test of the local
+web checks the switch: in Actors mode the actors that talked get
+lifelines, and showing the quiet actors adds the one spawned on gamma,
+which only printed. Checked by hand in headless Chrome on a test web:
+opening 06 ping-pong.pl in alpha's Studio and running `ping_pong.`
+draws alpha, its toplevel, pong and ping, with one quiet actor (the
+toplevel the Studio replaced when the example loaded).
 
 ## 12. Decisions and open questions
 

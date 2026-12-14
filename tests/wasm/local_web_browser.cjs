@@ -736,17 +736,24 @@ async function studioNetwork(context, errors, token) {
   assert.deepEqual(JSON.parse(await studio.evaluate(() => localStorage.getItem('wps.networkSeqHidden'))), []);
   row('the handshake and terminal I/O can be hidden, and the choice is kept');
 
-  // The lifelines are nodes, or actors where the nodes report them (local_web_sequence_actors.cjs
-  // draws those). These nodes' swi-prolog-node reports no actors, and the diagram says so.
+  // The lifelines are nodes, or actors, which these nodes report (local_web_sequence_actors.cjs
+  // checks how actors are drawn). The actors above that talked get lifelines; one that only
+  // printed and stopped, as the one spawned on gamma, is quiet: shown when the key's line asks.
   assert.deepEqual([await shows('#network-seq-nodes'), await shows('#network-seq-actors')], ['true', 'false']);
+  const actorLines = async () => (await lifelines()).filter(ep => /^a:\d+@/.test(ep));
   await studio.click('#network-seq-actors');
-  await studio.waitForFunction(() => !document.querySelector('.lws-col') && /report their actors/.test(document.querySelector('.lws-empty').textContent),
-    null, {timeout: 5000});
+  await studio.waitForFunction(() => [...document.querySelectorAll('.lws-col')].some(c => c.getAttribute('data-ep').startsWith('a:')), null, {timeout: 10000});
   assert.equal(await studio.evaluate(() => localStorage.getItem('wps.networkSeqMode')), 'actors');
+  const talking = (await actorLines()).length;
+  await studio.click('.lws-lines button[data-quiet]');
+  await studio.waitForFunction(n => [...document.querySelectorAll('.lws-col')].filter(c => c.getAttribute('data-ep').startsWith('a:')).length > n,
+    talking, {timeout: 5000});
+  assert.ok((await actorLines()).some(ep => ep.endsWith('@' + gamma)), 'an actor on gamma: ' + (await actorLines()).join(' '));
+  await studio.click('.lws-lines button[data-quiet]');
   await studio.click('#network-seq-nodes');
-  await studio.waitForSelector('.lws-col', {timeout: 5000});
+  await studio.waitForFunction(() => ![...document.querySelectorAll('.lws-col')].some(c => c.getAttribute('data-ep').startsWith('a:')), null, {timeout: 5000});
   assert.equal(await shows('#network-seq-actors'), 'false');
-  row('the lifelines are nodes or actors, and without actors to draw the diagram says so');
+  row('the lifelines are nodes or actors, and an actor that only starts and ends is shown on request');
 
   await studio.click('#network-seq-clear');
   await studio.waitForFunction(() => !document.querySelector('.lws-msg') && !document.querySelector('.lws-empty').hidden, null, {timeout: 5000});

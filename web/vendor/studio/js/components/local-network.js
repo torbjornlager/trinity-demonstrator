@@ -188,6 +188,8 @@
           empty: function() { return 'No messages yet. Run a goal that talks to a node, and each message appears here in turn.'; },
           hidden: this.seqHidden,
           mode: this.seqMode,
+          // The hub's own actors answer the pages' queries: they start folded into its lifeline.
+          foldFirst: function(ep) { return self.rows.some(function(r) { return r.id === 'n0' && r.url && origin(r.url) === ep; }); },
           url: this.hub + '/local-web/traffic',
           active: function() { return self.visible; }
         }));
