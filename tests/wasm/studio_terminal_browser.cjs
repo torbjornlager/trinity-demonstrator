@@ -43,6 +43,11 @@ function listen(server) {
 }
 
 // The terminal is idle when the status bar says Ready or offers more answers.
+// The states the diagram lights for the followed chart, joined by commas ('' for none).
+const ACTIVE = () => [...document.querySelectorAll('#chart svg.chart g.state.active')].map(g => g.getAttribute('data-state')).join(',');
+const activeIs = (page, states) => page.waitForFunction(`(${ACTIVE})() === ${JSON.stringify(states)}`);
+const following = page => page.getAttribute('#toolbar-run', 'aria-label').then(label => label === 'Restart chart');
+
 async function idle(page, timeout = 30000) {
   try {
     await page.waitForFunction(() => {
@@ -448,7 +453,6 @@ async function sxmlMode(page, row) {
 // transition sends its event through the terminal.
 async function chartRun(page, row) {
   const setChart = text => page.evaluate(text => document.querySelector('.source-pane .CodeMirror').CodeMirror.setValue(text), text);
-  const runLabel = () => page.evaluate(() => (document.querySelector('#chart-run') || {}).textContent || '');
   const clickTransition = event => page.evaluate(event => {
     const label = [...document.querySelectorAll('#chart svg.chart g.tlabel')].find(g => g.textContent.trim() === event);
     const rect = label.getBoundingClientRect();
@@ -461,22 +465,23 @@ async function chartRun(page, row) {
   await setChart('<statechart version="0.2" initial="idle">\n    <state id="idle">\n        <go on="start" to="busy"/>\n    </state>\n' +
     '    <state id="busy">\n        <go on="done" to="idle"/>\n    </state>\n</statechart>\n');
   await page.waitForFunction(() => document.querySelectorAll('#chart svg.chart g.state').length === 2);
-  assert.equal(await page.$('#chart-run'), null, 'no chart followed yet');
+  assert.equal(await following(page), false, 'no chart followed yet');
   let output = await run(page, 'statechart_spawn(Pid, [src_text(<editor>)]).');
   assert.match(output.replace(/\n/g, ''), /Pid = \S+\.$/, output);
-  await page.waitForFunction(() => /^In idle$/.test((document.querySelector('#chart-run') || {}).textContent || ''));
+  await activeIs(page, 'idle');
+  assert.equal(await following(page), true);
   assert.deepEqual(await lit(), {active: ['idle'], fired: []});
   row('running chart: the diagram follows the chart spawned from the editor');
 
   await page.evaluate(() => jQuery('.wps-terminal-host').terminal().clear());
   await clickTransition('start');
-  await page.waitForFunction(() => /^In busy$/.test((document.querySelector('#chart-run') || {}).textContent || ''));
+  await activeIs(page, 'busy');
   await idle(page);
   output = (await shown(page)).replace(/\n/g, '');
   assert.match(output, /\?- \S+ ! start\.true\.$/, output);
   assert.deepEqual(await lit(), {active: ['busy'], fired: ['start']});
   await clickTransition('done');
-  await page.waitForFunction(() => /^In idle$/.test((document.querySelector('#chart-run') || {}).textContent || ''));
+  await activeIs(page, 'idle');
   assert.deepEqual(await lit(), {active: ['idle'], fired: ['done']});
   row('running chart: a click on a transition sends its event, and the diagram follows');
 
@@ -485,24 +490,20 @@ async function chartRun(page, row) {
     const cm = document.querySelector('.source-pane .CodeMirror').CodeMirror;
     cm.setValue(cm.getValue().replace(/busy/g, 'working'));
   });
-  await page.waitForFunction(() => !document.querySelector('#chart-run'));
+  await page.waitForSelector('#toolbar-run[aria-label="Run chart"]');
   assert.deepEqual((await lit()).active, []);
-  output = await run(page, 'statechart_spawn(Pid, [src_text(<editor>)]).');
-  await page.waitForFunction(() => /^In idle$/.test((document.querySelector('#chart-run') || {}).textContent || ''));
-  await page.click('#chart-unfollow');
-  assert.equal(await page.$('#chart-run'), null);
-  assert.deepEqual((await lit()).active, []);
-  row('running chart: a changed source or Stop following ends the following');
+  row('running chart: a changed source ends the following');
 
   await page.evaluate(() => jQuery('.wps-terminal-host').terminal().clear());
   await page.click('#toolbar-run');
-  await page.waitForFunction(() => /^In idle$/.test((document.querySelector('#chart-run') || {}).textContent || ''));
+  await activeIs(page, 'idle');
   await idle(page);
   await page.click('#toolbar-stop');
   await page.waitForSelector('#toolbar-run[aria-label="Run chart"]');
   await idle(page);
   output = await shown(page);
   assert.match(output.replace(/\n/g, ''), /\?- statechart_spawn\(Pid, \[src_text\(<editor>\)\]\)\..*Pid = (\S+)\.\?- statechart_halt\(\1, _, 1\)\.true\.$/, output);
+  assert.deepEqual((await lit()).active, [], 'Stop ends the following');
   row('running chart: Run spawns the chart from the editor and Stop halts it');
   await page.click('#mode-prolog');
 }
@@ -631,7 +632,7 @@ async function chartEditing(page, row) {
 
   // While a chart is followed, the diagram and the Inspector do not edit.
   await run(page, 'statechart_spawn(Pid, [src_text(<editor>)]).');
-  await page.waitForSelector('#chart-run');
+  await page.waitForSelector('#toolbar-run[aria-label="Restart chart"]');
   await clickState('outer');
   await settle();
   assert.deepEqual([await page.isDisabled('#inspector #state-id'), await page.isDisabled('#direction'),
@@ -639,10 +640,11 @@ async function chartEditing(page, row) {
   await page.keyboard.press('Delete');
   await settle();
   assert.match(await cm(), /id="outer"/);
-  assert.equal(await page.textContent('.editor-foot [role=status]'), 'Stop following the chart to edit it');
-  await page.click('#chart-unfollow');
+  assert.equal(await page.textContent('.editor-foot [role=status]'), 'Stop the chart to edit it');
+  await page.click('#toolbar-stop');
+  await idle(page);
   assert.equal(await page.isDisabled('#inspector #state-id'), false);
-  row('editing: none while a chart is followed, until Stop following');
+  row('editing: none while a chart is followed, until Stop');
   await page.click('#mode-prolog');
 }
 
@@ -888,26 +890,41 @@ async function tourAndLinks(browser) {
     await frame.waitForSelector('#studio-tour[open]', {timeout: 90000});
     await page.waitForFunction(() => document.querySelector('#tour-demo-loading').hidden);
     const total = Number(/of (\d+)$/.exec(await frame.textContent('#tour-count'))[1]);
-    assert.equal(total, 13);
+    assert.equal(total, 22);
     const seen = [];
     for (let i = 0; i < total; i++) {
       await frame.waitForFunction(() => !document.querySelector('#tour-next').disabled, null, {timeout: 60000});
       seen.push(await frame.evaluate(() => ({title: document.querySelector('#tour-title').textContent,
         highlight: !document.querySelector('#tour-highlight').hidden, file: document.querySelector('#filename').textContent,
         output: jQuery('.wps-terminal-host').terminal().get_output(),
-        chart: (document.querySelector('#chart-run') || {}).textContent || ''})));
+        chart: [...document.querySelectorAll('#chart svg.chart g.state.active')].length,
+        run: (document.querySelector('#toolbar-run') || {}).ariaLabel || '',
+        selected: (document.querySelector('#chart svg.chart g.state.selected') || {getAttribute: () => ''}).getAttribute('data-state'),
+        stateBar: !!document.querySelector('#chart .state-bar:not([hidden])'),
+        layout: (document.querySelector('#layout-selection-title') || {}).textContent || '',
+        side: (document.querySelector('#side-panel [role=tab][aria-selected=true]') || {}).id || '',
+        logger: (document.querySelector('#logger') || {}).textContent || ''})));
       await frame.click('#tour-next');
     }
     assert.deepEqual(seen.map(step => step.highlight), [false].concat(Array(total - 1).fill(true)), 'every step but the first highlights its part');
     assert.equal(seen[0].file, '06 ping-pong.pl');
     assert.match(seen[5].output, /\?- ping_pong\.[\s\S]*Pong received ping/, 'the tour ran the Runner\'s query');
-    assert.match(seen[11].file, /\.xml$/, 'the tour opened an SXML example');
-    assert.match(seen[11].output, /\?- statechart_spawn\(Pid, [\s\S]*\?- \$Pid ! play\.\ntrue\./, 'and ran it, with its first event');
-    assert.match(seen[11].chart, /^In /, 'the diagram follows the chart');
+    // The SXML steps, as SXML Studio's on its Parallel example.
+    assert.deepEqual([seen[11].title, seen[11].file, seen[11].side], ['Statecharts in SXML mode', '06 parallel.xml', 'tab-terminal']);
+    assert.deepEqual([seen[13].title, seen[13].stateBar, seen[13].selected === '', seen[13].side], ['Work directly in the diagram', true, false, 'tab-inspector']);
+    assert.deepEqual([seen[14].title, seen[14].selected, seen[14].layout], ['Let the layout do the work', 'p', 'Selected parallel state — p']);
+    assert.deepEqual([seen[17].title, seen[17].run, seen[17].chart > 0], ['Run, restart and stop', 'Restart chart', true]);
+    assert.match(seen[17].output, /\?- statechart_spawn\(Pid, /, 'the tour ran the chart');
+    assert.match(seen[18].output, /\?- \$Pid ! e\.\ntrue\./, 'and sent it its first example event');
+    assert.deepEqual([seen[19].title, seen[19].side], ['Follow the trace', 'tab-logger']);
+    assert.match(seen[19].logger, /In: \[p,[\s\S]*To: [\s\S]*On: e/, 'the Logger shows the chart\'s trace: the event, transitions and states');
+    assert.deepEqual([seen[20].title, seen[20].run, seen[20].chart], ['Stop the chart', 'Run chart', 0]);
+    assert.match(seen[20].output, /\?- statechart_halt\(\S+, _, 1\)\.\ntrue\./, 'and stopped it');
+    assert.equal(seen[21].file, '06 ping-pong.pl');
     await page.waitForFunction(() => !document.querySelector('#tour-demo-shell').open);
     assert.equal(await page.locator('#tour-demo-shell iframe').count(), 0);
     assert.deepEqual([await stored(), await program()], [before, 'mine(1).\n'], 'the visitor\'s storage and program are untouched');
-    row('tour: Take the tour runs all 13 steps in a copy of the page, the Runner\'s query and a running SXML example included, and leaves the visitor\'s program alone');
+    row('tour: Take the tour runs all 22 steps in a copy of the page, the Runner\'s query and SXML Studio\'s steps on a running chart included, and leaves the visitor\'s program alone');
 
     // Open: Open document and Open example, whose submenu lists the mode's examples; and its keys.
     await page.click('#open');
@@ -974,6 +991,7 @@ async function listsAndInput(browser) {
     let names = await listed();
     assert.deepEqual(names.slice(0, 4), ['Web Prolog code', '01 queens', '02 grammar', '03 expert-system']);
     assert.ok(!names.includes('SXML code') && names.every(n => !/\.(pl|xml)$/.test(n)), names.join(' | '));
+    assert.ok(!names.includes('Tutorials'), 'the tutorials are left out for now');
     await page.click('#mode-sxml');
     names = await listed();
     assert.deepEqual(names.slice(0, 3), ['SXML code', '01 pause-and-resume', '02 spaghetti']);
@@ -1104,7 +1122,6 @@ async function chartRunner(browser) {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   const row = check => rows.push({node: 'SWI-WASM', check, passed: true});
-  const runLabel = () => page.evaluate(() => (document.querySelector('#chart-run') || {}).textContent || '');
   try {
     await page.goto('http://localhost:' + port + '/studio?node=swi-wasm#sxml-02');
     await page.waitForFunction(() => /02 spaghetti/.test(document.querySelector('#filename').textContent));
@@ -1126,12 +1143,12 @@ async function chartRunner(browser) {
 
     await page.evaluate(() => jQuery('.wps-terminal-host').terminal().clear());
     await page.click('#toolbar-run');
-    await page.waitForFunction(() => /^In /.test((document.querySelector('#chart-run') || {}).textContent || ''));
+    await page.waitForFunction(`(${ACTIVE})() !== ''`);
     await idle(page);
     assert.match((await shown(page)).replace(/\n/g, ''), /\?- statechart_spawn\(Pid, \[\s*src_text\(<editor>\)\s*\]\)\.% <editor> expanded from "02 spaghetti\.xml"\.Pid = \S+\./);
-    const before = await runLabel();
+    const before = await page.evaluate(ACTIVE);
     await page.click('#chart-runner .wps-runner-query:has-text("$Pid ! c.")');
-    await page.waitForFunction(label => (document.querySelector('#chart-run') || {}).textContent !== label, before);
+    await page.waitForFunction(`(${ACTIVE})() !== ${JSON.stringify(before)}`);
     await idle(page);
     assert.match(await shown(page), /\?- \$Pid ! c\.\ntrue\./);
     row('chart Runner: Run spawns the chart and the diagram follows it; a Runner button sends an event');
@@ -1141,8 +1158,7 @@ async function chartRunner(browser) {
     const first = /Pid = (\S+)\./.exec((await shown(page)).replace(/\n/g, ''))[1];
     await page.evaluate(() => jQuery('.wps-terminal-host').terminal().clear());
     await page.click('#toolbar-run');
-    await page.waitForFunction(() => /^In /.test((document.querySelector('#chart-run') || {}).textContent || '') &&
-      /Pid = /.test(jQuery('.wps-terminal-host').terminal().get_output()), null, {timeout: 60000});
+    await page.waitForFunction(`(${ACTIVE})() !== '' && /Pid = /.test(jQuery('.wps-terminal-host').terminal().get_output())`, null, {timeout: 60000});
     await idle(page);
     let output = (await shown(page)).replace(/\n/g, '');
     assert.match(output, new RegExp('^\\?- statechart_halt\\(' + first + ', _, 1\\)\\.true\\.\\?- statechart_spawn\\(.*Pid = (?!' + first + '\\.)\\S+\\.$'), output);
@@ -1153,7 +1169,7 @@ async function chartRunner(browser) {
     await page.waitForSelector('#toolbar-run[aria-label="Run chart"]');
     await idle(page);
     assert.match(await shown(page), /\?- statechart_halt\(\S+, _, 1\)\.\ntrue\.$/);
-    assert.equal(await page.$('#chart-run'), null);
+    assert.equal(await page.evaluate(ACTIVE), '');
     assert.equal(await page.isDisabled('#toolbar-stop'), true);
     await page.click('#chart-runner .wps-runner-fold');
     assert.equal(await page.$('#chart-runner .wps-runner-query'), null);

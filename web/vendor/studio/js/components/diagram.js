@@ -201,26 +201,18 @@
         layoutValues: root.SXMLDiagram.normalizeExperiments(this.layoutPrefs.layout)};
     },
     computed: {
-      runLabel: function() {
-        var run = this.run;
-        if (!run) return '';
-        return (run.done ? 'Finished in ' : 'In ') + (run.active.length ? run.active.join(', ') : '…');
-      },
       // Run, or Restart while a chart is followed, as SXML Studio's.
       runDisabled: function() { return !!this.runBlocked || this.stale; },
       startLabel: function() { return this.run ? 'Restart chart' : 'Run chart'; },
       startTitle: function() {
         if (this.runBlocked) return this.runBlocked;
         if (this.stale) return 'Fix the chart\'s problems to run it';
-        return this.run ? 'Restart chart: halt it and spawn it again' : 'Run chart: spawn it in the terminal and follow it here';
+        return this.run ? 'Restart chart: halt it and spawn it again · click a transition to send its event' : 'Run chart: spawn it in the terminal and follow it here';
       },
       // Stop: halt the followed chart (halt-chart), unless it has finished, and stop following it.
       stopTitle: function() {
         if (!this.run) return 'Stop chart';
         return this.run.done ? 'Stop chart: it has finished · stop following it' : 'Stop chart: halt it and stop following it';
-      },
-      runTitle: function() {
-        return this.run ? 'Following the chart ' + this.run.pid + '. Click a transition to send its event.' : '';
       },
       directionTitle: function() {
         return this.direction === 'RIGHT' ? 'Arrange the diagram vertically' : 'Arrange the diagram horizontally';
@@ -363,7 +355,7 @@
       // (stillLive).
       guard: function() {
         var text = this.sourceText ? this.sourceText() : this.text;
-        if (this.run) { this.$emit('message', 'Stop following the chart to edit it'); return false; }
+        if (this.run) { this.$emit('message', 'Stop the chart to edit it'); return false; }
         if (text !== null && text !== undefined && text !== this.adoptedText) this.render(text);
         if (!this.model || this.stale) { this.$emit('message', 'Fix the XML error in the source first'); return false; }
         return true;
@@ -723,7 +715,7 @@
         var s = this.model && this.model.items.get(spawnKey);
         var nested;
         if (!s || s.kind !== 'spawn') return;
-        if (this.run) { this.$emit('message', 'Stop following the chart to open the nested one'); return; }
+        if (this.run) { this.$emit('message', 'Stop the chart to open the nested one'); return; }
         nested = this.model.nested.get(spawnKey);
         this.$emit('open-nested', {text: s.body + '\n', title: nested ? nested.title : 'nested chart', index: chartSpawns(this.model.doc).indexOf(s.el)});
       },
@@ -787,6 +779,15 @@
         this.$emit('message', next === 'DOWN' ? 'Top-down layout' : 'Left-to-right layout');
       },
       toggleMenu: function(name) { this.menu = this.menu === name ? null : name; },
+      // For the tour: a toolbar panel open (or none), and the first state of
+      // a kind selected ('state': one without children; 'parallel').
+      showMenu: function(name) { this.menu = name || null; },
+      selectFirst: function(kind) {
+        var node = this.model && this.model.nodes.filter(function(n) {
+          return n.kind === kind && (kind !== 'state' || !n.children.length);
+        })[0];
+        if (node) this.select(node.key, {reveal: true, scroll: false});
+      },
       menuKey: function(event) {
         if (event.key !== 'Escape') return;
         event.preventDefault();
@@ -886,8 +887,8 @@
         }
       },
       // While a chart is followed, clicks send events: the diagram and the
-      // Inspector are read-only until Stop following, as SXML Studio's are
-      // while a chart runs.
+      // Inspector are read-only until Stop, as SXML Studio's are while a
+      // chart runs. Its states show in the diagram, and its trace in the Logger.
       follow: function(pid) {
         this.run = {pid: pid, active: [], done: false, event: null, inspected: false,
           source: root.SXML.machineSource(this.adoptedText || this.text)};
@@ -1046,11 +1047,6 @@
         <wp-icon name="plus"></wp-icon><span class="ui-button-label">Zoom in</span></button>\
       <button id="fit" type="button" class="ui-button icon-only" title="Fit the chart to the pane" aria-label="Fit" @click="fit">\
         <wp-icon name="fit"></wp-icon><span class="ui-button-label">Fit</span></button>\
-    </div>\
-    <div v-if="run" class="toolbar-group wps-chart-run" role="group" aria-label="Running chart">\
-      <span id="chart-run" role="status" :title="runTitle"><span class="wps-chart-run-dot" aria-hidden="true"></span>{{ runLabel }}</span>\
-      <button id="chart-unfollow" type="button" class="ui-button icon-only" aria-label="Stop following the chart"\
-        title="Stop following the chart, leaving it running" @click="unfollow"><wp-icon name="close"></wp-icon><span class="ui-button-label">Stop following</span></button>\
     </div>\
     <div class="toolbar-group" role="group" aria-label="Run controls">\
       <button id="toolbar-run" type="button" class="ui-button icon-only primary" :disabled="runDisabled" :title="startTitle"\

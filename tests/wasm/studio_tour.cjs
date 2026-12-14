@@ -10,9 +10,11 @@ const tour = require('../../web/vendor/studio/js/tour.js');
 const storage = require('../../web/vendor/studio/js/tour-storage.js');
 const root = path.join(__dirname, '../..');
 
-// Thirteen steps, the Network step only on a local Prolog Web; every icon is one Studio has.
-assert.equal(tour.stepsFor({localWeb: false}).length, 13);
-assert.equal(tour.stepsFor({localWeb: true}).length, 14);
+// Twenty-two steps, ten of them SXML Studio's for SXML mode, the Network step only on a
+// local Prolog Web; every icon is one Studio has.
+assert.equal(tour.stepsFor({localWeb: false}).length, 22);
+assert.equal(tour.stepsFor({localWeb: true}).length, 23);
+assert.equal(tour.steps.filter(step => step.mode === 'statechart').length, 10);
 assert.ok(tour.stepsFor({localWeb: true}).some(step => step.side === 'network'));
 const icons = fs.readFileSync(path.join(root, 'web/vendor/studio/js/components/icons.js'), 'utf8');
 for (const step of tour.steps) {
@@ -23,6 +25,8 @@ for (const step of tour.steps) {
 }
 assert.equal(tour.steps.filter(step => step.run).length, 1);
 assert.equal(tour.steps.filter(step => step.chart).length, 1);
+assert.deepEqual(tour.steps.filter(step => step.select || step.menu || step.sendEvent || step.stopChart).map(step => step.title),
+  ['Work directly in the diagram', 'Let the layout do the work', 'Inspect and edit a selection', 'Send events', 'Follow the trace', 'Stop the chart']);
 assert.deepEqual(tour.parts('{play} Run it, {stop} stop.'), [{icon: 'play'}, {text: ' Run it, '}, {icon: 'stop'}, {text: ' stop.'}]);
 
 // The card: centred without a target, beside it when there is room, on screen always.

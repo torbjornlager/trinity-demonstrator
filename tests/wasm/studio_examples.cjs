@@ -37,7 +37,7 @@ function instance(component, extra) {
 const ok = body => Promise.resolve({ok: true, json: async () => body, text: async () => body});
 
 async function main() {
-  // On a node: the index comes from /examples_index, and tutorials are node routes.
+  // On a node: the index comes from /examples_index; the tutorials are left out for now.
   let requested;
   let context = load({isStatic: false}, url => { requested = url; return ok(index); });
   let panel = instance(context.WPStudio.components.WpExamplesPanel);
@@ -50,7 +50,7 @@ async function main() {
   assert.ok(!prolog.examples.some(e => e.name === '21 model-actor.pl'), 'experimental examples stay hidden');
   assert.ok(sxml.examples.some(e => e.name === '02 spaghetti.xml'));
   assert.ok(!sxml.examples.some(e => e.name === '15 spawn-server.xml'));
-  assert.deepEqual(Array.from(panel.tutorials, t => t.href), ['/actor-profile-tutorial', '/actor-api-tutorial']);
+  assert.equal(panel.tutorials, undefined);
   assert.equal(panel.title(prolog.examples[0]), 'Open 01 queens.pl in the editor');
   // Only the mode's examples are listed, without their extensions.
   panel.mode = 'prolog';
@@ -59,12 +59,11 @@ async function main() {
   assert.deepEqual(Array.from(panel.shown, g => g.title), ['SXML code']);
   assert.deepEqual([panel.label(prolog.examples[0]), panel.label(sxml.examples[1])], ['01 queens', '02 spaghetti']);
 
-  // In the static build: the index file and tutorial pages come from the asset base.
+  // In the static build: the index file comes from the asset base.
   context = load({isStatic: true, asset: p => '/release/' + p}, url => { requested = url; return ok(index); });
   panel = instance(context.WPStudio.components.WpExamplesPanel);
   await panel.load();
   assert.equal(requested, '/release/examples_index.json');
-  assert.deepEqual(Array.from(panel.tutorials, t => t.href), ['/release/actor-profile-tutorial.html', '/release/actor-api-tutorial.html']);
 
   // A failed index is reported, and Retry loads it again.
   context = load({isStatic: false}, () => Promise.resolve({ok: false, status: 404, statusText: 'Not Found'}));
@@ -104,6 +103,6 @@ async function main() {
   assert.equal(await editor.openExample({name: 'x.pl', url: '/broken'}), false);
   assert.equal(editor.message, 'Could not load x.pl: 500 Oops');
 
-  console.log('Web Prolog Studio examples: index, curation, tutorials and opening examples check out');
+  console.log('Web Prolog Studio examples: index, curation and opening examples check out');
 }
 main().catch(error => { console.error(error); process.exit(1); });

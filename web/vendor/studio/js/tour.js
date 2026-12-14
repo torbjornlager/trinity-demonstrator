@@ -3,15 +3,20 @@
    Studio's js/studio-tour.js; the steps are Web Prolog Studio's own. A step
    says what to highlight (target, also, fallback) and how to arrange the page
    first (examples, view, side, shared, mode); run: true runs the open
-   program's first example query, chart: true opens an SXML example. In a
-   step's text, {name} is the icon of that name. */
+   program's first example query. The SXML steps follow SXML Studio's on its
+   Parallel example: chart opens the SXML example whose name starts so,
+   select selects the diagram's first state of a kind ('state', one without
+   children, or 'parallel'), menu opens a diagram toolbar panel, and
+   runChart, sendEvent and stopChart run the chart, send it its first
+   example event and stop it. In a step's text, {name} is the icon of that
+   name. */
 (function(root) {
   'use strict';
   var steps = [
     {title: 'Welcome to Web Prolog Studio', examples: true, view: 'split', side: 'runner',
       text: 'This tour uses a temporary copy of Studio, with an example open, to show its main features. Your own programs, including unsaved changes, stay untouched. Finish or skip to return to them.'},
     {title: 'Browse the examples', target: '#examples-panel', examples: true,
-      text: 'The Examples panel lists the examples of the mode you are in, Web Prolog or SXML; one click opens one in the editor. Tutorials open in a new tab. {panel-left} Examples at the top, or Show examples panel in {settings} Settings, shows or hides the panel.'},
+      text: 'The Examples panel lists the examples of the mode you are in, Web Prolog or SXML; one click opens one in the editor. {panel-left} Examples at the top, or Show examples panel in {settings} Settings, shows or hides the panel.'},
     {title: 'Open, create and save', target: '.source-toolbar [aria-label="Document actions"]', examples: false, view: 'split',
       text: '{folder} Open opens a document of your own, or an example from its Open example menu. {file-new} New starts an empty program, {download} Save saves it and {copy} Save as saves a copy. Unsaved work is recovered after a reload. An address ending in #06 opens example 06.'},
     {title: 'Write the program', target: '.source-pane .code-wrap', view: 'split',
@@ -32,8 +37,28 @@
       text: 'On a local Prolog Web, the Network tab shows its nodes, what they offer, and the messages between them as they happen.'},
     {title: 'Choose the node', target: '#node-menu', view: 'split', side: 'runner',
       text: 'The node the terminal runs on. Its menu says what the node offers and links to Studio on other nodes. The browser node runs SWI-Prolog in this page, with no server.'},
-    {title: 'Statecharts in SXML mode', target: '.wps-mode-tabs', also: '#chart', mode: 'statechart', chart: true, runChart: true, view: 'split', side: 'terminal',
-      text: 'The SXML tab holds a statechart document of its own, with its diagram where the terminal was. {play} Run, at the end of the diagram\'s toolbar, spawns the chart and the diagram follows it; the tour has run an example and sent it an event. Click a transition to send its event, or use the example queries above the terminal; {restart} restarts the chart and {stop} stops it. The Web Prolog tab brings the program back.'},
+    {title: 'Statecharts in SXML mode', target: '.wps-mode-tabs', also: '#chart', mode: 'statechart', chart: '06', view: 'split', side: 'terminal',
+      text: 'The SXML tab holds a statechart document of its own, with its diagram where the terminal was and the terminal in the side panel. The tour has opened the Parallel example. The Web Prolog tab brings the program back.'},
+    {title: 'Edit the SXML source', target: '.source-pane .CodeMirror', mode: 'statechart', view: 'split', side: 'terminal',
+      text: 'Edit the XML here and the diagram follows. Problems appear below the editor. {search} Find and replace searches the source; {format} Format XML tidies its indentation.'},
+    {title: 'Work directly in the diagram', target: '#chart .state-bar:not([hidden])', also: '#chart g.state.selected', fallback: '#chart',
+      mode: 'statechart', view: 'diagram', side: 'inspector', select: 'state',
+      text: 'A state is selected. From left to right, its toolbar lets you {plus} add a child state, {transition} create a transition to a new state, {connect} connect to an existing state, or {trash} delete the state. Double-click a state\'s name or a transition\'s label to edit it. The source follows every change, and {undo} Undo takes it back.'},
+    {title: 'Let the layout do the work', target: '#layout-popover', also: '.wps-diagram-layout', mode: 'statechart', view: 'diagram', side: 'inspector',
+      select: 'parallel', menu: 'layout',
+      text: '{flow-down} Direction and {hspace} {vspace} spacing tune the whole layout. {extras} Advanced layout, shown here, has settings for the whole diagram and, with a parallel state selected, the arrangement of its regions: stacked, side by side or following the chart. These change the diagram only, not what the chart does.'},
+    {title: 'Move around the chart', target: '.wps-diagram .chart-toolbar [aria-label="Zoom"]', also: '.wps-diagram-export', mode: 'statechart', view: 'diagram', side: 'inspector',
+      text: 'Drag the background to move the chart, or hold Space and drag anywhere. {minus} and {plus} zoom, and {fit} Fit brings the whole chart back into view. {download} Save diagram saves it as SVG for a vector image or PNG for viewing and sharing, with an optional transparent background.'},
+    {title: 'Inspect and edit a selection', target: '#inspector', mode: 'statechart', view: 'diagram', side: 'inspector', select: 'state',
+      text: 'The Inspector shows the selected state or transition. Edit its properties, actions and transitions here; the diagram and the source follow.'},
+    {title: 'Run, restart and stop', target: '.wps-diagram .chart-toolbar [aria-label="Run controls"]', mode: 'statechart', view: 'split', side: 'terminal', runChart: true,
+      text: '{play} Run spawns the chart in the terminal and lights its active states. The tour has run it, so the same button is now {restart} Restart, which halts the chart and starts afresh. {stop} Stop ends the run. While the chart runs, the diagram cannot be edited.'},
+    {title: 'Send events', target: '#chart-runner', also: '#chart', mode: 'statechart', view: 'split', side: 'terminal', runChart: true, sendEvent: true,
+      text: 'The chart\'s example queries, from the comment at the end of its source, are buttons above the terminal. The tour has sent the event e, and both regions moved on. A click on a transition in the diagram sends its event too, and the terminal takes any query.'},
+    {title: 'Follow the trace', target: '#logger', mode: 'statechart', view: 'split', side: 'logger', runChart: true, sendEvent: true,
+      text: 'With SXML trace among its filters, the Logger shows the chart\'s trace: the events it received, the transitions they fired and the states it is in.'},
+    {title: 'Stop the chart', target: '.wps-diagram .chart-toolbar [aria-label="Run controls"]', mode: 'statechart', view: 'split', side: 'terminal', stopChart: true,
+      text: '{stop} Stop has halted the chart: its states are no longer lit, and the diagram can be edited again. {play} Run starts a fresh run when you are ready.'},
     {title: 'Make the workspace yours', target: '#settings', mode: 'prolog', view: 'split', side: 'settings',
       text: '{settings} Settings shows or hides the Examples panel, adjusts the text size and weight and the code colouring, and chooses whether a program asks for input in a dialog. Your preferences are kept in this browser. The {help} Tour button at the top starts this tour again.'}
   ];

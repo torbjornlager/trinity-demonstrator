@@ -1,18 +1,14 @@
 /* Web Prolog Studio examples panel: the demonstrator's curated Web Prolog
    and SXML examples, from the node's examples index (or the static build's),
    those of the mode shown (as SXML Studio lists only its charts), named
-   without their extensions, and the tutorials for the node's profile. Studio runs against the browser
-   node, which is an ACTOR node, so every example is available. Tutorials open
-   in a new tab until Studio has a tutorial frame. */
+   without their extensions. Studio runs against the browser node, which is
+   an ACTOR node, so every example is available. The tutorials are left out
+   until Studio can show them beside the terminal, as the demonstrator does:
+   on their own, their example buttons do not run. */
 (function(root) {
   'use strict';
   var catalogue = root.WPClient && root.WPClient.examples;
   var PROFILE = 'actor';
-
-  function tutorialHref(path) {
-    var host = root.TrinityHost;
-    return host && host.isStatic ? host.asset(path.slice(1) + '.html') : path;
-  }
 
   root.WPStudio = root.WPStudio || {components: {}};
   root.WPStudio.components.WpExamplesPanel = {
@@ -37,14 +33,6 @@
       shown: function() {
         var mode = this.mode;
         return this.groups.filter(function(group) { return group.mode === mode; });
-      },
-      tutorials: function() {
-        var t = catalogue.tutorialsForProfile(PROFILE);
-        return [
-          {path: t.path, label: t.label},
-          {path: t.apiPath, label: t.apiLabel}
-        ].concat(t.behaviourPath ? [{path: t.behaviourPath, label: t.behaviourLabel}] : [])
-          .map(function(item) { return {href: tutorialHref(item.path), label: item.label}; });
       }
     },
     mounted: function() { this.load(); },
@@ -90,15 +78,6 @@
       </ul>\
     </section>\
   </template>\
-  <section class="wps-example-group" aria-labelledby="examples-tutorials">\
-    <h3 id="examples-tutorials">Tutorials</h3>\
-    <ul class="wps-example-list">\
-      <li v-for="tutorial in tutorials" :key="tutorial.href">\
-        <a :href="tutorial.href" target="_blank" rel="noopener" :title="tutorial.label + \' (opens in a new tab)\'">{{ tutorial.label }}<wp-icon name="open-external"></wp-icon></a>\
-      </li>\
-    </ul>\
-    <p class="hint">Tutorials open in a new tab for now.</p>\
-  </section>\
 </aside>'
   };
 }(typeof window !== 'undefined' ? window : this));

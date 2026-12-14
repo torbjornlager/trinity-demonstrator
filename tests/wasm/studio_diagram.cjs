@@ -68,7 +68,7 @@ assert.equal(d.run, null, 'a chart with other states is not followed');
 d.trace({text: 'configuration([idle])', pid: '1'});
 assert.equal(d.run, null, 'nor later: it was seen first with other states');
 d.trace({text: 'configuration([idle])', pid: '2'});
-assert.deepEqual([d.run.pid, plain(d.run.active), d.runLabel], ['2', ['idle'], 'In idle'], 'a new chart with these states is followed');
+assert.deepEqual([d.run.pid, plain(d.run.active)], ['2', ['idle']], 'a new chart with these states is followed');
 assert.deepEqual(plain(painted.pop()), [true, ['idle'], [], null]);
 d.trace({text: 'external_event(start)', pid: '2'});
 d.trace({text: 'transition(idle,[busy],[idle],[busy])', pid: '2'});
@@ -102,7 +102,7 @@ assert.deepEqual(plain(emitted.pop()), ['message', 'Unmatched event: nothing']);
 
 // A final state at the top ends the run: transitions are then only selected.
 d.trace({text: 'configuration([end])', pid: '2'});
-assert.deepEqual([d.run.done, d.runLabel], [true, 'Finished in end']);
+assert.deepEqual([d.run.done, plain(d.run.active)], [true, ['end']]);
 d.clicked(finish.key);
 assert.deepEqual(painted.pop(), ['select', finish.key]);
 d.unfollow();

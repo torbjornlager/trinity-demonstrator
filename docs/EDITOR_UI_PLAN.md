@@ -406,7 +406,7 @@ have no `statechart_spawn/2`. Tests: a new diagram unit test
 transitions with and without inspection, sending, a final state); the
 session tests check `onTrace`; the Chrome test, on the browser node, N3
 and N4, follows a chart spawned from the editor, sends `start` and `done`
-by clicking, and checks that a changed source and Stop following end it.
+by clicking, and checks that a changed source and Stop end it.
 
 **Slice 3 (done 9 December 2026).** The diagram is edited as in SXML
 Studio, with its code rewritten into the Studio's components: the diagram
@@ -440,7 +440,7 @@ Studio: Undo and Redo are in the source toolbar, for either document,
 because the diagram's pane is narrow beside the shared database (they are
 hidden in a source pane under 340px, where Ctrl or Command + Z remain, also
 in the diagram); while a chart is followed the diagram and the Inspector do
-not edit, as SXML Studio's do not while a chart runs, until Stop following;
+not edit, as SXML Studio's do not while a chart runs, until Stop;
 and SXML Studio's diagram style settings (colours and line widths) are not
 offered yet. Tests: the preferences test covers the Inspector tab and the
 diagram's settings; the Chrome test, on the browser node, the Inspector
@@ -505,7 +505,7 @@ new page; *manual* is a visual check by the user.
 | Editor | `src_text(<editor>)` placeholders | v1 | unit |
 | Editor | Predicate highlighting and code colouring | v1 | manual |
 | Editor | Studio document actions, recovery, find and replace | v1 | manual |
-| Tutorials | Tutorial frame and bridge | later; v1 links to the tutorial pages | — |
+| Tutorials | Tutorial frame and bridge | later; left out of v1 for now | — |
 | Terminal | Queries, `$Var` bindings, Next, Stop, Abort | v1 | unit, browser |
 | Terminal | Input prompts (terminal and dialog) | v1 | unit, browser |
 | Terminal | Streaming output, timing, answer and pid formatting | v1 | unit, browser |
@@ -625,9 +625,10 @@ Slices:
    `tools/test_open_exercises.py` now reads the curation there. Opening an
    example asks before replacing unsaved edits. The editor takes its kind from
    the extension: `.xml` and `.sxml` are SXML, source only, with the shared
-   `wb.sxmlCodeColoring` setting (None or XML). Tutorials open in a new tab
-   until Studio has a tutorial frame, because a tutorial page on its own has
-   no Load and Call bridge.
+   `wb.sxmlCodeColoring` setting (None or XML). Tutorials opened in a new tab;
+   since 14 December 2026 they are left out until Studio has a tutorial frame,
+   because a tutorial page on its own has no bridge and its example buttons
+   do not run.
 3. **Terminal (done 7 December 2026).** jquery.terminal in the Studio look,
    with Next, Stop, Abort, Clear and Restart, running queries on the browser
    node through the pinned runtime's session API in a Worker. The query loop
@@ -885,10 +886,14 @@ The third and fourth followed the same day:
 - **A guided tour**, as SXML Studio's: the header's Tour button, and the
   welcome screen's Take the tour, open a copy of Studio (`/studio?tour=demo`,
   with the page's node) in a frame over the page, where a card walks through
-  thirteen steps (fourteen on a local Prolog Web, with the Network tab):
-  examples, Open, the editor, the Runner, running its first query, the
-  terminal's buttons, the views, the shared database, the Logger, the node
-  menu, SXML mode with an SXML example, and Settings. The copy keeps its
+  22 steps (23 on a local Prolog Web, with the Network tab): examples,
+  Open, the editor, the Runner, running its first query, the terminal's
+  buttons, the views, the shared database, the Logger, the node menu, ten
+  SXML steps after SXML Studio's on its Parallel example (SXML mode, the
+  source, editing in the diagram with a state selected, layout with the
+  Advanced layout panel and a parallel state, moving around and saving the
+  diagram, the Inspector, Run and Restart, sending an event, the trace in
+  the Logger, and Stop), and Settings. The copy keeps its
   storage in memory (`web/vendor/studio/js/tour-storage.js`, loaded before
   anything else), starting with the visitor's appearance settings only, so
   the visitor's documents and layout are neither shown nor changed. The steps
@@ -935,10 +940,10 @@ The third and fourth followed the same day:
   as SXML Studio's icon pair: Run types the chart's own spawn query (or
   `statechart_spawn(Pid, [src_text(<editor>)])`) and the diagram follows the
   chart, and becomes Restart while it does (halt, then spawn again); Stop
-  halts it with `statechart_halt(Pid, _, 1)` unless it has finished, and
-  Stop following leaves it running. Zoom and Fit are icons, as there. Run says when the node
-  cannot run charts (not ACTOR). The tour's SXML step runs an example and
-  sends it its first event.
+  halts it with `statechart_halt(Pid, _, 1)` unless it has finished. The
+  chart's states show in the diagram and its trace in the Logger, so the
+  toolbar does not repeat them. Zoom and Fit are icons, as there. Run says
+  when the node cannot run charts (not ACTOR).
 
 Everything from the comparison with SXML Studio is now built.
 
@@ -1108,6 +1113,7 @@ decided; each is a potential addition.
 | 14 Dec 2026 | 6 | Each mode's own examples, named without extensions; a dialog for a program's questions, or the terminal alone, as Settings says |
 | 14 Dec 2026 | 6 | A status line that counts predicates and clauses, or states and transitions; Settings › Workspace › Show examples panel; Settings text that says what the font size reaches |
 | 14 Dec 2026 | 6 | Running a chart: the chart's Runner above the terminal, and Run and Stop in the diagram's toolbar |
+| 14 Dec 2026 | 6 | Ten SXML tour steps after SXML Studio's; no chart status in the diagram's toolbar; the tutorials left out of the Examples panel for now |
 
 ## Serving
 

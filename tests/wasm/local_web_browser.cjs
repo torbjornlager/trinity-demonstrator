@@ -575,7 +575,7 @@ async function studioTour(context, errors) {
   await studio.waitForSelector('#tour-demo-shell[open] iframe');
   const frame = await (await studio.$('#tour-demo-shell iframe')).contentFrame();
   await frame.waitForSelector('#studio-tour[open]', {timeout: 90000});
-  assert.equal(await frame.textContent('#tour-count'), 'Step 1 of 14');
+  assert.equal(await frame.textContent('#tour-count'), 'Step 1 of 23');
   for (let i = 1; i < 11; i++) {
     await frame.waitForFunction(() => !document.querySelector('#tour-next').disabled, null, {timeout: 60000});
     await frame.click('#tour-next');

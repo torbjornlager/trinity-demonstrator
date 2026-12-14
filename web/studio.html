@@ -871,7 +871,8 @@
           var chart = Promise.resolve();
           if (step.chart && !this.tourChart) {
             this.tourChart = this.examplesIndex().then(function(index) {
-              return index.statecharts[0] && self.openExample(index.statecharts[0]);
+              var example = index.statecharts.filter(function(e) { return e.name.indexOf(step.chart) === 0; })[0] || index.statecharts[0];
+              return example && self.openExample(example);
             });
             chart = this.tourChart;
           }
@@ -886,19 +887,33 @@
             self.refreshPanes();
             return frames();
           }).then(function() {
+            // The diagram's selection and panels, as the step shows them.
+            var diagram = self.$refs.diagram;
+            if (!isCurrent() || !diagram) return null;
+            diagram.showMenu(step.menu);
+            if (step.select && mode === "statechart") diagram.selectFirst(step.select);
+            return frames();
+          }).then(function() {
+            // Run the chart unless it runs already, and once send it its first example event.
+            var diagram = self.$refs.diagram;
+            if (!isCurrent() || !step.runChart || !diagram || diagram.run || self.chartRunBlocked) return null;
+            self.runChart();
+            return self.terminalSettles(30000);
+          }).then(function() {
             var events;
-            if (!isCurrent() || !step.runChart || self.tourChartRan || self.chartRunBlocked) return null;
-            // Run the chart, then send it its first example event.
-            self.tourChartRan = true;
+            if (!isCurrent() || !step.sendEvent || self.tourEventSent || !self.$refs.diagram || !self.$refs.diagram.run) return null;
             events = window.WPClient.programExamples.chartQueries(self.chartText).filter(function(item) {
               return /^\$\w+ ! [^,]+\.$/.test(item.query);
             });
-            self.runChart();
-            return self.terminalSettles(30000).then(function() {
-              if (!events.length || !isCurrent()) return null;
-              self.runQuery(events[0].query);
-              return self.terminalSettles(30000);
-            });
+            if (!events.length) return null;
+            self.tourEventSent = true;
+            self.runQuery(events[0].query);
+            return self.terminalSettles(30000);
+          }).then(function() {
+            var diagram = self.$refs.diagram;
+            if (!isCurrent() || !step.stopChart || !diagram || !diagram.run) return null;
+            diagram.stop();
+            return self.terminalSettles(30000);
           }).then(function() {
             var queries;
             if (!isCurrent() || !step.run || self.tourRan) return null;

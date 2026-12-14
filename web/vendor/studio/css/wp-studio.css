@@ -223,9 +223,6 @@ body.light .wps-terminal-host .terminal-output .wps-terminal-timing,body.light .
 .wps-mode-tabs .wps-mode-short{display:inline}
 }
 /* The chart the diagram follows: its configuration, in the running colour. */
-.wps-chart-run{display:inline-flex;align-items:center;gap:4px;min-width:0}
-.wps-diagram #chart-run{display:inline-flex;align-items:center;gap:6px;min-width:0;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--accent);font-size:calc(11px * var(--ui-font-scale,1))}
-.wps-chart-run-dot{flex:none;width:7px;height:7px;border-radius:50%;background:var(--active-stroke,var(--accent))}
 /* The diagram's layout panels: SXML Studio's spacing and Advanced layout
    popovers, opened below their buttons in the diagram's toolbar. */
 .wps-diagram-layout{position:relative}
