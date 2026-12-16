@@ -34,7 +34,7 @@ console.log('Discovery query names round-trip as Prolog atoms');
 // Exercise the real page's fetch/merge/render flow: one directory query
 // carrying the node-reported fields, then at most three concurrent
 // capability queries, with a warning when those cannot be fetched.
-async function checkCards(unavailable = false) {
+async function checkCards(unavailable = false, offline = false) {
   const nodes = {
     n0: ['SWI-Prolog', '10.1.19', '', 'relation'],
     n5: ['Trealla Prolog', '', 'Trealla <port>.', 'actor'],
@@ -44,9 +44,9 @@ async function checkCards(unavailable = false) {
   const elements = new Map();
   let inflight = 0, maximum = 0, directoryQueries = 0;
   // The page's globe and map are stubbed: only the register's data flow is under test.
-  const page = vm.createContext({URLSearchParams, HUB: '',
+  const page = vm.createContext({AbortController, setTimeout, clearTimeout, URLSearchParams, HUB: '', location: {origin:'https://hub.example'},
     locOf: () => ({lat: 0, lng: 0, place: 'Somewhere'}),
-    rebuildPlaces() {}, updateGlobe() {}, setDemo() {},
+    rebuildPlaces() {}, updateGlobe() {}, setDemo(on) { page.demoOn = on; },
     document: {getElementById(id) {
       if (!elements.has(id)) elements.set(id, {innerHTML:'', textContent:'', className:''});
       return elements.get(id);
@@ -58,6 +58,7 @@ async function checkCards(unavailable = false) {
       const goal = new URLSearchParams(url.split('?')[1]).get('goal');
       let data = [];
       if (goal.includes('node_directory_row')) {
+        if (offline) throw new Error("offline");
         directoryQueries++;
         assert.match(goal, /Implementation,Version,Description\)/);
         data = Object.entries(nodes).map(([Id, [impl, ver, desc, Profile]]) =>
@@ -65,8 +66,14 @@ async function checkCards(unavailable = false) {
             Url:"'https://" + Id + ".example'", LastSeen:0,
             Implementation:"'" + impl + "'", Version:'"' + ver + '"',
             Description:'"' + desc + '"'}));
+      } else if (goal.includes("node_provides(Id, 'human/1')")) {
+        data = [{Id: 'n5'}];
+      } else if (goal.includes("node_provides(Id, 'absent/1')")) {
+        data = [];
       } else if (unavailable) {
         return {ok:true, json:async () => ({type:'error', data:'unavailable'})};
+      } else if (goal.includes('node_provides(Id,Predicate)')) {
+        data = [{Id:'n5', Predicate:"'human/1'"}];
       }
       return {ok:true, json:async () => ({type:'success', data})};
     }});
@@ -74,16 +81,79 @@ async function checkCards(unavailable = false) {
   const scriptEnd = html.indexOf('// ---------------------------------------------------------------- add your node', scriptStart);
   assert.ok(scriptStart >= 0 && scriptEnd > scriptStart);
   vm.runInContext(html.slice(scriptStart, scriptEnd), page);
-  page.tick();
-  for (let i = 0; i < 20 && !page.lastFetch; i++)
-    await new Promise(resolve => setImmediate(resolve));
+  // This VM has no DOM tree. Browser tests cover keyed card updates and focus.
+  page.updateCards = html => { page.document.getElementById('cards').innerHTML = html; };
+  const el = id => elements.get(id);
+  await page.tick();
+  if (offline) {
+    assert.equal(page.MODE, 'snapshot');
+    assert.equal(page.demoOn, false);
+    assert.equal(page.ALL.length, page.SNAPSHOT.length);
+    assert.match(el('status').textContent, /last known/);
+    page.demoOn = true;
+    page.recompute();
+    page.render();
+    page.runOnHub();
+    assert.match(el('summary').innerHTML, /2 simulated/);
+    assert.doesNotMatch(el('run-result').innerHTML, /n8|n9/);
+    page.demoOn = false;
+    offline = false;
+    await page.tick();
+    assert.equal(page.MODE, 'live');
+    assert.equal(page.demoOn, false);
+    assert.equal(page.ALL.length, page.RAW.length);
+    page.demoOn = true;
+    await page.tick();
+    assert.match(el('status').textContent, /4 nodes shown, 3 up · 1 simulated/); // n9 is real here
+    return;
+  }
   assert.ok(page.lastFetch, 'directory polling did not finish');
   assert.equal(directoryQueries, 1);
   assert.ok(maximum <= 3, 'public query concurrency exceeded: ' + maximum);
   const alert = elements.get('alert').innerHTML;
-  if (unavailable) { assert.match(alert, /incomplete/i); return; }
+  if (unavailable) {
+    assert.match(alert, /incomplete/i);
+    page.FILTERS.capability = 'human/1';
+    page.render();
+    assert.match(el('catalogue').textContent, /Predicate list unavailable/);
+    assert.doesNotMatch(el('cards').innerHTML, /No nodes match/);
+    assert.match(el('status').textContent, /Matches unknown/);
+    await page.runOnHub();
+    await page.tick();
+    assert.equal(page.shown().length, 1);
+    assert.match(el('cards').innerHTML, /card-n5/);
+    page.FILTERS.capability = 'absent/1';
+    page.render();
+    assert.equal(page.confirmed, null);
+    await page.runOnHub();
+    assert.match(el('cards').innerHTML, /No nodes match/);
+    page.FILTERS.capability = 'counter';
+    page.render();
+    assert.match(el('catalogue').textContent, /Service list unavailable/);
+    page.FILTERS.capability = 'human/1';
+    unavailable = false;
+    await page.tick();
+    assert.equal(el('catalogue').textContent, '');
+    assert.equal(page.shown().length, 1);
+    return;
+  }
   assert.equal(alert, '');
   const card = id => page.nodeCard(page.ALL.find(r => r.id === id));
+  assert.match(card('n0'), /Show on globe/);
+  assert.match(card('n0'), /Shared DB ↗/);
+  assert.match(card('n0'), /Open Shell ↗/);
+  assert.doesNotMatch(card('n6'), /href=/);
+  page.FILTERS.capability = 'human';
+  page.render();
+  assert.match(el('suggestions').innerHTML, /human\/1/);
+  page.FILTERS.profileMin = 'relation';
+  page.FILTERS.auth = 'private';
+  page.render();
+  assert.equal(el('suggestions').innerHTML, '');
+  page.FILTERS.auth = '';
+  page.RAW[0].services = ['human'];
+  page.render();
+  assert.equal(el('suggestions').innerHTML, '');
   assert.ok(card('n0').includes('>SWI-Prolog 10.1.19</div>'));
   assert.ok(card('n0').includes('/call (advertised relations only)'));
   assert.ok(card('n5').includes('>Trealla Prolog</div>'));
@@ -95,5 +165,6 @@ async function checkCards(unavailable = false) {
 (async () => {
   await checkCards();
   await checkCards(true);
+  await checkCards(false, true);
   console.log('Discovery cards show only node-reported fields; query bounds pass');
 })().catch(error => { console.error(error); process.exitCode = 1; });
