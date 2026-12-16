@@ -29,7 +29,6 @@ its traffic to the home node and lets the pages of this machine read its
 :- use_module(library(json)).
 :- use_module(library(readutil)).
 :- use_module(local_web_traffic, []).
-:- use_module(local_web_datamodel, []).
 
 :- http_handler(root(studio), studio_page, [id(local_web_studio)]).
 

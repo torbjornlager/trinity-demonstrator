@@ -112,11 +112,12 @@
   // A session on the page's remote ACTOR node, over its /ws WebSocket. Error
   // texts use the short detail, the demonstrator's default, until Settings
   // has the error detail setting.
-  function actorNodeSession(onEvent, log, auth, onTrace) {
+  function actorNodeSession(onEvent, log, auth, onTrace, inspection) {
     var host = root.TrinityHost;
     var client = root.WPClient;
     return client.actorSession.create({
       url: host.websocket(),
+      statechartInspection: inspection,
       WebSocket: root.WebSocket,
       onDisconnect: function() { onEvent({type: 'disconnected'}); },
       onEvent: onEvent,
@@ -198,7 +199,7 @@
     if (node.browser) return function(onEvent, sharedDb) { return browserNodeSession(onEvent, log, sharedDb, onTrace); };
     if (node.transport === 'isotope') return function(onEvent) { return isotopeNodeSession(onEvent, log, onUnauthorized, onTrace); };
     if (node.transport === 'stateless') return function() { return isobaseNodeSession(log, node.profile, onUnauthorized); };
-    return function(onEvent) { return actorNodeSession(onEvent, log, node.auth, onTrace); };
+    return function(onEvent) { return actorNodeSession(onEvent, log, node.auth, onTrace, node.statechartInspection); };
   }
 
   var PROFILE_MODES = ['actor', 'isotope', 'stateless'];
@@ -507,13 +508,7 @@
           restoreGoal: function(goal) {
             if (!self.term.get_command()) self.term.set_command(goal);
           },
-          chart: self.chart ? function() {
-            var doc = self.chart();
-            if (!node.browser && host.localWebHub && doc && /<datamodel[\s>]/.test(doc.text)) {
-              return Object.assign({}, doc, {text: doc.text + '\n<!--trinity:inspect-datamodel-->'});
-            }
-            return doc;
-          } : null,
+          chart: self.chart ? function() { return self.chart(); } : null,
           sharedDb: function() { return node.browser ? self.sharedDb : null; },
           createSession: sessionFactory(node, log, function() { self.$emit('unauthorized'); },
             function(text, pid) { self.$emit('statechart-trace', {text: text, pid: pid === undefined || pid === null ? null : String(pid)}); }),

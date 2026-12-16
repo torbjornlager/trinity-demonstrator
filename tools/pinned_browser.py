@@ -9,10 +9,15 @@ BASE=ROOT/'.trinity/browser-runtime'
 def git(root,*args):return subprocess.check_output(['git','-C',str(root),*args],text=True,stderr=subprocess.PIPE).strip()
 def validate_schema(directory,manifest,native=None):
     pin=json.loads((ROOT/'dependencies/swi-prolog-node.json').read_text())
+    # The manifest pins the browser's own upstream schema revision. A newer
+    # native runtime is compatible only when its schema is byte-identical.
+    upstream=json.loads((directory/'dependencies/native-schema.json').read_text())
     schema=manifest['schema']
-    if (schema['repository'],schema['revision'],schema['path'])!=(pin['repository'],pin['revision'],'prolog/web_prolog/wasm/sxml_schema.pl'):
+    if (schema['repository'],schema['revision'],schema['path'])!=(pin['repository'],upstream['revision'],'prolog/web_prolog/wasm/sxml_schema.pl'):
         raise ValueError('browser schema provenance differs from native dependency pin')
     digest=schema['sha256']
+    if digest!=upstream['schema_sha256'] or upstream['repository']!=pin['repository']:
+        raise ValueError('browser schema digest or repository differs from packaged upstream record')
     for path in [directory/'web/wasm/sxml_schema.pl',directory/'third_party/sxml_schema.pl']:
         if hashlib.sha256(path.read_bytes()).hexdigest()!=digest:
             raise ValueError('browser schema digest differs from schema record')
@@ -64,7 +69,6 @@ def install(source=None,native=None):
         if git(source,'rev-parse','HEAD')!=pin['revision'] or git(source,'status','--porcelain','--untracked-files=all'):raise ValueError('browser checkout differs from exact clean dependency pin')
         directory.parent.mkdir(parents=True,exist_ok=True)
         cmd=[sys.executable,str(source/'tools/package_runtime.py'),'--output',str(directory)]
-        if native:cmd+=['--native-root',str(native)]
         subprocess.run(cmd,check=True,stdout=subprocess.PIPE)
     manifest=validate_package(directory)
     if native:validate_schema(directory,manifest,native)

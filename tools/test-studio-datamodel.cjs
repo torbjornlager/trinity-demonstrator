@@ -11,6 +11,15 @@ const { chromium } = require('playwright');
     await page.addInitScript(() => {
       if (location.protocol === 'http:') localStorage.setItem('wps.welcomeDismissed','1');
     });
+    let sent, frames, inspectionRequests;
+    page.on('websocket', socket => {
+      if (!socket.url().endsWith('/ws')) return;
+      socket.on('framesent', f => sent.push(JSON.parse(f.payload)));
+      socket.on('framereceived', f => frames.push(JSON.parse(f.payload)));
+    });
+    page.on('request', r => {
+      if (new URL(r.url()).pathname === '/statechart_inspection') inspectionRequests.push(r);
+    });
     const run = async text => {
       await page.waitForFunction(() => document.querySelector(".wps-terminal-host .cmd-prompt")?.textContent.includes("?-"));
       await page.click('#terminal-queries');
@@ -20,6 +29,7 @@ const { chromium } = require('playwright');
     for (const mode of ['', '?node=swi-wasm']) {
       for (const id of ['08','09']) {
         await page.goto('about:blank');
+        sent = []; frames = []; inspectionRequests = [];
         await page.goto('http://localhost:' + (process.env.STUDIO_PORT || 3061) + '/studio' + mode + '#sxml-' + id);
         await note.waitFor();
         await run('statechart_spawn');
@@ -35,7 +45,23 @@ const { chromium } = require('playwright');
         const lines = await note.locator('div').allTextContents();
         assert.deepEqual(lines.map(s=>s.trim()).filter(Boolean),expected);
         assert.doesNotMatch(await page.innerText('#logger'),/datamodel_snapshot/);
-        console.log(mode || 'native',id,'final datamodel OK');
+        if (!mode.includes('swi-wasm')) {
+          const spawn = sent.find(m => m.command === 'toplevel_spawn');
+          assert.equal(spawn.statechart_inspection, true);
+          assert.equal(spawn.inspection_transport, undefined);
+          assert.doesNotMatch(JSON.stringify(sent), /trinity:inspect-datamodel/);
+          const isSnapshot = m => m.type === 'statechart_trace' && m.data.startsWith('datamodel_snapshot(');
+          assert.equal(inspectionRequests.length, 0);
+          const snapshots = frames.filter(isSnapshot);
+          for (const name of ['guard_result', 'transition_fired', 'macrostep_complete']) {
+            assert.ok(frames.some(m => m.type === 'statechart_trace' && m.data.startsWith(name)), name);
+          }
+          assert.equal(snapshots.length, id === '08' ? 4 : 9);
+          assert.ok(snapshots[0].pid);
+          assert.ok(snapshots.every(s => s.pid === snapshots[0].pid));
+          assert.ok(frames.some(s => s.type === 'statechart_trace' && s.pid === snapshots[0].pid && s.data.startsWith('configuration(')));
+        }
+        console.log(mode || 'native WebSocket',id,'final datamodel OK');
       }
     }
   } finally { await browser.close(); }

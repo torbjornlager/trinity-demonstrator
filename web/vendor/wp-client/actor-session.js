@@ -160,7 +160,9 @@
           current.reject = reject;
         });
         spawn = current;
-        send({command: 'toplevel_spawn', options: methods.toplevelSpawnOptionsText(source, true)});
+        var command = {command: 'toplevel_spawn', options: methods.toplevelSpawnOptionsText(source, true)};
+        if (options.statechartInspection) command.statechart_inspection = true;
+        send(command);
         current.timer = setTimer(function() {
           current.timer = null;
           if (spawn === current) spawn = null;
