@@ -1,0 +1,171 @@
+<!-- Generated from docs/STUDIO_EXAMPLES.md by tools/build_studio_help.py -->
+<h1 id="help-examples-to-try-in-trinity-studio">Examples to try in Trinity Studio</h1>
+<p>Choose <strong>Prolog</strong> or <strong>Statechart</strong>, then <strong>Open → Open example</strong>. Choose a query from <strong>?-</strong> in the Terminal to run it immediately. Use <strong>H</strong> to recall a query for editing. The links below open the source files.</p>
+<h2 id="help-prolog">Prolog</h2>
+<p>For actors, use the browser node or an ACTOR node. For examples that call public nodes, check the addresses in the source before running them.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Example</th>
+<th>What to try</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><a href="../../../examples/actors/01%20queens.pl">01 queens</a></td>
+<td>Find a board with eight queens. Compare two answers with <strong>Next</strong>. Each number is a column, one per row.</td>
+</tr>
+<tr class="even">
+<td><a href="../../../examples/actors/02%20grammar.pl">02 grammar</a></td>
+<td>Who has the telescope? Use <strong>Next</strong> to see a second parse. The second query generates sentences.</td>
+</tr>
+<tr class="odd">
+<td><a href="../../../examples/actors/03%20expert-system.pl">03 expert-system</a></td>
+<td>Answer the three questions with <code>yes.</code> in the Terminal to prove that Tweety is a good pet.</td>
+</tr>
+<tr class="even">
+<td><a href="../../../examples/actors/04%20count_server.pl">04 count_server</a></td>
+<td>Request two counts from the same actor. See <a href="#help-restarting-a-counter">Restarting a counter</a> below.</td>
+</tr>
+<tr class="odd">
+<td><a href="../../../examples/actors/05%20fridge.pl">05 fridge</a></td>
+<td>Store milk and meat, then take the meat twice. Expect <code>ok(meat)</code> followed by <code>not_found</code>. Send <code>terminate</code> last.</td>
+</tr>
+<tr class="even">
+<td><a href="../../../examples/actors/06%20ping-pong.pl">06 ping-pong</a></td>
+<td>Run <code>ping_pong.</code> once. Count three exchanges. The two finishing messages can arrive in either order.</td>
+</tr>
+<tr class="odd">
+<td><a href="../../../examples/actors/07%20selective-receive.pl">07 selective-receive</a></td>
+<td>Compare the two greetings. The guard binds a husband for xantippa. In the first self-message query, Alice is greeted before Bob’s earlier goodbye is handled.</td>
+</tr>
+<tr class="even">
+<td><a href="../../../examples/actors/08%20priority_queue.pl">08 priority_queue</a></td>
+<td>Send four messages, then run <code>important(Messages).</code> Expect <code>[high,high,low,low]</code> as the guard leaves low priorities for later.</td>
+</tr>
+<tr class="odd">
+<td><a href="../../../examples/actors/09%20alarm.pl">09 alarm</a></td>
+<td>Cancel the first ring within five seconds. Schedule the second and look for the printed message after two seconds. Send <code>stop</code>.</td>
+</tr>
+<tr class="even">
+<td><a href="../../../examples/actors/10%20links.pl">10 links</a></td>
+<td>Compare <code>actors(Alive).</code> before and after the root exits. Which linked actors disappear?</td>
+</tr>
+<tr class="odd">
+<td><a href="../../../examples/actors/11%20ring.pl">11 ring</a></td>
+<td>Compare the two timings. The queries change both the number of actors and the number of trips around the ring.</td>
+</tr>
+<tr class="even">
+<td><a href="../../../examples/actors/12%20dining_philosophers.pl">12 dining_philosophers</a></td>
+<td>Run <code>dining.</code> and follow the waiter’s decisions. Which philosophers can eat together without sharing a fork?</td>
+</tr>
+<tr class="odd">
+<td><a href="../../../examples/actors/13%20parallel.pl">13 parallel</a></td>
+<td>Compare success, failure and an exception in the first three queries. In the race, the shorter sleep wins with <code>X = b</code>.</td>
+</tr>
+<tr class="even">
+<td><a href="../../../examples/actors/14%20backtracking.pl">14 backtracking</a></td>
+<td>Use <code>flush.</code> to inspect replies between sends. Here <code>$Pid ! next.</code> asks a separate actor for another answer.</td>
+</tr>
+<tr class="odd">
+<td><a href="../../../examples/actors/15%20simple_toplevel.pl">15 simple_toplevel</a></td>
+<td>Start the toplevel, call <code>member/2</code>, request another solution and stop the search. Look for <code>a</code> followed by <code>b</code>.</td>
+</tr>
+<tr class="even">
+<td><a href="../../../examples/actors/16%20fridge_server.pl">16 fridge_server</a></td>
+<td>Start the supervisor. Compare the direct reply for milk with the promise reference for meat.</td>
+</tr>
+<tr class="odd">
+<td><a href="../../../examples/actors/17%20rpc.pl">17 rpc</a></td>
+<td><strong>Remote.</strong> Ask the public node for members of <code>[a,b,c]</code>. Use <strong>Next</strong> to request another answer.</td>
+</tr>
+<tr class="even">
+<td><a href="../../../examples/actors/18%20proof-trees.pl">18 proof-trees</a></td>
+<td>Compare <code>mortal(Who).</code> with the proof returned by the second query. The last query calls public nodes n3 and n4.</td>
+</tr>
+<tr class="odd">
+<td><a href="../../../examples/actors/19%20promise-and-yield.pl">19 promise-and-yield</a></td>
+<td><strong>Remote.</strong> In the second query, compare the initial timeout with the answer collected later by <code>yield/2</code>.</td>
+</tr>
+<tr class="even">
+<td><a href="../../../examples/actors/20%20expert-system-agent.pl">20 expert-system-agent</a></td>
+<td>Run the simulation twice. A simulated user answers at random. Compare with 03, where you answer yourself.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="help-restarting-a-counter">Restarting a counter</h3>
+<ol>
+<li>Open <strong>04 count_server</strong>. Choose the spawn query. Studio remembers the returned actor identifier as <code>$Pid</code>.</li>
+<li>Choose the query beginning with <code>self(Me)</code> twice. Expect <code>N = 1</code> and then <code>N = 2</code>. The actor carries its new count into the next call.</li>
+<li>Choose <code>$Pid ! stop.</code> to end the actor. The identifier still refers to that actor. Choose the spawn query again before requesting a count. The new counter’s first reply is <code>N = 1</code>.</li>
+</ol>
+<p>If you already requested a count after sending <code>stop</code>, the query is waiting in <code>receive/1</code>. Click <strong>Abort</strong>, spawn again and retry. The toolbar’s <strong>Stop</strong> ends a search for further Prolog solutions. It sends no message to the counter.</p>
+<p>A successful spawn tells you an actor started. Its work can continue after the answer appears. In <strong>06 ping-pong</strong>, look for the actors’ own finishing messages to tell when both have finished.</p>
+<h2 id="help-statecharts">Statecharts</h2>
+<p>Use the browser node or an ACTOR node with statechart support. Choose <strong>statechart_spawn</strong> in <strong>?-</strong> first. Then use the same menu to send events. Follow the highlighted states in the Chart and open <strong>Logger → SXML trace</strong> for transitions that happen too quickly to see. If the chart finishes, spawn again to try another path.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Example</th>
+<th>What to try</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><a href="../../../examples/statecharts/01%20pause-and-resume.xml">01 pause-and-resume</a></td>
+<td>Send <code>play</code>, <code>pause</code>, then <code>resume</code>. Does history restore <code>s2</code>? Try again after <code>reset</code>.</td>
+</tr>
+<tr class="even">
+<td><a href="../../../examples/statecharts/02%20spaghetti.xml">02 spaghetti</a></td>
+<td>Send <code>g</code> then <code>h</code> to reach the final state. Compare with sending <code>g</code> twice on a fresh run.</td>
+</tr>
+<tr class="odd">
+<td><a href="../../../examples/statecharts/03%20emotions.xml">03 emotions</a></td>
+<td>Send <code>e</code> and look for changes in three regions. Which regions react to <code>d</code>?</td>
+</tr>
+<tr class="even">
+<td><a href="../../../examples/statecharts/04%20clock.xml">04 clock</a></td>
+<td>Watch the timed changes and follow the internal tick event to its listener. Use <strong>Halt</strong> to finish.</td>
+</tr>
+<tr class="odd">
+<td><a href="../../../examples/statecharts/05%20pingpong.xml">05 pingpong</a></td>
+<td>Compare the internal events of two parallel regions with the messages of two actors in Prolog 06. Use <strong>Halt</strong> to finish.</td>
+</tr>
+<tr class="even">
+<td><a href="../../../examples/statecharts/06%20parallel.xml">06 parallel</a></td>
+<td>Send <code>e</code> three times. Both regions must finish before the parent completes.</td>
+</tr>
+<tr class="odd">
+<td><a href="../../../examples/statecharts/07%20deferred-events.xml">07 deferred-events</a></td>
+<td>Send open and close commands before <code>initialised</code>. Check the replay order and ask for status.</td>
+</tr>
+<tr class="even">
+<td><a href="../../../examples/statecharts/08%20closure.xml">08 closure</a></td>
+<td>Find <code>p(a,d)</code> in the closure. Which shorter links establish it?</td>
+</tr>
+<tr class="odd">
+<td><a href="../../../examples/statecharts/09%20gcd.xml">09 gcd</a></td>
+<td>Send the supplied list of integers and check that their greatest common divisor is 5.</td>
+</tr>
+<tr class="even">
+<td><a href="../../../examples/statecharts/10%20shared-database.xml">10 shared-database</a></td>
+<td>Check <strong>Shared DB</strong> for <code>shared_fact/1</code> and <code>shared_transition_enabled/0</code>. Look for the chart’s local label in the output.</td>
+</tr>
+<tr class="odd">
+<td><a href="../../../examples/statecharts/11%20boxshop-1.xml">11 boxshop-1</a></td>
+<td>Order a red box, then specify a small box. Look for the combined order.</td>
+</tr>
+<tr class="even">
+<td><a href="../../../examples/statecharts/12%20boxshop-2.xml">12 boxshop-2</a></td>
+<td>Supply red and small using the two <code>says</code> events. On a fresh run let a question time out.</td>
+</tr>
+<tr class="odd">
+<td><a href="../../../examples/statecharts/13%20spawn-actor.xml">13 spawn-actor</a></td>
+<td>Watch the chart receive replies from a Prolog actor. Use <strong>Halt</strong> to finish.</td>
+</tr>
+<tr class="even">
+<td><a href="../../../examples/statecharts/14%20spawn-toplevel.xml">14 spawn-toplevel</a></td>
+<td>Follow the answers to <code>q(X)</code>. The chart asks the toplevel for the next solution automatically.</td>
+</tr>
+</tbody>
+</table>

@@ -1,19 +1,10 @@
 <!--
+Greatest common divisor by Euclid's subtractive algorithm.
 
-    Greatest common divisor by Euclid's subtractive algorithm.
-
-    A computation expressed as a statechart. The <datamodel> declares a
-    dynamic int/1 relation; the event integers(List) seeds it with a set
-    of numbers. In the `run` state, an eventless transition repeatedly
-    finds two stored numbers where one is larger and replaces the larger
-    by their difference. When no such pair remains, a single value is
-    left: the GCD of the whole set, which the last transition prints.
-    Like the closure example, it drives itself forward with guarded
-    eventless transitions over the Prolog database.
-
-    Run the chart and send it events with the example queries below.
-    Keep the Logger open and SXML trace selected.
-
+Choose statechart_spawn from the Terminal’s ?- menu.
+Send integers([25, 10, 15, 30]). Look for 5 in the Terminal.
+Follow the trace to see how repeated subtraction finds the
+greatest common divisor.
 -->
 
 <statechart version="0.2" initial="init">

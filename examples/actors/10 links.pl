@@ -1,23 +1,23 @@
-%%  root/0, child/0, grandchild/0
+%% root/0, child/0, grandchild/0
 %
-%   Lifetime dependence between actors. A spawned actor is, by default,
-%   LINKED to its parent (link(true)): when the parent terminates -- for
-%   whatever reason -- its children are terminated too, transitively down
-%   the whole subtree. The dependence is one-way: a child's death never
-%   affects its parent. Passing link(false) detaches a child, leaving a
-%   long-lived, unparented actor that no parent teardown will reclaim.
+% Lifetime dependence between actors. A spawned actor is, by default,
+% LINKED to its parent (link(true)): when the parent terminates -- for
+% whatever reason -- its children are terminated too, transitively down
+% the whole subtree. The dependence is one-way: a child's death never
+% affects its parent. Passing link(false) detaches a child, leaving a
+% long-lived, unparented actor that no parent teardown will reclaim.
 %
-%   This is a deliberate departure from Erlang, whose links are symmetric
-%   and off by default. Web Prolog builds a one-way parent-owns-child
-%   dependence into spawn and makes it the default.
+% This is a deliberate departure from Erlang, whose links are symmetric
+% and off by default. Web Prolog builds a one-way parent-owns-child
+% dependence into spawn and makes it the default.
 %
-%   root/0 spawns a child and blocks; the child spawns a grandchild and
-%   blocks; the grandchild just blocks. The only structure is the spawn
-%   hierarchy itself. (Each inner spawn ships the code it needs onward
-%   with src_predicates, since a public node does not let one actor's
-%   predicates cross into another implicitly.)
+% root/0 spawns a child and blocks; the child spawns a grandchild and
+% blocks; the grandchild just blocks. The only structure is the spawn
+% hierarchy itself. (Each inner spawn ships the code it needs onward
+% with src_predicates, since a public node does not let one actor's
+% predicates cross into another implicitly.)
 %
-%	@author Adapted from an example in the Web Prolog book.
+% @author Adapted from an example in the Web Prolog book.
 
 root :-
     spawn(child, _, [

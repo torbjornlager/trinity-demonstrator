@@ -1,19 +1,9 @@
 <!--
+Spaghetti: transition selection in a deeply nested chart.
 
-    Spaghetti: transition selection in a deeply nested chart.
-
-    A deliberately tangled hierarchy (the classic statechart torture
-    test), with states nested three deep and transitions on the events a
-    through h criss-crossing between levels. Its purpose is to exercise
-    the rules that decide, for a given event, which transition fires and
-    exactly which states are exited and entered on the way. Send the
-    events in different orders and follow the trace as the active
-    configuration moves through the tree; event h reaches the final
-    state f.
-
-    Run the chart and send it events with the example queries below.
-    Keep the Logger open and SXML trace selected.
-
+Choose statechart_spawn from the Terminal’s ?- menu.
+From s11, send g to reach s211. Then send h to finish in f. Spawn
+again and try g twice. Which transition handles the second g?
 -->
 
 <statechart version="0.2" initial="s0">

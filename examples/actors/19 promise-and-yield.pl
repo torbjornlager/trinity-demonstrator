@@ -1,27 +1,27 @@
-%%  Asynchronous remote calls with promise/3-4 and yield/2-3.
+%% Asynchronous remote calls with promise/3-4 and yield/2-3.
 %
-%   The ASYNCHRONOUS counterpart to rpc/2-3. Where rpc/2-3 blocks until
-%   the remote node answers, promise/3-4 only STARTS the remote work and
-%   returns a reference immediately; the caller collects the answer later
-%   with yield/2-3. In between, it is free to do other things -- including
-%   launching more remote calls.
+% The ASYNCHRONOUS counterpart to rpc/2-3. Where rpc/2-3 blocks until
+% the remote node answers, promise/3-4 only STARTS the remote work and
+% returns a reference immediately; the caller collects the answer later
+% with yield/2-3. In between, it is free to do other things -- including
+% launching more remote calls.
 %
-%   That is what makes concurrency across nodes practical. asynch_test_3
-%   fires two promises at two different nodes and only then yields both,
-%   so the two remote computations overlap and the pair finishes in about
-%   the time of one rather than their sum (each is padded with an
-%   artificial delay to make this visible). yield/2-3 accepts the same
-%   waiting controls as receive -- asynch_test_2 returns an explicit timeout
-%   result if the answer is slow -- and promise/3-4 accepts the same
-%   code-shipping
-%   options as rpc, plus template/1 to say which term to bring back and
-%   offset/1 and limit/1 to slice the remote solution stream
-%   (asynch_test_4).
+% That is what makes concurrency across nodes practical. asynch_test_3
+% fires two promises at two different nodes and only then yields both,
+% so the two remote computations overlap and the pair finishes in about
+% the time of one rather than their sum (each is padded with an
+% artificial delay to make this visible). yield/2-3 accepts the same
+% waiting controls as receive -- asynch_test_2 returns an explicit timeout
+% result if the answer is slow -- and promise/3-4 accepts the same
+% code-shipping
+% options as rpc, plus template/1 to say which term to bring back and
+% offset/1 and limit/1 to slice the remote solution stream
+% (asynch_test_4).
 %
-%   The transport is stateless HTTP: no long-lived connection is held
-%   open between starting a call and collecting its result.
+% The transport is stateless HTTP: no long-lived connection is held
+% open between starting a call and collecting its result.
 %
-%	@author Asynchronous RPC examples, in Web Prolog.
+% @author Asynchronous RPC examples, in Web Prolog.
 
 
 asynch_test_1(Answer) :-

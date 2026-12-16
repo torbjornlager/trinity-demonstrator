@@ -1,18 +1,16 @@
 <!--
 
-    Pause and resume: hierarchy and history states.
+Pause and resume: hierarchy and history states.
 
-    A compound state can remember which of its substates was active when
-    it was last exited, and return there later. The `play` region cycles
-    between s1 and s2 on the `play` and `reset` events. A `pause` event
-    leaves that region for `interrupted`; `resume` goes to the history
-    state `h`, which restores whichever of s1 or s2 was active when the
-    pause happened, instead of starting over at s1. The `stop` event runs
-    the whole machine to its final state. Watch the trace to see the
-    remembered substate come back on resume.
+Open ?- in the Terminal and choose statechart_spawn. Find the
+highlighted state s1. Follow the play arrow. Where will it lead?
 
-    Run the chart and send it events with the example queries below.
-    Keep the Logger open and SXML trace selected.
+Choose $Pid ! play. from ?- and look for s2. Now send pause.
+Will resume take you back to s1 or s2? Send it and check the
+highlighted state and the SXML trace in the Logger.
+
+H remembers which substate of play was active just before pause.
+Try reset, then pause and resume again. What changed?
 
 -->
 

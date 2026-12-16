@@ -1,16 +1,10 @@
 <!--
+Ping-pong between two parallel regions.
 
-    Ping-pong between two parallel regions.
-
-    Two orthogonal regions, Pinger and Ponger, rally by raising internal
-    events. Pinger waits one second, prints Ping and raises ping; Ponger
-    then waits one second, prints Pong and raises pong. The timers yield
-    between volleys, so startup returns and halt remains available in a
-    browser worker as well as on a native node. No outside input is needed.
-
-    Run the chart with the example queries below.
-    Keep the Logger open and SXML trace selected.
-
+Choose statechart_spawn from the Terminal’s ?- menu.
+Watch Pinger and Ponger trade internal events in two parallel
+regions of one chart. Compare this with the two actors in Prolog
+example 06. Use Halt to finish.
 -->
 
 <statechart version="0.2" initial="Start">

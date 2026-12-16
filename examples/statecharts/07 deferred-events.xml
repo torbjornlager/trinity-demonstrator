@@ -1,19 +1,10 @@
 <!--
+Deferred events: postponing what a state cannot yet handle.
 
-    Deferred events: postponing what a state cannot yet handle.
-
-    A state can mark certain events to be kept for later rather than
-    dropped. In the initialising state, command/1 events match <defer>,
-    so any that arrive are held in arrival order instead of being
-    discarded. The initialised event then moves the chart to the ready
-    state, where the deferred commands are re-offered, and handled,
-    before any newer external event is accepted. Send two command/1
-    events first, then initialised, and watch the held commands run in
-    the order they came in.
-
-    Run the chart and send it events with the example queries below.
-    Keep the Logger open and SXML trace selected.
-
+Choose statechart_spawn from the Terminal’s ?- menu.
+Send command(open) and command(close) before initialised. Watch
+the commands wait, then send initialised to replay them in order.
+Send command(status) to check the result.
 -->
 
 <statechart version="0.2" initial="initialising">

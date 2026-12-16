@@ -1,30 +1,30 @@
-%%  fridge_server.pl
+%% fridge_server.pl
 %
-%   Where the count server and the fridge wrote their receive loops and
-%   client protocols by hand, this example uses REUSABLE BEHAVIOURS: the
-%   generic server (server_actor.pl) supplies the loop and the
-%   synchronous call/reply machinery, and a supervisor (supervisor_actor.pl)
-%   restarts the server if it crashes. You provide only the callback that
-%   maps a request and old state to a response and new state -- the same
-%   role fridge/1 played, now factored out.
+% Where the count server and the fridge wrote their receive loops and
+% client protocols by hand, this example uses REUSABLE BEHAVIOURS: the
+% generic server (server_actor.pl) supplies the loop and the
+% synchronous call/reply machinery, and a supervisor (supervisor_actor.pl)
+% restarts the server if it crashes. You provide only the callback that
+% maps a request and old state to a response and new state -- the same
+% role fridge/1 played, now factored out.
 %
-%   A single-node demonstration of that generic server behaviour
-%   supervised by supervisor_actor.pl. All queries in the <examples>
-%   block are intended to be run from one toplevel, on whichever node the
-%   file has been loaded into.
+% A single-node demonstration of that generic server behaviour
+% supervised by supervisor_actor.pl. All queries in the <examples>
+% block are intended to be run from one toplevel, on whichever node the
+% file has been loaded into.
 %
-%   Two callback predicates are provided:
+% Two callback predicates are provided:
 %
-%     - fridge/4   -- original implementation; crashes on unknown
-%                     requests.
-%     - fridge2/4  -- defensive replacement; same state shape and same
-%                     behaviour for valid requests, plus a catch-all
-%                     clause that returns an error response instead of
-%                     crashing.
+% - fridge/4   -- original implementation; crashes on unknown
+% requests.
+% - fridge2/4  -- defensive replacement; same state shape and same
+% behaviour for valid requests, plus a catch-all
+% clause that returns an error response instead of
+% crashing.
 %
-%   The example shows fail-fast crash + supervisor recovery with the
-%   original fridge/4, then hot-upgrades the running server to
-%   fridge2/4 to make the bug go away without losing state.
+% The example shows fail-fast crash + supervisor recovery with the
+% original fridge/4, then hot-upgrades the running server to
+% fridge2/4 to make the bug go away without losing state.
 
 %%  fridge(+Request, +OldState, -Response, -NewState)
 %

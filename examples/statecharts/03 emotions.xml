@@ -1,19 +1,10 @@
 <!--
+Emotions: orthogonal (parallel) regions reacting together.
 
-    Emotions: orthogonal (parallel) regions reacting together.
-
-    An agent's inner state is split into regions that are all active at
-    once. Two emotion dimensions run in parallel (anger/fear and
-    anticipation/surprise), alongside a behavior region (attacking or
-    fleeing). Because the regions are orthogonal, one event is offered to
-    all of them at the same time: sending `e` can advance every region at
-    once, while `d` and `f` move individual regions back. This is how a
-    statechart captures several independent aspects of one actor without
-    a combinatorial explosion of states.
-
-    Run the chart and send it events with the example queries below.
-    Keep the Logger open and SXML trace selected.
-
+Choose statechart_spawn from the Terminal’s ?- menu.
+Send e once. Watch anger change to fear, anticipation to surprise
+and attacking to fleeing. Compare the regions that respond to d
+and f.
 -->
 
 <statechart version="0.2" initial="agent">

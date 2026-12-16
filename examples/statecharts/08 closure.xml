@@ -1,21 +1,10 @@
 <!--
+Transitive closure with eventless transitions.
 
-    Transitive closure with eventless transitions.
-
-    A chart can compute, not only react. The <datamodel> seeds the Prolog
-    facts p(a,b), p(b,c), p(c,d). The single working state has an
-    eventless transition whose guard looks for a missing link (p(X,Y) and
-    p(Y,Z) but not yet p(X,Z)) and whose body asserts it. Needing no
-    event, the chart keeps taking that transition, adding one new edge
-    each time, until the guard can no longer be satisfied. A second
-    guarded transition then collects the finished relation and moves to
-    the final state. It demonstrates eventless (automatic) transitions,
-    guards that run real Prolog queries, and the chart's own logical
-    database used as working memory.
-
-    Run the chart with the example queries below.
-    Keep the Logger open and SXML trace selected.
-    
+Choose statechart_spawn from the Terminal’s ?- menu.
+Look for p(a,d) in the printed closure. The chart starts with
+three links from a through b and c to d. It adds indirect links
+until no new pair can be inferred, then finishes.
 -->
 
 <statechart version="0.2" initial="s">

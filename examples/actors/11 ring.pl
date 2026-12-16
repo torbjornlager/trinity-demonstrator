@@ -1,26 +1,26 @@
-%%  ring(+N, +Laps)
+%% ring(+N, +Laps)
 %
-%   The classic process-ring benchmark: build a ring of N actor
-%   processes and pass a token all the way around it Laps times.
+% The classic process-ring benchmark: build a ring of N actor
+% processes and pass a token all the way around it Laps times.
 %
-%   Each worker knows only its successor's pid. It forwards a `token` to
-%   that successor and loops; on `stop` it forwards the stop and halts.
-%   The shell is the hub: it closes the ring (the last worker points back
-%   at the shell), injects a token, waits for it to come back round -- one
-%   lap -- and repeats, then sends `stop` around to tear the ring down.
+% Each worker knows only its successor's pid. It forwards a `token` to
+% that successor and loops; on `stop` it forwards the stop and halts.
+% The shell is the hub: it closes the ring (the last worker points back
+% at the shell), injects a token, waits for it to come back round -- one
+% lap -- and repeats, then sends `stop` around to tear the ring down.
 %
-%   It is a compact demonstration of wiring many actors together by pid
-%   and routing a message through the topology they form.
+% It is a compact demonstration of wiring many actors together by pid
+% and routing a message through the topology they form.
 %
-%   A server node caps how many actors one client may hold at once
-%   (max_ws_actors_per_principal), so a large N may be refused there with
-%   "Too many active WebSocket actors". The browser-based SWI-WASM ACTOR
-%   node runs every actor inside a single WASM instance, with no
-%   WebSocket actors and no such per-client cap, so rings of any size run
-%   there. As a safeguard, each run first clears any actors a previous
-%   run may have left behind.
+% A server node caps how many actors one client may hold at once
+% (max_ws_actors_per_principal), so a large N may be refused there with
+% "Too many active WebSocket actors". The browser-based SWI-WASM ACTOR
+% node runs every actor inside a single WASM instance, with no
+% WebSocket actors and no such per-client cap, so rings of any size run
+% there. As a safeguard, each run first clears any actors a previous
+% run may have left behind.
 %
-%	@author The Erlang process-ring benchmark, in Web Prolog.
+% @author The Erlang process-ring benchmark, in Web Prolog.
 
 %%  worker(+Next)
 %

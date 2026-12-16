@@ -1,25 +1,25 @@
-%%  myparallel(+Goals)
+%% myparallel(+Goals)
 %
-%   Two small combinators that use actors and monitors to run ordinary
-%   Prolog goals concurrently -- putting the failure and monitoring
-%   machinery of the earlier examples to work as a control abstraction.
+% Two small combinators that use actors and monitors to run ordinary
+% Prolog goals concurrently -- putting the failure and monitoring
+% machinery of the earlier examples to work as a control abstraction.
 %
-%   myparallel/1 spawns one monitored actor per goal (monitor(true)),
-%   then waits. If every goal succeeds it succeeds; if any goal fails or
-%   throws, that outcome arrives as a down/3 message and myparallel/1
-%   immediately kills the remaining actors and fails or rethrows. This is
-%   the point of monitors: a parent observes how its children ended --
-%   normal success (true), logical failure (false), or exception(E) --
-%   and reacts, without sharing state with them.
+% myparallel/1 spawns one monitored actor per goal (monitor(true)),
+% then waits. If every goal succeeds it succeeds; if any goal fails or
+% throws, that outcome arrives as a down/3 message and myparallel/1
+% immediately kills the remaining actors and fails or rethrows. This is
+% the point of monitors: a parent observes how its children ended --
+% normal success (true), logical failure (false), or exception(E) --
+% and reacts, without sharing state with them.
 %
-%   This is teaching code, and honestly flawed: it races on the shared
-%   mailbox and does not perfectly tidy up in every interleaving. The
-%   Web Prolog book develops a correct version. It is included because
-%   the SHAPE of the solution -- spawn, monitor, collect down/3, clean up
-%   -- is exactly what a robust parallel combinator looks like.
+% This is teaching code, and honestly flawed: it races on the shared
+% mailbox and does not perfectly tidy up in every interleaving. The
+% Web Prolog book develops a correct version. It is included because
+% the SHAPE of the solution -- spawn, monitor, collect down/3, clean up
+% -- is exactly what a robust parallel combinator looks like.
 %
-%	@param	Goals - the goals to run concurrently.
-%	@author Torbjörn Lager
+% @param	Goals - the goals to run concurrently.
+% @author Torbjörn Lager
 
 myparallel(Goals) :-
     maplist(par_solve, Goals, Pids),

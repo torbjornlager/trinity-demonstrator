@@ -1,20 +1,10 @@
 <!--
+Box shop: a conversational agent parsing input with a DCG.
 
-    Box shop: a conversational agent parsing input with a DCG.
-
-    A small dialogue agent. Its <datamodel> holds a DCG grammar, and each
-    state uses phrase/2 in a transition guard to parse what the user
-    typed into a colour or a size, storing the result with assert. If the
-    input does not parse, a fall-through transition returns to the
-    history state `h`, which re-enters the question the agent was asking
-    so the user can try again. When both slots are filled the agent
-    reaches its final state and reports the order. It combines guards that
-    run a DCG, a history state for retrying, and onentry actions that
-    prompt.
-
-    Run the chart and send it events with the example queries below.
-    Keep the Logger open and SXML trace selected.
-
+Choose statechart_spawn from the Terminal’s ?- menu.
+Send input([a, red, box]) followed by input([a, small, box]). The
+grammar extracts a colour and a size. Check the order in the
+Terminal. Try input([blue]) on a fresh run.
 -->
 
 <statechart version="0.2" initial="start">

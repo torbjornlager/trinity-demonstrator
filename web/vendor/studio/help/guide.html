@@ -1,0 +1,300 @@
+<!-- Generated from docs/STUDIO_GUIDE.md by tools/build_studio_help.py -->
+<h1 id="help-a-guide-to-trinity-studio">A guide to Trinity Studio</h1>
+<p>Trinity Studio lets you edit and run Web Prolog programs and SXML statecharts. Open <code>/studio</code> on your local home node to run queries there. Open <code>/studio?node=swi-wasm</code> to run them in your browser.</p>
+<h2 id="help-the-page-at-a-glance">The page at a glance</h2>
+<p>Choose <strong>Web Prolog</strong> or <strong>Statechart</strong> in the centre of the header. The node menu, colour controls and <strong>Help</strong> are on the right.</p>
+<p><strong>Undo</strong> and <strong>Redo</strong> come first in the source toolbar and move with the file commands to the Chart toolbar in Chart-only view. XML and Chart share one history. The editable Shared DB has its own Undo and Redo. The pane controls sit just to the left of the Terminal divider. Each mode keeps its own document. A star beside a name marks unsaved changes. A green dot above the Terminal indicates a running chart.</p>
+<p>The heading above the <strong>Terminal</strong> shows when you can enter a query, request another answer or respond to an input prompt. While Studio follows a chart, the second line shows its live state and actor PID, even when you inspect a past step. The prompt can be ready while the actor runs.</p>
+<p>The <strong>Terminal</strong> stays beside the editors in both modes. The same session and its output stay in view when you change modes or open another side tab. Drag the vertical divider to resize the Terminal, or focus the divider and use the arrow keys. Studio remembers a width for each mode.</p>
+<p>The <strong>side panel</strong> initially shows <strong>Logger</strong>. <strong>Settings</strong> and <strong>Logger</strong> are available in both modes. On a local Prolog Web, <strong>Network</strong> shows nodes and messages. On a standalone browser node, <strong>Messages</strong> shows the local actors. Try opening the ping-pong example and running <code>ping_pong.</code> from <strong>?-</strong>. Select an actor heading to isolate its messages, then <strong>Show all lifelines</strong> to return to the full diagram. In a narrow panel only the selected tab shows its label. Hover over an icon to read its name.</p>
+<p>The <strong>status bar</strong> shows the runtime, the node and the connection in use.</p>
+<p><strong>On a first visit</strong> you can choose how to begin.</p>
+<ul>
+<li><strong>Try Web Prolog</strong> opens <strong>Queens</strong>. Choose the query in <strong>?-</strong> and try <strong>Next</strong>.</li>
+<li><strong>Learn statecharts</strong> opens <strong>Pause and resume</strong>. Choose <code>statechart_spawn</code> from <strong>?-</strong>, find <strong>s1</strong>, then send <code>play</code> to move to <strong>s2</strong>.</li>
+<li><strong>Choose a guided tour</strong> opens Help.</li>
+<li><strong>Start using</strong> opens your current workspace directly.</li>
+</ul>
+<p>It is shown once. <strong>Show welcome screen</strong> in Settings brings it back.</p>
+<h2 id="help-nodes">Nodes</h2>
+<p>Every query runs on a node. Studio works with three kinds of node, chosen by what the node announces.</p>
+<p><strong>The browser node.</strong> It runs SWI-Prolog compiled to WebAssembly in a Web Worker of the page, with no server.</p>
+<ul>
+<li>It is an ACTOR node, so every example runs on it.</li>
+<li>Its actors are Workers of their own.</li>
+<li>Its shared database can be edited (see <a href="#help-the-shared-database">The shared database</a>).</li>
+<li>On it, a chart's datamodel notes show the chart's live facts (see <a href="#help-running-a-chart">Running a chart</a>).</li>
+</ul>
+<p><strong>Remote nodes</strong>, by profile:</p>
+<ul>
+<li><strong>ACTOR</strong> nodes (N3, N4) are reached over a WebSocket. A session there is a stateful toplevel actor.</li>
+<li><strong>ISOTOPE</strong> nodes (N2) are reached over HTTP. A session there is a semi-stateful toplevel that the node keeps between requests.</li>
+<li><strong>ISOBASE</strong> nodes (N1), and relation-only nodes such as the Discovery Hub (N0), take stateless <code>/call</code> requests. The program goes with every request.</li>
+<li>On a WORKBENCH node, a <strong>Profile</strong> menu in the terminal chooses which of these to use.</li>
+</ul>
+<p><strong>The node menu.</strong> It says what the node announces:</p>
+<ul>
+<li>its profile and its authentication;</li>
+<li>what it serves.</li>
+</ul>
+<p>It also has:</p>
+<ul>
+<li><strong>links to Studio on other nodes:</strong> the browser node, the Discovery Hub and N1–N4. Node links open a separate tab. Your current session and its chart stay in the original tab;</li>
+<li><strong>the admin console,</strong> for an admin;</li>
+<li><strong>Sign in and Sign out</strong> on a page served apart from the node.</li>
+<li><strong>Reconnect</strong> on remote nodes, including a node serving Studio itself. This starts a new session. Unsaved editor text and your query draft stay in place. Earlier bindings and outstanding requests do not carry over.</li>
+</ul>
+<p>If an ACTOR connection drops, the Terminal shows <strong>Disconnected</strong>. A query might already have taken effect on the node. Studio does not resend it automatically. Check the node before repeating a command that spawns an actor or changes data. If Reconnect fails, check the node and your sign-in, then choose <strong>Reconnect</strong> again.</p>
+<p><strong>On a local Prolog Web,</strong> the menu lists the local hub's nodes instead, each with its status, port and profile. The menu asks the hub again each time it opens. With the launcher's admin token it can start a new node. The network itself is the <strong>Network</strong> side tab's.</p>
+<h2 id="help-opening-files-and-examples">Opening files and examples</h2>
+<p>Click the folder icon (<strong>Open</strong>) in the header. Choose <strong>Open local file…</strong> for a file on your computer. Choose <strong>Open example</strong> to see the examples for the current mode. You can also use the arrow keys to navigate the menu, Enter to select an item and Escape to go back.</p>
+<p>See <a href="examples.html">Examples to try</a> for a task and an expected result for each program and chart. For a first run, try <strong>01 queens</strong> in Prolog or <strong>01 pause-and-resume</strong> in Statechart. Open <strong>?-</strong> in the Terminal and choose the first query to run it. Studio asks before replacing unsaved work.</p>
+<p>A link ending in <code>#06</code> opens the ping-pong program. A link ending in <code>#sxml-01</code> opens the first statechart. A link leaves unsaved work alone.</p>
+<p>On a first visit with an empty editor, Studio opens ping-pong on an ACTOR node and queens on the others.</p>
+<h2 id="help-writing-a-program">Writing a program</h2>
+<p><strong>The editor</strong> holds one Web Prolog document and one SXML document, one per mode. Each has its own undo history. Long lines stay on one line. Use the horizontal scrollbar when a line extends beyond the editor, including in Shared DB.</p>
+<p><strong>Keyboard focus.</strong> Tab indents while you edit. Press Escape to move focus to the scrolling area, then Tab or Shift+Tab to leave the editor. Enter returns to editing. Tab and Shift+Tab move directly out of the Terminal.</p>
+<ul>
+<li>The code colouring is Web Prolog's: its built-in predicates are highlighted. It is on until Settings turns it off.</li>
+<li><strong>Find and replace</strong> searches the document.</li>
+</ul>
+<p>Use <strong>New</strong> in the editor toolbar to start a document. Click its name in the tab strip to rename it. <strong>Save to file</strong> writes to your computer or downloads a copy if the browser cannot write directly to the file. <strong>Save to file as…</strong> saves a copy under another name. <strong>Undo</strong> and <strong>Redo</strong> are in the editor toolbar. New statecharts use <strong>.xml</strong>, matching the bundled examples. Studio still opens <strong>.sxml</strong> files and keeps their existing names.</p>
+<p>After a direct save, the line below the editor shows <strong>Saved to file</strong>. <strong>Download started</strong> means the browser took over. Check its downloads for the file. If you open another document while you have unsaved edits, <strong>Keep editing</strong> or Escape cancels the change.</p>
+<p>Studio keeps a recovery copy of each document in this browser, including unsaved changes, and restores it on reload. <strong>Recovered unsaved changes</strong> appears when you first view a restored draft. Save to a file to keep a copy outside the browser.</p>
+<h2 id="help-example-queries">Example queries</h2>
+<p>Open <strong>Queries</strong> (<code>?-</code>) on the Terminal toolbar. The menu lists the example queries for the current program or chart. Use the arrow keys to browse, Enter to run a query and Escape to close the menu. The Terminal receives focus when you run a query.</p>
+<p>Click a query to run it from the beginning. If more answers are available, <strong>Next</strong> continues the current query. Clicking the query again keeps the answer on screen and starts a fresh search. If the Terminal is busy, the query waits until it is ready. Click <strong>Cancel</strong> to remove a waiting query.</p>
+<p>To add a query to the menu, include it in a comment like this one in your program.</p>
+<pre class="prolog"><code>/** &lt;examples&gt;
+
+?- queens(8, Qs).
+
+*/
+</code></pre>
+<h2 id="help-the-terminal">The terminal</h2>
+<p>The terminal runs queries on the node. It works like a Prolog toplevel.</p>
+<p><strong>Running a query:</strong></p>
+<ul>
+<li><strong>The program goes first.</strong> Before a query, the terminal loads the editor's program into a fresh session if the program has changed. A change counts from the next query on. <strong>Next</strong> continues with the program that was loaded when the current query began.</li>
+<li><strong>If loading fails</strong> on the browser node or a native ACTOR node, the query does not run. Click a problem with a line number to go to that line in the Web Prolog editor. Fix the source and press Enter in the Terminal to retry the retained query, or select it again from <strong>Queries</strong>.</li>
+<li><strong>Typing a query:</strong> type it at the <code>?-</code> prompt and end it with a full stop. The terminal shows the answer and what the program printed.</li>
+<li><strong>Correcting a query.</strong> If the full stop is missing or the node reports a query syntax error, edit the retained goal at the prompt and press Enter. A browser query syntax error can end the Prolog session. Studio replaces that session and reports when it has cleared earlier bindings. Linked actors can exit with the session. Check the Logger for the chart PID before starting another copy.</li>
+<li><strong>More answers:</strong> when an answer has more to come, <code>;</code> or space asks for the next one, and Enter stops. <strong>Next</strong> continues the current search. Choosing a query from <strong>?-</strong> keeps the displayed answer and starts a new search, even if you choose the same query again.</li>
+<li><strong>Earlier bindings:</strong> <code>$X</code> refers to the binding of <code>X</code> in an earlier answer, as in SWI-Prolog. <code>Pid = …</code> followed by <code>$Pid ! hello.</code> is the common case.</li>
+<li><strong>Charts:</strong> in a query, <code>src_text(&lt;editor&gt;)</code> stands for the SXML editor's text. That is how a chart is spawned from what you are editing.</li>
+</ul>
+<p><strong>Input.</strong> Answer <code>read/1</code> directly in the Terminal in either mode. Type a Prolog term such as <code>yes.</code> at the <code>|:</code> prompt, including the final full stop, and press Enter. <strong>Abort</strong> cancels the running query even when it is waiting for input. Abort discards a partially typed response.</p>
+<p><strong>Actor failures.</strong> A PID from <code>spawn/3</code> means the actor was created. Its goal can still fail. With <code>monitor(true)</code>, the spawning actor receives a <code>down</code> message when the child exits. If you spawned it from the Terminal, <strong>Flush</strong> prints and removes pending messages, including any exit reason. Use <code>receive/1</code> instead if you need to keep other messages in the mailbox.</p>
+<p><strong>Long-running queries.</strong> After a short delay, the Terminal reminds you how to cancel a query. This can happen during a calculation or while waiting for a message. The reminder does not indicate a timeout.</p>
+<p><strong>Terminal controls</strong></p>
+<ul>
+<li><strong>H</strong> recalls one of the last 50 distinct queries for editing. Replies to <code>read/1</code> stay out of this list.</li>
+<li><strong>Run</strong> submits the query at the prompt. It becomes available as soon as you type or recall a query.</li>
+<li><strong>Flush</strong> (the toilet icon) runs <code>flush.</code> on an ACTOR node.</li>
+<li><strong>Next</strong> asks for the next answer;</li>
+<li><strong>Stop</strong> ends the search and keeps the answer shown;</li>
+<li><strong>Abort</strong> ends a running query. On a stateless node it cancels the HTTP request. The server may continue computing.</li>
+<li><strong>Clear</strong> empties the terminal;</li>
+<li><strong>New session</strong>, on a remote node, starts afresh, forgetting the session's bindings;</li>
+<li><strong>Restart browser node</strong>, on the browser node, does that and also stops its actors, a running chart among them.</li>
+</ul>
+<h2 id="help-the-shared-database">The shared database</h2>
+<p>Every query and every actor on a node can use the clauses of the node's shared database. <strong>Shared DB</strong>, at the right of the editor's tab strip, shows it in a pane to the left of the program.</p>
+<p><strong>On a remote node</strong> it is shown read-only, as the node serves it at its root, with Reload and Find. A node's shared database is fixed for as long as the node runs.</p>
+<p><strong>On the browser node</strong> it is a document like the program, with New, Open, Save, Save as, Find, rename and recovery.</p>
+<ul>
+<li><strong>Editing changes nothing yet.</strong> <strong>Apply</strong> restarts the browser node with the document as its shared database. A badge says whether the document is what the node runs.</li>
+<li><strong>The Open menu</strong> can also start a document from the browser node's own shared database, or from another node's.</li>
+<li><strong>It survives a reload:</strong> the browser node starts with what was applied last.</li>
+<li><strong>On a local Prolog Web,</strong> opened with the admin token, the pane also offers <strong>Start a node with this database</strong>. It starts a new local node with the document, or restarts an existing one with it.</li>
+</ul>
+<h2 id="help-the-logger">The Logger</h2>
+<p>The Logger shows the messages between the page and the node, newest first:</p>
+<ul>
+<li>queries and their answers;</li>
+<li>program output;</li>
+<li>errors and timings;</li>
+<li>on ACTOR nodes, the trace of running statecharts.</li>
+</ul>
+<p>The Logger starts with <strong>Info</strong> and, where available, <strong>SXML trace</strong>. While Studio follows a running statechart, only <strong>SXML trace</strong> is selected by default. You can change filters for that run. When tracking ends, the Logger restores your previous selection.</p>
+<p>Turn on <strong>API traffic</strong> to inspect the protocol messages behind those entries, including earlier messages still in the log. Studio remembers your filter choices. The eraser clears the log, including hidden entries.</p>
+<p><strong>Filters</strong> choose what is shown:</p>
+<ul>
+<li><strong>Info</strong>;</li>
+<li><strong>API traffic</strong>: the protocol's own messages;</li>
+<li><strong>SXML trace</strong>, on nodes that run statecharts: the events a chart received, the transitions they fired, and the states it is in.</li>
+</ul>
+<h2 id="help-statecharts-in-statechart-mode">Statecharts in Statechart mode</h2>
+<p><strong>XML</strong> and <strong>Chart</strong> are two editors for the same SXML document. They share an undo history. Choose either editor or <strong>Both</strong> in the tab strip. On first use Studio shows both editors side by side at widths of 1,500 CSS pixels or more. At smaller widths it starts with Chart. You can change that choice at any time.</p>
+<p>When both editors are visible, click <strong>Both</strong> again to choose <strong>Side by side</strong> or <strong>Stacked</strong>. Drag their divider to adjust the proportions. The Terminal stays to the right in every view. Studio remembers your choice and the sizes of the panes.</p>
+<h3 id="help-editing-the-source">Editing the source</h3>
+<p><strong>Edit the XML, and the diagram follows.</strong></p>
+<ul>
+<li><strong>Problems</strong> are listed under the editor, each with its line. While the XML cannot be read, the diagram keeps its last drawing, faded.</li>
+<li><strong>Format XML</strong> tidies the indentation, and leaves the Prolog inside actions as written.</li>
+<li><strong>The source and the diagram select each other:</strong> the cursor in the source selects the state or transition it is in, and a selection in the diagram is marked in the source's gutter.</li>
+</ul>
+<h3 id="help-editing-in-the-diagram">Editing in the diagram</h3>
+<p><strong>Selecting.</strong> A click selects a state or a transition and shows it in the Inspector.</p>
+<p><strong>A selected state has a small toolbar,</strong> from left to right:</p>
+<ul>
+<li><strong>add a child state;</strong></li>
+<li><strong>a transition to a new state;</strong></li>
+<li><strong>connect:</strong> a transition to a state you then click;</li>
+<li><strong>delete the state.</strong></li>
+</ul>
+<p><strong>More edits:</strong></p>
+<ul>
+<li><strong>Double-click a state's name</strong> to rename it on the canvas.</li>
+<li><strong>Double-click a transition's label</strong> to edit its event.</li>
+<li><strong>Double-click the chart's background</strong> to add a state, or <strong>inside a state's empty area</strong> to add a child state there.</li>
+<li><strong>Double-click an inline chart</strong> to open it.</li>
+</ul>
+<p><strong>Keyboard navigation</strong></p>
+<p>Tab from <strong>Fit</strong> into the diagram. A focus outline and a short key guide appear. The diagram, XML source and Inspector share the selection.</p>
+<ul>
+<li><strong>Up / Down</strong> visit states, actions and transitions. Each state's items follow it. <strong>Left / Right</strong> move between states in document order.</li>
+<li><strong>Home / End</strong> select the first or last item.</li>
+<li><strong>Enter</strong> moves focus into the Inspector. <strong>Escape</strong> closes it and returns focus to the diagram. Tab from a selected state to reach its editing tools.</li>
+<li>During a run, <strong>Enter</strong> on an event transition sends the event. Moving the selection alone sends nothing. Active states are included in the accessible names.</li>
+<li><strong>Delete</strong> or Backspace deletes the selection;</li>
+<li><strong>t</strong> turns the connect tool on and off. Select a source state, press Enter, select a target state and press Enter again;</li>
+<li>With the Inspector closed, <strong>Escape</strong> selects the whole chart;</li>
+<li><strong>0</strong> fits the chart to the view;</li>
+<li><strong>+</strong> and <strong>−</strong> zoom;</li>
+<li><strong>Ctrl</strong> or <strong>Command + Z</strong> undoes, and with Shift (or Ctrl + Y) redoes.</li>
+</ul>
+<p><strong>Every edit is written back to the source as one undoable change.</strong> The rest of the source keeps its formatting. Undo and Redo work on edits made either way.</p>
+<p><strong>Inline charts.</strong> An inline chart, one spawned from a state, opens as a document of its own, shown as <code>↳ name.xml</code>, with a way back to its parent. Its edits are written back into the parent. Save, Open, New and rename act on the parent.</p>
+<h3 id="help-the-inspector">The Inspector</h3>
+<p>While editing, select a state or transition on the canvas or with the arrow keys. The Inspector slides over the bottom of the Chart. Selecting another item updates the same panel. The diagram keeps its zoom and moves up only if needed to show the selection.</p>
+<p>Drag the top edge to resize the Inspector, or focus the handle and use Up and Down. Hold Shift for larger changes. It keeps that height when you reopen it. Press <strong>Escape</strong> or click <strong>×</strong> to close it and keep the selection. Click empty canvas to close it and select the whole chart. With the diagram focused, press <strong>I</strong> to toggle the Inspector for the current selection, including the whole chart. Opening or creating another chart closes the Inspector before the new chart appears. Cancelling leaves the Inspector open. Studio skips the animation if you prefer reduced motion.</p>
+<p>During a run, use the sliders to inspect properties. Clicking an event transition sends the event.</p>
+<p><strong>For a state:</strong></p>
+<ul>
+<li>its ID and type;</li>
+<li>whether it is the initial state of its parent;</li>
+<li>its child states;</li>
+<li>its entry and exit actions;</li>
+<li>its transitions, with their priority order;</li>
+<li>its deferred events;</li>
+<li>its datamodel;</li>
+<li>the actors it spawns.</li>
+</ul>
+<p>The <strong>Subchart tools</strong> move a state to another parent, duplicate a subtree, and collapse or expand its children.</p>
+<p><strong>For a transition:</strong></p>
+<ul>
+<li>its event pattern, or <strong>After</strong> with a delay in seconds, or eventless;</li>
+<li>its guard condition;</li>
+<li>its target;</li>
+<li>its actions;</li>
+<li><strong>Higher priority</strong> and <strong>Lower priority</strong>.</li>
+</ul>
+<p>The diagram and the source follow every change.</p>
+<h3 id="help-layout-navigation-and-export">Layout, navigation and export</h3>
+<p><strong>The layout is automatic,</strong> by ELK. The diagram's toolbar tunes it:</p>
+<ul>
+<li><strong>Direction</strong>: left to right, or top down;</li>
+<li><strong>horizontal and vertical spacing;</strong></li>
+<li><strong>Advanced layout</strong> has settings for the whole diagram. Drag the dotted title or focus it and use the arrow keys to move the panel. With a parallel state selected, it also chooses how the regions are arranged: stacked, side by side, or following the chart.</li>
+</ul>
+<p>These choices are kept in a <code>&lt;layout&gt;</code> comment at the end of the source. They change the drawing only, never what the chart does.</p>
+<p><strong>Moving around:</strong></p>
+<ul>
+<li>drag the background, or hold Space and drag anywhere;</li>
+<li>the zoom buttons zoom;</li>
+<li><strong>Fit</strong> brings the whole chart back into view.</li>
+</ul>
+<p>Studio positions compact charts higher to leave room for the Inspector. <strong>Fit</strong> and <strong>0</strong> keep the whole chart fitted as the pane or text size changes. Zoom or pan manually to keep your own view instead.</p>
+<p>A chart opened, or a pane resized, is fitted at no less than 70%, so that it stays readable; a chart too large for the pane at that size shows from its top left corner. Editing keeps the zoom and position. Only another chart, or an edit that takes the chart out of view before you have moved it, fits it again.</p>
+<p><strong>Save diagram</strong> saves the drawing as SVG, for a vector image, or as PNG, for viewing and sharing, optionally with a transparent background.</p>
+<h3 id="help-running-a-chart">Running a chart</h3>
+<p><strong>Prolog for queries</strong> below the workspace names the Prolog document the Terminal uses in Statechart mode. Switching modes keeps the same session. Before a new query, including a chart spawn, Studio loads any changed Prolog program. A syntax error there can prevent a chart from starting.</p>
+<p>Choose <code>statechart_spawn</code> from <strong>Queries</strong> (<code>?-</code>) in any Statechart view. Once the chart is free of errors, Studio can run its own spawn query or the default <code>statechart_spawn(Pid, [src_text(&lt;editor&gt;)])</code>. The diagram lights up the active states and marks transitions fired by the last event. The Terminal heading shows the innermost active states and the actor PID. When the chart reaches a top-level final state, <strong>Finished</strong> appears below the diagram. The final configuration stays highlighted for inspection. Choose <strong>Return to editing</strong> to clear the highlights locally. Studio sends no halt query. A nested final state can leave the enclosing chart running.</p>
+<p>When you type a <code>statechart_spawn</code> query using <code>src_text(&lt;editor&gt;)</code>, Studio checks the current XML and chart definition before sending the query. A chart error leaves the query at the prompt. Select the problem in the editor, correct the source, then press Enter in the Terminal.</p>
+<p><strong>While the chart runs</strong></p>
+<ul>
+<li>The diagram and Inspector are read-only. You can still edit the XML.</li>
+<li>At the query prompt, <strong>Abort</strong> requests a halt for the followed PID. During a query, including a wait for input, <strong>Abort</strong> targets the query. <strong>Next</strong> and <strong>Stop</strong> are for a query with more answers.</li>
+<li><strong>Halt</strong> is available when the Terminal is ready. Studio keeps tracking until the halt succeeds or the node reports an exit. A simple typed <code>statechart_halt($Pid, Reply, 1).</code> with a concrete PID or a bound <code>$Pid</code> is also recognised. Studio cannot infer the effect of an arbitrary compound goal from its success.</li>
+</ul>
+<h3 id="help-sending-events">Sending events</h3>
+<p>Click a transition to send its event. If the event has variables, Studio asks you for a concrete event first. You can keep <strong>Logger</strong> or <strong>Network</strong> open to watch the result. Below the chart you can see the latest event and the state reached, or a message if the chart did not handle it.</p>
+<p>Open <strong>Queries</strong> (<code>?-</code>) on the Terminal toolbar. The menu shows the first line of each query. Hover to see the whole query. Choose a query such as <code>$Pid ! play.</code> to send an event or <code>statechart_halt($Pid, Reply, 1).</code> to halt the chart and see its reply. Event commands are enabled while Studio follows a running chart and the Terminal is ready. They target that chart even if another query has changed the value of <code>Pid</code>. A query you type yourself, such as <code>$Pid ! e.</code>, uses the current Terminal binding of <code>Pid</code>.</p>
+<h3 id="help-reviewing-a-run">Reviewing a run</h3>
+<p>Open <strong>Logger</strong> and select <strong>SXML trace</strong>. Step 0 shows initialization. Each external event starts a new numbered step (a <em>macrostep</em>), including the internal events and transitions it triggers. Newest lines appear first.</p>
+<p>While following a chart, select an <strong>In</strong> line to highlight the reported configuration or a <strong>To</strong> line to locate the transition. A transition can precede its resulting configuration. The diagram shows the last configuration reported at that point. On native nodes Studio infers the transition from the source, targets and event. If several still match, it selects the source.</p>
+<p>During review, clicking a transition only selects it. The actor keeps running, and the strip above the canvas compares the selected step with the live state. The <strong>?-</strong> menu identifies the live actor. Sending an event from that menu reveals the result in the Logger while the diagram stays on the selected step. <strong>Latest trace</strong> jumps to the newest entries without changing the diagram. <strong>Return to live</strong> restores both the latest highlights and the newest trace. Clearing the log also ends review. Review does not rewind the actor or its datamodel.</p>
+<p>With the diagram focused, press <strong>/</strong> to search for states, transitions and actions. Type part of a name or event and press Enter to select the first match, or choose any result. This works during editing and execution without sending events.</p>
+<p><strong>Datamodel notes.</strong> On the browser node, a chart's datamodel notes show its facts as they are while it runs, with the ones that just changed marked. After Halt they show the source again. Native nodes don't report the facts yet, so there the notes keep showing the source.</p>
+<h3 id="help-when-tracking-ends">When tracking ends</h3>
+<p>Changing the chart definition, opening a different chart or following another actor can leave the previous actor running. Studio stops highlighting the old chart and keeps its PID above the Terminal. <strong>Halt</strong> in that notice targets only that PID, even after you start a new chart. <strong>×</strong> dismisses the notice without sending a message. The notice is a reminder, not a liveness check.</p>
+<p>A new spawn starts a separate actor. Restoring the old XML does not reconnect the diagram. If you want to replace a chart, halt it first. The list belongs to this session. A disconnect or restart clears it and does not confirm that a remote actor has terminated.</p>
+<h2 id="help-the-local-prolog-web">The local Prolog Web</h2>
+<p>When Studio runs on the home node of a local Prolog Web, it shows the local nodes as well.</p>
+<p><strong>The Network tab</strong> lists the local hub's nodes, each with its port, name, profile and status. Choosing a node shows what the hub knows of it, with actions:</p>
+<ul>
+<li>insert its address at the terminal's cursor;</li>
+<li>on the browser node, open its shared database in the shared database pane;</li>
+<li>open Studio on it.</li>
+</ul>
+<p>When <strong>Nodes</strong> has no traffic but local actors have exchanged messages, choose <strong>View … actor entries</strong> to see those exchanges. Choosing <strong>Actors</strong> folds <strong>Find nodes</strong> to give the diagram more room. Select <strong>Find nodes</strong> to reopen it.</p>
+<p><strong>Find nodes</strong> builds a discovery query from filters, such as a profile or a predicate a node serves.</p>
+<ul>
+<li>The matching nodes are marked in the list.</li>
+<li><strong>Run in terminal</strong> runs the query as an <code>rpc/2</code> to the hub, so the answers are ordinary bindings you can go on with.</li>
+</ul>
+<p><strong>The sequence diagram</strong> draws the messages between the local nodes and the browser nodes as they happen: a lifeline for each endpoint, an arrow for each message.</p>
+<ul>
+<li><strong>The arrow's style says what kind of message it is:</strong>
+<ul>
+<li>a request is violet and solid;</li>
+<li>a reply is green and dashed;</li>
+<li>a notice, such as <code>down</code> or output, is blue and dotted.</li>
+</ul></li>
+<li><strong>Pauses</strong> of more than 200 ms are marked.</li>
+<li><strong>Filters</strong> hide the handshakes and the terminal I/O.</li>
+<li><strong>Lifelines:</strong>
+<ul>
+<li><strong>choose:</strong> a click on a heading shows only the messages to and from that lifeline;</li>
+<li><strong>hide:</strong> its × removes it;</li>
+<li><strong>move:</strong> drag its heading.</li>
+</ul></li>
+<li><strong>On the browser node</strong> the diagram also draws the page's own actors.</li>
+</ul>
+<h3 id="help-inspecting-actor-messages">Inspecting actor messages</h3>
+<p>Open <strong>Messages</strong>, or choose <strong>Network → Actors</strong> on a local Prolog Web. Run <code>ping_pong.</code> from the ping-pong example. Select an arrow to see the reported message, time, sender and recipient. Select an × at the end of a lifeline to see the exit reason. An exit signal requests termination. An actor exit records that the actor actually stopped.</p>
+<p><strong>Find message or PID</strong> searches visible events by message, event kind, actor name or PID. The first match is selected without hiding the rest of the exchange. Use Enter and Shift+Enter to move between matches. With an empty search, the arrows visit every event. Shift+Enter from no selection jumps to the newest one. Escape closes the details and clears the search.</p>
+<p>A <strong>Send</strong> records a send attempt. It cannot tell you whether <code>receive/1</code> matched the message. Studio flags sends to a PID after its recorded exit when both events are still in the diagram's history. The diagram retains the latest 500 events. Message text may be abbreviated by the reporting node.</p>
+<p><strong>Logger ↗</strong> searches the current Logger filters for text containing the selected PID. You can enable <strong>API traffic</strong> to include protocol entries. A PID can occur in unrelated entries, and some messages omit it. Use <strong>Clear search</strong> to restore the full filtered log. Returning to Messages preserves the selection while the event remains visible.</p>
+<p><strong>With the launcher's admin token</strong> (<code>/studio?token=…</code>, a link from the hub page):</p>
+<ul>
+<li>the tab starts a new node in one click;</li>
+<li>it stops, starts and restarts nodes;</li>
+<li>it shows a node's log.</li>
+</ul>
+<p>Studio takes the token out of the address bar and keeps it for that tab only.</p>
+<h2 id="help-settings">Settings</h2>
+<p>The <strong>Settings</strong> side tab has:</p>
+<ul>
+<li><p><strong>UI typography:</strong> the font size (90–150%) and the font weight, for interface text, the source, the terminal and the Network tab's labels. A statechart diagram keeps its own sizes.</p></li>
+<li><p><strong>Editor:</strong> code colouring for Web Prolog (none or built-in) and for SXML (none or XML). These two are shared with the demonstrator; Studio has them on until they are turned off.</p></li>
+<li><p><strong>Welcome:</strong> <strong>Show welcome screen.</strong></p></li>
+<li><p><strong>Defaults:</strong> <strong>Reset all settings</strong> resets Studio's own settings:</p>
+<ul>
+<li>the typography;</li>
+<li>the panel layout;</li>
+<li>the welcome screen.</li>
+</ul>
+<p>It keeps your documents, the colour mode and the code colouring.</p></li>
+</ul>
+<p>All preferences are kept in this browser.</p>
+<h2 id="help-help-and-guided-tours">Help and guided tours</h2>
+<p>Choose <strong>Help</strong> (the question mark in the header) to open this guide, the <a href="examples.html">Examples guide</a>, keyboard shortcuts or a guided tour. Press <strong>?</strong> outside an editor or text field for the shortcut list.</p>
+<p>Each tour runs in a temporary copy of Studio. Your programs and unsaved changes stay in the original window. Use <strong>Back</strong> to revisit a step. <strong>Finish</strong>, <strong>Skip tour</strong> or <strong>Escape</strong> returns you to your workspace.</p>
+<ul>
+<li><strong>Running a Prolog program</strong> finds two solutions to Queens and uses Stop to finish the search. Try a four-row board afterwards.</li>
+<li><strong>Working with actors</strong> follows messages between Ping and Pong, then starts a counter, asks for two counts and ends the actor. On a local Prolog Web the final step shows Network.</li>
+<li><strong>Editing and running a statechart</strong> opens the Inspector and starts Pause and resume. Predict where each event will take the actor, then check the highlights and SXML trace. <strong>Skip events</strong> halts the chart and takes you to the last step.</li>
+</ul>
+<p>When the chosen node cannot run actors, tours use the browser node.</p>

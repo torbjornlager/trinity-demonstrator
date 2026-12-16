@@ -1,27 +1,15 @@
-%%  fridge(+FoodList)
+%% fridge(+FoodList)
 %
-%   A server actor modelling a fridge, and -- more importantly -- an
-%   example of hiding a message protocol behind an ordinary predicate
-%   API. It builds on the count server by adding a real request/response
-%   protocol with more than one operation.
+% Run the queries in ?- in order. Spawn an empty fridge, then
+% store milk and meat. Each store returns ok. Taking milk returns
+% ok(milk) and removes it. Try taking meat twice before sending
+% terminate. The second attempt returns not_found.
 %
-%   The fridge holds a list of food items in its argument, the same
-%   state-in-an-argument technique the count server uses. It understands
-%   three messages: store(From, Food) adds an item and acknowledges;
-%   take(From, Food) removes an item if present, replying ok(Food) or
-%   not_found; terminate ends the actor. Each reply is tagged with the
-%   server's own pid (Self-Answer) so a client can tell whose answer it
-%   is receiving.
+% After terminate, spawn a new fridge. If a request is waiting
+% for the old fridge, click Abort first.
 %
-%   A client should not have to know those message shapes. store/3 and
-%   take/3 wrap the send-then-receive handshake into a single synchronous
-%   call: send the request, then block for the matching reply. This is
-%   the standard way to turn an asynchronous actor into a synchronous,
-%   predicate-shaped service, and the fridge_server example generalises
-%   it into a reusable behaviour.
-%
-%	@param	FoodList - the items currently in the fridge.
-%	@author Adapted from an example in an Erlang textbook by Fred Hebert.
+% @param	FoodList - the items currently in the fridge.
+% @author Adapted from an example in an Erlang textbook by Fred Hebert.
 
 fridge(FoodList0) :-
     receive({
@@ -58,25 +46,24 @@ take(Pid, Food, Response) :-
 
 /** <examples>
 
-% Spawn an empty fridge. Only fridge/1 needs to travel to the actor; the
-% client predicates store/3 and take/3 run here in the shell.
-
+% Start an empty fridge.
 ?- spawn(fridge([]), Pid, [
        src_predicates([fridge/1])
    ]).
 
-% Store two items. Each call sends store/3 and waits for the ok reply, so
-% the interaction reads like an ordinary predicate call.
-
+% Add milk.
 ?- store($Pid, milk, R1).
+
+% Add meat.
 ?- store($Pid, meat, R1).
 
-% Take milk (present -> ok(milk)); take meat, then take meat again to see
-% the not_found reply once it is gone.
-
+% Remove the milk.
 ?- take($Pid, milk, R2).
+
+% Repeat to see not_found.
 ?- take($Pid, meat, R2).
 
+% End this fridge.
 ?- $Pid ! terminate.
 
 */

@@ -1,19 +1,10 @@
 <!--
+Spawning a plain actor from a statechart.
 
-    Spawning a plain actor from a statechart.
-
-    The <spawn> element lets a statechart create and oversee an ordinary
-    Web Prolog actor. Here the chart spawns a `ponger` actor, whose code
-    is given inline, and learns its pid through the spawned(Pid) event. It
-    registers that pid under the name `ponger` and then plays ping-pong
-    with it: the Pinger state sends ping and, on each pong reply, waits
-    and sends another. It bridges the two worlds of this demonstrator, a
-    statechart on one side and a bare receive-loop actor on the other,
-    talking by message.
-
-    Run the chart with the example queries below.
-    Keep the Logger open and SXML trace selected.
-
+Choose statechart_spawn from the Terminal’s ?- menu.
+Look for repeated Pong replies in the Terminal. Here the chart
+spawns a separate Prolog actor to answer its messages. Use Halt
+to finish.
 -->
 
 <statechart version="0.2" initial="Pingpong">

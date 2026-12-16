@@ -1,17 +1,10 @@
 <!--
+Clock: internal events broadcast across parallel regions.
 
-    Clock: internal events broadcast across parallel regions.
-
-    Two regions run in parallel. The Clock region drives itself: its two
-    child states alternate on one-second timers and raise an internal `tick`
-    on each entry. The Listener region reacts to the same tick events.
-    Timers let startup return and leave the event loop available for halt.
-    Internal events still broadcast to every parallel region, not just the
-    region that raised them.
-
-    Run the chart with the example queries below.
-    Keep the Logger open and SXML trace selected.
-
+Choose statechart_spawn from the Terminal’s ?- menu.
+Watch tick and tock alternate at one-second intervals. The clock
+raises an internal event that the listener can hear in the same
+chart. Use Halt to end the run.
 -->
 
 <statechart version="0.2" initial="Start">
