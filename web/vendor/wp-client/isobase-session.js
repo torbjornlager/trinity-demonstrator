@@ -3,7 +3,7 @@
    GET /call with the goal, an offset and a limit of one, and the editor's
    program as src_text when there is one. The node keeps nothing between
    requests, so the next answer asks again with the next offset, Stop sends
-   nothing, there is nothing to abort or restart, and no input prompts.
+   nothing, there is no remote session to abort or restart, and no input prompts.
    A RELATION node gets no program, as in the demonstrator.
 
    It offers the session interface of web/vendor/studio/js/toplevel.js, like
@@ -35,11 +35,15 @@
     var source = '';
     var goal = null;
     var offset = 0;
+    var pending = null;
 
     function slice() {
       var params = {goal: goal, format: 'json', offset: String(offset), limit: String(LIMIT)};
       if (loadsProgram && source !== '') params.src_text = source;
-      return request('/call', {method: 'GET', params: params}).then(function(json) {
+      var controller = new AbortController();
+      pending = controller;
+      return request('/call', {method: 'GET', params: params, signal: controller.signal}).then(function(json) {
+        if (controller.signal.aborted) return {type: 'abort'};
         log('transport', JSON.stringify(json, null, 2), 'http', 'response');
         if (json.type === 'success') {
           return {type: 'success', data: Array.isArray(json.data) ? json.data : [], more: !!json.more};
@@ -48,7 +52,10 @@
         if (json.type === 'error') return {type: 'error', data: options.describeError(json)};
         return {type: 'error', data: 'Unexpected response from node.'};
       }, function(error) {
+        if (controller.signal.aborted) return {type: 'abort'};
         return {type: 'error', data: 'Transport failure: ' + (error && error.message ? error.message : String(error))};
+      }).finally(function() {
+        if (pending === controller) pending = null;
       });
     }
 
@@ -71,8 +78,12 @@
         goal = null;
         return Promise.resolve({type: 'stop'});
       },
-      // Nothing runs on the node between requests.
-      abort: function() { return Promise.resolve(); },
+      // A stateless node offers no server-side cancellation endpoint.
+      abort: function() {
+        if (pending) pending.abort();
+        goal = null;
+        return Promise.resolve();
+      },
       // A stateless node never prompts for input.
       input: function() {},
       // There is no session to replace: the next request carries the program.
@@ -81,7 +92,7 @@
         return Promise.resolve(false);
       },
       quote: function(text) { return methods.prologQuotedText(text); },
-      dispose: function() { goal = null; }
+      dispose: function() { if (pending) pending.abort(); goal = null; }
     };
   }
 

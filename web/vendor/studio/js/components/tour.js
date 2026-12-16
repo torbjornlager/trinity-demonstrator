@@ -1,4 +1,4 @@
-/* Web Prolog Studio's guided tour, as SXML Studio's (js/studio-tour.js),
+/* Trinity Studio's guided tour, as SXML Studio's (js/studio-tour.js),
    with its look (the copied studio-tour.css). WpTourShell, on the visitor's
    page, opens a copy of Studio (/studio?tour=demo) in a frame over the whole
    page, so that the tour can open examples and run queries without touching
@@ -27,8 +27,8 @@
       parts: function() { return tour.parts(this.step.text); },
       last: function() { return this.index === this.steps.length - 1; },
       nextLabel: function() {
-        if (this.busy) return this.step.run ? 'Running…' : this.step.chart ? 'Opening…' : 'Preparing…';
-        return this.last ? 'Finish' : 'Next';
+        if (this.busy) return this.step.actions ? 'Running…' : this.step.chart ? 'Opening…' : 'Preparing…';
+        return this.last ? 'Finish' : this.step.advance || 'Next';
       }
     },
     mounted: function() {
@@ -80,8 +80,13 @@
         this.index++;
         this.showStep();
       },
+      skipEvents: function() {
+        if (this.busy || !this.step.events) return;
+        while (this.step.events) this.index++;
+        this.showStep();
+      },
       back: function() {
-        if (this.index === 0) return;
+        if (this.busy || this.index === 0) return;
         this.index--;
         this.showStep();
       },
@@ -152,7 +157,8 @@
       <p id="tour-description"><template v-for="(part, i) in parts" :key="i"><wp-icon v-if="part.icon" :name="part.icon"\
         class="tour-inline-icon" :data-tour-icon="part.icon"></wp-icon><template v-else>{{ part.text }}</template></template><template v-if="note"> {{ note }}</template></p></div>\
     <progress id="tour-progress" :max="steps.length" :value="index + 1" aria-label="Tour progress"></progress>\
-    <div class="tour-actions"><button id="tour-back" type="button" :disabled="index === 0" @click="back">Back</button>\
+    <div class="tour-actions"><button id="tour-back" type="button" :disabled="busy || index === 0" @click="back">Back</button>\
+      <button v-if="step.events" id="tour-skip-events" type="button" :disabled="busy" @click="skipEvents">Skip events</button>\
       <button id="tour-next" ref="next" type="button" :disabled="busy" @click="next">{{ nextLabel }}</button></div>\
   </section>\
 </dialog>'
@@ -189,10 +195,14 @@
       demoUrl: function() {
         var url = new root.URL(root.location.href);
         url.searchParams.set('tour', 'demo');
+        url.searchParams.set('lesson', this.lesson);
+        if (this.browserDemo) url.searchParams.set('node', 'swi-wasm');
         url.hash = '';
         return url.href;
       },
-      start: function() {
+      start: function(lesson, browserDemo) {
+        this.lesson = lesson;
+        this.browserDemo = browserDemo;
         var dialog = this.$refs.dialog;
         if (dialog.open) return;
         dialog.showModal();
@@ -206,7 +216,7 @@
         this.ready = false;
         this.status = 'Loading the tour…';
         this.frame = root.document.createElement('iframe');
-        this.frame.title = 'Web Prolog Studio guided tour';
+        this.frame.title = 'Trinity Studio guided tour';
         this.frame.style.visibility = 'hidden';
         this.frame.src = this.demoUrl();
         this.frame.addEventListener('error', function() { self.fail(); });

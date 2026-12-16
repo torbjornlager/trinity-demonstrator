@@ -90,40 +90,47 @@ const prefs = p.create(browser.env);
 assert.deepEqual(prefs.ui(), {fontSize: 100, fontWeight: 500});
 assert.deepEqual(prefs.setUi({fontSize: 120, fontWeight: 300}), {fontSize: 120, fontWeight: 300});
 assert.deepEqual(prefs.setUi({fontSize: 300, fontWeight: 450}), {fontSize: 100, fontWeight: 500});
-const layoutDefaults = {examplesVisible: true, rightWidth: 320, sideTab: 'runner',
-  view: 'split', split: 'beside', sourceWidth: 50, sourceHeight: 50, sharedVisible: false, sharedWidth: 30, mode: 'prolog'};
+const layoutDefaults = {rightWidth: 320, sideTab: 'auto', terminalWidth: 40, chartTerminalWidth: 25,
+  sourceWidth: 38, sourceHeight: 50, sharedVisible: false, sharedWidth: 30, mode: 'prolog',
+  chartView: 'auto', chartSplit: 'beside'};
 assert.deepEqual(prefs.layout(), layoutDefaults);
-assert.deepEqual(prefs.setLayout({examplesVisible: false, rightWidth: 612.4, sideTab: 'settings',
-  view: 'terminal', split: 'below', sourceWidth: 38.26, sourceHeight: 61, sharedVisible: false, sharedWidth: 22.25, mode: 'statechart'}),
-  {examplesVisible: false, rightWidth: 612, sideTab: 'settings', view: 'terminal', split: 'below', sourceWidth: 38.3, sourceHeight: 61,
-    sharedVisible: false, sharedWidth: 22.3, mode: 'statechart'});
-assert.deepEqual(prefs.layout(), {examplesVisible: false, rightWidth: 612, sideTab: 'settings',
-  view: 'terminal', split: 'below', sourceWidth: 38.3, sourceHeight: 61, sharedVisible: false, sharedWidth: 22.3, mode: 'statechart'});
-assert.deepEqual(prefs.setLayout({rightWidth: 100, sideTab: 'admin', view: 'diagram', split: 'left', sourceWidth: 0, sourceHeight: 100,
-  sharedVisible: 'yes', sharedWidth: 100, mode: 'diagram'}),
+browser.storage.set(p.LAYOUT_KEY, JSON.stringify({...layoutDefaults, terminalWidth: 42, chartTerminalWidth: 27, sourceWidth: 36}));
+assert.deepEqual(prefs.layout(), layoutDefaults, 'adopt the wider preset when the previous widths were unchanged');
+browser.storage.set(p.LAYOUT_KEY, JSON.stringify({...layoutDefaults, widthsVersion: 2, terminalWidth: 38, chartTerminalWidth: 24, sourceWidth: 39}));
+assert.deepEqual(prefs.layout(), layoutDefaults, 'update the unmodified wrapping-era preset');
+const manualWidths = {...layoutDefaults, terminalWidth: 42, chartTerminalWidth: 27, sourceWidth: 36};
+prefs.setLayout(manualWidths);
+assert.deepEqual(prefs.layout(), manualWidths, 'keep those widths if chosen again');
+browser.storage.set(p.LAYOUT_KEY, JSON.stringify({chartView: 'split', chartSplit: 'below', sourceWidth: 50, sourceHeight: 50}));
+assert.deepEqual(prefs.layout(), layoutDefaults);
+browser.storage.set(p.LAYOUT_KEY, JSON.stringify({chartView: 'split', chartSplit: 'below', sourceWidth: 50, sourceHeight: 62}));
+assert.equal(prefs.layout().chartSplit, 'below');
+const layout = {rightWidth: 612.4, sideTab: 'network', terminalWidth: 40, chartTerminalWidth: 35.1,
+  sourceWidth: 38.26, sourceHeight: 61, sharedVisible: false, sharedWidth: 22.25, mode: 'statechart',
+  chartView: 'source', chartSplit: 'below'};
+const normalized = {...layout, rightWidth: 612, sourceWidth: 38.3, sharedWidth: 22.3};
+assert.deepEqual(prefs.setLayout(layout), normalized);
+assert.deepEqual(prefs.layout(), normalized);
+assert.deepEqual(prefs.setLayout({rightWidth: 100, sideTab: 'admin', terminalWidth: 1, chartTerminalWidth: 95,
+  sourceWidth: 0, sourceHeight: 100, sharedVisible: 'yes', sharedWidth: 100, mode: 'other', chartView: 'other', chartSplit: 'left'}),
   layoutDefaults);
-// In SXML mode the terminal is a side panel tab.
-browser.storage.set(p.LAYOUT_KEY, JSON.stringify({examplesVisible: true, rightWidth: 480, sideTab: 'terminal', mode: 'statechart'}));
-assert.deepEqual(prefs.layout(), Object.assign({}, layoutDefaults, {rightWidth: 480, sideTab: 'terminal', mode: 'statechart'}));
+browser.storage.set(p.LAYOUT_KEY, JSON.stringify({examplesVisible: true, rightWidth: 480, sideTab: 'terminal', mode: 'statechart', chartView: 'terminal'}));
+assert.deepEqual(prefs.layout(), {...layoutDefaults, rightWidth: 480, mode: 'statechart', chartView: 'diagram'});
 browser.storage.set(p.UI_KEY, '{not json');
 assert.deepEqual(prefs.ui(), {fontSize: 100, fontWeight: 500});
 assert.equal(prefs.welcomeDismissed(), false);
 prefs.setWelcomeDismissed(true);
 assert.equal(prefs.welcomeDismissed(), true);
 prefs.setUi({fontSize: 110, fontWeight: 600});
-// The Runner, in Web Prolog mode, is one as well.
+// Legacy Runner selections use the default tab for the current mode.
 browser.storage.set(p.LAYOUT_KEY, JSON.stringify({sideTab: 'runner'}));
-assert.equal(prefs.layout().sideTab, 'runner');
+assert.equal(prefs.layout().sideTab, 'auto');
 // In SXML mode the Inspector is a side panel tab too.
 browser.storage.set(p.LAYOUT_KEY, JSON.stringify({sideTab: 'inspector', mode: 'statechart'}));
-assert.equal(prefs.layout().sideTab, 'inspector');
+assert.equal(prefs.layout().sideTab, 'auto');
 
-// The terminal: a program's request for input is answered in a dialog unless that is turned off.
-assert.deepEqual(prefs.terminal(), {inputDialog: true});
-assert.deepEqual(prefs.setTerminal({inputDialog: false}), {inputDialog: false});
-assert.deepEqual(prefs.terminal(), {inputDialog: false});
-assert.deepEqual(prefs.setTerminal({inputDialog: 'no'}), {inputDialog: true});
-prefs.setTerminal({inputDialog: false});
+// Obsolete dialog preferences are ignored and cleared on reset.
+browser.storage.set('wps.terminal.v1', JSON.stringify({inputDialog: true}));
 
 // The diagram's spacing (0 to 100 in steps of 5, else 50) and its advanced layout settings.
 assert.deepEqual(prefs.diagram(), {horizontalSpacing: 50, verticalSpacing: 50, layout: {}});
@@ -135,28 +142,37 @@ assert.deepEqual(prefs.setDiagram({horizontalSpacing: 81, verticalSpacing: 120, 
 prefs.setDiagram({horizontalSpacing: 20});
 prefs.resetStudio();
 assert.equal(browser.storage.has(p.DIAGRAM_KEY), false, 'Reset all settings forgets the diagram\'s settings');
-assert.deepEqual(prefs.terminal(), {inputDialog: true}, 'and the terminal\'s');
+assert.equal(browser.storage.has('wps.terminal.v1'), false);
 assert.equal(prefs.welcomeDismissed(), false);
 assert.deepEqual(prefs.ui(), {fontSize: 100, fontWeight: 500});
 assert.equal(prefs.theme(), 'dark', 'resetting Studio leaves the shared colour mode alone');
 
-// Code colouring uses the demonstrator's key, values and default.
+// Code colouring uses the demonstrator's key and values; in Studio it is on until turned off.
 const colouring = fakeBrowser('localhost', '', {}, false);
 const colouringPrefs = p.create(colouring.env);
-assert.equal(colouringPrefs.codeColoring(), 'none');
+assert.equal(colouringPrefs.codeColoring(), 'prolog');
 assert.equal(colouringPrefs.setCodeColoring('prolog'), 'prolog');
 assert.equal(colouring.storage.get('wb.webPrologCodeColoring'), 'prolog');
-assert.equal(colouringPrefs.setCodeColoring('xml'), 'none');
+assert.equal(colouringPrefs.setCodeColoring('none'), 'none');
+assert.equal(colouring.storage.get('wb.webPrologCodeColoring'), 'none');
+assert.equal(colouringPrefs.setCodeColoring('xml'), 'prolog');
 colouring.storage.set('wb.webPrologCodeColoring', 'prolog');
 colouringPrefs.resetStudio();
 assert.equal(colouringPrefs.codeColoring(), 'prolog', 'resetting Studio leaves shared code colouring alone');
 const normalizeCodeColoringValue = Function('return (' +
   html.match(/^          normalizeCodeColoringValue: (function\(kind, value\) \{[\s\S]*?^          \})/m)[1] + ')')();
-for (const value of ['prolog', 'none', 'xml', null, '', 'Prolog']) {
+// A value either page wrote reads the same in both; anything else is on in Studio.
+for (const value of ['prolog', 'none']) {
   assert.equal(p.normalizeCodeColoring(value), normalizeCodeColoringValue('prolog', value), 'code colouring ' + value);
+}
+for (const value of ['xml', 'none']) {
   assert.equal(p.normalizeSxmlColoring(value), normalizeCodeColoringValue('statechart', value), 'SXML colouring ' + value);
 }
-assert.equal(colouringPrefs.sxmlColoring(), 'none');
+for (const value of [null, '', 'Prolog']) {
+  assert.deepEqual([p.normalizeCodeColoring(value), p.normalizeSxmlColoring(value)], ['prolog', 'xml'], 'colouring on by default: ' + value);
+}
+assert.equal(colouringPrefs.sxmlColoring(), 'xml');
+assert.equal(colouringPrefs.setSxmlColoring('none'), 'none');
 assert.equal(colouringPrefs.setSxmlColoring('xml'), 'xml');
 assert.equal(colouring.storage.get('wb.sxmlCodeColoring'), 'xml');
 
@@ -193,3 +209,7 @@ assert.equal(window.WPClient.other, true);
 assert.equal(typeof window.WPClient.preferences.create, 'function');
 
 console.log('wp-client preferences: all checks passed (' + cases + ' theme cases match the demonstrator)');
+
+assert.equal(p.editorView('auto', 1366), 'diagram');
+assert.equal(p.editorView('auto', 1600), 'split');
+assert.equal(p.editorView('split', 1024), 'split');

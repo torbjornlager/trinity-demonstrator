@@ -79,11 +79,18 @@ assert.equal(d.run.pid, '2', 'an older chart does not take over');
 // Where the runtime names the transition, that is used, not worked out
 // (which would give tick for this event).
 d.trace({text: 'external_event(tick(1))', pid: '2'});
+d.trace({text: 'guard_result(busy,2,true)', pid: '2'});
+const line = d.trace({text: 'transition(busy,[busy],[busy],[busy])', pid: '2'});
 d.trace({text: 'transition_fired(busy,2)', pid: '2'});
-d.trace({text: 'transition(busy,[busy],[busy],[busy])', pid: '2'});
+assert.equal(line.key, later.key);
+assert.deepEqual(plain(line.fired), [later.key]);
 assert.deepEqual(plain(painted.pop()), [true, ['busy'], [later.key], null]);
 d.trace({text: 'configuration([busy])', pid: '2'});
 assert.deepEqual(plain(painted.pop()), [true, ['busy'], [later.key], null]);
+const internal = d.trace({text: 'internal_event(check)', pid: '2'});
+assert.equal(internal.step, line.step);
+assert.equal(internal.label, 'tick(1)');
+assert.deepEqual(plain(line.fired), [later.key], 'later events preserve the reviewed transition');
 d.fired = new Set();
 
 // A click on a transition sends its event; a pattern with variables asks first.
@@ -98,11 +105,15 @@ assert.equal(emitted.length, 0, 'cancelled');
 d.clicked('busy');
 assert.deepEqual(painted.pop(), ['select', 'busy'], 'a state is selected');
 d.trace({text: 'unmatched(nothing)', pid: '2'});
-assert.deepEqual(plain(emitted.pop()), ['message', 'Unmatched event: nothing']);
+assert.equal(d.run.feedback, 'Unmatched event: nothing');
+d.trace({text: 'external_event(done)', pid: '2'});
+d.trace({text: 'configuration([idle])', pid: '2'});
+assert.equal(d.run.feedback, 'done → idle');
+assert.equal(d.followedPid, '2');
 
 // A final state at the top ends the run: transitions are then only selected.
 d.trace({text: 'configuration([end])', pid: '2'});
-assert.deepEqual([d.run.done, plain(d.run.active)], [true, ['end']]);
+assert.deepEqual([d.run.atFinal, plain(d.run.active)], [true, ['end']]);
 d.clicked(finish.key);
 assert.deepEqual(painted.pop(), ['select', finish.key]);
 d.unfollow();

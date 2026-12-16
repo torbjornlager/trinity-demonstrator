@@ -17,7 +17,7 @@
             logFormat, outputFormat,
             describeError(event) -> text, connectError() -> text,
             traceText(data, pid) -> text, setTimeout, clearTimeout;
-            optionally onTrace(data, pid) for every statechart trace
+            optionally onTrace(data, pid) and onDisconnect() for an unexpected close
    events:  output {data, stdout, kind}, prompt {data}, session_replaced,
             actor_down {pid, reason} for another actor's abnormal exit */
 (function(root, factory) {
@@ -98,7 +98,7 @@
     }
 
     function connect() {
-      var generation, socket;
+      var generation, socket, connected = false;
       if (ws && ws.readyState === OPEN) return Promise.resolve();
       if (connectPromise) return connectPromise;
       closeSocket();
@@ -109,6 +109,7 @@
         socket.onopen = function() {
           if (generation !== socketGeneration) { socket.close(); return; }
           connectPromise = null;
+          connected = true;
           log('session', 'ACTOR socket connected.', 'actor');
           resolve();
         };
@@ -140,6 +141,7 @@
           current = endSpawn();
           if (current) current.reject(new Error('ACTOR socket closed.'));
           settle({type: 'error', data: 'ACTOR socket closed.'});
+          if (connected && options.onDisconnect) options.onDisconnect();
         };
       });
       return connectPromise;

@@ -104,12 +104,13 @@
     // insert: text for the terminal's cursor. open-shared: {label, url, credentials} for the
     // shared database pane. message: a line for the status line. launched: a node was started.
     // query: a goal to run in the terminal.
-    emits: ['insert', 'open-shared', 'message', 'launched', 'query'],
+    emits: ['find-pid', 'insert', 'open-shared', 'message', 'launched', 'query'],
     data: function() {
       return {rows: [], launched: [], answered: false, offline: false, selectedKey: '', tick: 0,
         busy: false, result: '', bad: false, log: '', logName: '',
         profile: '', status: '', provides: '', matches: null, matchError: false,
-        seqHidden: storedHidden(), seqMode: storedMode()};
+        seqHidden: this.hub ? storedHidden() : [], seqMode: this.hub ? storedMode() : 'actors',
+        findOpen: storedMode() !== 'actors'};
     },
     computed: {
       filtering: function() { return filterGoal(this.filters).length > 0; },
@@ -150,7 +151,7 @@
           return {key: 'node:' + r.id, r: r, hub: r.id === 'n0', name: name, port: port(r.url), profile: prof,
             status: st.label, color: 'var(' + st.v + ')', look: look,
             mark: !lit ? '' : lit.indexOf(r.id) >= 0 ? 'match' : 'dim',
-            label: [name, st.label, prof, r.url ? r.url.replace(/^https?:\/\//, '') : ''].filter(Boolean).join(', ')};
+            address: r.url || null};
         }).sort(function(a, b) { return (b.hub - a.hub) || (+a.port || 0) - (+b.port || 0) || (a.r.id < b.r.id ? -1 : 1); });
       },
       card: function() {
@@ -178,6 +179,7 @@
         if (this.seq) this.seq.hide(v);
       },
       seqMode: function(v) {
+        this.findOpen = v !== 'actors';
         try { root.localStorage.setItem('wps.networkSeqMode', v); } catch (e) {}
         if (this.seq) this.seq.mode(v);
       },
@@ -190,13 +192,18 @@
       if (Seq) {
         this.seq = root.Vue.markRaw(Seq.create({
           box: this.$refs.stage,
+          findPid: function(pid) { self.$emit('find-pid', pid); },
           label: function(ep) { return self.endpointLabel(ep); },
-          empty: function() { return 'No messages yet. Run a goal that talks to a node, and each message appears here in turn.'; },
+          empty: function() { return self.seqMode === 'actors' ? 'Run a goal such as ping_pong. from the ping-pong example to see actor messages.' : 'No node traffic.'; },
+          showActors: function() {
+            self.seqMode = 'actors';
+            self.$nextTick(() => self.$el.querySelector('#network-seq-actors')?.focus());
+          },
           hidden: this.seqHidden,
           mode: this.seqMode,
           // The hub's own actors answer the pages' queries: they start folded into its lifeline.
           foldFirst: function(ep) { return self.rows.some(function(r) { return r.id === 'n0' && r.url && origin(r.url) === ep; }); },
-          url: this.hub + '/local-web/traffic',
+          url: this.hub ? this.hub + '/local-web/traffic' : '', actorHint: true,
           active: function() { return self.visible; }
         }));
       }
@@ -220,6 +227,7 @@
       },
       // The hub's rows, and the launcher's nodes when the token is here.
       refresh: function() {
+        if (!this.hub) return;
         var self = this;
         root.clearTimeout(this.timer);
         var asked = [callJSON(this.hub, DIRECTORY), callJSON(this.hub, PROVIDES)];
@@ -362,6 +370,7 @@
     },
     template: '\
 <div class="wps-network">\
+  <template v-if="hub">\
   <div class="wps-network-bar">\
     <span class="wps-network-summary" id="network-summary">{{ summary }}</span>\
     <button v-if="admin" type="button" class="primary" id="network-new-node" :disabled="busy" @click="newNode"\
@@ -371,7 +380,7 @@
   <ul class="wps-network-nodes" id="network-nodes" aria-label="The local nodes">\
     <li v-for="n in nodes" :key="n.key">\
       <button type="button" class="wps-network-node" :class="[n.look, n.mark, {sel: n.key === selectedKey, hub: n.hub}]"\
-        :data-key="n.key" :aria-label="n.label" :aria-pressed="n.key === selectedKey ? \'true\' : \'false\'" :style="{\'--c\': n.color}" @click="choose(n)">\
+        :data-key="n.key" :aria-description="n.address" :title="n.address" :aria-pressed="n.key === selectedKey ? \'true\' : \'false\'" :style="{\'--c\': n.color}" @click="choose(n)">\
         <i aria-hidden="true"></i><span class="port">{{ n.port ? \':\' + n.port : \'\' }}</span><span class="name">{{ n.name }}</span>\
         <span class="prof">{{ n.profile }}</span><span class="st">{{ n.status }}</span></button></li>\
     <li v-if="!nodes.length" class="wps-network-none">{{ offline ? \'The local hub does not answer.\' : \'Asking the hub…\' }}</li>\
@@ -398,17 +407,18 @@
     <pre v-if="log" class="wps-network-log" id="network-log-text">{{ log }}</pre>\
   </section>\
   <p class="wps-network-result" :class="{\'wps-network-bad\': bad}" aria-live="polite" v-if="result">{{ result }}</p>\
-  <div class="wps-network-viewbar">\
+  </template>\
+  <div class="wps-network-viewbar" role="group" aria-label="Messages">\
     <b class="wps-network-messages">Messages</b>\
-    <span class="wps-network-show">\
-    <span aria-hidden="true">Lifelines</span>\
+    <span v-if="hub" class="wps-network-show">\
+    \
     <span class="wps-network-views" role="group" aria-label="Lifelines">\
       <button type="button" id="network-seq-nodes" :aria-pressed="seqMode === \'nodes\' ? \'true\' : \'false\'" @click="seqMode = \'nodes\'"\
         title="A lifeline for each node and browser page, with what crosses between them">Nodes</button>\
       <button type="button" id="network-seq-actors" :aria-pressed="seqMode === \'actors\' ? \'true\' : \'false\'" @click="seqMode = \'actors\'"\
         title="A lifeline for each actor, from its spawn to its exit, with the messages between actors, on one node or across nodes">Actors</button>\
     </span>\
-    <span aria-hidden="true">Show</span>\
+    \
     <span class="wps-network-views" role="group" aria-label="Show">\
       <button type="button" id="network-seq-handshake" :aria-pressed="seqShows(\'handshake\') ? \'true\' : \'false\'" @click="toggleSeqGroup(\'handshake\')"\
         title="Show or hide the handshake a browser node makes with each node it first talks to (transport_hello, transport_welcome)">Handshake</button>\
@@ -416,12 +426,13 @@
         title="Show or hide terminal I/O: an actor\'s output and prompts, and their acknowledgements">I/O</button>\
     </span>\
     </span>\
-    <button type="button" id="network-seq-clear" @click="clearSequence" title="Start the sequence afresh">Clear</button>\
+    <button type="button" id="network-seq-clear" @click="clearSequence" class="ui-button" aria-label="Clear messages" title="Clear messages"><wp-icon name="eraser"></wp-icon></button>\
   </div>\
   <div class="wps-network-stage" ref="stage"></div>\
-  <section class="wps-network-find" aria-labelledby="network-find-title">\
-    <div class="wps-network-find-head"><b id="network-find-title">Find nodes</b>\
+  <section v-if="hub" class="wps-network-find" aria-labelledby="network-find-title">\
+    <div class="wps-network-find-head"><button type="button" id="network-find-title" :aria-expanded="String(findOpen)" aria-controls="network-search" @click="findOpen = !findOpen">Find nodes</button>\
       <button v-if="filtering" type="button" class="wps-network-clear" id="network-clear" @click="clearFilters">Clear</button></div>\
+    <div id="network-search" v-show="findOpen">\
     <div class="wps-network-filters">\
       <label>Profile<select id="network-profile" v-model="profile"><option value="">any</option>\
         <option value="isobase">ISOBASE or more</option><option value="isotope">ISOTOPE or more</option><option value="actor">ACTOR</option></select></label>\
@@ -435,6 +446,7 @@
     <div class="wps-network-actions"><button type="button" class="primary" id="network-run" @click="runQuery"\
       title="Run this goal in the terminal: an rpc/2 to the hub, whose answers are the nodes and their addresses">Run in terminal</button>\
       <span class="wps-network-matches" id="network-matches" aria-live="polite">{{ matchText }}</span></div>\
+    </div>\
   </section>\
 </div>'
   };

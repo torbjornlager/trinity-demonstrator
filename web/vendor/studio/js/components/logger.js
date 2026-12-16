@@ -15,20 +15,74 @@
   root.WPStudio.components.WpLogger = {
     name: 'WpLogger',
     props: {
+      runId: Number,
       entries: {type: Array, required: true},
       filters: {type: Array, required: true},
       visibleKinds: {type: Array, required: true}
     },
-    emits: ['update-kinds', 'clear'],
+    emits: ['update-kinds', 'clear', 'review'],
+    data: function() { return {pid: '', away: false, lastSeenStep: 0}; },
+    watch: {
+      runId: function(id) { if (id) this.latest(); },
+      shown: function(rows, old) {
+        var list = this.$refs.list;
+        if (!list || !this.runId || !rows.length || rows[0] === old[0]) return;
+        if (list.scrollTop <= 1) return;
+        // Keep the first visible entry in place when new trace rows arrive.
+        var top = list.getBoundingClientRect().top;
+        var anchor = Array.from(list.children).find(el => el.getBoundingClientRect().bottom > top);
+        if (!anchor) return;
+        var y = anchor.getBoundingClientRect().top;
+        this.$nextTick(() => {
+          if (this.away && anchor.isConnected) list.scrollTop += anchor.getBoundingClientRect().top - y;
+        });
+      }
+    },
     computed: {
+      newestStep: function() {
+        return this.entries.find(e => e.chart?.frame?.runId === this.runId)?.chart.frame.step || 0;
+      },
+      rows: function() {
+        var previous;
+        return this.shown.map(entry => {
+          var frame = entry.chart?.frame;
+          var heading = frame && (previous?.runId !== frame.runId || previous.step !== frame.step);
+          previous = frame;
+          return {entry, trace: this.trace(entry), heading, frame};
+        });
+      },
       shown: function() {
         var visible = this.visibleKinds;
+        var pid = this.pid;
         return this.entries.filter(function(entry) {
-          return visible.indexOf(client().logFormat.logFilterKind(entry)) >= 0;
+          return (!pid || entry.message.includes(pid)) && visible.indexOf(client().logFormat.logFilterKind(entry)) >= 0;
         });
       }
     },
     methods: {
+      scrolled: function(event) {
+        if (!this.away) this.lastSeenStep = this.newestStep;
+        this.away = event.target.scrollTop > 1;
+      },
+      latest: function() {
+        this.away = false;
+        this.pid = '';
+        this.$nextTick(() => {
+          if (this.$refs.list) this.$refs.list.scrollTop = 0;
+        });
+      },
+      findPid: function(pid) {
+        this.pid = pid;
+        this.$nextTick(() => this.$refs.removePid?.focus());
+      },
+      clear: function() { this.pid = ''; this.$emit('clear'); },
+      trace: function(entry) {
+        if (entry.kind !== 'trace') return null;
+        var match = /^(?:(.*?)\s*:\s*)?(In|Do|On|To|NoMatch|Invoked|Log):/.exec(entry.message);
+        if (!match) return null;
+        var labels = {In: 'State', Do: 'Action', On: 'Event', To: 'Transition', NoMatch: 'Unmatched', Invoked: 'Invoke', Log: 'Log'};
+        return {actor: match[1], label: labels[match[2]], text: entry.message.slice(match[0].length - match[2].length - 1)};
+      },
       kindLabel: function(entry) { return client().logFormat.logKindLabel(entry); },
       scopeLabel: function(entry) { return client().logFormat.logScopeLabel(entry); },
       // As the demonstrator's formatLoggerMessage.
@@ -48,19 +102,23 @@
     template: '\
 <div class="wps-logger">\
   <div class="wps-logger-toolbar">\
-    <label v-for="filter in filters" :key="filter.id" class="wps-logger-chip">\
-      <input type="checkbox" :checked="visibleKinds.indexOf(filter.id) >= 0" @change="toggle(filter.id, $event.target.checked)">\
-      <span>{{ filter.label }}</span>\
-    </label>\
-    <button type="button" class="ui-button wps-logger-clear" @click="$emit(\'clear\')">\
-      <wp-icon name="clear"></wp-icon><span class="ui-button-label">Clear</span></button>\
+    <div class="wps-network-views" role="group" aria-label="Log filters">\
+      <button v-for="filter in filters" :key="filter.id" type="button" :aria-pressed="String(visibleKinds.includes(filter.id))" @click="toggle(filter.id, !visibleKinds.includes(filter.id))">{{ filter.label }}</button>\
+    </div>\
+    <button type="button" class="ui-button wps-logger-clear" aria-label="Clear log" title="Clear log" @click="clear"><wp-icon name="eraser"></wp-icon></button>\
   </div>\
-  <p v-if="!shown.length" class="hint wps-logger-empty">{{ entries.length ? "No entries match the filters." : "Messages between this page and the browser node are listed here." }}</p>\
-  <ol v-else class="wps-logger-list" aria-label="Log entries, newest first">\
-    <li v-for="entry in shown" :key="entry.id" class="wps-logger-item" :class="[entry.kind, entry.direction]">\
-      <div class="wps-logger-meta"><span>{{ entry.time }}</span><span>·</span><span>{{ kindLabel(entry) }}</span>\
-        <template v-if="entry.scope"><span>·</span><span>{{ scopeLabel(entry) }}</span></template></div>\
-      <div class="wps-logger-message">{{ message(entry) }}</div>\
+  <div v-if="runId && away" class="wps-pid-filter"><button type="button" @click="latest">↑ Latest trace <span v-if="newestStep > lastSeenStep">({{ newestStep - lastSeenStep }} new)</span></button></div>\
+  <div v-if="pid"  class="wps-pid-filter">Contains “{{ pid }}” · {{ shown.length }}<button type="button" ref="removePid" @click="pid = \'\'">Clear search</button></div>\
+  <p v-if="!shown.length" class="hint wps-logger-empty">{{ entries.length ? "No entries match the filters." : "Run a query to see goals, answers and output here." }}</p>\
+  <ol v-else ref="list" @scroll="scrolled" :class="{following: runId}" class="wps-logger-list" aria-label="Log entries, newest first">\
+    <li v-for="{entry, trace, heading, frame} in rows" :key="entry.id" class="wps-logger-item" :class="[entry.kind, entry.direction]" :data-trace="trace?.label">\
+      <div v-if="heading" class="wps-step">Step {{ frame.step }} · {{ frame.label }}</div>\
+      <div class="wps-logger-meta"><strong>{{ trace ? trace.label : kindLabel(entry) }}</strong>\
+        <span v-if="trace?.actor" class="wps-log-actor">{{ trace.actor }}</span>\
+        <span v-else-if="entry.scope">{{ scopeLabel(entry) }}</span>\
+        <span v-if="entry.direction">{{ entry.direction }}</span><time>{{ entry.time }}</time></div>\
+      <button v-if="frame?.runId === runId" type="button" class="wps-logger-message wps-review" title="Inspect this point in the chart" @click="$emit(\'review\', frame)">{{ trace ? trace.text : message(entry) }}</button>\
+      <div v-else class="wps-logger-message">{{ trace ? trace.text : message(entry) }}</div>\
     </li>\
   </ol>\
 </div>'

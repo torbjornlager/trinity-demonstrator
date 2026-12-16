@@ -15,7 +15,7 @@
 
   var DEFAULT_NAME = 'untitled.pl';
   var RECOVERY_KEY = 'wps.recovery.v1';
-  var SXML_DEFAULT_NAME = 'untitled.sxml';
+  var SXML_DEFAULT_NAME = 'untitled.xml';
   var SXML_RECOVERY_KEY = 'wps.sxmlRecovery.v1';
   var TEXT_TYPE = 'text/plain;charset=utf-8';
   var OPEN_ACCEPT = '.pl,.pro,.prolog,.txt,.xml,.sxml';
@@ -85,7 +85,9 @@
     if (!target && canUseFileSystemAccess(env, 'showSaveFilePicker')) {
       // Open the picker first, so that the click still counts as user activation.
       picking = env.showSaveFilePicker({id: 'web-prolog-studio-save', startIn: 'downloads',
-        suggestedName: name, types: FILE_TYPES}).catch(function(error) {
+        suggestedName: name, types: kindForName(name) === 'statechart'
+          ? [{description: 'SXML statechart (.xml)', accept: {'text/plain': ['.xml', '.sxml']}}]
+          : [{description: 'Prolog source (.pl)', accept: {'text/plain': ['.pl', '.pro', '.prolog', '.txt']}}]}).catch(function(error) {
         if (error && error.name === 'AbortError') return false;
         if (error && (error.name === 'SecurityError' || error.name === 'NotSupportedError')) return null;
         throw error;

@@ -145,6 +145,7 @@
     var node;
     if (!description) return null;
     node = Object.assign({auth: (state && state.auth) || 'open'}, description);
+    if (state && state.reconnectFailed) node.reconnectFailed = true;
     if (choice && node.profile === 'workbench' && nodeInfo.isTransportModeAllowed(choice, node.profile)) {
       node.transport = choice;
       node.profileLabel = nodeInfo.transportModeLabel(choice);

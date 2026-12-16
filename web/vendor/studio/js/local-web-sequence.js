@@ -159,6 +159,7 @@
     '.lws-older text{font:11px var(--font-ui);font-size:calc(11px * var(--ui-font-scale,1));fill:var(--muted);font-style:italic}',
     '.lws-gap text{font:10px var(--font-ui);fill:var(--muted);paint-order:stroke;stroke:var(--panel);stroke-width:3px}',
     '.lws-empty{position:absolute;left:0;right:0;top:40%;text-align:center;color:var(--muted);font:12px var(--font-ui);padding:0 16px}',
+    '.lws-empty button{display:block;margin:6px auto;padding:5px;border:none;background:transparent;color:var(--accent);text-decoration:underline;font:inherit;cursor:pointer}',
     '.lws-empty[hidden]{display:none}',
     // A node's name above its actors: a button that folds them into one lifeline.
     '.lws-grp{position:absolute;top:1px;height:' + (GROUP_ROW - 3) + 'px;margin:0;padding:0 4px;border:0;border-bottom:1px solid var(--line);' +
@@ -318,6 +319,105 @@
     o.box.appendChild(el);
     var head = el.firstChild, body = head.nextSibling, emptyEl = body.nextSibling, lines = el.querySelector('.lws-lines');
 
+    // Navigate the displayed events without filtering away the surrounding exchange.
+    // Keep the event itself selected as earlier reports arrive or the buffer rolls over.
+    var selected = null, displayed = [], matches = [], find = doc.createElement('div');
+    find.className = 'lws-find';
+    find.innerHTML = '<input type="search" placeholder="Find message or PID" aria-label="Find message or PID">' +
+      '<output></output><button type="button" aria-label="Previous event" title="Previous event (Shift+Enter)">↑</button>' +
+      '<button type="button" aria-label="Next event" title="Next event (Enter)">↓</button>';
+    el.insertBefore(find, head);
+    var input = find.firstChild, count = input.nextSibling, prev = count.nextSibling, next = prev.nextSibling;
+    var detail = doc.createElement('div');
+    detail.className = 'lws-detail';
+    detail.hidden = true;
+    detail.setAttribute('aria-live', 'polite');
+    el.insertBefore(detail, emptyEl);
+    var kinds = {spawn: 'Spawn', send: 'Send', exit: 'Exit signal', exited: 'Actor exited',
+      down: 'Down notice', undelivered: 'Undelivered'};
+    function endpoint(e, side) {
+      var actor = side === 'from' ? e.fromActor : e.toActor || e.replyTo;
+      return actor ? 'a:' + actor : e[side];
+    }
+    function describe(e) {
+      var from = endpoint(e, 'from'), to = endpoint(e, 'to');
+      var who = function(ep, role) {
+        if (!ep) return '';
+        var pid = actorKey(ep) && actorId(ep);
+        var label = pid ? esc(labelOf(ep).main) + ' · <code>' + esc(pid) + '</code>' : esc(title(ep));
+        var origin = pid ? actorNode(ep).replace(/^browser:/, 'Browser · ') : '';
+        return '<div class="lws-party"><span>' + role + '</span><div>' + label +
+          (origin ? '<small>' + esc(origin) + '</small>' : '') + '</div>' +
+          (pid && o.findPid ? '<button type="button" data-pid="' + esc(pid) +
+          '" aria-label="Find PID ' + esc(pid) + ' in Logger" title="Find this PID in Logger">Logger ↗</button>' : '') + '</div>';
+      };
+      var late = e.kind === 'send' && e.toActor && events.slice(0, events.indexOf(e)).reverse().find(function(other) {
+        return (other.kind === 'exited' && other.fromActor === e.toActor) ||
+          (other.kind === 'spawn' && other.toActor === e.toActor);
+      });
+      return '<button type="button" class="lws-close" aria-label="Close event details">×</button><strong>' +
+        esc(kinds[e.kind] || e.kind) + '</strong> · ' + new Date(e.t).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit', second: '2-digit', fractionalSecondDigits: 3}) +
+        '<code>' + esc(e.what || e.kind) + '</code>' +
+        (late && late.kind === 'exited' ? '<strong>Sent after the recorded exit.</strong>' : '') +
+        who(from, e.kind === 'exited' ? 'Actor' : 'From') +
+        (e.kind === 'exited' ? '' : who(to, 'To'));
+    }
+    function inspect(event, reveal) {
+      selected = event;
+      var index = matches.indexOf(event);
+      count.title = input.value && !matches.length ? 'No matching events' : 'Matching events';
+      count.textContent = (index < 0 ? '' : (index + 1) + '/') + matches.length;
+      prev.disabled = next.disabled = !matches.length;
+      var row = body.querySelector('[data-current]');
+      if (row) row.removeAttribute('data-current');
+      detail.hidden = !event;
+      var html = event ? describe(event) : '';
+      if (html !== detailContent) {
+        detail.innerHTML = detailContent = html;
+        detail.scrollTop = 0;
+      }
+      if (!event) return;
+      row = body.querySelector('[data-row="' + displayed.indexOf(event) + '"]');
+      if (row) {
+        row.setAttribute('data-current', '');
+        if (reveal) row.scrollIntoView({block: 'nearest', inline: 'nearest'});
+      }
+    }
+    var detailContent = '';
+    function search(choose) {
+      var q = input.value.trim().toLowerCase();
+      matches = !q ? displayed : displayed.filter(function(e) {
+        var f = endpoint(e, 'from'), t = endpoint(e, 'to');
+        return [e.kind, kinds[e.kind], e.what, f && title(f), t && title(t)].join(' ').toLowerCase().includes(q);
+      });
+      inspect(choose ? (q && matches[0] || null) : matches.includes(selected) ? selected : null, choose);
+    }
+    function move(step) {
+      if (!matches.length) return;
+      var i = matches.indexOf(selected);
+      if (i < 0 && step < 0) i = 0;
+      inspect(matches[(i + step + matches.length) % matches.length], true);
+    }
+    function closeDetails() { input.value = ''; search(true); input.focus(); }
+    prev.onclick = function() { move(-1); };
+    next.onclick = function() { move(1); };
+    input.oninput = function() { search(true); };
+    el.addEventListener('keydown', function(ev) {
+      if (ev.key === 'Escape' && (selected || input.value)) { ev.preventDefault(); closeDetails(); }
+      else if (ev.target === input && ev.key === 'Enter') { ev.preventDefault(); move(ev.shiftKey ? -1 : 1); }
+    });
+    detail.onclick = function(ev) {
+      if (ev.target.hasAttribute('data-pid')) o.findPid(ev.target.dataset.pid);
+      else if (ev.target.closest('.lws-close')) closeDetails();
+    };
+    body.onclick = function(ev) {
+      var row = ev.target.closest('[data-row]');
+      if (!row) return;
+      input.value = '';
+      matches = displayed;
+      inspect(displayed[Number(row.dataset.row)], true);
+    };
+
     // Kept sorted by time; an event of the same time goes after those already there.
     function add(list) {
       (list || []).forEach(function(e) {
@@ -333,12 +433,11 @@
       }
       schedule();
     }
-    function clear() { cleared = Date.now(); events = []; older = 0; past = fresh(); schedule(); }
+    function clear() { input.value = ''; selected = null; picked = {}; dropped = {}; placed = []; cleared = Date.now(); events = []; older = 0; past = fresh(); schedule(); }
     function hide(groups) { hidden = {}; (groups || []).forEach(function(g) { hidden[g] = true; }); schedule(); }
     // The events of this mode: the nodes' own reports, or the actors' and what no actor says
     // (none, if no node reports its actors: the diagram says so).
-    function inMode(e) {
-      if (mode === 'nodes') return e.layer !== 'actor';
+    function inActorMode(e) {
       if (!anyReporting) return false;
       if (e.layer === 'actor') {
         if (e.kind === 'registered') return false;
@@ -350,15 +449,19 @@
     }
     // The lifeline an event's end is on: its actor's, unless that actor's node is folded or the
     // actor is quiet.
-    function endOf(e, side) {
+    function endOf(e, side, view = mode) {
       var a = side === 'from' ? e.fromActor : e.toActor || e.replyTo, ep = side === 'from' ? e.from : e.to;
-      return mode === 'actors' && a && !folded(ep) && !quiet(a) ? 'a:' + a : ep;
+      return view === 'actors' && a && !folded(ep) && !quiet(a) ? 'a:' + a : ep;
     }
     // What this mode draws, before the reader's choices: what a folded node's actors do among
     // themselves stays inside it, as does a quiet actor's start and end.
     function drawable(e) {
-      if (!inMode(e)) return false;
-      return !(mode === 'actors' && e.layer === 'actor' && endOf(e, 'from') === endOf(e, 'to') && !actorKey(endOf(e, 'from')));
+      return mode === 'nodes' ? e.layer !== 'actor' : actorDrawable(e);
+    }
+    function actorDrawable(e) {
+      if (!inActorMode(e)) return false;
+      var from = endOf(e, 'from', 'actors');
+      return e.layer !== 'actor' || from !== endOf(e, 'to', 'actors') || !!actorKey(from);
     }
     function shown() {
       var only = Object.keys(picked).length > 0;
@@ -591,11 +694,25 @@
       // node or a quiet actor keeps is not, and is no message between actors.
       var inThisMode = events.filter(drawable).length, actors = events.some(function(e) { return e.layer === 'actor'; });
       emptyEl.hidden = cols.length > 0;
-      emptyEl.textContent = mode === 'actors' && !actors && events.length ?
+      var emptyText = mode === 'actors' && !actors && events.length ?
         'No actors to draw: these nodes do not report their actors\' events. Their swi-prolog-node publishes them from the version with node events on.' :
         inThisMode ? 'The ' + inThisMode + ' messages so far are all hidden.' :
         mode === 'actors' && actors ? 'No messages between actors yet.' :
         o.empty ? o.empty() : 'No messages yet.';
+      // Preserve keyboard focus while fresh actor events update the count.
+      if (emptyEl.firstChild?.nodeValue !== emptyText) emptyEl.textContent = emptyText;
+      var count = !cols.length && !inThisMode && mode === 'nodes' && actors && o.showActors
+        ? events.filter(actorDrawable).length : 0;
+      var link = emptyEl.firstElementChild;
+      if (count) {
+        if (!link) {
+          link = emptyEl.ownerDocument.createElement('button');
+          link.type = 'button';
+          link.onclick = o.showActors;
+          emptyEl.appendChild(link);
+        }
+        link.textContent = 'View ' + count + (count === 1 ? ' actor entry' : ' actor entries');
+      } else if (link) link.remove();
       // Above the actors, each node's name, spanning its lifelines.
       var top = mode === 'actors' ? GROUP_ROW : 0;
       head.style.flexBasis = (HEAD + top) + 'px';
@@ -633,7 +750,7 @@
             '; drag to move it (Alt+Left, Alt+Right); Delete hides it') + '">' +
             // What tells an actor apart stays when its heading is too narrow: the name is shortened
             // first, to nothing if need be, and only then what tells it apart.
-            (l.apart ? '<b class="lws-apart"><i>' + esc(l.name) + '</i><em>' + esc(l.apart) + '</em></b>' : '<b>' + esc(l.main) + '</b>') + '<span>' + esc(l.sub || ' ') + '</span></button>' +
+            (l.apart ? '<b class="lws-apart"><i>' + esc(l.name) + '</i><em>' + esc(l.apart) + '</em></b>' : '<b>' + esc(l.main) + '</b>') + '<span>' + esc(o.actorHint && actorKey(ep) ? actorId(ep) : l.sub || ' ') + '</span></button>' +
           '<button type="button" class="lws-x" aria-label="Hide ' + esc(named(ep)) + '" title="Hide this lifeline and its messages"></button></div>';
       }).join('');
       // Not while a heading is dragged: it is redrawn when it is dropped.
@@ -652,6 +769,7 @@
       var linesHtml = (nQuiet ? '<button type="button" data-quiet aria-pressed="' + showQuiet + '" title="' +
           (showQuiet ? 'Leave out the actors that only start and end' : 'Draw the actors that only start and end, sending and getting nothing') + '">' +
           (showQuiet ? 'Hide ' : 'Show ') + nQuiet + ' quiet actor' + (nQuiet === 1 ? '' : 's') + '</button>' : '') +
+        (o.actorHint && mode === 'actors' && n && !only.length ? '<span style="white-space:normal">Select a heading to isolate an actor.</span>' : '') +
         (only.length ? '<em>Only messages to or from ' + esc(only.map(named).join(', ')) + '</em>' : '') +
         (off.length ? '<span>Hidden:</span>' + off.map(function(ep) {
           return '<button type="button" data-show="' + esc(ep) + '" title="Show ' + esc(title(ep)) + ' and its messages again">' + esc(named(ep)) + '</button>';
@@ -671,8 +789,10 @@
         out += '<g class="lws-older"><title>' + esc(said) + ': the diagram keeps the latest ' + MAX + '.</title>' +
           '<text x="' + (W / 2).toFixed(1) + '" y="' + (y - 8) + '" text-anchor="middle">' + esc(fit(said, W - 8)) + '</text></g>';
       }
+      var rowIndex = -1;
       items(list).forEach(function(it) {
         if (it.type === 'gap') { pause = it.ms; return; }
+        rowIndex++;
         y += ROW;
         if (pause) {
           var py = y - ROW + Math.round((ROW - 14) / 2);
@@ -685,7 +805,7 @@
         if (e.layer === 'actor' && e.kind === 'exited' && actorKey(f)) {
           upto[f] = y;
           var why = e.what || 'stopped';
-          out += '<g class="lws-end" data-ep="' + esc(f) + '"><title>' + esc(named(f) + ' stopped: ' + why) + '</title>' +
+          out += '<g data-row="' + rowIndex + '" class="lws-end" data-ep="' + esc(f) + '"><title>' + esc(named(f) + ' stopped: ' + why) + '</title>' +
             '<line x1="' + (x1 - 5).toFixed(1) + '" x2="' + (x1 + 5).toFixed(1) + '" y1="' + (y - 9) + '" y2="' + (y + 1) + '"/>' +
             '<line x1="' + (x1 - 5).toFixed(1) + '" x2="' + (x1 + 5).toFixed(1) + '" y1="' + (y + 1) + '" y2="' + (y - 9) + '"/>' +
             '<text x="' + (x1 + 9).toFixed(1) + '" y="' + (y - 1) + '">' + esc(fit(why, Math.max(24, W - x1 - 14))) + '</text></g>';
@@ -698,7 +818,7 @@
         var cut = fit(said, Math.max(24, room));
         var label = esc(cut);
         var title = '<title>' + esc(said) + '</title>';
-        out += '<g class="lws-msg ' + cls + '" data-kind="' + esc(e.kind) + '" data-from="' + esc(f) + '" data-to="' + esc(t) + '">' + title;
+        out += '<g data-row="' + rowIndex + '" class="lws-msg ' + cls + '" data-kind="' + esc(e.kind) + '" data-from="' + esc(f) + '" data-to="' + esc(t) + '">' + title;
         if (f === t) {
           var r = Math.min(18, colW / 2 - 4);
           out += '<rect class="hit" x="' + (x1 - 2).toFixed(1) + '" y="' + (y - 14) + '" width="' + (r + 8 + textWidth(cut)).toFixed(1) + '" height="20"/>' +
@@ -721,14 +841,18 @@
           x[ep].toFixed(1) + '" y1="' + y1 + '" y2="' + y2 + '"/>';
       }).join('');
       // Redrawn only when something changed, so that the arrow being hovered keeps its tooltip.
-      var bodyHtml = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' +
+      // During a resize the previous drawing must shrink immediately. Only the
+      // event rows can require scrolling. Keep coordinates in CSS pixels.
+      var bodyHtml = '<svg width="100%" height="' + H + '" style="height:100%;min-height:' + (y + 14) + 'px" role="img" aria-label="' +
         esc(list.length + ' messages between ' + cols.length + (mode === 'actors' ? ' lifelines' : ' endpoints') +
           (list.length < inThisMode ? ', ' + (inThisMode - list.length) + ' hidden' : '')) + '">' + lives + out + '</svg>';
-      if (bodyHtml === shownBody) return;
+      displayed = list;
+      if (bodyHtml === shownBody) { search(false); return; }
       // Follow the newest messages, unless the reader has scrolled up to older ones.
       var atEnd = body.scrollTop + body.clientHeight >= body.scrollHeight - 6;
       body.innerHTML = bodyHtml; shownBody = bodyHtml;
-      if (atEnd) body.scrollTop = body.scrollHeight;
+      search(false);
+      if (atEnd && !selected) body.scrollTop = body.scrollHeight;
     }
 
     function poll() {
@@ -748,7 +872,7 @@
     }
 
     var resize = typeof win.ResizeObserver === 'function' ? new win.ResizeObserver(schedule) : null;
-    if (resize) resize.observe(o.box);
+    if (resize) resize.observe(body);
     // The font size setting changes --ui-font-scale on the page's root: draw the labels anew.
     var restyle = typeof win.MutationObserver === 'function' ? new win.MutationObserver(schedule) : null;
     if (restyle) restyle.observe(doc.documentElement, {attributes: true, attributeFilter: ['style']});

@@ -142,9 +142,12 @@
       return m.pidFormat.formatDisplayText(text, true, isLocal);
     }
 
-    function loadText() {
-      var doc = program();
-      return doc && doc.kind === 'prolog' ? m.queryText.stripCommentLines(String(doc.text || '')) : '';
+    function loadText(doc) {
+      doc = doc || program();
+      if (!doc || doc.kind !== 'prolog') return '';
+      // Keep original line numbers for SWI's file/4 diagnostics in the browser.
+      var text = String(doc.text || '');
+      return options.preserveSource ? text : m.queryText.stripCommentLines(text);
     }
 
     function ready() {
@@ -165,6 +168,28 @@
       ready();
     }
 
+    // Worker diagnostics use file/4. Native sessions report the line in
+    // the comment-stripped source, so retain the submitted editor snapshot.
+    function loadFailed(error, source, command) {
+      var raw = messageOf(error);
+      var location = /file\('\/worker_user_code\.pl',(\d+),/.exec(raw);
+      var syntax = /syntax_error\(([^()]*)\)/.exec(raw);
+      var native = /^Session load failed: Syntax error: line (\d+):\s*(.*)$/i.exec(raw);
+      var line = location ? Number(location[1]) : 0;
+      var detail = syntax ? 'Syntax error (' + syntax[1].replace(/_/g, ' ') + ')' : raw.replace(/^web_prolog_exception:|^Session load failed: /, '');
+      if (native) {
+        var mapping = {lineOffset: 0};
+        if (!options.preserveSource) m.queryText.stripCommentLines(source, mapping);
+        line = Number(native[1]) + mapping.lineOffset;
+        detail = 'Syntax error (' + native[2].replace(/_/g, ' ') + ')';
+      }
+      var text = 'Program load failed' + (line ? ' at line ' + line : '') + '. ' + detail +
+        (command ? '. Query not run.' : '.');
+      screen.error(text);
+      log('error', text, 'query');
+      if (options.loadProblem) options.loadProblem({source: source, message: text, line: line, fatal: true, severity: 'error'});
+    }
+
     function current(gen) { return gen === generation; }
 
     // A new session, with the shared database the node runs now unless one
@@ -172,6 +197,9 @@
     function openSession(source, shared) {
       var gen = ++generation;
       if (session) session.dispose();
+      self.bindings = {};
+      self.dollarVars = [];
+      if (abortTimer) { clearTimer(abortTimer); abortTimer = null; }
       if (shared !== undefined) runningSharedDb = shared;
       session = options.createSession(function(event) {
         if (current(gen)) onEvent(event);
@@ -182,7 +210,14 @@
       return Promise.resolve(session.open(source)).then(function() {
         if (current(gen)) ready();
       }, function(error) {
-        if (current(gen)) fail(startError(messageOf(error)));
+        if (!current(gen)) return;
+        if (source && /web_prolog_exception:/.test(messageOf(error))) {
+          loadFailed(error, source);
+          // A recovered, invalid document must still leave a usable prompt.
+          return openSession('');
+        }
+        loadedSource = null;
+        fail(startError(messageOf(error)));
       });
     }
 
@@ -191,7 +226,18 @@
     }
 
     function onEvent(event) {
-      if (event.type === 'output') {
+      if (event.type === 'disconnected') {
+        // Invalidate pending replies before they can return a dead session to Ready.
+        var lost = 'Connection lost. Choose Reconnect in the node menu.';
+        if (self.state === 'running' || self.state === 'prompt') lost += ' The query outcome is unknown.';
+        self.dispose();
+        self.bindings = {};
+        self.dollarVars = [];
+        screen.error(lost);
+        log('error', lost, 'transport');
+        setState('disconnected');
+        screen.pause();
+      } else if (event.type === 'output') {
         nodeOutput(event);
       } else if (event.type === 'prompt') {
         setState('prompt');
@@ -200,7 +246,9 @@
       } else if (event.type === 'session_replaced') {
         self.bindings = {};
         self.dollarVars = [];
-      } else if (event.type === 'actor_down') {
+      } else if (event.type === 'actor_exit' || event.type === 'actor_down') {
+        if (options.chartEnded) options.chartEnded(display(String(event.pid)));
+        if (event.type === 'actor_exit') return;
         // Another actor ended abnormally, as the demonstrator reports it.
         var text = 'Actor ' + event.pid + ' exited: ' +
           m.outputFormat.describeDownReason(event.reason, errorDetail() === 'exception');
@@ -277,7 +325,7 @@
         log('failure', 'false.', 'query');
         ready();
       } else if (message.type === 'abort') {
-        fail('Computation aborted.');
+        fail(options.stateless ? 'Request cancelled.' : 'Computation aborted.');
       } else if (message.type === 'stop') {
         ready();
       } else {
@@ -285,20 +333,86 @@
       }
     }
 
-    function rejected(gen, error) {
+    function restore(command) {
+      if (command && options.restoreGoal) options.restoreGoal(command);
+    }
+
+    function querySyntax(message, submission) {
+      if (!submission) return false;
+      var match = /^(?:Syntax error:|(?:The SWI-WASM worker toplevel actor stopped: exception\(error\()?syntax_error\()/i.exec(message);
+      if (!match) return false;
+      var reason = /syntax_error\(([^()]+)\)/.exec(message);
+      var detail = reason ? reason[1].replace(/_/g, ' ') : message.replace(/^Syntax error:\s*/i, '').replace(/operator_/g, 'operator ');
+      var text = 'Query syntax error (' + detail + ').';
+      screen.error(errorDetail() === 'exception' ? message : text);
+      log('error', message, 'query');
+      return true;
+    }
+
+    function rejected(gen, error, submission) {
       if (!current(gen)) return;
       if (abortTimer) { clearTimer(abortTimer); abortTimer = null; }
       // A Worker shell that rejects a query (a syntax error ends it) is replaced.
+      if (querySyntax(messageOf(error), submission)) {
+        // Replace only the failed browser shell. Linked actors may already have exited.
+        if (session.recoverShell) {
+          self.bindings = {};
+          self.dollarVars = [];
+          return session.recoverShell(loadedSource).then(function() {
+            if (!current(gen)) return;
+            screen.info('% New Prolog session. Previous variable bindings were cleared.');
+            if (submission.chartPid && options.followedPid() !== submission.chartPid) {
+              screen.info('% No longer following chart PID ' + submission.chartPid + '. Check the Logger before spawning again.');
+            }
+            ready();
+            restore(submission.command);
+          }, function(failure) {
+            if (!current(gen)) return;
+            loadedSource = null;
+            fail('Could not restore the Prolog session. ' + messageOf(failure));
+            restore(submission.command);
+          });
+        }
+        var restarting = openSession(loadedSource);
+        var replacement = generation;
+        return restarting.then(function() {
+          if (current(replacement) && self.state === 'query') restore(submission.command);
+        });
+      }
       var text = authHint(m.outputFormat.errorText(display(messageOf(error)), errorDetail()));
       screen.error(text);
       log('error', text, 'query');
       openSession(loadedSource);
     }
 
-    function track(promise) {
+    function failedQueryLoad(error, submission) {
+      loadedSource = null;
+      loadFailed(error, submission.source, submission.command);
+      ready();
+      if (options.restoreGoal) options.restoreGoal(submission.command);
+    }
+
+    function track(promise, goal, submission) {
+      // A compound goal succeeding does not prove that a halt ran.
+      var halt = goal && goal.startsWith("statechart_halt") && /^statechart_halt\s*\(\s*(\d+)\s*,\s*(?:[A-Z_]\w*|true|stopped|killed)\s*(?:,\s*\d+(?:\.\d+)?\s*)?\)$/.exec(display(goal));
       var gen = generation;
-      return Promise.resolve(promise).then(function(message) { answer(gen, message); },
-        function(error) { rejected(gen, error); });
+      return Promise.resolve(promise).then(function(message) {
+        // ACTOR and ISOTOPE can defer spawning until the first query.
+        if (current(gen) && submission && message && message.type === 'error' &&
+            /^Session load failed: /.test(message.data)) {
+          failedQueryLoad(message.data, submission);
+          return;
+        }
+        if (current(gen) && message && message.type === 'error' && querySyntax(String(message.data), submission)) {
+          if (abortTimer) { clearTimer(abortTimer); abortTimer = null; }
+          ready();
+          restore(submission.command);
+          return;
+        }
+        if (halt && current(gen) && message && message.type === 'success' && options.chartEnded) options.chartEnded(halt[1]);
+        answer(gen, message);
+      },
+        function(error) { rejected(gen, error, submission); });
     }
 
     function prepare(command) {
@@ -318,6 +432,13 @@
         screen.error('The active SXML editor is empty.');
         return null;
       }
+      if (doc.problem && /\bstatechart_spawn\s*\(/.test(command)) {
+        var problem = 'Chart error' + (doc.problem.line ? ' at line ' + doc.problem.line : '') +
+          '. ' + doc.problem.message.replace(/[.\s]+$/, '') + '. Query not run.';
+        screen.error(problem);
+        log('error', problem, 'query');
+        return null;
+      }
       label = String(doc.label || '<scratch-buffer>').replace(/\s+/g, ' ').trim();
       screen.info('% <editor> expanded from "' + label.replace(/"/g, '\\"') + '".');
       return m.queryText.rewriteEditorLoadTextAware(command, 'src_text(' + session.quote(doc.text) + ')').text;
@@ -326,7 +447,7 @@
     function startQuery(command) {
       var prepared = prepare(command);
       var gen, goal, missing, source, doc;
-      if (prepared === null) return;
+      if (prepared === null) { restore(command); return; }
       goal = m.queryText.escapeNestedPrologNegation(normalizeMarkdownUrlLiterals(prepared.replace(/\s*\.\s*$/, '')));
       self.dollarVars = m.queryText.extractDollarVars(goal);
       missing = m.queryText.unresolvedDollarVars(self.dollarVars, self.bindings);
@@ -338,22 +459,26 @@
         log('warn', text);
         return;
       }
+      log('info', '?- ' + command.trim(), 'goal');
       goal = m.queryText.expandDollarVars(goal, self.bindings);
-      source = loadText();
+      doc = program() || {};
+      var submission = {command: command, chartPid: options.followedPid && options.followedPid(), source: doc.kind === 'prolog' ? String(doc.text || '') : ''};
+      source = loadText(doc);
       busy();
+      if (options.loadProblem) options.loadProblem(null);
       if (source === loadedSource) {
-        track(session.query(goal));
+        track(session.query(goal), goal, submission);
         return;
       }
-      doc = program() || {};
       gen = generation;
       Promise.resolve(session.reload(source)).then(function(replaced) {
         if (!current(gen)) return;
         loadedSource = source;
         if (replaced !== false) screen.info('% Spawned new session and loaded ' + (doc.label || '<scratch-buffer>'));
-        track(session.query(goal));
+        track(session.query(goal), goal, submission);
       }, function(error) {
-        if (current(gen)) fail(messageOf(error));
+        if (!current(gen)) return;
+        failedQueryLoad(error, submission);
       });
     }
 
@@ -365,6 +490,10 @@
       track(session.stop());
     }
 
+    self.programChanged = function(text) {
+      return loadedSource !== (options.preserveSource ? text : m.queryText.stripCommentLines(text));
+    };
+
     self.start = function() {
       return openSession(loadText(), sharedDb());
     };
@@ -373,7 +502,7 @@
     self.command = function(line) {
       var text = String(line === undefined || line === null ? '' : line);
       var trimmed = text.trim();
-      if (self.state === 'running' || self.state === 'starting') return;
+      if (self.state === 'running' || self.state === 'starting' || self.state === 'disconnected') return;
       screen.command(String(screen.getPrompt() || BASE_PROMPT) + text);
       if (self.state === 'prompt') {
         busy();
@@ -401,6 +530,7 @@
       if (!trimmed.endsWith('.')) {
         screen.error('Queries must end with a full stop in the terminal.');
         log('warn', 'Rejected terminal input without trailing full stop.');
+        restore(text);
         return;
       }
       startQuery(text);
@@ -419,7 +549,7 @@
     // the shell Worker there, which the runtime's session API does not offer.
     self.abort = function() {
       var gen = generation;
-      if (self.state !== 'running' && self.state !== 'prompt') return;
+      if (abortTimer || (self.state !== 'running' && self.state !== 'prompt')) return;
       busy();
       Promise.resolve(session.abort()).catch(function() {});
       if (abortGraceMs === null) return;
@@ -447,7 +577,7 @@
       self.bindings = {};
       self.dollarVars = [];
       return started.then(function() {
-        if (!current(gen) || self.state !== 'query') return;
+        if (!current(gen) || self.state !== 'query' || loadedSource !== source) return;
         screen.info('% Restarted the browser node with ' + what +
           (source ? ' and loaded ' + (doc.label || '<scratch-buffer>') : ''));
         log('ui', 'Browser node restarted with ' + what + '.');

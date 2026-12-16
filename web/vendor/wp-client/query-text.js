@@ -223,7 +223,7 @@
     return output;
   }
 
-  function stripCommentLines(text) {
+  function stripCommentLines(text, location) {
     var out = "";
     var i = 0;
     var n = text.length;
@@ -347,6 +347,9 @@
       i += 1;
     }
 
+    // Interior newlines survive comment stripping. Only the leading blank
+    // lines removed below offset a native compiler's one-based line number.
+    if (location) location.lineOffset = (out.match(/^\s*/)[0].match(/\n/g) || []).length;
     return out
       .split(/\r?\n/)
       .filter(function(line, idx, arr) {

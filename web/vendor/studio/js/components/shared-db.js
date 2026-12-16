@@ -101,6 +101,7 @@
     emits: ['apply', 'message', 'launch'],
     data: function() {
       return Object.assign(actions.data({recoveryKey: DOCUMENT_KEY, defaultName: OWN_NAME, newName: 'untitled_shared.pl'}), {
+        history: {undo: 0, redo: 0},
         status: 'waiting', own: null, error: '', matchesRunning: true, openMenu: false
       });
     },
@@ -141,6 +142,8 @@
       this.editor = root.Vue.markRaw(root.CodeMirror(this.$refs.host, {
         value: '',
         mode: null,
+        screenReaderLabel: 'Shared database source',
+        cursorBlinkRate: 0, // editorAccess controls the caret.
         lineNumbers: true,
         lineWrapping: false,
         indentUnit: 4,
@@ -153,6 +156,7 @@
           'Shift-Ctrl-S': whenEditable('saveDocumentAs'), 'Shift-Cmd-S': whenEditable('saveDocumentAs')
         }
       }));
+      this.stopBlink = root.WPStudio.paneSearch.editorAccess(this.editor, 'Shared database');
       this.search = root.Vue.markRaw(root.WPStudio.paneSearch.attach(this.editor, this.$el));
       this.applyCodeColoring();
       this.editor.on('changes', function() { self.changed(); });
@@ -174,6 +178,7 @@
       if (this.url) this.load();
     },
     beforeUnmount: function() {
+      this.stopBlink();
       root.removeEventListener('pagehide', this.onPageHide);
       root.removeEventListener('beforeunload', this.onBeforeUnload);
       root.document.removeEventListener('pointerdown', this.onDocument);
@@ -195,6 +200,7 @@
         this.editor.setOption('readOnly', readOnly);
         this.editor.setValue(text);
         this.editor.clearHistory();
+        this.history = this.editor.historySize();
         this.loading = false;
       },
       // The node's own shared database. On the browser node the document
@@ -236,7 +242,18 @@
       compare: function() {
         if (this.editable) this.matchesRunning = this.editor.getValue() === this.runningText;
       },
+      replaceDocument: async function(name, text, handle, creating) {
+        const replaced = await actions.methods.replaceDocument.call(this, name, text, handle, creating);
+        this.history = this.editor.historySize();
+        return replaced;
+      },
+      undoRedo: function(command) {
+        if (!this.editable || !this.editor.historySize()[command]) return;
+        this.editor[command]();
+        this.editor.focus();
+      },
       changed: function() {
+        this.history = this.editor.historySize();
         if (this.loading || !this.editable) return;
         this.markChanged();
         this.compare();
@@ -245,9 +262,9 @@
         this.openMenu = false;
         if (this.editable) this.openDocument();
       },
-      openOwn: function() {
+      openOwn: async function() {
         this.openMenu = false;
-        if (this.editable && this.replaceDocument(OWN_NAME, this.own, null)) {
+        if (this.editable && await this.replaceDocument(OWN_NAME, this.own, null)) {
           this.say('Opened the browser node\'s own shared database');
         }
       },
@@ -256,8 +273,8 @@
         this.openMenu = false;
         if (!this.editable) return;
         this.say('Reading the shared database of node ' + source.label + '…');
-        fetchText(source.url, source.credentials).then(function(text) {
-          var opened = self.replaceDocument(nameForNode(source.label), text, null);
+        fetchText(source.url, source.credentials).then(async function(text) {
+          var opened = await self.replaceDocument(nameForNode(source.label), text, null);
           self.say(opened ? 'Opened the shared database of node ' + source.label : '');
         }).catch(function(error) {
           // A node that sends no CORS headers cannot be read from another origin.
@@ -293,6 +310,12 @@
   </Teleport>\
   <input v-if="browserNode" id="shared-file-input" ref="fileInput" type="file" :accept="openAccept" hidden @change="fileChosen">\
   <div class="source-toolbar wps-shared-toolbar" role="toolbar" aria-label="Shared database tools">\
+    <div v-if="browserNode" class="toolbar-group" role="group" aria-label="Shared database history">\
+      <button id="shared-undo" type="button" class="ui-button icon-only" aria-label="Undo shared database edit" title="Undo shared database edit"\
+        :disabled="!editable || !history.undo" @click="undoRedo(\'undo\')"><wp-icon name="undo"></wp-icon></button>\
+      <button id="shared-redo" type="button" class="ui-button icon-only" aria-label="Redo shared database edit" title="Redo shared database edit"\
+        :disabled="!editable || !history.redo" @click="undoRedo(\'redo\')"><wp-icon name="redo"></wp-icon></button>\
+    </div>\
     <div v-if="browserNode" class="toolbar-group" role="group" aria-label="Shared database document">\
       <button id="shared-new" type="button" class="ui-button icon-only" :disabled="!editable" aria-label="New shared database"\
         title="New shared database" @click="newDocument"><wp-icon name="file-new"></wp-icon><span class="ui-button-label">New shared database</span></button>\

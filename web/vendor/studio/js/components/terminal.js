@@ -1,4 +1,4 @@
-/* Web Prolog Studio terminal: jquery.terminal, styled with the Studio look,
+/* Trinity Studio terminal: jquery.terminal, styled with the Studio look,
    running queries on the browser node (an ACTOR node in a Web Worker) or on
    the page's remote node: an ACTOR node over its WebSocket, an ISOTOPE node
    over HTTP, or an ISOBASE (or RELATION) node over its stateless /call API.
@@ -21,7 +21,7 @@
     starting: 'Starting the browser node…',
     query: 'Ready',
     running: 'Running…',
-    more: 'More answers: ; or space for the next, Enter to stop',
+    more: 'More answers',
     prompt: 'Waiting for input',
     unsupported: 'Not available yet',
     disconnected: 'Disconnected: choose Reconnect in the node menu'
@@ -69,17 +69,25 @@
       else if (e.type === 'traffic') traffic(e.message, e.direction);
       else if (e.type === 'log') record(e.level, e.text, e.scope, e.direction);
       else if (e.type === 'prompt') traffic({type: 'prompt', data: e.data}, 'response');
-      else if (e.type === 'output' && e.source === undefined) traffic({type: 'output', data: e.data}, 'response');
+      else if (e.type === 'output' && e.source === undefined) {
+        traffic({type: 'output', data: e.data}, 'response');
+        record('info', client.outputFormat.renderOutputData(e.data), 'output');
+      }
       else if (e.type === 'statechart_trace') {
         var raw = client.outputFormat.renderOutputData(e.data);
         var trace = INSPECTION_ONLY.test(raw) ? '' : display(client.outputFormat.humanizeStatechartTrace(raw));
-        if (trace) record('trace', client.pidFormat.formatPidDisplay('swi-wasm', true, root.WPStudio.toplevel.isLocalNode) + ': ' + trace, 'statechart');
+        if (trace) record('trace', client.pidFormat.formatPidDisplay(e.actor || 'swi-wasm', true, root.WPStudio.toplevel.isLocalNode) + ': ' + trace, 'statechart');
         if (onTrace) onTrace(raw, e.actor);
       }
       onEvent(e);
     }
     node = root.SwiWasmNode.create(Object.assign({mode: 'worker', onEvent: event, statechartInspection: true}, assets || {},
       sharedUrl ? {sharedDatabaseUrl: sharedUrl} : {}));
+    var unsubscribe = root.SwiWasmNode.listenActorEvents && root.SwiWasmNode.listenActorEvents(function(e) {
+      if (e.type !== 'down') return;
+      var local = /^(\d+)@localhost$/.exec(e.pid);
+      if (local) onEvent({type: 'actor_exit', pid: local[1]});
+    });
     return {
       open: function(source) { return node.open({source: source}); },
       query: function(goal) {
@@ -91,8 +99,10 @@
       abort: function() { command('toplevel_abort'); return node.abort(); },
       input: function(text) { command('toplevel_respond', {input: String(text)}); node.input(text); },
       reload: function(source) { return node.replaceSwiWasm2Shell(source); },
+      recoverShell: function(source) { return node.replaceSwiWasm2Shell(source); },
       quote: function(text) { return node.prologQuotedText(text); },
       dispose: function() {
+        if (unsubscribe) unsubscribe();
         node.dispose();
         if (sharedUrl) root.URL.revokeObjectURL(sharedUrl);
       }
@@ -108,6 +118,7 @@
     return client.actorSession.create({
       url: host.websocket(),
       WebSocket: root.WebSocket,
+      onDisconnect: function() { onEvent({type: 'disconnected'}); },
       onEvent: onEvent,
       log: log,
       methods: root.SwiWasmNode.methods,
@@ -133,6 +144,7 @@
   function traceText(data, pid) {
     var client = root.WPClient;
     var isLocal = root.WPStudio.toplevel.isLocalNode;
+    if (INSPECTION_ONLY.test(client.outputFormat.renderOutputData(data))) return "";
     var text = client.pidFormat.formatDisplayText(
       client.outputFormat.humanizeStatechartTrace(client.outputFormat.renderOutputData(data)), true, isLocal);
     if (!text) return '';
@@ -191,7 +203,7 @@
 
   var PROFILE_MODES = ['actor', 'isotope', 'stateless'];
   // Traces the runtime sends only with statechart inspection on.
-  var INSPECTION_ONLY = /^(?:transition_fired|guard_result|datamodel_snapshot|chart_invoked|macrostep_complete)\(/;
+  var INSPECTION_ONLY = /^(?:macrostep_complete$|(?:transition_fired|guard_result|datamodel_snapshot|chart_invoked|macrostep_complete)\()/;
   // The demonstrator's TERMINAL_OUTPUT_FLUSH_MS and TERMINAL_OUTPUT_BATCH.
   var OUTPUT_FLUSH_MS = 50;
   var OUTPUT_BATCH = 500;
@@ -205,6 +217,7 @@
   root.WPStudio.components.WpTerminal = {
     name: 'WpTerminal',
     props: {
+      chartPid: String, blocked: String, earlierProgram: Boolean,
       program: {type: Function, required: true},
       // The SXML document for src_text(<editor>); without it, the program.
       chart: {type: Function, default: null},
@@ -216,11 +229,21 @@
     },
     // shared-db-applied: the shared database the browser node now runs (null: its own).
     // statechart-trace: {text, pid}, a chart's trace for the diagram.
-    emits: ['status', 'state-text', 'log', 'choose-transport', 'unauthorized', 'shared-db-applied', 'statechart-trace'],
+    emits: ['chart-ended', 'halt-chart', 'load-problem', 'status', 'state-text', 'log', 'choose-transport', 'unauthorized', 'shared-db-applied', 'statechart-trace'],
     data: function() {
-      return {state: 'waiting', profileOpen: false};
+      return {recent: [], longRunning: false, draft: false, state: 'waiting', profileOpen: false};
     },
     computed: {
+      promptHint: function() {
+        if (this.state === 'more') return this.earlierProgram
+          ? 'Next uses the previous program. Run again to use your edits.'
+          : 'Next (;) or Space for another answer · Stop (Enter) to keep this one';
+        if (this.state === 'prompt') return 'Type your response here and press Enter. End a Prolog term with a full stop.';
+        if (this.longRunning && this.state === 'running') return this.stateless
+          ? 'Still running · Abort cancels the request. The server may continue.'
+          : 'Still running · Abort cancels this query';
+        return '';
+      },
       stateLabel: function() {
         if (this.state === 'starting' && this.node && !this.node.browser) return 'Connecting…';
         return STATE_LABELS[this.state] || '';
@@ -228,7 +251,13 @@
       // An ISOBASE node keeps no session: as in the demonstrator, there is
       // nothing to abort or restart.
       stateless: function() { return !!this.node && this.node.transport === 'stateless'; },
-      canAbort: function() { return !this.stateless && (this.state === 'running' || this.state === 'prompt'); },
+      canAbort: function() {
+        return this.state === 'running' || this.state === 'prompt' || (this.state === 'query' && !!this.chartPid);
+      },
+      abortTitle: function() {
+        if (this.state === 'query' && this.chartPid) return 'Halt chart ' + this.chartPid;
+        return this.stateless ? 'Cancel the request (the server may continue computing)' : 'Abort the running query';
+      },
       canRestart: function() { return !this.stateless && ['waiting', 'starting', 'unsupported', 'disconnected'].indexOf(this.state) < 0; },
       // As the demonstrator: a WORKBENCH node lets the visitor choose the transport.
       profileChoices: function() {
@@ -239,12 +268,24 @@
           return {mode: mode, label: info.transportModeLabel(mode), allowed: info.isTransportModeAllowed(mode, node.profile)};
         });
       },
+      // One meaning per label: a remote node's New session forgets the
+      // session's bindings; the browser node's Restart also stops its actors,
+      // a running chart among them.
       restartTitle: function() {
         if (this.stateless) return 'An ISOBASE node keeps no session to restart';
-        return this.node && !this.node.browser ? 'Start a new session on the node' : 'Restart the browser node';
-      }
+        return this.remoteSession ? 'New session: start afresh on the node, forgetting this session\'s bindings'
+          : 'Restart browser node: stop its actors and charts and forget its bindings';
+      },
+      restartLabel: function() { return this.remoteSession ? 'New session' : 'Restart browser node'; },
+      remoteSession: function() { return !!(this.node && !this.node.browser); }
     },
     watch: {
+      // Avoid flashing a hint for short queries or guessing that a goal is blocked.
+      state: function(state) {
+        root.clearTimeout(this.hintTimer);
+        this.longRunning = false;
+        if (state === 'running') this.hintTimer = root.setTimeout(() => { this.longRunning = true; }, 1500);
+      },
       // The page shows the state in its status bar.
       stateLabel: {immediate: true, handler: function(label) { this.$emit('state-text', label); }},
       // The node becomes known (again, after Reconnect), or its transport is chosen.
@@ -280,9 +321,17 @@
         }}, extra || {}));
       };
       var term = $(this.$refs.host).terminal(function(command) {
+        var query = command.trim();
+        if (self.state === 'query' && query.endsWith('.') && query !== '.') {
+          self.recent = [{query: query}].concat(self.recent.filter(function(entry) {
+            return entry.query !== query;
+          })).slice(0, 50);
+        }
         if (self.toplevel) self.toplevel.command(command);
       }, {
         name: 'wps-terminal',
+        tabindex: 0,
+        onCommandChange: function(value) { self.draft = !!value.trim(); },
         greetings: false,
         prompt: '',
         echoCommand: false,
@@ -296,7 +345,7 @@
           }
         },
         historyFilter: function(command) {
-          return command.trim() !== '' && command.trim() !== ';';
+          return self.state === 'query' && command.trim() !== '' && command.trim() !== ';';
         }
       });
       this.term = root.Vue.markRaw(term);
@@ -331,52 +380,99 @@
         if (pending.length) flushTimer = root.setTimeout(function() { flush(false); }, OUTPUT_FLUSH_MS);
       }
       function shown(write) { return function(text) { flush(true); write(text); }; }
-      // What the program has written since the last command, for the input dialog's question.
-      var recent = '';
-      function heard(text) { recent = (recent + text).slice(-2000); }
-      this.recentOutput = function() { return recent; };
       this.flushOutput = function() { flush(true); };
       this.screen = {
-        echo: function(text) { heard(String(text) + '\n'); queue({kind: 'line', text: String(text)}); },
-        command: shown(function(text) { recent = ''; echo(text, 'terminal-command', {convertLinks: false}); }),
+        echo: function(text) { queue({kind: 'line', text: String(text)}); },
+        command: shown(function(text) { echo(text, 'terminal-command', {convertLinks: false}); }),
         info: shown(function(text) { echo(text, 'terminal-system-info', {convertLinks: false}); }),
         error: shown(function(text) { echo(text, 'wps-terminal-error'); }),
         timing: function(text) { queue({kind: 'timing', text: String(text)}); },
         // Program output as a character stream, as the demonstrator's echoTerminalStream.
-        stream: function(text) { heard(String(text)); queue({kind: 'stream', text: String(text)}); },
+        stream: function(text) { queue({kind: 'stream', text: String(text)}); },
         endStream: function() { queue({kind: 'end'}); },
         setPrompt: shown(function(text) { prompt = String(text); term.set_prompt(escape(prompt)); }),
         getPrompt: function() { return prompt; },
         updateLast: shown(function(text) { term.update(-1, escape(text)); }),
         pause: function() { term.pause(); },
-        resume: function() { flush(true); term.resume(); if (self.visible) term.focus(); },
+        resume: function() {
+          flush(true);
+          var active = root.document && root.document.activeElement;
+          var target = self.eventFocus;
+          self.eventFocus = null;
+          var navigating = target && self.state !== 'prompt' &&
+            (active === target || active === root.document.body || self.$refs.host.contains(active));
+          term.resume();
+          if (navigating) {
+            term.focus(false);
+            target.focus({preventScroll: true});
+          }
+          else if (self.visible) term.focus();
+        },
         clear: function() { pending.length = 0; root.clearTimeout(flushTimer); flushTimer = null; term.clear(); },
         state: function(name) { self.setState(name); }
       };
       term.pause();
+      // A delayed caret update in jQuery Terminal can refocus its clipboard
+      // after Tab has already entered the chart. Yield on explicit navigation
+      // and on an input prompt, but keep a pending caret update out of the way.
+      this.onChartFocus = function(event) {
+        if (!self.$refs.host.contains(event.target)) {
+          // A delayed clipboard focus must not steal an editor or Inspector edit.
+          self.editFocus = event.target.closest('.wps-chart-area, .CodeMirror') ? event.target : null;
+          if (term.enabled()) term.focus(false);
+        } else if (self.editFocus && self.state === 'query' && event.target.matches('.cmd-clipboard') &&
+                   event.relatedTarget === self.editFocus) {
+          self.editFocus.focus({preventScroll: true});
+        } else {
+          self.editFocus = null;
+          if (event.target.matches('.cmd-clipboard') && !term.enabled() &&
+              ['query', 'more', 'prompt'].includes(self.state)) term.focus();
+        }
+      };
       this.onDocument = function(event) {
+        if (event.type === 'pointerdown' || event.key === 'Tab') self.editFocus = null;
+        // Let the browser move focus instead of inserting a tab in the prompt.
+        if (event.key === 'Tab' && event.target.matches('.cmd-clipboard') && self.$refs.host.contains(event.target)) {
+          event.stopImmediatePropagation();
+          return;
+        }
         if (!self.profileOpen) return;
         if (event.type === 'keydown' ? event.key === 'Escape' : !(self.$refs.profile && self.$refs.profile.contains(event.target))) {
           self.profileOpen = false;
         }
       };
       if (root.document) {
+        root.document.addEventListener('focusin', this.onChartFocus);
         root.document.addEventListener('pointerdown', this.onDocument);
-        root.document.addEventListener('keydown', this.onDocument);
+        root.document.addEventListener('keydown', this.onDocument, true);
       }
       if (this.node) this.start();
     },
     beforeUnmount: function() {
+      root.clearTimeout(this.hintTimer);
       if (root.document) {
+        root.document.removeEventListener('focusin', this.onChartFocus);
         root.document.removeEventListener('pointerdown', this.onDocument);
-        root.document.removeEventListener('keydown', this.onDocument);
+        root.document.removeEventListener('keydown', this.onDocument, true);
       }
       if (this.toplevel) this.toplevel.dispose();
       if (this.screen) this.screen.clear();
       if (this.term) this.term.destroy();
     },
     methods: {
-      setState: function(name) { this.state = name; this.$emit('status', name); },
+      setState: function(name) {
+        // A partial read/1 response must never become the next query.
+        if (this.state === 'prompt' && name !== 'prompt' && this.term) this.term.set_command('');
+        this.state = name;
+        var host = this.$refs.host;
+        var input = host && host.querySelector && host.querySelector('textarea');
+        if (input) {
+          input.setAttribute('aria-label', name === 'prompt' ? 'Prolog response' : name === 'more' ? 'Answer controls' : 'Prolog query');
+          if (name === 'prompt' || name === 'more') input.setAttribute('aria-describedby', 'terminal-hint');
+          else input.removeAttribute('aria-describedby');
+        }
+        this.$emit('status', name);
+      },
       // Once the node is known: greet (once; not again after Reconnect), then
       // run the loop on its session, or say why this node cannot run queries.
       start: function() {
@@ -384,8 +480,12 @@
         this.flushOutput();
         if (!this.greeted) this.term.echo(greeting(node));
         this.greeted = true;
+        if (node.reconnectFailed) {
+          this.disconnect('Reconnect failed. Check the node and sign-in, then choose Reconnect in the node menu.');
+          return;
+        }
         if (!node.supported) {
-          this.screen.info('% This node announces ' + node.nodeProfileLabel + '. Web Prolog Studio cannot run queries ' +
+          this.screen.info('% This node announces ' + node.nodeProfileLabel + '. Trinity Studio cannot run queries ' +
             'on it yet; the demonstrator runs this node.');
           this.setState('unsupported');
           return;
@@ -400,10 +500,24 @@
         var host = root.TrinityHost;
         this.toplevel = root.Vue.markRaw(root.WPStudio.toplevel.create({
           program: function() { return self.program(); },
-          chart: self.chart ? function() { return self.chart(); } : null,
+          preserveSource: node.browser,
+          followedPid: function() { return self.chartPid; },
+          chartEnded: function(pid) { self.$emit('chart-ended', pid); },
+          loadProblem: function(problem) { self.$emit('load-problem', problem); },
+          restoreGoal: function(goal) {
+            if (!self.term.get_command()) self.term.set_command(goal);
+          },
+          chart: self.chart ? function() {
+            var doc = self.chart();
+            if (!node.browser && host.localWebHub && doc && /<datamodel[\s>]/.test(doc.text)) {
+              return Object.assign({}, doc, {text: doc.text + '\n<!--trinity:inspect-datamodel-->'});
+            }
+            return doc;
+          } : null,
           sharedDb: function() { return node.browser ? self.sharedDb : null; },
           createSession: sessionFactory(node, log, function() { self.$emit('unauthorized'); },
             function(text, pid) { self.$emit('statechart-trace', {text: text, pid: pid === undefined || pid === null ? null : String(pid)}); }),
+          stateless: this.stateless,
           abortGraceMs: node.browser ? undefined : null,
           startError: node.browser ? undefined : function(message) { return message; },
           authHint: function(text) { return info.withAuthHint(text, node.auth, host.ownerLogin, host.loginUrl); },
@@ -433,6 +547,7 @@
       disconnect: function(message) {
         if (this.toplevel) this.toplevel.dispose();
         this.toplevel = null;
+        if (this.term) this.term.pause();
         if (message) this.screen.info('% ' + message);
         this.setState('disconnected');
       },
@@ -440,43 +555,58 @@
       resize: function() { if (this.term) this.term.resize(); },
       next: function() { if (this.toplevel) this.toplevel.next(false); this.focus(); },
       stop: function() { if (this.toplevel) this.toplevel.command(''); this.focus(); },
-      abort: function() { if (this.toplevel && this.canAbort) this.toplevel.abort(); },
+      runPrompt: function() {
+        if (!this.term || this.state !== 'query') return;
+        var line = this.term.get_command();
+        if (line.trim()) {
+          this.term.set_command('');
+          this.term.exec(line);
+          this.term.focus();
+        }
+      },
+      recall: function(query) {
+        this.term.set_command(query);
+        this.term.focus();
+      },
+      abort: function() {
+        if (!this.canAbort) return;
+        if (this.state === 'query') this.$emit('halt-chart', this.chartPid);
+        else if (this.toplevel) this.toplevel.abort();
+      },
       clear: function() {
         this.screen.clear();
         this.log('ui', 'Terminal cleared.');
         this.focus();
       },
-      restart: function() {
-        var question = this.node && !this.node.browser
-          ? 'Start a new session on node ' + this.node.label + '? Its bindings are forgotten.'
-          : 'Restart the browser node? Its actors are stopped and its bindings forgotten.';
-        if (!this.toplevel || !this.canRestart || !root.confirm(question)) return;
-        this.toplevel.restart();
-      },
-      // While the program waits for input: what it asks (the last line it wrote) and its prompt.
-      inputRequest: function() {
-        var lines = this.recentOutput ? this.recentOutput().split('\n').map(function(l) { return l.trim(); }).filter(Boolean) : [];
-        if (this.state !== 'prompt' || !this.screen) return null;
-        return {question: lines.length ? lines[lines.length - 1] : '', prompt: String(this.screen.getPrompt() || '').trim()};
-      },
-      // The dialog's answer, as if typed at the terminal's prompt.
-      answer: function(text) {
-        if (!this.toplevel || this.state !== 'prompt') return false;
-        this.term.exec(String(text));
-        return true;
+      restart: async function() {
+        var session = this.toplevel;
+        if (!session || !this.canRestart) return;
+        var remote = this.node && !this.node.browser;
+        var accepted = remote
+          ? await root.WPStudio.confirmAction('Start a new session?', 'The session on ' + this.node.label +
+              ' will forget its variable bindings.', 'New session', 'Keep session')
+          : await root.WPStudio.confirmAction('Restart the browser node?',
+              'This stops all actors and statecharts on the browser node and clears variable bindings.',
+              'Restart node', 'Keep running');
+        if (accepted && this.toplevel === session && this.canRestart) session.restart();
       },
       // A transition chosen in the diagram: `Pid ! Event.`, typed into the
       // terminal so that it shows as any query does; only when it is ready.
       sendEvent: function(pid, event) {
         if (!this.toplevel || this.state !== 'query') return false;
+        var active = root.document && root.document.activeElement;
+        this.eventFocus = active && active.matches('.wps-chart-nav') ? active : null;
         this.term.exec(pid + ' ! ' + String(event).trim().replace(/\.\s*$/, '') + '.');
         return true;
       },
       // The shared database pane's Apply: restart the browser node with it.
-      applySharedDb: function(text, label) {
+      applySharedDb: async function(text, label) {
         var what = text === null ? 'its own shared database' : 'the shared database ' + label;
         if (!this.toplevel || !this.canRestart || !this.node.browser) return false;
-        if (!root.confirm('Restart the browser node with ' + what + '? Its actors are stopped and its bindings forgotten.')) return false;
+        var session = this.toplevel;
+        if (!await root.WPStudio.confirmAction('Apply and restart?', 'Restarting with ' + what +
+          ' stops all browser actors and statecharts and clears variable bindings.', 'Apply and restart', 'Keep running')) return false;
+        if (this.toplevel !== session || !this.canRestart) return false;
         this.toplevel.applySharedDb(text, label);
         this.$emit('shared-db-applied', text);
         this.focus();
@@ -486,22 +616,30 @@
     template: '\
 <div class="wps-terminal">\
   <div class="source-toolbar wps-terminal-toolbar" role="toolbar" aria-label="Query controls">\
-    <div class="toolbar-group" role="group" aria-label="Answers">\
+    <div class="toolbar-group wps-terminal-actions" role="group" aria-label="Queries and history">\
+      <slot name="actions"></slot>\
+      <wp-query-menu history :items="recent" :ready="state === \'query\'" @run="recall"></wp-query-menu>\
+    </div>\
+    <div class="toolbar-group wps-answers" role="group" aria-label="Answers">\
+      <button id="toolbar-run" type="button" class="ui-button icon-only" :disabled="state !== \'query\' || !draft"\
+        aria-label="Run" title="Run the query at the prompt (Enter)" @click="runPrompt"><wp-icon name="play"></wp-icon></button>\
       <button id="terminal-next" type="button" class="ui-button icon-only" :disabled="state !== \'more\'"\
-        aria-label="Next" title="Next answer (; or space)" @click="next">\
+        aria-label="Next" title="Continue to the next answer (; or Space)" @click="next">\
         <wp-icon name="next"></wp-icon><span class="ui-button-label">Next</span></button>\
       <button id="terminal-stop" type="button" class="ui-button icon-only" :disabled="state !== \'more\'"\
-        aria-label="Stop" title="Stop asking for answers (Enter)" @click="stop">\
+        aria-label="Stop" title="Keep this answer and stop searching (Enter)" @click="stop">\
         <wp-icon name="stop"></wp-icon><span class="ui-button-label">Stop</span></button>\
       <button id="terminal-abort" type="button" class="ui-button icon-only" :disabled="!canAbort"\
-        aria-label="Abort" title="Abort the running query" @click="abort">\
+        aria-label="Abort" :title="abortTitle" @click="abort">\
         <wp-icon name="abort"></wp-icon><span class="ui-button-label">Abort</span></button>\
     </div>\
-    <div class="toolbar-group" role="group" aria-label="Terminal">\
-      <button id="terminal-clear" type="button" class="ui-button icon-only" aria-label="Clear the terminal" title="Clear the terminal" @click="clear">\
-        <wp-icon name="clear"></wp-icon><span class="ui-button-label">Clear the terminal</span></button>\
-      <button id="terminal-restart" type="button" class="ui-button icon-only" :disabled="!canRestart" :aria-label="restartTitle" :title="restartTitle" @click="restart">\
-        <wp-icon name="restart"></wp-icon><span class="ui-button-label">{{ restartTitle }}</span></button>\
+    <div class="toolbar-group wps-maintenance" role="group" aria-label="Terminal">\
+      <button id="terminal-flush" type="button" class="ui-button icon-only" :disabled="!!blocked || state !== \'query\'"\
+        aria-label="Flush" title="Flush the mailbox (flush.)" @click="term.exec(\'flush.\')"><wp-icon name="flush"></wp-icon></button>\
+      <button id="terminal-clear" type="button" class="ui-button icon-only" aria-label="Clear the terminal" title="Clear the terminal" @mousedown.prevent.stop @click.stop="clear">\
+        <wp-icon name="eraser"></wp-icon><span class="ui-button-label">Clear the terminal</span></button>\
+      <button id="terminal-restart" type="button" class="ui-button icon-only" :disabled="!canRestart" :aria-label="restartLabel" :title="restartTitle" @click="restart">\
+        <wp-icon :name="remoteSession ? \'plus\' : \'restart\'"></wp-icon><span class="ui-button-label">{{ restartLabel }}</span></button>\
     </div>\
     <div v-if="profileChoices" ref="profile" class="toolbar-group wps-profile" role="group" aria-label="Profile">\
       <button type="button" class="ui-button" aria-haspopup="menu" :aria-expanded="String(profileOpen)"\
@@ -514,7 +652,9 @@
       </div>\
     </div>\
   </div>\
+  <slot name="pending"></slot>\
   <div ref="host" class="wps-terminal-host"></div>\
+  <div v-if="promptHint" id="terminal-hint" role="status">{{ promptHint }}</div>\
 </div>'
   };
 }(typeof window !== 'undefined' ? window : this));

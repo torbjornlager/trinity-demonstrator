@@ -1,32 +1,20 @@
 /* Web Prolog Studio's own layout, after the copied SXML Studio stylesheets.
    The copies stay unchanged (see PROVENANCE.json); differences go here. */
 
-/* The demonstrator's terminal needs more room than SXML Studio's Inspector. */
-:root{--right:480px}
+:root{--right:320px}
 /* Vue mounts into #app; the body's flex column lays out its children. */
 #app{display:contents}
+#discovery-hub{display:block;flex:1;width:100%;min-height:0;border:0}
+.topbar:has(#mode-hub[aria-selected=true]) #toggle-drawer{display:none}
 
-/* Examples on the left, as in the demonstrator. */
-#examples-panel{background:var(--panel);border-right:1px solid var(--line);overflow:auto;min-width:0}
-#examples-title{font-size:calc(14px * var(--ui-font-scale,1));padding:0 12px;margin:0;height:52px;display:flex;align-items:center;border-bottom:1px solid var(--line)}
-.wps-example-group{padding:8px 8px 4px}
-.wps-example-group h3{font-size:calc(12px * var(--ui-font-scale,1));font-weight:600;margin:4px 4px 6px}
-.wps-example-group .hint,.wps-examples-status{margin:2px 4px 8px}
-.wps-examples-status{padding:8px}
-.wps-example-list{list-style:none;margin:0;padding:0;display:grid;gap:1px}
-.wps-example-list a{display:flex;align-items:center;gap:6px;padding:5px 8px;border-radius:6px;color:var(--muted);font-size:calc(13px * var(--ui-font-scale,1));line-height:1.35;text-decoration:none;overflow-wrap:anywhere}
-.wps-example-list a:hover,.wps-example-list a[aria-current=true]{background:var(--accent-bg);color:var(--accent);text-decoration:none}
-.wps-example-list .ui-icon{width:13px;height:13px;margin-left:auto;opacity:.7}
 .wps-link-button{border:0;background:transparent;padding:0;color:var(--accent);text-decoration:underline}
-@media(min-width:861px){
-.studio.with-examples{grid-template-columns:clamp(180px,17vw,260px) minmax(260px,1fr) 5px var(--right)}
-}
-@media(max-width:860px){
-.studio.with-examples{grid-template-rows:auto minmax(0,1fr)}
-#examples-panel{max-height:32vh;border-right:0;border-bottom:1px solid var(--line)}
-#examples-title{height:auto;padding:10px 12px 0;border:0}
-}
-
+#document-tools{background:transparent;min-height:0;padding:0;border:0;flex:none}
+.wps-pane-label{color:var(--muted);font-size:calc(12px * var(--ui-font-scale,1));font-weight:600;margin-right:6px}
+#terminal-divider{width:5px;flex:none;background:var(--bg);border-left:1px solid var(--line);cursor:col-resize;touch-action:none}
+#terminal-divider:hover,#terminal-divider:focus{background:var(--accent)}
+.wps-terminal-pane{display:flex;flex-direction:column;flex:0 1 42%;min-width:min(230px,40%);overflow:hidden;background:var(--editor);container:terminal / inline-size}
+.wps-editor-row .editor-content{min-width:min(300px,45%)}
+@container wps-source (max-width:235px){.source-toolbar .wps-pane-label{display:none}}
 /* Header: a quiet preview badge, the demonstrator link and panel toggles. */
 .wps-preview{font-size:calc(10px * var(--ui-font-scale,1));letter-spacing:.6px;text-transform:uppercase;border:1px solid var(--line);border-radius:4px;color:var(--muted);padding:2px 6px}
 .top-actions>.ui-button,.top-actions>.wps-header-link{box-sizing:border-box;height:var(--header-control-height);border:1px solid var(--line);border-radius:8px;background:var(--raised);color:var(--muted);font-size:calc(12px * var(--ui-font-scale,1))}
@@ -40,10 +28,6 @@
 #toggle-drawer{display:inline-flex}
 .wps-preview,.wps-header-link>.ui-button-label,#studio-help>.ui-button-label{display:none}
 }
-@media(max-width:600px){
-#toggle-examples{display:none}
-}
-
 /* The node menu: SXML Studio's split-menu look, under its header button. */
 .top-actions>.wps-node-menu{position:relative;display:flex}
 .wps-node-menu>.wps-header-link{box-sizing:border-box;height:var(--header-control-height);border:1px solid var(--line);border-radius:8px;background:var(--raised);color:var(--muted);padding:7px 10px;font-size:calc(12px * var(--ui-font-scale,1));display:inline-flex;align-items:center;gap:6px}
@@ -62,7 +46,7 @@
 }
 /* The profile menu in the terminal toolbar, on a WORKBENCH node. */
 .wps-terminal-toolbar .wps-profile{position:relative}
-.wps-terminal-toolbar .wps-menu{right:auto;left:0;min-width:180px}
+.wps-terminal-toolbar .wps-menu{right:0;left:auto;min-width:180px}
 .wps-menu button[aria-checked=true]{color:var(--accent);font-weight:600}
 .wps-menu button[aria-checked=true]::after{content:'✓';margin-left:auto}
 .wps-menu button:disabled{opacity:.45;cursor:default}
@@ -87,21 +71,15 @@ body.light .CodeMirror span.cm-wp-builtin{color:#006400}
 /* The terminal: jquery.terminal in the Studio look, with the demonstrator's
    Next, Stop and Abort controls above it. Its text is the editor's size
    (12px, from sxml-studio.css): jquery.terminal's --size scales 12px.
-   It sits in the editor pane where SXML Studio has its diagram, laid out by
-   SXML Studio's body[data-view] and body[data-layout] rules; the view that
-   shows only the terminal hides the editor as its Diagram view does. */
-.wps-terminal-pane{overflow:hidden}
-/* The shared database pane, left of the editor and the terminal, outside
-   SXML Studio's split so that its rules lay out those two as before. Its
-   divider looks like theirs side by side. The Terminal view shows the
-   terminal only. */
+   The Terminal remains beside the editing area in both modes. */
 .wps-editor-row{display:flex;flex:1;min-height:0;min-width:0;overflow:hidden}
-.wps-shared-pane{flex:0 0 30%;min-width:0;display:none;flex-direction:column;overflow:hidden;background:var(--editor)}
+.wps-shared-pane{container:shared / inline-size;flex:0 0 30%;min-width:0;display:none;flex-direction:column;overflow:hidden;background:var(--editor)}
 .wps-shared-divider{display:none;width:5px;flex:none;background:var(--bg);border-left:1px solid var(--line);cursor:col-resize;touch-action:none}
 .wps-shared-divider:hover,.wps-shared-divider:focus{background:var(--accent)}
-.wps-editor-row.with-shared .wps-shared-pane{display:flex}
+.wps-editor-row.with-shared .wps-shared-pane{display:flex;max-width:max(30%,100% - 545px)}
+.wps-editor-row.with-shared .editor-content{min-width:min(300px,32%)}
+.wps-editor-row.with-shared .wps-terminal-pane{min-width:min(230px,34%)}
 .wps-editor-row.with-shared .wps-shared-divider{display:block}
-body[data-view=terminal] .wps-editor-row .wps-shared-pane,body[data-view=terminal] .wps-editor-row .wps-shared-divider{display:none}
 .wps-shared{display:flex;flex-direction:column;flex:1;min-height:0}
 .wps-shared .code-wrap{flex:1;min-height:0}
 .wps-shared-badge{padding:1px 6px;border:1px solid var(--line);border-radius:8px;color:var(--muted);font-weight:500;font-size:calc(10px * var(--ui-font-scale,1));white-space:nowrap;cursor:default}
@@ -110,12 +88,48 @@ body[data-view=terminal] .wps-editor-row .wps-shared-pane,body[data-view=termina
 .wps-pane-switch+.view-switch{margin-left:0}
 /* The shared database's part of the tab strip, above its pane: the strip's
    own items start right of it. */
-.editor-tabs{position:relative}
+/* Match the editor and terminal columns, including the optional database. */
+.editor-pane .editor-tabs{position:relative;padding:0;gap:0}
 .wps-shared-tab{display:none}
-.editor-tabs.wps-with-shared{padding-left:calc(var(--shared-share) + 14px)}
-.editor-tabs.wps-with-shared .wps-shared-tab{position:absolute;left:0;top:0;bottom:0;width:var(--shared-share);box-sizing:border-box;display:flex;align-items:center;gap:7px;padding:0 10px 0 16px;border-right:1px solid var(--line);color:var(--muted);overflow:hidden}
-body[data-view=terminal] .editor-tabs.wps-with-shared{padding-left:16px}
-body[data-view=terminal] .editor-tabs.wps-with-shared .wps-shared-tab{display:none}
+.editor-tabs.wps-with-shared .wps-shared-tab{flex:none;width:min(var(--shared-share),max(30%,100% - 545px));align-self:stretch;box-sizing:border-box;display:flex;align-items:center;gap:7px;padding:0 10px 0 16px;border-right:1px solid var(--line);color:var(--muted);overflow:hidden;margin-right:5px}
+.wps-document-bar,.wps-view-bar,.wps-document-title{display:flex;align-items:center;gap:8px;min-width:0}
+.wps-document-bar{container:document / inline-size;flex:1;min-width:min(300px,45%);position:relative}
+/* Reserve equal space opposite the view buttons until the title needs it. */
+.wps-document-bar::before{content:"";flex:0 1000 50px}
+.wps-document-title{margin:auto;gap:3px}
+.wps-document-title #dirty:empty{display:none}
+.wps-document-title #filename{text-align:center}
+.wps-tab-divider{width:5px;flex:none;align-self:stretch;border-left:1px solid var(--line);background:var(--bg)}
+#terminal-heading{display:flex;align-items:center;justify-content:center;flex:0 1 42%;min-width:min(230px,40%)}
+#terminal-heading{container:execution / inline-size}
+.wps-execution{min-width:0;padding:0 6px;font-size:calc(13px * var(--ui-font-scale,1));line-height:1.35;color:var(--fg)}
+.wps-query-state,.wps-live-chart{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0}
+.wps-query-state{font-weight:600}
+.wps-query-state .ui-icon{flex:none;color:var(--muted)}
+.wps-execution:is(.running,.more,.prompt) .wps-query-state{color:var(--accent)}
+.wps-live-chart{font-size:calc(11px * var(--ui-font-scale,1));color:var(--muted)}
+.wps-live-chart::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:var(--accent)}
+.wps-live-chart code{flex:none;font-family:var(--font-mono)}
+.wps-execution span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@container execution (max-width:320px){
+  .wps-execution{font-size:min(15px,calc(13px * var(--ui-font-scale,1)))}
+  .wps-live-chart{font-size:min(12px,calc(11px * var(--ui-font-scale,1)))}
+}
+.wps-with-shared .wps-document-bar{min-width:min(300px,32%)}
+.wps-with-shared #terminal-heading{min-width:min(230px,34%)}
+.wps-view-bar{flex:none;margin-right:10px}
+.wps-document-bar:has([data-view])::before{flex-basis:170px}
+.editor-tabs .wps-view-bar .view-switch .ui-button-label{display:none}
+.editor-tabs .wps-view-bar .view-switch button{width:34px;padding:6px;justify-content:center}
+@container document (max-width:380px){
+  .wps-view-bar{gap:3px;margin-right:3px}
+  .editor-tabs .wps-view-bar .view-switch button{width:27px;padding:3px}
+}
+@container wps-source (max-width:340px){
+  .source-pane>.source-toolbar{padding-inline:4px;--tool-width:clamp(24px,calc((100cqi - 68px)/8),32px)}
+  .source-pane #open.icon-only{width:calc(var(--tool-width) + 8px);min-width:0}
+}
+
 .wps-shared-tab .ui-icon{flex:none}
 .wps-shared-tab .wps-shared-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:0;border-radius:4px;padding:4px 2px;background:transparent;color:var(--fg);font:600 calc(13px * var(--ui-font-scale,1))/1.4 var(--font-ui);cursor:pointer}
 .wps-shared-tab .wps-shared-name:hover{background:transparent;text-decoration:underline;text-underline-offset:3px}
@@ -125,24 +139,25 @@ body[data-view=terminal] .editor-tabs.wps-with-shared .wps-shared-tab{display:no
 .wps-shared-tab .wps-shared-apply .ui-icon{width:13px;height:13px}
 .wps-shared-tab .wps-shared-apply:disabled{color:var(--muted);background:transparent;border-color:var(--line)}
 .wps-shared-open{position:relative;display:inline-flex}
-.wps-shared-toolbar #shared-open.icon-only{width:40px;min-width:40px;gap:4px}
+.wps-shared-toolbar #shared-open.icon-only{width:calc(var(--tool-width,32px) + 8px);min-width:0;gap:4px}
 .wps-shared-toolbar #shared-open::after{content:'';width:5px;height:5px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:translateY(-2px) rotate(45deg);flex:none}
 .wps-shared-toolbar #shared-open[aria-expanded=true]{background:var(--accent-bg);color:var(--accent)}
 .wps-shared-open .wps-menu{right:auto;left:0;min-width:200px}
 #shared-rename{width:min(420px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto}
 #shared-rename input{box-sizing:border-box;min-width:0;min-height:var(--field-height);padding:var(--field-padding-block) 8px;line-height:var(--field-line-height)}
 #shared-rename button{min-height:var(--field-height);padding:var(--field-padding-block) 10px;line-height:var(--field-line-height)}
-body[data-view=terminal] .source-pane,body[data-view=terminal] .hdivider{display:none}
 #split-menu,#open-menu,#example-menu{z-index:40}
 .wps-terminal{display:flex;flex-direction:column;flex:1;min-height:0}
 /* Its toolbar is the editor's: SXML Studio's grouped icon controls. Its
    state is shown in the status bar. */
-.source-toolbar.wps-terminal-toolbar{align-items:center}
+.source-toolbar.wps-terminal-toolbar,.wps-terminal-toolbar .toolbar-group{align-items:center;flex-wrap:nowrap}
 .wps-terminal-toolbar .ui-button:disabled{opacity:.4;cursor:default}
-.wps-terminal-toolbar #terminal-abort:not(:disabled){color:var(--error)}
+/* Override the inherited chart play button treatment for the query controls. */
+.wps-terminal-toolbar #toolbar-run{background:transparent;color:var(--muted)}
+.wps-terminal-toolbar .wps-answers button:enabled{color:var(--accent)}
+.wps-terminal-toolbar #toolbar-run:enabled{color:var(--accent)}
+.wps-terminal-toolbar .wps-answers button:enabled:hover,.wps-terminal-toolbar #toolbar-run:enabled:hover{background:var(--accent-bg)}
 .wps-terminal-toolbar .wps-profile .ui-button{display:inline-flex;align-items:center;gap:5px;height:27px;min-height:27px;padding:4px 8px!important;font-size:calc(11px * var(--ui-font-scale,1))}
-.wps-terminal-toolbar .wps-profile .ui-icon{width:15px;height:15px}
-.statusbar .wps-terminal-state{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* Its first line sits level with the editor's: jquery.terminal's own
    padding (--padding) matches .CodeMirror-lines, and the host adds none. */
 .wps-terminal-host.terminal{flex:1;min-height:0;padding:0;
@@ -153,13 +168,15 @@ body[data-view=terminal] .source-pane,body[data-view=terminal] .hdivider{display
    rounded to whole pixels as jquery.terminal's own --terminal-line is. */
 .wps-terminal-host.terminal{--terminal-line:calc(var(--size,1) * 19.2px)}
 .wps-terminal-host.terminal .terminal-output>:not(.raw)>div,.wps-terminal-host.terminal .cmd div{line-height:var(--terminal-line)}
-/* The editor and the terminal share one scrollbar: of normal width, which
-   CodeMirror measures, and muted. jquery.terminal styles its scroller's
-   ::-webkit-scrollbar, and Chrome gives a styled element no native
-   scrollbar back; a scrollbar-color here overrides that styling. */
+/* CodeMirror paints its scrollbars in separate elements above the text. */
+body{--scroll-thumb:color-mix(in srgb,var(--muted) 72%,var(--raised));scrollbar-color:var(--scroll-thumb) var(--raised)}
 .wps-terminal-host .terminal-scroller,.CodeMirror-vscrollbar,.CodeMirror-hscrollbar{
-  scrollbar-width:auto;scrollbar-color:color-mix(in srgb,var(--muted) 55%,transparent) transparent}
-.CodeMirror-scrollbar-filler,.CodeMirror-gutter-filler{background:var(--editor)}
+  scrollbar-width:auto;scrollbar-color:var(--scroll-thumb) var(--raised)}
+.CodeMirror-vscrollbar,.CodeMirror-hscrollbar,.CodeMirror-scrollbar-filler,.CodeMirror-gutter-filler{background:var(--raised)}
+@supports not (scrollbar-color:auto){
+  body ::-webkit-scrollbar-track,body ::-webkit-scrollbar-corner{background:var(--raised)}
+  body ::-webkit-scrollbar-thumb{background:var(--muted)}
+}
 .wps-terminal-host.terminal,.wps-terminal-host.terminal *{font-family:var(--font-mono)!important}
 .wps-terminal-host .terminal-output .terminal-command{color:var(--fg)}
 .wps-terminal-host .terminal-output .terminal-system-info,.wps-terminal-host .terminal-output .terminal-system-info *{color:var(--muted)!important}
@@ -168,14 +185,33 @@ body[data-view=terminal] .source-pane,body[data-view=terminal] .hdivider{display
 body.light .wps-terminal-host .terminal-output .wps-terminal-timing,body.light .wps-terminal-host .terminal-output .wps-terminal-timing *{color:#15803d!important}
 .wps-terminal-host .cmd .cmd-cursor,.wps-terminal-host .cmd .cmd-cursor.cmd-blink{background-color:var(--fg);color:var(--editor)}
 .wps-terminal-host:not(:focus-within) .cmd .cmd-cursor{background-color:transparent!important;color:var(--fg)!important}
+/* Blink the block itself. A solid parent background hides the Terminal
+   library's animation on the character inside it. */
+.wps-terminal-host:focus-within .cmd .cmd-cursor.cmd-blink{animation:studio-prompt-blink 1s step-end infinite!important}
+.wps-terminal-host .cmd .cmd-cursor *{animation:none!important;background-color:transparent!important;color:inherit!important}
+@keyframes studio-prompt-blink{
+  0%,100%{background-color:var(--fg);color:var(--editor)}
+  50%{background-color:transparent;color:var(--fg)}
+}
+
 
 /* The logger: the demonstrator's entries and filters in the Studio look. */
 #side-panel #logger{display:flex;flex-direction:column;overflow:hidden}
-.wps-logger{display:flex;flex-direction:column;flex:1;min-height:0}
-.wps-logger-toolbar{display:flex;align-items:center;gap:6px 12px;padding:6px 10px;border-bottom:1px solid var(--line);background:var(--panel);flex-wrap:wrap}
-.wps-logger-chip{display:inline-flex;align-items:center;gap:5px;color:var(--muted);font-size:calc(12px * var(--ui-font-scale,1))}
-.wps-logger-clear{margin-left:auto;display:inline-flex;align-items:center;gap:4px}
+.wps-logger{container:logger / inline-size;display:flex;flex-direction:column;flex:1;min-height:0}
+.wps-logger-toolbar,.wps-network-viewbar{display:flex;align-items:center;gap:5px;padding:7px 8px;box-sizing:border-box;border-bottom:1px solid var(--line);background:var(--panel);flex-wrap:wrap}
+.wps-logger-clear,.wps-network-viewbar #network-seq-clear{margin-left:auto;display:inline-flex;align-items:center;justify-content:center;padding:4px;width:32px;min-height:28px}
+.wps-logger-meta time{margin-left:auto;font-variant-numeric:tabular-nums}
+.wps-log-actor{font-family:var(--font-mono);color:var(--fg);overflow-wrap:anywhere}
+.wps-logger-item[data-trace="Event"]{border-left-color:var(--blue)}
+.wps-logger-item[data-trace="Transition"]{border-left-color:#ac84db}
+.wps-logger-item[data-trace="Action"],.wps-logger-item[data-trace="Unmatched"]{border-left-color:#d9a14b}
+#network-find-title{border:none;background:none;color:inherit;padding:3px 0;font-weight:600}
+#network-find-title:before{content:"▸ ";color:var(--muted)}
+#network-find-title[aria-expanded=true]:before{content:"▾ "}
 .wps-logger-empty{padding:14px}
+.wps-logger-list.following{overflow-anchor:none}
+.wps-review-strip{display:flex;align-items:center;justify-content:space-between;gap:4px 12px;flex-wrap:wrap;overflow-wrap:anywhere;background:var(--raised);border-block:1px solid var(--line);padding:5px 12px;font-size:calc(12px * var(--ui-font-scale,1))}
+.wps-review-strip button{color:var(--accent);background:transparent;cursor:pointer;border:none;font:inherit;text-decoration:underline;padding:4px}
 .wps-logger-list{list-style:none;margin:0;padding:8px 10px;overflow:auto;flex:1;min-height:0;display:grid;gap:6px;align-content:start;background:var(--editor)}
 .wps-logger-item{border:1px solid var(--line);border-left:3px solid var(--line);border-radius:6px;padding:6px 8px;background:var(--raised)}
 .wps-logger-item.transport.request{border-left-color:var(--blue)}
@@ -189,40 +225,44 @@ body.light .wps-terminal-host .terminal-output .wps-terminal-timing,body.light .
 
 /* The mode tabs at the start of the tab strip, in the look of SXML Studio's
    view switch; a star marks a mode whose document has unsaved changes. */
-.wps-mode-tabs{display:flex;flex:none;padding:3px;gap:2px;background:var(--raised);border-radius:7px}
-.wps-mode-tabs button{display:inline-flex;align-items:center;gap:3px;border:0!important;border-radius:5px!important;padding:5px 9px;background:transparent;color:var(--muted);font-size:calc(12px * var(--ui-font-scale,1));font-weight:600;white-space:nowrap}
-.wps-mode-tabs button:hover{color:var(--fg)}
-.wps-mode-tabs button[aria-selected=true]{background:var(--panel);color:var(--fg);box-shadow:0 1px 4px #182e4210}
+/* Keep tabs centred until a title or a header action needs more room. */
+.topbar:has(#studio-modes){display:grid;grid-template-columns:minmax(max-content,1fr) max-content minmax(max-content,1fr)}
+.wps-identity{display:flex;align-items:center;gap:12px}
+#studio-modes{align-self:stretch;display:flex}
+.topbar>.top-actions{justify-self:end}
+.top-actions>.wps-header-link{display:inline-flex;align-items:center;gap:6px}
+@media(max-width:1150px){
+  .top-actions>.wps-header-link{justify-content:center;width:var(--header-control-height);padding:7px}
+}
+.wps-mode-tabs{display:flex;gap:4px;align-items:flex-end}
+.wps-mode-tabs button{display:inline-flex;align-items:center;justify-content:center;gap:3px;border:1px solid transparent;border-radius:9px 9px 0 0;padding:0 18px;height:80%;background:transparent;color:var(--muted);font-size:calc(14px * var(--ui-font-scale,1));font-weight:600;white-space:nowrap}
+.wps-mode-tabs button:hover{background:var(--raised);color:var(--fg)}
+.wps-mode-tabs button[aria-selected=true]{border-color:var(--line);border-bottom-color:var(--panel);background:var(--panel);color:var(--accent);box-shadow:inset 0 3px var(--accent);transform:translateY(1px)}
+.topbar{position:relative}
+@media(max-width:1250px){
+  .wps-mode-tabs button{padding-inline:10px;font-size:calc(13px * var(--ui-font-scale,1))}
+  .topbar .wps-node-menu .wps-header-link>.ui-button-label{max-width:10vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}
 .wps-mode-dirty{color:var(--accent);font-weight:700}
 
 /* SXML mode: the diagram where the terminal is in Web Prolog mode, with
    SXML Studio's chart toolbar and drawing (chart.css). */
 .wps-diagram-pane{overflow:hidden}
 .wps-diagram{display:flex;flex-direction:column;flex:1;min-height:0}
-.wps-diagram .chart-toolbar .ui-icon{width:17px;height:17px}
 .wps-diagram-export{position:relative}
 .wps-diagram-export .wps-menu{left:0;right:auto;min-width:180px}
 .wps-diagram-export #export[aria-expanded=true]{background:var(--accent-bg);color:var(--accent)}
 .wps-menu .wps-menu-option{display:flex;align-items:center;gap:8px;padding:7px 10px;color:var(--muted);font-size:calc(12px * var(--ui-font-scale,1));cursor:pointer}
 .wps-diagram #zoom{min-width:4ch;text-align:center;color:var(--muted);font-size:calc(11px * var(--ui-font-scale,1))}
-/* ... and the terminal in the side panel's Terminal tab. */
-#side-panel #side-terminal-panel{display:flex;flex-direction:column;overflow:hidden}
-.wps-side-terminal-host{display:flex;flex-direction:column;flex:1;min-height:0}
 /* The tab strip answers to its own width, less the shared database pane's
    part, which the examples and the side panel also take from: the view switch and the Shared
    DB button lose their labels, as SXML Studio's view switch does on narrow
    screens, and then Web Prolog is shortened to PL. */
 .editor-tabs{container:wps-tabs / inline-size}
-.wps-mode-short{display:none}
 @container wps-tabs (max-width:600px){
 .editor-tabs .view-switch .ui-button-label{display:none}
 .editor-tabs .view-switch button{width:32px;height:32px;padding:7px}
 }
-@container wps-tabs (max-width:420px){
-.wps-mode-tabs .wps-mode-label{display:none}
-.wps-mode-tabs .wps-mode-short{display:inline}
-}
-/* The chart the diagram follows: its configuration, in the running colour. */
 /* The diagram's layout panels: SXML Studio's spacing and Advanced layout
    popovers, opened below their buttons in the diagram's toolbar. */
 .wps-diagram-layout{position:relative}
@@ -238,27 +278,56 @@ body.light .wps-terminal-host .terminal-output .wps-terminal-timing,body.light .
 .wps-menu.wps-diagram-panel button{display:inline-flex;width:auto;margin-top:10px;padding:4px 8px;border:1px solid var(--line);background:var(--raised);font-size:calc(11px * var(--ui-font-scale,1))}
 .wps-diagram-panel .spacing-control button{grid-column:1 / -1;justify-self:start}
 .wps-diagram-panel .hint{margin:10px 0 0;color:var(--muted);font-size:calc(11px * var(--ui-font-scale,1));line-height:1.5}
-/* The Inspector tab, and its collapse button. */
-#side-panel .wps-side-inspector{overflow:auto}
+#layout-popover{position:fixed;box-sizing:border-box;max-height:calc(100dvh - 16px);overscroll-behavior:contain}
+#layout-title{position:sticky;top:-14px;margin:-14px -16px 10px;padding:14px 16px 10px;background:var(--panel);border-bottom:1px solid var(--line);z-index:1}
+#layout-title:active{cursor:grabbing}
+/* The Inspector shares the chart pane so the selected state stays in view. */
+#chart-inspector{box-sizing:border-box;width:100%;min-width:0;flex:0 0 clamp(min(150px,50%),var(--inspector-height,38%),70%);display:flex;flex-direction:column;background:var(--panel);border-top:1px solid var(--line);overflow:hidden}
+#chart-inspector.overlay{position:absolute;inset:auto 0 0;z-index:5;height:clamp(min(150px,50%),var(--inspector-height,38%),70%);box-shadow:0 -3px 12px #0001}
+@media (prefers-reduced-motion:no-preference){
+  #chart-inspector.inspect-enter-active{transition:transform 260ms cubic-bezier(.22,.8,.28,1)}
+  #chart-inspector.inspect-leave-active{transition:transform 220ms cubic-bezier(.4,0,.35,1)}
+  #chart-inspector:is(.inspect-enter-from,.inspect-leave-to){transform:translateY(calc(100% + 12px))}
+}
+#chart-inspector #inspector{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:12px 16px}
+#chart-inspector #inspector>*{min-width:min(310px,80vw)}
+#chart-inspector #inspector>button{min-width:0}
+.inspect-handle{position:relative;display:flex;align-items:center;justify-content:space-between;padding:0 8px 0 14px;font-weight:600;cursor:ns-resize;touch-action:none;user-select:none;background:var(--raised);border-bottom:1px solid var(--line)}
+.inspect-grip{position:absolute;left:50%;transform:translateX(-50%);width:48px;height:22px;border-radius:4px;display:grid;place-items:center}
+.inspect-grip::after{content:'';width:38px;height:4px;background:var(--muted);border-radius:4px}
+.inspect-grip:focus-visible{outline:2px solid var(--accent)}
+#chart-inspector .inspect-handle button{background:none;border:none;color:inherit;font-size:20px;line-height:1;padding:0;min-height:25px;height:25px;width:28px;cursor:pointer}
+#inspector .inspector-fields{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-bottom:8px}
+#inspector .inspector-fields .field{flex:1 1 124px;grid-template-columns:auto minmax(0,1fr);margin:0}
+#inspector .inspector-fields .state-initial-option{margin:0;padding:0}
+#inspector .inspector-fields input:not([type=radio]),#inspector .inspector-fields select{min-width:0;width:100%}
 #inspector .wps-collapse{margin-top:14px}
 /* The way back from a nested chart to its parent, before its name. */
 #nested-back{flex:none;min-width:24px;height:26px;padding:0 6px;font-size:calc(16px * var(--ui-font-scale,1));line-height:1}
-/* The diagram's toolbar in a narrow pane: tighter, so that Run and Stop
-   keep their place at the end of the row, and, narrower still, the zoom
-   level only in the zoom buttons' titles. */
+/* File commands join the chart controls when the source pane is hidden. */
+#chart-file-tools{display:contents}
+@container wps-diagram (max-width:650px){
+  .chart-toolbar:has(#document-tools){padding-inline:4px;--tool-width:clamp(24px,calc((100cqi - 150px)/15),32px)}
+  .chart-toolbar #open.icon-only{width:calc(var(--tool-width) + 8px);min-width:0}
+}
+@container wps-diagram (max-width:535px){
+  .chart-toolbar:has(#document-tools) #zoom{display:none}
+  .wps-diagram .chart-toolbar:has(#document-tools){padding-inline:3px;--tool-width:clamp(24px,calc((100cqi - 100px)/15),32px)}
+}
 .wps-diagram{container:wps-diagram / inline-size}
 @container wps-diagram (max-width:460px){
-  .wps-diagram .chart-toolbar{padding-inline:8px;gap:4px}
+  .wps-diagram .chart-toolbar{padding-inline:8px}
 }
-@container wps-diagram (max-width:380px){
+@container wps-diagram (max-width:400px){
+  .wps-diagram .chart-toolbar{--tool-width:clamp(24px,calc((100cqi - 86px)/8),32px)}
   .wps-diagram #zoom{display:none}
 }
-/* Undo and Redo where the source toolbar has room for them on its row;
-   in a narrower source pane Ctrl or Command + Z (and Shift) remain. */
+/* Let a narrow source pane scroll its tools without adding a second row. */
 .source-pane{container:wps-source / inline-size}
-@container wps-source (max-width:339px){
-  .source-toolbar .wps-undo-group{display:none}
+@container wps-source (max-width:269px){
+  .source-pane>.source-toolbar{padding-inline:0;gap:5px;flex-wrap:nowrap;justify-content:safe center;align-items:center;overflow-x:auto}
 }
+
 
 /* Start a node with this database (launch-node.js, docs/LOCAL_WEB_PLAN.md §7). */
 #launch-node{width:min(480px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto}
@@ -274,9 +343,11 @@ body.light .wps-terminal-host .terminal-output .wps-terminal-timing,body.light .
 /* The Network tab on a local Prolog Web (components/local-network.js; docs/LOCAL_WEB_PLAN.md §11.6).
    A node's status dot uses these colours, as the hub page's drawing does. */
 #side-panel .wps-side-network{display:flex;flex-direction:column;overflow:hidden}
-.wps-network{--up:#6fd39a;--unreach:#f2c14e;--maint:#98c7e8;--down:#ff8f87;--unknown:#7d8b90;--link:#c9a0f0;
+.wps-network{container:network / inline-size;--up:#6fd39a;--unreach:#f2c14e;--maint:#98c7e8;--down:#ff8f87;--unknown:#7d8b90;--link:#c9a0f0;
   display:flex;flex-direction:column;flex:1;min-height:0;overflow:auto}
-body.light .wps-network{--up:#1f9d55;--unreach:#d08a00;--maint:#456bc2;--down:#c43c3c;--unknown:#8b98a5;--link:#8b4fc9}
+/* Keep the filter and node rows at the same width when the panel starts scrolling. */
+.wps-network:has(.wps-network-nodes){scrollbar-gutter:stable}
+body.light .wps-network{container:network / inline-size;--up:#1f9d55;--unreach:#d08a00;--maint:#456bc2;--down:#c43c3c;--unknown:#8b98a5;--link:#8b4fc9}
 .wps-network-bar{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--line)}
 .wps-network-summary{flex:1;color:var(--muted);font-size:calc(12px * var(--ui-font-scale,1))}
 .wps-network-bar button{padding:3px 9px}
@@ -297,6 +368,9 @@ body.light .wps-network{--up:#1f9d55;--unreach:#d08a00;--maint:#456bc2;--down:#c
 .wps-network-node.match{background:color-mix(in srgb,var(--accent) 16%,transparent)}
 .wps-network-node.dim{opacity:.4}
 .wps-network-none{padding:3px 6px;color:var(--muted);font-size:calc(12px * var(--ui-font-scale,1))}
+@container network (max-width:365px){
+  .wps-network-viewbar:has(.wps-network-show) .wps-network-messages{display:none}
+}
 .wps-network-messages{font-size:calc(12px * var(--ui-font-scale,1))}
 .wps-network-card{margin:8px 10px;padding:9px 11px;border:1px solid var(--line);border-radius:7px;background:var(--panel)}
 .wps-network-card p{margin:6px 0}
@@ -330,48 +404,211 @@ body.light .wps-menu-dot-up{background:#1f9d55}body.light .wps-menu-dot-down{bac
 .wps-menu-facts{color:var(--muted);font-size:calc(11px * var(--ui-font-scale,1))}
 /* The first lab in the Network tab (docs/LOCAL_WEB_PLAN.md §11.8). */
 /* The Network tab's two views of the traffic: the network, and the sequence diagram (local-web-sequence.js). */
-.wps-network-viewbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:6px 10px 0}
-.wps-network-viewbar #network-seq-clear{padding:3px 9px}
-.wps-network-views{display:inline-flex;flex:none;border:1px solid var(--line);border-radius:6px;overflow:hidden}
-.wps-network-views button{white-space:nowrap;padding:3px 10px;font-size:calc(12px * var(--ui-font-scale,1));border:0;border-radius:0;background:none;color:var(--muted)}
+.wps-network-views{display:inline-flex;flex-wrap:wrap;max-width:100%;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.wps-network-views button{white-space:nowrap;padding:4px 6px;font-size:calc(12px * var(--ui-font-scale,1));border:0;border-radius:0;background:none;color:var(--muted)}
 .wps-network-views button+button{border-left:1px solid var(--line)}
-.wps-network-show{display:inline-flex;flex:none;align-items:center;gap:6px;margin-left:auto;color:var(--muted);font-size:calc(12px * var(--ui-font-scale,1))}
+.wps-network-show{display:inline-flex;flex-wrap:wrap;align-items:center;gap:5px;color:var(--muted);font-size:calc(12px * var(--ui-font-scale,1))}
 .wps-network-views button[aria-pressed="true"]{background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--fg)}
-/* The Runner (Web Prolog mode's first side tab): the program's opening comment and its example queries as buttons. */
-.wps-runner{padding:14px 16px 24px;font-size:calc(13px * var(--ui-font-scale,1));line-height:1.5}
-.wps-runner h2.wps-runner-name{margin:0 0 8px;font-size:calc(14px * var(--ui-font-scale,1));font-weight:600;overflow-wrap:anywhere}
-.wps-runner p{margin:0 0 8px}
-.wps-runner code{font-family:var(--font-mono);font-size:.95em}
-.wps-runner-about{color:var(--muted)}
-.wps-runner-head code{color:var(--fg)}
-.wps-runner-more{font-size:calc(12px * var(--ui-font-scale,1))}
-.wps-runner h3{font-size:calc(9px * var(--ui-font-scale,1));letter-spacing:1.3px;text-transform:uppercase;color:var(--muted);margin:18px 0 8px;font-weight:600}
-.wps-runner-list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
-.wps-runner-note{color:var(--muted);font-size:calc(12px * var(--ui-font-scale,1))}
-.wps-runner-list .wps-runner-note{margin:0 0 4px}
-.wps-runner-query{display:flex;align-items:flex-start;gap:8px;width:100%;padding:6px 8px;text-align:left;background:var(--editor);border:1px solid var(--line);border-radius:5px;color:var(--fg);cursor:pointer}
-.wps-runner-query:hover{border-color:var(--accent)}
-.wps-runner-query .ui-icon{flex:none;width:12px;height:12px;margin-top:.3em;color:var(--accent)}
-.wps-runner-query code{flex:1;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:calc(12.5px * var(--ui-font-scale,1))}
-.wps-runner-query.wps-runner-waiting{border-style:dashed;border-color:var(--accent)}
-.wps-runner-status{margin-top:12px;color:var(--muted);font-size:calc(12px * var(--ui-font-scale,1))}
-.wps-runner-status:empty{display:none}
-.wps-runner .hint code{white-space:nowrap}
-/* A checkbox setting, and the input dialog (SXML Studio's #input-dialog): the program's question as it wrote it. */
-.wps-setting-check{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:calc(13px * var(--ui-font-scale,1))}
-.wps-setting-check input{margin:0;accent-color:var(--accent)}
-#input-question{font-family:var(--font-mono);font-size:calc(13px * var(--ui-font-scale,1));white-space:pre-wrap;overflow-wrap:anywhere}
-#input-prompt code{font-family:var(--font-mono)}
-#input-dialog form>div{flex-wrap:wrap}
-#input-terminal{margin-right:auto}
-/* The chart's Runner, compact above the terminal in SXML mode: at most 45% of the panel, scrolled; its name folds it. */
-#side-terminal-panel>.wps-runner-compact{flex:none;max-height:45%;overflow:auto;padding:10px 14px 10px;border-bottom:1px solid var(--line)}
-.wps-runner-compact h3{margin:10px 0 6px}
-.wps-runner-compact .wps-runner-list{gap:6px}
-.wps-runner-compact .wps-runner-query{padding:4px 8px}
-.wps-runner-compact .wps-runner-status{margin-top:8px}
-.wps-runner-compact h2.wps-runner-name{margin:0 0 6px}
-.wps-runner-folded h2.wps-runner-name{margin:0}
-.wps-runner-fold{display:flex;align-items:center;gap:6px;width:100%;padding:0;border:0;background:none;color:var(--fg);font:inherit;text-align:left;cursor:pointer}
-.wps-runner-chevron{flex:none;width:0;height:0;border-left:4px solid transparent;border-right:4px solid transparent;border-top:5px solid var(--muted);transition:transform .15s}
-.wps-runner-fold[aria-expanded=false] .wps-runner-chevron{transform:rotate(-90deg)}
+/* The action menu is outside the scrollable Terminal so long goals can wrap. */
+#terminal-queries{font:600 15px var(--font-mono)}
+#terminal-history{font:bold 15px var(--font-ui)}
+.wps-terminal-actions button:is(#terminal-history,#terminal-queries){color:var(--fg);justify-content:center}
+.wps-terminal-actions button:is(#terminal-history,#terminal-queries):is([aria-expanded=true],:hover:enabled){color:var(--accent);background:var(--accent-bg)}
+:is(#query-menu,#history-menu){position:fixed;right:auto;width:max-content;box-sizing:border-box;overscroll-behavior:contain}
+:is(#query-menu,#history-menu) button{padding:3px 12px;min-height:26px}
+:is(#query-menu,#history-menu) code{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;font:calc(14px * var(--ui-font-scale,1))/1.45 var(--font-ui)}
+:is(#query-menu,#history-menu) button:disabled{cursor:default;opacity:.5;background:transparent}
+.wps-query-pending{display:flex;gap:6px;padding:5px 10px;font-size:calc(12px * var(--ui-font-scale,1));background:var(--accent-bg)}
+.wps-query-pending span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* The side panel's tabs fit its width: in a narrow panel only the chosen
+   tab keeps its label (the others keep theirs for assistive technology
+   and in their titles), so the Settings gear is never pushed out of
+   view. Nothing in the workspace can scroll it sideways: a focused tab
+   that did not fit used to scroll the whole page, out of reach. */
+.side-tabs{container:wps-side-tabs / inline-size;overflow:clip;min-width:0}
+.studio{overflow:clip}
+@container wps-side-tabs (max-width:245px){
+  #side-panel .side-tabs{gap:6px}
+  #side-panel .side-tabs button[role=tab][aria-selected=false]:not(#tab-settings) .ui-button-label{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
+  #side-panel .side-tabs button[role=tab][aria-selected=false]:not(#tab-settings){padding-inline:8px}
+}
+/* Keep Queries and the chart shortcuts on the same row as the Terminal tools. */
+
+/* Keep 5px between groups and 2px padding, with adjacent button hit areas.
+   Reduce the outer margin, then button width, in narrow panes. */
+:is(.source-toolbar,.chart-toolbar) .toolbar-group{column-gap:0}
+:is(.source-toolbar,.chart-toolbar) .toolbar-group button.icon-only{
+  width:var(--tool-width,32px);min-width:var(--tool-width,32px)
+}
+@container shared (max-width:345px){
+  .wps-shared-toolbar.source-toolbar{padding-inline:4px;--tool-width:clamp(20px,calc((100cqi - 56px)/8),32px)}
+}
+@container shared (max-width:218px){
+  .wps-shared-toolbar.source-toolbar{padding-inline:1px}
+}
+@container shared (max-width:440px){
+  .wps-shared-toolbar{position:relative}
+  .wps-shared-open{position:static}
+  .wps-shared-open .wps-menu{left:4px;right:4px;top:100%;min-width:0}
+}
+@container terminal (max-width:560px){
+  .wps-terminal-toolbar .wps-pane-label,.wps-terminal-toolbar .wps-profile .ui-button-label{display:none}
+  .wps-terminal-toolbar .wps-profile>.ui-button{width:var(--tool-width,32px);min-width:0;padding:4px!important;justify-content:center}
+}
+@container terminal (max-width:400px){
+  .source-toolbar.wps-terminal-toolbar:has(.wps-profile){padding-inline:4px;--tool-width:clamp(24px,calc((100cqi - 59px)/10),32px)}
+}
+@container terminal (max-width:357px){
+  .wps-answers :is(#terminal-next,#terminal-stop,#terminal-abort):disabled,#terminal-flush:disabled{display:none}
+  .source-toolbar.wps-terminal-toolbar:has(.wps-profile){--tool-width:clamp(24px,calc((100cqi - 55px)/8),32px)}
+}
+@container terminal (max-width:288px){
+  .source-toolbar.wps-terminal-toolbar{padding-inline:4px;--tool-width:clamp(24px,calc((100cqi - 44px)/7),32px)}
+}
+@media(pointer:coarse){
+  .wps-terminal-toolbar .wps-profile>.ui-button{height:30px}
+}
+/* While a chart runs: a banner below the diagram says that a transition is
+   clicked to send its event and that editing waits for Stop; transitions
+   show they can be clicked, and the Inspector says it is read-only. */
+.wps-chart-area{position:relative;overflow:clip;flex:1;min-height:0;display:flex;flex-direction:column}
+.wps-run-banner{flex:none;padding:8px 10px;border-top:1px solid var(--line);background:var(--raised);font-size:calc(12px * var(--ui-font-scale,1));text-align:center;overflow-wrap:anywhere;max-height:25%;overflow:auto}
+.wps-run-banner button,.wps-inspector-paused button{padding:0;border:0;background:none;color:var(--accent);font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+.chart-host.following svg.chart .tlabel:not(.inner) .tlabel-bg{fill-opacity:1;fill:color-mix(in srgb,var(--accent) 10%,var(--raised))}
+.chart-host.following svg.chart .tlabel:hover .tlabel-bg{fill:color-mix(in srgb,var(--accent) 26%,var(--raised))}
+.wps-inspector-paused{margin:0;padding:8px 14px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--accent) 10%,transparent);font-size:calc(12px * var(--ui-font-scale,1))}
+/* Welcome choices wrap inside the dialog even at large text sizes. */
+.wps-welcome-doors{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin-top:14px}
+.wps-welcome-doors button{white-space:normal;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:12px 14px;text-align:left;border:1px solid var(--line);border-radius:8px;background:var(--editor);color:var(--fg);cursor:pointer}
+.wps-welcome-doors button:hover{border-color:var(--accent)}
+.wps-welcome-doors strong{font-size:calc(14px * var(--ui-font-scale,1))}
+.wps-welcome-doors span{color:var(--muted);font-size:calc(12px * var(--ui-font-scale,1));line-height:1.4}
+/* Keep the editor choices, execution status and filename in view on tablets. */
+@container wps-tabs (max-width:900px){
+  .editor-tabs .view-switch button{width:34px;padding:6px;justify-content:center}
+  .editor-tabs .view-switch .ui-button-label{display:none}
+}
+@media(max-width:1150px){
+  .topbar .wps-header-link>.ui-button-label,.topbar .wps-preview{display:none}
+  .topbar .wps-node-menu .ui-button-label{display:inline}
+}
+
+/* Keep the event exercise actions inside the tour card at larger text sizes. */
+#tour-card .tour-actions:has(#tour-skip-events){gap:6px;flex-wrap:wrap}
+#tour-card .tour-actions:has(#tour-skip-events) button{padding-inline:8px;min-width:0}
+
+/* A single keyboard stop shares selection with the SVG and Inspector. */
+.wps-chart-nav,#chart-key-help{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.wps-chart-nav:focus-visible ~ #chart{outline:2px solid var(--accent);outline-offset:-2px}
+.wps-chart-nav:focus-visible + #chart-key-help{position:static;width:auto;height:auto;clip-path:none;flex:none;padding:4px 8px;color:var(--fg);background:var(--panel);font-size:calc(12px * var(--ui-font-scale,1))}
+
+.wps-detached{max-height:24%;overflow:auto;flex:none;background:var(--raised);font-size:calc(12px * var(--ui-font-scale,1))}
+.wps-detached>div{display:flex;align-items:center;gap:8px;padding:7px 10px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.wps-detached span{flex:1}
+.wps-detached button:disabled,.wps-run-banner button:disabled,.wps-inspector-paused button:disabled{opacity:.55;cursor:default}
+
+#terminal-hint,.wps-replay{padding:6px 10px;font-size:calc(12px * var(--ui-font-scale,1));line-height:1.4;color:var(--fg);background:var(--raised);white-space:normal}
+#terminal-hint{flex:none;border-top:1px solid var(--line)}
+.wps-replay{max-width:28ch;border-bottom:1px solid var(--line);margin-bottom:3px}
+
+/* Help and the keyboard reference share a single modal and focus scope. */
+#help-dialog{box-sizing:border-box;width:min(460px,92vw);max-height:88vh;overflow:auto;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:14px;padding:20px 24px;font:inherit;box-shadow:0 12px 48px #0003}
+#help-dialog::backdrop{background:#10182066}
+.help-heading{display:flex;justify-content:space-between;align-items:center}
+.help-heading h2{margin:0;font-size:1.35em}
+.help-heading button{font-size:20px}
+#help-dialog h3{margin:18px 0 6px;font-size:1em}
+#help-dialog p,.help-item span{color:var(--muted);line-height:1.45;font-size:.95em}
+#help-dialog p{margin:0 0 10px}
+#help-dialog .help-item{box-sizing:border-box;display:block;width:100%;text-align:left;color:inherit;text-decoration:none;background:var(--editor);border:1px solid var(--line);border-radius:7px;padding:10px 12px;margin:6px 0;font:inherit;cursor:pointer}
+#help-dialog .help-item:hover,#help-dialog .help-item:focus-visible{border-color:var(--accent);background:var(--accent-bg)}
+.help-item span{display:block;margin-top:3px}
+.help-item kbd{float:right}
+#help-dialog dl{display:grid;grid-template-columns:1fr auto;gap:8px 18px;margin:8px 0 16px}
+#help-dialog dd{margin:0;text-align:right;font-family:var(--font-mono)}
+#help-dialog.reading{width:min(780px,92vw);max-width:92vw;padding-top:0}
+#help-dialog.reading .help-heading select{margin-left:auto;max-width:40%;color:inherit;background:var(--editor);border:1px solid var(--line);border-radius:6px;padding:6px}
+#help-dialog.reading .help-heading{gap:12px;position:sticky;top:0;background:var(--panel);border-bottom:1px solid var(--line);padding:12px 0}
+#help-dialog article{line-height:1.55;overflow-wrap:anywhere;font-size:calc(15px * var(--ui-font-scale,1))}
+#help-dialog article p{color:inherit;font-size:inherit}
+#help-dialog article :is(h1,h2,h3){scroll-margin-top:80px;line-height:1.25}
+#help-dialog article a{color:var(--accent);text-decoration:underline}
+#help-dialog article pre{overflow:auto}
+#help-dialog article code{font-family:var(--font-mono);font-size:.92em;background:var(--raised)}
+#help-dialog article table{border-collapse:collapse}
+#help-dialog article :is(td,th){border-bottom:1px solid var(--line);text-align:left;vertical-align:top;padding:8px}
+
+/* Document feedback and explicit confirmation of destructive actions. */
+#studio-confirm{box-sizing:border-box;width:min(430px,92vw);border-radius:12px;box-shadow:0 12px 48px #0003}
+#studio-confirm::backdrop{background:#10182066}
+#studio-confirm h2{margin:0;font-size:calc(18px * var(--ui-font-scale,1))}
+#confirm-detail{overflow-wrap:anywhere;line-height:1.55;margin:12px 0 22px}
+.confirm-actions{display:flex;justify-content:flex-end;gap:12px;flex-wrap:wrap}
+.confirm-actions button{background:var(--raised);border:1px solid var(--line);border-radius:7px;padding:8px 14px;min-height:36px;color:var(--fg)}
+#confirm-action{background:#a83232;border-color:#a83232;color:#fff}
+.confirm-actions button:hover{border-color:var(--accent)}
+#confirm-action:hover{background:#8c2929}
+.editor-foot{align-items:center;gap:16px;font-size:calc(12px * var(--ui-font-scale,1))}
+.editor-foot>span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.editor-foot .notice{font-weight:600;color:var(--fg)}
+.editor-foot>span.query-program{display:block;flex:0 1 auto;max-width:48%;color:var(--muted)}
+body.light{--muted:#546574}
+body:not(.light){--muted:#a3b2bb}
+:is(.topbar,.source-toolbar,.chart-toolbar,.wps-mode-tabs,.toolbar-group,.confirm-actions,.wps-menu) :is(button,a):focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.statusbar{font-size:calc(11px * var(--ui-font-scale,1))}
+:is(.source-toolbar,.chart-toolbar,.topbar) .ui-button:disabled{opacity:.68;color:var(--muted)}
+:is(.source-toolbar,.chart-toolbar,.topbar) .toolbar-group:not(.wps-answers) button.icon-only:enabled:not([aria-pressed=true]):not(:hover){color:var(--fg)}
+body.light :is(.source-toolbar,.chart-toolbar,.topbar) .ui-button:disabled{opacity:.74}
+#studio-confirm button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+
+/* Centre the title on the dialog, independently of the mark on its left. */
+#studio-welcome .welcome-brand{display:grid;grid-template-columns:20% 1fr 20%;gap:0}
+#studio-welcome .welcome-brand img{box-sizing:border-box;width:18cqw;height:18cqw;object-fit:contain;padding:1.2cqw;border:3px solid var(--accent);border-radius:50%;background:#fff}
+#studio-welcome h1{text-align:center}
+/* CodeMirror gives overlay scrollbars an 18px track but reserves no space
+   for it. Keep the final column and last line clear of the opaque tracks. */
+.CodeMirror:has(>.CodeMirror-vscrollbar[style*="width: 18px"][style*="display: block"]) .CodeMirror-scroll{margin-right:-32px}
+.CodeMirror:has(>.CodeMirror-hscrollbar[style*="height: 18px"][style*="display: block"]) .CodeMirror-scroll{height:calc(100% - 18px)}
+
+/* Statechart trace navigation */
+.wps-step{font-weight:600;color:var(--accent);overflow-wrap:anywhere;border-bottom:1px solid var(--line);padding-bottom:4px;margin-bottom:4px}
+.wps-review,.wps-outline button{display:block;width:100%;text-align:left;color:inherit;background:transparent;border:0;padding:0;cursor:pointer}
+.wps-review:hover,.wps-review:focus-visible{color:var(--accent);text-decoration:underline}
+.wps-outline{width:min(440px,85vw);max-height:60vh;padding:0 12px 12px;border:1px solid var(--line);border-radius:8px;color:var(--fg);background:var(--panel)}
+.wps-outline::backdrop{background:#0005}
+.wps-outline>div{display:flex;position:sticky;top:0;padding:12px 0;background:var(--panel);gap:8px}
+.wps-outline input{flex:1;background:var(--editor);border:1px solid var(--line);color:inherit;padding:8px;font:inherit}
+.wps-outline button{padding:7px;font:inherit;overflow-wrap:anywhere}
+.wps-outline>div button{width:auto;color:var(--accent)}
+.wps-outline button:hover,.wps-outline button:focus-visible{background:var(--raised);color:var(--accent)}
+
+/* Search the sequence without removing the surrounding events. */
+.lws-find,.wps-pid-filter{display:flex;align-items:center;gap:4px;padding:5px 7px;border-bottom:1px solid var(--line);font-size:calc(12px * var(--ui-font-scale,1));font-variant-numeric:tabular-nums}
+.lws-find input{flex:1;min-width:0;background:var(--editor);color:inherit;border:1px solid var(--line);border-radius:4px;font:inherit;padding:5px}
+.lws-find button,.lws-detail button,.wps-pid-filter button{background:transparent;color:var(--accent);border:0;cursor:pointer;font:inherit;padding:3px}
+.lws-find button,.lws-detail .lws-close{min-width:26px;font-size:16px;border-radius:4px}
+.lws-find button:disabled{opacity:.45;cursor:default}
+.lws-find button:enabled:hover,.lws-detail button:hover,.wps-pid-filter button:hover{background:var(--raised);text-decoration:underline}
+.lws-detail{flex:none;max-height:36%;overflow:auto;overflow-wrap:anywhere;padding:7px 10px;border-top:1px solid var(--line);font-size:calc(12px * var(--ui-font-scale,1));line-height:1.45;background:var(--panel)}
+.lws-detail .lws-close{float:right;line-height:1}
+.lws-detail>code{display:block;color:var(--accent);white-space:pre-wrap;margin:4px 0}
+.lws [data-row]{cursor:pointer}
+.lws [data-current] text{fill:var(--accent);font-weight:700;text-decoration:underline}
+.lws [data-current] :is(line,path):not(.hit){stroke-width:3}
+.wps-pid-filter{justify-content:space-between;overflow-wrap:anywhere;flex-wrap:wrap}
+.lws-party{display:grid;grid-template-columns:3em minmax(0,1fr) auto;align-items:baseline;gap:4px;padding-top:5px;border-top:1px solid var(--line);margin-top:5px}
+.lws-party span,.lws-party small{color:var(--muted)}
+.lws-party small{display:block;font-size:.95em}
+.lws-party code{font-size:inherit;user-select:all}
+.lws-party button{white-space:nowrap}
+.lws .lws-col[data-ep^="a:"] .lws-name{padding-inline:1px}
+.lws .lws-col[data-ep^="a:"] .lws-name span{font-variant-numeric:tabular-nums}
+
+/* Editor focus and Inspector controls */
+.CodeMirror .CodeMirror-linenumber{opacity:1;color:var(--muted)}
+#inspector .inspector-section{position:relative}
+#inspector .inspector-section summary{padding-right:34px}
+#inspector .inspector-section>.panel-add{position:absolute;top:3px;right:0}
+#settings h2{font-size:calc(12px * var(--ui-font-scale,1));font-weight:600;margin:12px 0 6px;padding-top:8px;border-top:1px solid var(--line)}
+#settings h2:first-child{margin-top:0;padding-top:0;border:0}
+body.light .wps-menu,body.light #open-example[aria-expanded=true]{--accent:#106f60}

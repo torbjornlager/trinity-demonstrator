@@ -72,6 +72,33 @@ async function main() {
   assert.equal(h.t.state, 'query');
   assert.equal(h.prompt(), '?- ');
 
+  // The first native query can fail at spawn, before any toplevel exists.
+  const source = '% introductory comment\n/* two\n   lines */\n\np(a).\np(b.';
+  let problem, restored;
+  const native = harness({kind: 'prolog', text: source}, [], {
+    loadProblem: p => { problem = p; }, restoreGoal: q => { restored = q; }
+  });
+  await native.t.start();
+  await run(native, 'p(X).', {type: 'error', data: 'Session load failed: Syntax error: line 2: operator_expected'});
+  assert.equal(problem.line, 6);
+  assert.equal(problem.source, source);
+  assert.match(problem.message, /Query not run/);
+  assert.equal(restored, 'p(X).');
+  native.doc.text = 'p(a).\np(b).\nwarn(X).';
+  await run(native, restored, false, {type: 'success', data: [{X: 'a'}], more: true});
+  assert.equal(problem, null);
+  assert.equal(native.t.state, 'more');
+
+  const recovery = harness({kind: 'prolog', text: ''}, null, {restoreGoal: q => { restored = q; }});
+  await recovery.t.start();
+  await run(recovery, 'write(hello)');
+  assert.equal(restored, 'write(hello)');
+  await run(recovery, 'X = .', {type: 'error', data: 'Syntax error: line 1: operator_balance'});
+  assert.equal(restored, 'X = .');
+  assert.equal(recovery.t.state, 'query');
+  recovery.t.bindings = {Pid: '123'};
+  await recovery.t.restart();
+  assert.deepEqual(recovery.t.bindings, {});
   // The demonstrator's rules for terminal lines.
   assert.deepEqual(await run(h, 'p(X)'), [['command', '?- p(X)'], ['error', 'Queries must end with a full stop in the terminal.']]);
   assert.deepEqual(await run(h, ':help'), [['command', '?- :help'], ['echo', toplevel.HELP_TEXT]]);
@@ -208,7 +235,7 @@ async function main() {
   h.out.length = 0;
   h.t.command('broken(.');
   await tick(); await tick();
-  assert.deepEqual(h.out.slice(1), [['error', 'Syntax error: operator_expected']]);
+  assert.deepEqual(h.out.slice(1), [['error', 'Query syntax error (operator expected).']]);
   assert.ok(before.disposed && h.session() !== before);
   await tick();
   assert.equal(h.t.state, 'query');
@@ -272,7 +299,7 @@ async function main() {
   assert.deepEqual(plain(node.calls[1]), ['query', 'X = 1', {limit: 1}]);
   assert.equal(echoed.at(-1), 'X = &#91;&#91;b;;&#93;x&#93;.', 'answers are escaped from jquery.terminal formatting');
   const logged = emitted.filter(e => e[0] === 'log').map(e => e.slice(1));
-  assert.deepEqual(plain(logged.map(e => [e[0], e[2], e[3] || null])), [['transport', 'wasm-worker', 'request'], ['success', 'query', null]],
+  assert.deepEqual(plain(logged.map(e => [e[0], e[2], e[3] || null])), [['info', 'goal', null], ['transport', 'wasm-worker', 'request'], ['success', 'query', null]],
     'the shell command and the answer reach the logger');
   pane.clear();
   assert.deepEqual(plain(emitted.at(-1).slice(0, 3)), ['log', 'ui', 'Terminal cleared.']);

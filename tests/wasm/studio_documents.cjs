@@ -97,6 +97,7 @@ async function main() {
   for (const file of ['js/documents.js', 'js/document-actions.js', 'js/components/editor.js', 'js/components/shared-db.js']) {
     vm.runInContext(fs.readFileSync(path.join(root, 'web/vendor/studio', file), 'utf8'), context);
   }
+  context.WPStudio.confirmAction = () => answer;
   const component = context.WPStudio.components.WpEditorPane;
   const editor = {value: 'edited.', history: 1, focused: 0,
     getValue() { return this.value; }, setValue(v) { this.value = v; }, clearHistory() { this.history = 0; }, focus() { this.focused++; }};
@@ -104,10 +105,10 @@ async function main() {
   for (const [name, method] of Object.entries(component.methods)) pane[name] = method.bind(pane);
   pane.name = 'old.pl'; pane.source = 'saved.'; pane.dirty = true;
 
-  assert.equal(pane.replaceDocument('new.pl', 'n.', null), false, 'declining keeps unsaved changes');
+  assert.equal(await pane.replaceDocument('new.pl', 'n.', null), false, 'declining keeps unsaved changes');
   assert.equal(editor.value, 'edited.');
   answer = true;
-  assert.equal(pane.replaceDocument('new.pl', 'n.\r\n', null), true);
+  assert.equal(await pane.replaceDocument('new.pl', 'n.\r\n', null), true);
   assert.deepEqual([pane.name, pane.source, pane.dirty, editor.value, editor.history], ['new.pl', 'n.\n', false, 'n.\n', 0]);
   assert.deepEqual(JSON.parse(storage.get(d.RECOVERY_KEY)), {name: 'new.pl', source: 'n.\n', draft: null});
   editor.value = 'changed.';
@@ -160,33 +161,33 @@ async function main() {
   assert.deepEqual({...modes.programDocument()}, {label: 'family.pl', kind: 'prolog', text: 'p.\nq.\n'}, 'the terminal still loads the program');
   assert.equal(modes.documentOptions.recoveryKey, d.SXML_RECOVERY_KEY);
   answer = true;
-  modes.newDocument();
-  assert.deepEqual([modes.name, cm.getValue()], ['untitled.sxml', '<statechart version="0.2" initial="s0"/>\n'], 'a new chart');
-  assert.equal(JSON.parse(storage.get(d.SXML_RECOVERY_KEY)).name, 'untitled.sxml');
+  await modes.newDocument();
+  assert.deepEqual([modes.name, cm.getValue()], ['untitled.xml', '<statechart version="0.2" initial="s0"/>\n'], 'a new chart');
+  assert.equal(JSON.parse(storage.get(d.SXML_RECOVERY_KEY)).name, 'untitled.xml');
   assert.deepEqual(emitted.pop(), ['chart-text', '<statechart version="0.2" initial="s0"/>\n']);
   modes.$refs = {renameInput: input, renameDialog: {close() {}}};
   modes.renameValue = 'turnstile';
   modes.finishRename();
-  assert.equal(modes.name, 'turnstile.sxml', 'an SXML name gets .sxml');
+  assert.equal(modes.name, 'turnstile.xml', 'an SXML name gets .xml');
   // A Prolog file opened in SXML mode goes to the Web Prolog tab.
-  assert.equal(modes.replaceDocument('queens.pl', 'q.', null), true);
-  assert.deepEqual([modes.mode, modes.name, cm.getValue(), modes.otherName], ['prolog', 'queens.pl', 'q.', 'turnstile.sxml']);
+  assert.equal(await modes.replaceDocument('queens.pl', 'q.', null), true);
+  assert.deepEqual([modes.mode, modes.name, cm.getValue(), modes.otherName], ['prolog', 'queens.pl', 'q.', 'turnstile.xml']);
   // Declined, the tab that was shown comes back.
   cm.setValue('edited.');
   modes.changed();
   answer = false;
-  assert.equal(modes.replaceDocument('other.pl', 'o.', null), false);
+  assert.equal(await modes.replaceDocument('other.pl', 'o.', null), false);
   assert.equal(modes.mode, 'prolog');
   modes.setMode('statechart');
   answer = false;
-  assert.equal(modes.replaceDocument('elsewhere.pl', 'e.', null), false, 'the Web Prolog tab has unsaved changes');
-  assert.deepEqual([modes.mode, modes.name], ['statechart', 'turnstile.sxml']);
+  assert.equal(await modes.replaceDocument('elsewhere.pl', 'e.', null), false, 'the Web Prolog tab has unsaved changes');
+  assert.deepEqual([modes.mode, modes.name], ['statechart', 'turnstile.xml']);
 
   // The browser node's shared database pane has the same actions, with a
   // recovery record of its own.
   const shared = context.WPStudio.components.WpSharedDb;
   const sharedEditor = {value: 'shared.', getValue() { return this.value; }, setValue(v) { this.value = v; },
-    clearHistory() {}, focus() {}};
+    historySize() { return {undo: 0, redo: 0}; }, clearHistory() {}, focus() {}};
   const sharedPane = Object.assign(shared.data(), {editor: sharedEditor, $refs: {}, $emit() {}});
   for (const [name, method] of Object.entries(shared.methods)) sharedPane[name] = method.bind(sharedPane);
   for (const name of ['newDocument', 'openDocument', 'saveDocument', 'saveDocumentAs', 'startRename', 'finishRename']) {
@@ -194,7 +195,7 @@ async function main() {
   }
   assert.equal(sharedPane.name, 'shared_db.pl');
   answer = true;
-  sharedPane.newDocument();
+  await sharedPane.newDocument();
   assert.deepEqual([sharedPane.name, sharedEditor.value], ['untitled_shared.pl', '']);
   assert.deepEqual(JSON.parse(storage.get('wps.sharedDoc.v1')), {name: 'untitled_shared.pl', source: '', draft: null});
   assert.equal(JSON.parse(storage.get(d.RECOVERY_KEY)).name, 'queens.pl', 'the program keeps its own record');

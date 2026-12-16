@@ -74,7 +74,7 @@ let prompt = '';
 let state = '';
 let settled = null;
 const t = toplevel.create({
-  client, program: () => doc,
+  client, preserveSource: true, program: () => doc,
   createSession: onEvent => { const s = context.WPStudio.browserNodeSession(onEvent, record); sessions.push(s); return s; },
   log: record,
   screen: {
@@ -124,6 +124,19 @@ async function type(line, expect = ['query']) {
     await type('read(X).', ['prompt']);
     assert.deepEqual(await type('hello.'), [['echo', 'X = hello.']]);
 
+    // A prior valid program cannot mask a partial replacement.
+    doc.text = '% line one\ncolour(red).\ncolour(blue.\n';
+    for (let i=0; i<2; i++) {
+      const bad = await type('colour(X).');
+      assert.equal(bad.length, 1);
+      assert.equal(bad[0][0], 'error');
+      assert.match(bad[0][1], /Program load failed at line 3.*Query not run/);
+    }
+    doc.text = 'colour(red).\ncolour(blue).\nwarn(X).\n';
+    await type('colour(X).', ['more']);
+    assert.equal(prompt, 'X = red ');
+    assert.deepEqual(await type(';'), [['echo', 'X = blue.']]);
+
     // The changed program is loaded into a new shell; the old definitions are gone.
     doc.text = 'q(7).';
     assert.deepEqual(await type('q(X).'), [['info', '% Spawned new session and loaded facts.pl'], ['echo', 'X = 7.']]);
@@ -154,7 +167,7 @@ async function type(line, expect = ['query']) {
     const requests = logged.filter(e => e[0] === 'transport' && e[3] === 'request').map(e => e[1]);
     assert.ok(requests.some(text => /command: "toplevel_call"/.test(text) && /statechart_spawn/.test(text)), 'the call is logged');
     assert.ok(logged.some(e => e[0] === 'transport' && e[3] === 'response' && /type: "success"/.test(e[1])), 'the answer is logged');
-    assert.ok(logged.some(e => e[0] === 'trace' && /^swi-wasm: In: /.test(e[1]) && e[2] === 'statechart'), 'traces are logged');
+    assert.ok(logged.some(e => e[0] === 'trace' && /^[0-9]+: In: /.test(e[1]) && e[2] === 'statechart'), 'traces are logged');
     assert.ok(logged.some(e => e[0] === 'success' && e[2] === 'query'), 'the answer line is logged');
 
     // The Worker's engine sees Abort even in a goal with no I/O, so the
@@ -173,8 +186,8 @@ async function type(line, expect = ['query']) {
     t.command('broken(.');
     await replaced;
     assert.equal(out.filter(entry => entry[0] === 'error').length, 1);
-    // The runtime's own message, shown as the demonstrator shows it.
-    assert.match(out.find(entry => entry[0] === 'error')[1], /^The SWI-WASM worker toplevel actor stopped: .*syntax_error/);
+    // Keep Worker implementation details out of the correction prompt.
+    assert.match(out.find(entry => entry[0] === 'error')[1], /^Query syntax error \(end of clause\)\./);
     assert.deepEqual(await type('q(X).'), [['echo', 'X = 8.']], 'the new shell has the program');
 
     console.log('Web Prolog Studio terminal on the real browser runtime: answers, paging, prompts, reloads, Abort and recovery check out');

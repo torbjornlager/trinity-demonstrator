@@ -93,6 +93,12 @@ assert.deepEqual(JSON.parse(JSON.stringify(p.chartQueries(chart))), [
   {note: '', query: '$Pid ! on.'}]);
 assert.deepEqual(JSON.parse(JSON.stringify(p.chartAbout('<statechart/><!-- late -->'))), {heads: [], paragraphs: []}, 'only comments before the chart');
 assert.deepEqual(p.chartQueries('<statechart/>').length, 0);
+// A new chart's <example events> comment: each event a query that sends it to the chart run.
+assert.deepEqual(JSON.parse(JSON.stringify(p.chartQueries('<statechart/>\n<!-- <example events>\n\n% Turn it on.\nturn(on).\nset(\'a. b\', [1. 2]).\n\noff.\n-->'))), [
+  {note: 'Turn it on.', query: '$Pid ! turn(on).'},
+  {note: '', query: "$Pid ! set('a. b', [1. 2])."},
+  {note: '', query: '$Pid ! off.'}]);
+assert.deepEqual(p.chartQueries('<statechart/>\n<!-- <example events>\n\n-->'), []);
 for (const file of fs.readdirSync(path.join(__dirname, '../../examples/statecharts')).filter(f => /^\d\d .*\.xml$/.test(f))) {
   const source = fs.readFileSync(path.join(__dirname, '../../examples/statecharts', file), 'utf8');
   assert.ok(p.chartAbout(source).paragraphs.length, file + ' is described');
@@ -119,3 +125,14 @@ assert.deepEqual(counts(fs.readFileSync(path.join(dir, '02 grammar.pl'), 'utf8')
 assert.deepEqual(counts(fs.readFileSync(path.join(dir, '03 expert-system.pl'), 'utf8')), {clauses: 12, predicates: 4, directives: 1});
 
 console.log('wp-client program examples: all checks passed (' + files.length + ' examples)');
+
+const {chartEvent} = require('../../web/vendor/wp-client/program-examples.js');
+assert.equal(chartEvent('$Pid ! play.'), 'play');
+assert.equal(chartEvent('$Pid ! command(a, [b, c]).'), 'command(a, [b, c])');
+assert.equal(chartEvent('$Pid ! stop, $Other ! play.'), '');
+assert.equal(chartEvent('$Other ! reset.'), '');
+
+const menu = p.chartMenu('<statechart/>\n<!-- <example events>\nplay.\npause.\n-->');
+assert.ok(menu[0].spawn);
+assert.deepEqual(menu.slice(1,-1).map(item => item.event), ['play','pause']);
+assert.ok(menu.at(-1).halt);

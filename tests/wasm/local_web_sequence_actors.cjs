@@ -66,6 +66,21 @@ async function main() {
     assert.equal(await tab.$$eval('.lws-grp', bs => bs.length), 0);
     console.log('ok   the nodes mode draws what the nodes see cross their boundaries, as before');
 
+    // Measure synchronously, while the SVG still contains the previous frame.
+    // A height-only resize must not create even a temporary vertical scrollbar.
+    const overflow = await tab.$eval('#box', box => {
+      const body = box.querySelector('.lws-body');
+      const heights = [740, 714, 690, 660, 760];
+      const result = heights.map(h => {
+        box.style.height = h + 'px';
+        return body.scrollHeight - body.clientHeight;
+      });
+      box.style.removeProperty('height');
+      return result;
+    });
+    assert.ok(overflow.every(px => px === 0), 'short sequence follows each resize immediately: ' + overflow);
+    await settle();
+
     // Actors: a lifeline per actor, after its node's own lifeline, with the node's name above.
     await tab.evaluate(() => seq.mode('actors'));
     await settle();
@@ -88,6 +103,18 @@ async function main() {
     assert.ok(has(list, 'undelivered', a(top), a(top)));
     assert.ok(!list.some(([k]) => k === 'registered'), 'a name is the heading, not an arrow');
     console.log('ok   messages, exit signals and down notices go between actors, each drawn once');
+    const find = tab.locator('#box .lws-find input');
+    await find.fill('late');
+    assert.match(await tab.innerText('#box .lws-detail'), /Sent after the recorded exit/);
+    assert.ok((await tab.innerText('#box .lws-detail')).includes(stopped.split('@')[0]));
+    assert.deepEqual(await arrows(), list, 'search keeps the surrounding exchange');
+    await find.fill(stopped.split('@')[0]);
+    await find.press('Enter');
+    await find.press('Shift+Enter');
+    assert.equal(await tab.getAttribute('#box [data-current]', 'data-kind'), 'spawn');
+    await find.press('Escape');
+    assert.equal(await tab.isVisible('#box .lws-detail'), false);
+    console.log('ok   search by PID, keyboard navigation and a send after exit');
     // An arrow's label is 11.5px, scaled by the Studio's font size setting, and redrawn when it changes.
     const labelPx = () => tab.$eval('#box .lws-msg text', t => parseFloat(getComputedStyle(t).fontSize));
     assert.equal(await labelPx(), 11.5);
@@ -178,7 +205,8 @@ async function main() {
       {from: P, to: B, kind: 'browser_io_reply', dir: 'req', t: last + 3, what: '', toActor: writer},
       {from: B, to: B, kind: 'exited', dir: 'rep', t: last + 4, what: 'true', layer: 'actor', fromActor: writer, toActor: writer}];
     await tab.evaluate(({io}) => {
-      window.seq3 = LocalWebSequence.create({box: document.getElementById('box3'), label: ep => ({main: ep, sub: ''}), mode: 'actors'});
+      window.seq3 = LocalWebSequence.create({box: document.getElementById('box3'), label: ep => ({main: ep, sub: ''}), mode: 'actors',
+        showActors: () => seq3.mode('actors')});
       seq3.add(io);
     }, {io: events.concat(io)});
     await settle();
@@ -190,6 +218,18 @@ async function main() {
     await settle();
     list3 = await arrows3();
     assert.ok(has(list3, 'browser_io_request', B, P) && has(list3, 'browser_io_reply', P, B), JSON.stringify(list3));
+    await tab.evaluate(events => {
+      seq3.clear();
+      seq3.add(events.filter(e => e.layer === 'actor').map(e => ({...e, t: Date.now() + e.t})));
+    }, events);
+    await settle();
+    const jump = tab.locator('#box3 .lws-empty button');
+    const count = parseInt((await jump.innerText({timeout: 3000})).match(/\d+/)[0], 10);
+    assert.ok(count > 0);
+    await jump.click();
+    await settle();
+    assert.equal(await tab.locator('#box3 .lws-msg, #box3 .lws-end').count(), count);
+    console.log('ok   empty node view links to the correct number of actor entries');
     await tab.evaluate(() => { seq3.stop(); document.getElementById('box3').remove(); });
     console.log('ok   terminal I/O starts at the actor that wrote, or at its node');
 
@@ -213,6 +253,10 @@ async function main() {
     assert.deepEqual(await tab.evaluate(() => seq4.lifelines().map(ep => seq4.label(ep).main).sort()), ['guest', 'waiter']);
     assert.equal(await tab.textContent('#box4 .lws-older text'), '103 earlier events are no longer kept');
     assert.equal(await tab.textContent('#box4 .lws-older title'), '103 earlier events are no longer kept: the diagram keeps the latest 500.');
+    assert.ok(await tab.$eval('#box4 .lws-body', body => {
+      body.scrollTop = body.scrollHeight;
+      return body.scrollTop > 0 && body.querySelector('.lws-msg:last-child').getBoundingClientRect().bottom <= body.getBoundingClientRect().bottom + 1;
+    }), 'long sequences still scroll to the final message');
     await tab.evaluate(() => seq4.clear());
     await settle();
     assert.equal(await tab.evaluate(() => seq4.older()), 0);

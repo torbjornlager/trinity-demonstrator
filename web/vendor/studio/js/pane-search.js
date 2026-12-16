@@ -93,6 +93,50 @@
     return {open: open, close: close};
   }
 
+  // One tab stop per editor. Tab indents while editing. Escape puts focus
+  // on the scroll area so Tab and Shift+Tab can leave in either direction.
+  function editorAccess(editor, label) {
+    var input = editor.getInputField(), scroll = editor.getScrollerElement();
+    // Blink independently of CodeMirror's redraws and CSS animation settings.
+    var layer = editor.getWrapperElement().querySelector('.CodeMirror-cursors');
+    var timer;
+    layer.style.animation = 'none';
+    function stopBlink() {
+      root.clearInterval(timer);
+      layer.style.opacity = '';
+    }
+    function startBlink() {
+      stopBlink();
+      timer = root.setInterval(function() {
+        layer.style.opacity = layer.style.opacity === '0' ? '1' : '0';
+      }, 530);
+    }
+    editor.on('focus', startBlink);
+    editor.on('blur', stopBlink);
+    editor.on('cursorActivity', function() { layer.style.opacity = ''; });
+    if (editor.hasFocus()) startBlink();
+    var leaving = false;
+    input.tabIndex = -1;
+    input.setAttribute('aria-description', 'Escape, then Tab or Shift+Tab to leave the editor.');
+    scroll.tabIndex = 0;
+    scroll.setAttribute('role', 'region');
+    scroll.setAttribute('aria-label', label + ' scroll area');
+    scroll.addEventListener('focus', function() { if (!leaving) editor.focus(); });
+    input.addEventListener('keydown', function(e) {
+      if (e.key !== 'Escape' || e.isComposing || e.defaultPrevented) return;
+      e.preventDefault();
+      e.stopPropagation();
+      leaving = true;
+      scroll.focus({preventScroll: true});
+      leaving = false;
+    }, true);
+    scroll.addEventListener('keydown', function(e) {
+      if (e.target === scroll) e.stopPropagation();
+      if (e.key === 'Enter' && e.target === scroll) { e.preventDefault(); editor.focus(); }
+    });
+    return stopBlink;
+  }
+
   root.WPStudio = root.WPStudio || {components: {}};
-  root.WPStudio.paneSearch = {attach: attach};
+  root.WPStudio.paneSearch = {attach: attach, editorAccess: editorAccess};
 }(typeof window !== 'undefined' ? window : this));

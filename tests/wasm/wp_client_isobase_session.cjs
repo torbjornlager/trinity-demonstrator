@@ -84,6 +84,15 @@ function fakeNode() {
   assert.equal(node.requests.length, sent);
   assert.equal(session.quote("it's"), "'it''s'");
 
+  const slow = fakeNode();
+  slow.fetch = (_, init) => new Promise((resolve, reject) => {
+    init.signal.addEventListener('abort', () => reject(init.signal.reason));
+  });
+  const pending = slow.session();
+  const response = pending.query('slow');
+  await pending.abort();
+  assert.deepEqual(await response, {type: 'abort'});
+
   // A RELATION node gets no program.
   node = fakeNode();
   session = node.session({loadsProgram: false});

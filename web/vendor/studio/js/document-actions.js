@@ -66,10 +66,12 @@
       }
     },
     // Replaces the document, after confirming if that would lose changes.
-    replaceDocument: function(name, text, handle) {
-      if (this.dirty && !root.confirm('Discard unsaved changes to “' + this.name + '” and open “' + name + '”?')) {
-        return false;
-      }
+    replaceDocument: async function(name, text, handle, creating) {
+      if (this.dirty && !await root.WPStudio.confirmAction('Discard unsaved changes?',
+        'You will lose your changes to “' + this.name + '” if you ' +
+          (creating ? 'start a new document.' : 'open “' + name + '”.'),
+        creating ? 'Discard and create' : 'Discard and open', 'Keep editing')) return false;
+      if (this.beforeReplace) await this.beforeReplace();
       this.name = name;
       this.source = docs.normalizeText(text);
       this.handle = handle ? root.Vue.markRaw(handle) : null;
@@ -80,16 +82,16 @@
       this.editor.focus();
       return true;
     },
-    newDocument: function() {
+    newDocument: async function() {
       var options = this.documentOptions;
       var text = options.newText ? options.newText() : '';
-      if (this.replaceDocument(options.newName || options.defaultName, text, null)) this.say('New document');
+      if (await this.replaceDocument(options.newName || options.defaultName, text, null, true)) this.say('New document');
     },
     openDocument: function() {
       var self = this;
-      docs.pickFile(browserEnv()).then(function(picked) {
+      docs.pickFile(browserEnv()).then(async function(picked) {
         if (picked === undefined) { self.$refs.fileInput.click(); return; }
-        if (picked && self.replaceDocument(picked.name, picked.text, picked.handle)) self.say('Opened ' + picked.name);
+        if (picked && await self.replaceDocument(picked.name, picked.text, picked.handle)) self.say('Opened ' + picked.name);
       }).catch(function(error) {
         self.say('Could not open the document: ' + error.message);
       });
@@ -99,8 +101,8 @@
       var file = event.target.files && event.target.files[0];
       event.target.value = '';
       if (!file) return;
-      file.text().then(function(text) {
-        if (self.replaceDocument(file.name, text, null)) self.say('Opened ' + file.name);
+      file.text().then(async function(text) {
+        if (await self.replaceDocument(file.name, text, null)) self.say('Opened ' + file.name);
       }).catch(function(error) {
         self.say('Could not open the document: ' + error.message);
       });
@@ -115,7 +117,7 @@
         self.handle = result.handle ? root.Vue.markRaw(result.handle) : null;
         self.dirty = docs.isDirty(self.document(), self.editor.getValue());
         self.saveRecovery();
-        self.say(result.downloaded ? 'Download started · ' + result.name : 'Saved ' + result.name);
+        self.say(result.downloaded ? 'Download started · ' + result.name : 'Saved to file ' + result.name);
       }).catch(function(error) {
         self.say('Could not save the file: ' + error.message);
       });
@@ -158,5 +160,19 @@
   };
 
   root.WPStudio = root.WPStudio || {components: {}};
+  // Escape cancels. Clear the previous result before reusing the dialog.
+  root.WPStudio.confirmAction = function(title, detail, action, cancel) {
+    var dialog = root.document.getElementById('studio-confirm');
+    if (dialog.open) return Promise.resolve(false);
+    dialog.querySelector('#confirm-title').textContent = title;
+    dialog.querySelector('#confirm-detail').textContent = detail;
+    dialog.querySelector('#confirm-action').textContent = action;
+    dialog.querySelector('#confirm-cancel').textContent = cancel;
+    dialog.returnValue = '';
+    return new Promise(function(resolve) {
+      dialog.addEventListener('close', function() { resolve(dialog.returnValue === 'accept'); }, {once: true});
+      dialog.showModal();
+    });
+  };
   root.WPStudio.documentActions = {data: data, methods: methods};
 }(typeof window !== 'undefined' ? window : this));

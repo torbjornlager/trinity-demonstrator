@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Web Prolog Studio</title>
+<title>Trinity Studio</title>
 <link rel="shortcut icon" href="/favicon.ico">
 <!-- SXML Studio's stylesheets, copied unchanged (see /vendor/studio/css/PROVENANCE.json),
-     in SXML Studio's cascade order, then Web Prolog Studio's own layout. -->
+     in SXML Studio's cascade order, then Trinity Studio's own layout. -->
 <link rel="stylesheet" href="/vendor/codemirror.min.css">
 <link rel="stylesheet" href="/vendor/jquery.terminal.min.css">
 <link rel="stylesheet" href="/vendor/studio/css/studio-fonts.css">
@@ -52,7 +52,7 @@
 <script src="/vendor/studio/js/editor-format.js"></script>
 <script src="/vendor/studio/js/studio-model.js"></script>
 <script src="/vendor/studio/js/sxml-inspector.js"></script>
-<script src="/vendor/studio/js/pane-search.js"></script>
+<script src="/vendor/studio/js/pane-search.js?v=2"></script>
 <script src="/vendor/studio/js/documents.js"></script>
 <script src="/vendor/studio/js/document-actions.js"></script>
 <script src="/vendor/studio/js/toplevel.js"></script>
@@ -71,13 +71,12 @@
 <script src="/vendor/studio/js/components/launch-node.js"></script>
 <script src="/vendor/studio/js/components/local-network.js"></script>
 <script src="/vendor/studio/js/components/terminal.js"></script>
-<script src="/vendor/studio/js/components/runner.js"></script>
+<script src="/vendor/studio/js/components/query-menu.js"></script>
 <script src="/vendor/studio/js/components/logger.js"></script>
 <script src="/vendor/studio/js/components/settings.js"></script>
 <script src="/vendor/studio/js/components/statusbar.js"></script>
 <script src="/vendor/studio/js/tour.js"></script>
 <script src="/vendor/studio/js/components/welcome.js"></script>
-<script src="/vendor/studio/js/components/input-dialog.js"></script>
 <script src="/vendor/studio/js/components/tour.js"></script>
 </head>
 <body data-view="split" data-layout="vertical">
@@ -88,54 +87,98 @@
     var stored = preferences.create();
     var layout = stored.layout();
     preferences.apply(document, stored.resolvedTheme(), stored.ui());
-    document.body.dataset.view = layout.view;
-    document.body.dataset.layout = layout.split === "below" ? "horizontal" : "vertical";
+    var chart = layout.mode === "statechart";
+    document.body.dataset.view = chart ? preferences.editorView(layout.chartView, window.innerWidth) : "source";
+    document.body.dataset.layout = chart && layout.chartSplit === "below" ? "horizontal" : "vertical";
   })();
 </script>
 <div id="app"></div>
+<dialog id="studio-confirm" aria-labelledby="confirm-title" aria-describedby="confirm-detail">
+  <form method="dialog">
+    <h2 id="confirm-title"></h2>
+    <p id="confirm-detail"></p>
+    <div class="confirm-actions">
+      <button id="confirm-cancel" class="ui-button" value="cancel" autofocus></button>
+      <button id="confirm-action" class="ui-button" value="accept"></button>
+    </div>
+  </form>
+</dialog>
 
 <script type="text/x-template" id="studio-template">
-  <wp-studio-header :theme="theme" brand-src="/img/spider-agent.png" demonstrator-href="/demonstrator"
-    :examples-visible="examplesVisible" :drawer-open="drawerOpen"
-    @set-theme="setTheme" @toggle-examples="toggleExamples" @toggle-drawer="drawerOpen = !drawerOpen"
+  <wp-studio-header ref="header" :theme="theme" brand-src="/img/spider-agent.png"
+    :drawer-open="drawerOpen"
+    @set-theme="setTheme" @toggle-drawer="drawerOpen = !drawerOpen"
     @tour="startTour">
     <template #node>
-      <wp-node-menu :label="nodeMenuLabel" :links="nodeLinks" :notes="nodeNotes" :admin="nodeIsAdmin"
+      <a v-if="hubOpen" class="wps-header-link" :href="separateHubUrl" target="_blank" rel="noopener" title="Open the public Discovery Hub in a new tab" aria-label="Open separately in a new tab">
+        <wp-icon name="open-external"></wp-icon><span class="ui-button-label">Open separately</span></a>
+      <wp-node-menu v-else :label="nodeMenuLabel" :links="nodeLinks" :notes="nodeNotes" :admin="nodeIsAdmin"
         :network="localWeb" :launcher="launcherOn"
         @sign-out="signOut" @reconnect="reconnect" @open="refreshLocalNodes"
-        @show-network="selectTab('network')" @new-node="newNodeFromMenu" @launch-db="launchDbFromMenu"></wp-node-menu>
+        @new-node="newNodeFromMenu" @launch-db="launchDbFromMenu"></wp-node-menu>
     </template>
   </wp-studio-header>
-  <main class="studio" :class="{'with-examples': examplesVisible}" :style="studioStyle">
-    <wp-examples-panel v-if="examplesVisible" :mode="mode" :current-url="currentExample ? currentExample.url : ''"
-      @open-example="openExample"></wp-examples-panel>
-    <wp-editor-pane ref="editor" :code-coloring="codeColoring" :sxml-coloring="sxmlColoring" :examples="menuExamples" @open-example="openExample"
-      :stats="documentStats"
-      :initial-mode="mode" :problems="chartProblems" @mode-changed="modeChanged"
+  <iframe v-if="hubVisited" v-show="hubOpen" id="discovery-hub" title="Public Discovery Hub"
+    ref="hubFrame" :src="hubFrameUrl" @load="syncHubTheme" referrerpolicy="no-referrer"></iframe>
+  <main v-show="!hubOpen" class="studio" :style="studioStyle">
+    <wp-editor-pane ref="editor" :hub-open="hubOpen" @show-hub="showHub" :before-chart-change="prepareChartChange" :code-coloring="codeColoring" :sxml-coloring="sxmlColoring"
+      :stats="documentStats" :examples="menuExamples" @open-example="openExample" @retry-examples="loadMenu"
+      :terminal-width="chartMode ? chartTerminalWidth : terminalWidth" @resize-terminal="resizeTerminal"
+      :initial-mode="mode" :problems="chartMode ? chartProblems : programProblems" @mode-changed="modeChanged"
       @chart-text="chartText = $event" @chart-name="chartName = $event" @show-problem="showProblem"
       @chart-cursor="chartCursor"
-      :view="view" :split="split" :source-width="sourceWidth" :source-height="sourceHeight"
+      :view="paneView" :split="paneSplit" :source-width="sourceWidth" :source-height="sourceHeight"
       :shared-visible="sharedVisible" :shared-width="sharedWidth"
-      @program-text="programText = $event.text; programName = $event.name" @document-changed="documentChanged" @set-view="setView" @set-split="setSplit" @resize-source="resizeSource"
+      @program-text="updateProgram" @document-changed="documentChanged" @set-view="setView" @set-split="setSplit" @resize-source="resizeSource"
       @toggle-shared="toggleShared" @resize-shared="resizeShared">
       <template #shared>
         <wp-shared-db ref="sharedDb" :node="terminalNode" :code-coloring="codeColoring" :running="sharedDbRunning"
           :can-restart="terminalCanRestart" :sources="sharedDbSources" :launcher="launcherOn" @apply="applySharedDb" @message="editorMessage"
           @launch="launchNode"></wp-shared-db>
       </template>
+      <template #execution>
+        <div class="wps-execution" :class="terminalState">
+          <div class="wps-query-state" :title="answerStatus">
+            <wp-icon name="terminal"></wp-icon><span id="terminal-state" role="status" aria-label="Terminal state">{{ executionLabel }}</span>
+          </div>
+          <div v-if="chartPid" id="chart-run-status" class="wps-live-chart" role="status" :title="liveChartLabel">
+            <span>Live · {{ $refs.diagram?.runStatus?.where }}</span>
+            <code>PID {{ chartPid }}</code>
+          </div>
+        </div>
+      </template>
       <template #terminal>
-        <!-- In SXML mode the same terminal, with its session, moves to the side panel's Terminal tab. -->
-        <Teleport defer to="#side-terminal" :disabled="!chartMode">
-          <wp-terminal ref="terminal" :program="currentProgram" :chart="currentChart" :visible="terminalVisible" :node="terminalNode" :shared-db="sharedDbRunning"
-            @status="terminalStatus" @state-text="terminalStateText = $event" @log="log" @choose-transport="chooseTransport" @unauthorized="unauthorized"
-            @shared-db-applied="sharedDbApplied" @statechart-trace="statechartTrace"></wp-terminal>
-        </Teleport>
+          <wp-terminal ref="terminal" :chart-pid="chartPid" :earlier-program="earlierProgram" :blocked="chartRunBlocked"
+            @chart-ended="chartEnded" @halt-chart="abortChart" :program="currentProgram" :chart="currentChart" :node="terminalNode" :shared-db="sharedDbRunning"
+            @load-problem="loadProblem" @status="terminalStatus" @state-text="terminalStateText = $event" @log="log" @choose-transport="chooseTransport" @unauthorized="unauthorized"
+            @shared-db-applied="sharedDbApplied" @statechart-trace="statechartTrace">
+            <template #actions>
+              <wp-query-menu :key="mode" :continuing="terminalState === 'more'" :items="queryItems" :spawn-blocked="spawnBlocked"
+                :review-target="chartPid && $refs.diagram?.review ? $refs.diagram.runStatus.where : null" :chart-pid="chartPid" :ready="terminalState === 'query'" @send-event="sendChartEvent"
+                @halt="haltExample" @run="runQuery"></wp-query-menu>
+            </template>
+            <template #pending>
+              <div v-if="detachedCharts.length" class="wps-detached" role="status">
+                <div v-for="chart in detachedCharts" :key="chart.pid" :data-pid="chart.pid">
+                  <span>{{ chart.reason }} · No longer following <code>PID {{ chart.pid }}</code>. It may still be running.</span>
+                  <button type="button" class="wps-link-button" :disabled="terminalState !== 'query'"
+                    :aria-label="'Halt detached chart ' + chart.pid" @click="haltChart(chart)">Halt</button>
+                  <button type="button" class="wps-link-button" :aria-label="'Dismiss PID ' + chart.pid + ' without halting'"
+                    title="Dismiss without halting" @click="forgetDetached(chart.pid)">×</button>
+                </div>
+              </div>
+              <div class="wps-query-pending" v-if="pendingQuery" role="status">
+                <span :title="pendingQuery">Runs when {{ pendingReason }}. <code>{{ pendingQuery }}</code></span>
+                <button type="button" class="wps-link-button" @click="pendingQuery = ''">Cancel</button>
+              </div>
+            </template>
+          </wp-terminal>
       </template>
       <template #diagram>
-        <wp-diagram ref="diagram" :text="chartText" :name="chartName" :visible="diagramVisible" :dark="darkTheme"
-          :source-text="chartSourceText" :layout-prefs="diagramPrefs" :run-blocked="chartRunBlocked" @run-chart="runChart" @halt-chart="haltChart" @restart-chart="restartChart"
+        <wp-diagram ref="diagram" @return-live="$refs.logger?.latest()" :terminal-ready="terminalState === 'query'" @chart-detached="chartDetached" :text="chartText" :name="chartName" :visible="diagramVisible" :dark="darkTheme"
+          :source-text="chartSourceText" :layout-prefs="diagramPrefs" @follow-pid="chartPid = $event" @halt-chart="haltChart"
           @problems="chartProblems = $event" @stats="chartStats = $event" @message="editorMessage" @send-event="sendChartEvent"
-          @edit="chartEdit" @undo="chartHistoryCommand('undo')" @redo="chartHistoryCommand('redo')" @show-inspector="showInspector"
+          @edit="chartEdit" @undo="chartHistoryCommand('undo')" @redo="chartHistoryCommand('redo')"
           @source-range="chartSourceRange" @open-nested="openNestedChart" @update-layout-prefs="setDiagramPrefs"></wp-diagram>
       </template>
     </wp-editor-pane>
@@ -146,7 +189,7 @@
     <section id="side-panel" class="query-pane" :aria-label="sidePanelLabel">
       <div class="result-tabs side-tabs" role="tablist" aria-label="Side panel" @keydown="moveTab">
         <button v-for="tab in tabs" :key="tab.id" :ref="'tab-' + tab.id" role="tab" type="button"
-          class="ui-button" :id="'tab-' + tab.id" :aria-selected="String(activeSideTab === tab.id)"
+          class="ui-button" :id="'tab-' + tab.id" :title="tab.title || tab.label" :aria-label="tab.title || tab.label" :aria-selected="String(activeSideTab === tab.id)"
           :aria-controls="tab.panel" :tabindex="activeSideTab === tab.id ? 0 : -1" @click="selectTab(tab.id)">
           <wp-icon :name="tab.icon"></wp-icon><span class="ui-button-label">{{ tab.label }}</span></button>
         <button ref="tab-settings" role="tab" type="button" id="tab-settings" class="ui-button"
@@ -154,41 +197,28 @@
           aria-controls="settings" :tabindex="activeSideTab === 'settings' ? 0 : -1" @click="selectTab('settings')">
           <wp-icon name="settings"></wp-icon></button>
       </div>
-      <div id="side-inspector-panel" class="side-view wps-side-inspector" role="tabpanel" aria-labelledby="tab-inspector"
-        v-show="activeSideTab === 'inspector'"><div id="side-inspector"></div></div>
-      <div id="side-terminal-panel" class="side-view wps-side-terminal" role="tabpanel" aria-labelledby="tab-terminal"
-        v-show="activeSideTab === 'terminal'">
-        <wp-runner v-if="chartMode" id="chart-runner" kind="statechart" compact :text="chartText" :name="chartName"
-          :pending="pendingQuery" :busy="pendingReason" @run="runQuery" @cancel="pendingQuery = ''"></wp-runner>
-        <div id="side-terminal" class="wps-side-terminal-host"></div></div>
-      <div v-if="!chartMode" id="side-runner-panel" class="side-view wps-side-runner" role="tabpanel" aria-labelledby="tab-runner"
-        v-show="activeSideTab === 'runner'">
-        <wp-runner :text="programText" :name="programName" :pending="pendingQuery" :busy="pendingReason"
-          @run="runQuery" @cancel="pendingQuery = ''"></wp-runner>
-      </div>
-      <div v-if="localWeb" id="side-network-panel" class="side-view wps-side-network" role="tabpanel" aria-labelledby="tab-network"
+
+      <div v-if="hasNetwork" id="side-network-panel" class="side-view wps-side-network" role="tabpanel" aria-labelledby="tab-network"
         v-show="activeSideTab === 'network'">
-        <wp-local-network ref="network" :hub="localWebHub" :visible="networkVisible" :admin="launcherOn" :browser-node="onBrowserNode"
+        <wp-local-network @find-pid="findPid" ref="network" :hub="localWebHub" :visible="networkVisible" :admin="launcherOn" :browser-node="onBrowserNode"
           @insert="insertInTerminal" @open-shared="openSharedFrom" @query="runInTerminal" @message="editorMessage" @launched="refreshLocalNodes"></wp-local-network>
       </div>
       <div id="logger" class="side-view" role="tabpanel" aria-labelledby="tab-logger" v-show="activeSideTab === 'logger'">
-        <wp-logger :entries="logEntries" :filters="logFilters" :visible-kinds="logKinds"
+        <wp-logger ref="logger" :run-id="chartPid ? chartRunId : 0" @review="$refs.diagram.reviewFrame($event)" :entries="logEntries" :filters="logFilters" :visible-kinds="chartPid ? chartLogKinds : logKinds"
           @update-kinds="setLogKinds" @clear="clearLog"></wp-logger>
       </div>
       <div id="settings" class="side-view settings-view" role="tabpanel" aria-labelledby="tab-settings" v-show="activeSideTab === 'settings'">
-        <wp-settings :font-size="fontSize" :font-weight="fontWeight" :code-coloring="codeColoring" :input-dialog="terminalPrefs.inputDialog"
-          :examples-visible="examplesVisible" @toggle-examples="toggleExamples" @update-terminal="setTerminalPrefs"
+        <wp-settings :font-size="fontSize" :font-weight="fontWeight" :code-coloring="codeColoring"
           :sxml-coloring="sxmlColoring" @update-ui="setUi" @reset-fonts="resetFonts"
           @update-code-coloring="setCodeColoring" @update-sxml-coloring="setSxmlColoring"
           @show-welcome="welcomeOpen = true" @reset-all="resetAll"></wp-settings>
       </div>
     </section>
   </main>
-  <wp-status-bar :runtime="runtimeLabel" :node="nodeLabel" :transport="transportLabel" :state="terminalStateText"></wp-status-bar>
+  <wp-status-bar v-show="!hubOpen" :runtime="runtimeLabel" :node="nodeLabel" :transport="transportLabel"></wp-status-bar>
   <button type="button" class="drawer-dismiss" aria-label="Close side panel" @click="drawerOpen = false"></button>
-  <wp-welcome :open="welcomeOpen" :dismissed="welcomeDismissed" brand-src="/img/spider-agent.png"
-    @close="welcomeOpen = false" @set-dismissed="setWelcomeDismissed" @tour="welcomeOpen = false; startTour()"></wp-welcome>
-  <wp-input-dialog :request="inputRequest" @send="inputSend" @abort="inputAbort" @terminal="inputInTerminal"></wp-input-dialog>
+  <wp-welcome :open="welcomeOpen" brand-src="/img/spider-agent.png"
+    @close="closeWelcome" @statecharts="welcomeExample(true)" @prolog="welcomeExample(false)" @tour="closeWelcome(); $refs.header.openHelp(false)"></wp-welcome>
   <wp-tour-shell v-if="!tourDemo" ref="tourShell"></wp-tour-shell>
   <wp-tour-card v-else ref="tour" :steps="tourSteps" :show="tourShow" @finish="tourFinished"></wp-tour-card>
   <wp-launch-node v-if="launcherOn" ref="launchNode" @message="editorMessage" @launched="refreshLocalNodes"></wp-launch-node>
@@ -205,12 +235,12 @@
     var studioNode = window.WPStudio.node;
     var host = window.TrinityHost;
     // As the demonstrator: the filters follow the node's profile (ACTOR nodes,
-    // the browser node among them, have one for SXML traces), and every kind
-    // is shown until filters are stored.
+    // the browser node among them, have one for SXML traces), and API traffic
+    // is opt-in until filters are stored.
     function storedLogKinds(filters) {
       var saved = stored.storedLogKinds();
       var kinds = logFormat.restoreLogKinds(saved.stored, saved.version, filters.map(function(f) { return f.id; }));
-      return kinds && kinds.length ? kinds : ["info", "trace", "transport"];
+      return kinds || filters.map(f => f.id).filter(id => id !== "transport");
     }
     var ACTOR_FILTERS = logFormat.loggerFilters("actor");
 
@@ -226,22 +256,23 @@
           codeColoring: stored.codeColoring(),
           sxmlColoring: stored.sxmlColoring(),
           currentExample: null,
-          // The Web Prolog document's text, for the Runner, and the Runner's
-          // query that waits for the terminal to be ready.
           programText: "",
-          programName: "",
-          // The examples the editor's Open example offers, in each mode.
-          menuExamples: {prolog: [], statechart: []},
+          programProblems: [],
           pendingQuery: "",
           logEntries: [],
           logFilters: ACTOR_FILTERS,
           logKinds: storedLogKinds(ACTOR_FILTERS),
-          examplesVisible: layout.examplesVisible,
+          menuExamples: {prolog: [], statechart: []},
+          chartPid: "", chartRunId: 0,
+          detachedCharts: [],
+          chartLogKinds: ["trace"],
           rightWidth: layout.rightWidth,
           sideTab: layout.sideTab,
-          // The editor pane: the editor, the terminal or both, side by side or stacked.
-          view: layout.view,
-          split: layout.split,
+          terminalWidth: layout.terminalWidth,
+          chartTerminalWidth: layout.chartTerminalWidth,
+          viewport: window.innerWidth,
+          chartView: layout.chartView,
+          chartSplit: layout.chartSplit,
           sourceWidth: layout.sourceWidth,
           sourceHeight: layout.sourceHeight,
           // The node's shared database, left of the editor, and the shared
@@ -252,6 +283,11 @@
           // Web Prolog or SXML ('prolog' or 'statechart'), as the mode tabs choose;
           // in SXML mode the SXML document's text, name and problems, for the diagram.
           mode: layout.mode,
+          // Discovery is a workspace overlay, never a document or execution mode.
+          hubOpen: false,
+          hubVisited: false,
+          hubView: "",
+          hubUrl: "https://n0.elfenbenstornet.se/discovery-hub",
           chartText: "",
           chartName: "",
           chartProblems: [],
@@ -263,11 +299,8 @@
           drawerOpen: false,
           // The guided tour's copy of the page, in a frame over the visitor's page (?tour=demo).
           tourDemo: window.WPStudio.tourStorage.isTourDemo(window.location.search),
-          tourSteps: window.WPStudio.tour.stepsFor({localWeb: !!host.localWebHub}),
+          tourSteps: window.WPStudio.tour.stepsFor({path: new URLSearchParams(location.search).get("lesson"), localWeb: !!host.localWebHub}),
           tourStarted: false,
-          // The terminal's settings, and the program's request for input the dialog shows.
-          terminalPrefs: stored.terminal(),
-          inputRequest: null,
           welcomeOpen: !stored.welcomeDismissed(),
           welcomeDismissed: stored.welcomeDismissed(),
           // {kind: 'browser'} or the remote node's announced state; null until known.
@@ -288,22 +321,49 @@
         };
       },
       computed: {
+        separateHubUrl: function() {
+          var url = new URL(this.hubFrameUrl, location.href);
+          url.searchParams.delete("embed");
+          if (url.origin !== new URL(this.hubUrl).origin) url.searchParams.set("hub", new URL(this.hubUrl).origin);
+          url.hash = this.hubView;
+          return url.href;
+        },
+        hubFrameUrl: function() {
+          // Local development can preview the Hub UI against the public register.
+          var local = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
+          return (local ? "/discovery-hub" : this.hubUrl) + "?embed=studio";
+        },
         studioStyle: function() {
           return {"--right": this.rightWidth + "px", "--source-width": this.sourceWidth + "%",
             "--source-height": this.sourceHeight + "%"};
         },
-        // Why Run cannot spawn the chart on this node ('' when it can): charts need an ACTOR node.
+        earlierProgram: function() {
+          var terminal = this.$refs.terminal;
+          return !!(this.terminalState === "more" && terminal && terminal.toplevel &&
+            terminal.toplevel.programChanged(this.programText));
+        },
+        executionLabel: function() {
+          if (this.earlierProgram) return "More answers · previous program";
+          return ({running: "Running query…", query: "Ready for query", disconnected: "Disconnected",
+            starting: "Connecting…", waiting: "Waiting for node…"})[this.terminalState] || this.terminalStateText;
+        },
+        liveChartLabel: function() {
+          return "Live chart · " + this.$refs.diagram?.runStatus?.where + " · PID " + this.chartPid;
+        },
+        answerStatus: function() {
+          return this.earlierProgram ? "More answers · Next uses the previous program" : this.terminalStateText;
+        },
         chartRunBlocked: function() {
           var node = this.terminalNode;
           if (!node) return "Waiting for the node";
           return node.browser || node.transport === "actor" ? "" : "Charts run on an ACTOR node · choose one from the node menu";
         },
-        // What Run types: the chart's own spawn query, from its example queries, or the plain one.
-        chartSpawnQuery: function() {
-          var spawn = window.WPClient.programExamples.chartQueries(this.chartText).filter(function(item) {
-            return /statechart_spawn\(/.test(item.query);
-          })[0];
-          return spawn ? spawn.query : "statechart_spawn(Pid, [src_text(<editor>)]).";
+        queryItems: function() {
+          var examples = window.WPClient.programExamples;
+          return this.chartMode ? examples.chartMenu(this.chartText) : examples.queries(this.programText);
+        },
+        spawnBlocked: function() {
+          return !!this.chartRunBlocked || this.chartProblems.some(function(problem) { return problem.severity === "error"; });
         },
         // For the editor's status line: what the program defines, or the chart's states and transitions.
         documentStats: function() {
@@ -319,26 +379,23 @@
         chartMode: function() {
           return this.mode === "statechart";
         },
-        // The side panel's tabs: in SXML mode the Inspector and the terminal come first,
-        // in Web Prolog mode the Runner. On a local Prolog Web the Network tab comes
-        // before the Logger (docs/LOCAL_WEB_PLAN.md §11.6).
+        paneView: function() { return this.chartMode ? preferences.editorView(this.chartView, this.viewport) : "source"; },
+        paneSplit: function() { return this.chartMode ? this.chartSplit : "beside"; },
         tabs: function() {
           var logger = {id: "logger", label: "Logger", icon: "logger", panel: "logger"};
-          var rest = this.localWeb ? [{id: "network", label: "Network", icon: "node", panel: "side-network-panel"}, logger] : [logger];
-          return this.chartMode ? [{id: "inspector", label: "Inspector", icon: "inspect", panel: "side-inspector-panel"},
-            {id: "terminal", label: "Terminal", icon: "terminal", panel: "side-terminal-panel"}].concat(rest)
-            : [{id: "runner", label: "Runner", icon: "play", panel: "side-runner-panel"}].concat(rest);
+          if (this.localWeb) return [{id: "network", label: "Network", title: "Network · Nodes and Messages", icon: "node", panel: "side-network-panel"}, logger];
+          return this.hasNetwork ? [logger, {id: "network", label: "Messages", title: "Messages between browser actors", icon: "messages", panel: "side-network-panel"}] : [logger];
         },
         sidePanelLabel: function() {
-          return (this.chartMode ? "Inspector, terminal, " : "Runner, ") + (this.localWeb ? "network, " : "") + "logger and settings";
+          return this.tabs.map(function(tab) { return tab.label; }).concat("Settings").join(", ");
         },
         // The tour's copy starts its tour once its example is open and the terminal is ready.
         tourReady: function() {
           return this.tourDemo && !!this.currentExample && this.terminalState === "query";
         },
-        // What a Runner query waits for.
+        // Why a queued query has not started yet.
         pendingReason: function() {
-          return {running: "the running query ends", prompt: "the program's question is answered",
+          return {running: "the running query ends", prompt: "the current query ends",
             starting: "the terminal has started", more: "the answer shown is kept"}[this.terminalState] || "";
         },
         // The page's node belongs to a local Prolog Web, and its hub.
@@ -346,20 +403,19 @@
         localWebHub: function() { return host.localWebHub || ""; },
         // The page runs on the browser node, whichever node served it.
         onBrowserNode: function() { return !!this.nodeState && this.nodeState.kind === "browser"; },
+        hasNetwork: function() {
+          return this.localWeb || (this.onBrowserNode && window.SwiWasmNode && typeof window.SwiWasmNode.listenActorEvents === "function");
+        },
         networkVisible: function() { return this.activeSideTab === "network"; },
         tabOrder: function() {
           return this.tabs.map(function(tab) { return tab.id; }).concat("settings");
         },
         activeSideTab: function() {
-          if ((this.sideTab === "terminal" || this.sideTab === "inspector") && !this.chartMode) return "runner";
-          if (this.sideTab === "runner" && this.chartMode) return "terminal";
-          return this.sideTab === "network" && !this.localWeb ? "logger" : this.sideTab;
-        },
-        terminalVisible: function() {
-          return this.chartMode ? this.activeSideTab === "terminal" : this.view !== "source";
+          if (this.sideTab === "auto") return "logger";
+          return this.sideTab === "network" && !this.hasNetwork ? "logger" : this.sideTab;
         },
         diagramVisible: function() {
-          return this.chartMode && this.view !== "source";
+          return this.chartMode && this.paneView !== "source";
         },
         terminalCanRestart: function() {
           return ["waiting", "starting", "unsupported", "disconnected"].indexOf(this.terminalState) < 0;
@@ -407,6 +463,11 @@
         }
       },
       watch: {
+        darkTheme: "syncHubTheme",
+        fontSize: "syncHubTheme",
+        fontWeight: "syncHubTheme",
+        // Filter changes during a run apply only to that actor.
+        chartPid: function() { this.chartLogKinds = ["trace"]; },
         tourReady: function(ready) {
           if (!ready || this.tourStarted) return;
           this.tourStarted = true;
@@ -419,11 +480,11 @@
         drawerOpen: function(open) {
           document.body.dataset.drawer = open ? "inspector" : "";
         },
-        view: function(view) {
+        paneView: function(view) {
           document.body.dataset.view = view;
           this.refreshPanes();
         },
-        split: function(split) {
+        paneSplit: function(split) {
           document.body.dataset.layout = split === "below" ? "horizontal" : "vertical";
           this.refreshPanes();
         }
@@ -438,6 +499,12 @@
       },
       mounted: function() {
         var self = this;
+        window.addEventListener("message", function(event) {
+          var frame = self.$refs.hubFrame;
+          if (!frame || event.source !== frame.contentWindow || event.origin !== new URL(frame.src).origin) return;
+          var data = event.data;
+          if (data && data.type === "wps-hub-view" && typeof data.view === "string") self.hubView = data.view;
+        });
         this.refreshLocalNodes();
         stored.onSystemChange(function() {
           if (self.theme === "system") self.applyAppearance();
@@ -446,14 +513,13 @@
           if (event.key === "Escape") self.drawerOpen = false;
         });
         window.addEventListener("resize", function() {
+          self.viewport = window.innerWidth;
           self.rightWidth = self.clampRightWidth(self.rightWidth);
         });
         this.rightWidth = this.clampRightWidth(this.rightWidth);
         this.applyAppearance();
         this.editorReady = true;
-        this.examplesIndex().then(function(index) {
-          self.menuExamples = {prolog: index.actors, statechart: index.statecharts};
-        }).catch(function() {});
+        this.loadMenu();
         window.addEventListener("hashchange", function() { self.followLink(); });
       },
       methods: {
@@ -553,12 +619,19 @@
           this.refreshPanes();
         },
         setView: function(view) {
-          this.view = view;
+          if (!this.chartMode) return;
+          this.chartView = view;
           this.saveLayout();
         },
         setSplit: function(split) {
-          this.split = split;
+          this.chartSplit = split;
           this.saveLayout();
+        },
+        resizeTerminal: function(percent) {
+          if (this.chartMode) this.chartTerminalWidth = percent;
+          else this.terminalWidth = percent;
+          this.saveLayout();
+          this.refreshPanes();
         },
         resizeSource: function(size) {
           if (size.split === "below") this.sourceHeight = size.percent;
@@ -574,6 +647,13 @@
         },
         // The Web Prolog document, for the terminal to load before a query,
         // and the SXML document, for src_text(<editor>), in either mode.
+        updateProgram: function(doc) {
+          this.programText = doc.text;
+          if (this.programProblems.length && this.programProblems[0].source !== doc.text) this.programProblems = [];
+        },
+        loadProblem: function(problem) {
+          this.programProblems = problem && problem.source === this.currentProgram().text ? [problem] : [];
+        },
         currentProgram: function() {
           var editor = this.$refs.editor;
           return editor ? editor.programDocument() : null;
@@ -582,44 +662,97 @@
           var editor = this.$refs.editor;
           if (!editor) return null;
           editor.flushChartText();
-          return editor.chartDocument();
+          var doc = editor.chartDocument();
+          // A typed query can beat the editor debounce. Check this exact snapshot.
+          if (doc && this.$refs.diagram) {
+            this.$refs.diagram.render(doc.text);
+            doc.problem = this.chartProblems.find(p => p.severity === "error");
+          }
+          return doc;
         },
-        // A mode tab was chosen: in SXML mode the terminal's side tab is shown.
+        syncHubTheme: function() {
+          var frame = this.$refs.hubFrame;
+          if (frame && frame.contentWindow) {
+            frame.contentWindow.postMessage({type: "wps-hub-theme", theme: this.darkTheme ? "dark" : "light",
+              fontSize: this.fontSize, fontWeight: this.fontWeight},
+              new URL(frame.src).origin);
+          }
+        },
+        showHub: function(open) {
+          this.hubOpen = open;
+          if (open) {
+            this.drawerOpen = false;
+            this.hubVisited = true;
+          } else {
+            this.$nextTick(() => this.$refs.editor.refresh());
+          }
+        },
         modeChanged: function(mode) {
           this.mode = mode;
-          if (mode === "statechart") this.sideTab = "terminal";
-          else if (this.sideTab === "terminal" || this.sideTab === "inspector") this.sideTab = "runner";
           this.saveLayout();
           this.refreshPanes();
         },
         // A chart's trace, for the diagram to follow.
         statechartTrace: function(trace) {
-          if (this.$refs.diagram) this.$refs.diagram.trace(trace);
+          // Both session adapters log a visible line immediately before
+          // delivering its raw term. Inspection-only terms have no line.
+          var line = this.pendingChartLine;
+          this.pendingChartLine = null;
+          var frame = this.$refs.diagram?.trace(trace);
+          if (frame && line) {
+            line.frame = frame;
+            this.chartRunId = frame.runId;
+          }
         },
-        // The diagram's Run: the chart's spawn query, in the terminal shown beside it.
+        // The tour starts a chart using the chart's spawn query, in the terminal shown beside it.
         runChart: function() {
-          if (this.chartMode && this.sideTab !== "terminal") this.selectTab("terminal");
-          this.runQuery(this.chartSpawnQuery);
+          var spawn = this.queryItems.find(function(item) { return item.spawn; });
+          if (spawn) this.runQuery(spawn.query);
         },
-        // The diagram's Stop: halt the chart, unless it has finished.
+        chartDetached: function(chart) {
+          this.forgetDetached(chart.pid);
+          this.detachedCharts.push(chart);
+          this.log("info", chart.reason + ". Stopped following PID " + chart.pid + " without halting it.", "statechart");
+        },
+        forgetDetached: function(pid) {
+          this.detachedCharts = this.detachedCharts.filter(chart => chart.pid !== pid);
+        },
+        chartEnded: function(pid) {
+          var diagram = this.$refs.diagram;
+          var followed = diagram && diagram.following && diagram.run.pid === pid;
+          if (!followed && !this.detachedCharts.some(chart => chart.pid === pid)) return;
+          if (followed) diagram.unfollow();
+          this.forgetDetached(pid);
+          this.log("info", "Chart ended · PID " + pid, "statechart");
+        },
+        // Keep tracking until the halt succeeds or the node reports an exit.
         haltChart: function(chart) {
-          if (!chart.done) this.runQuery("statechart_halt(" + chart.pid + ", _, 1).");
+          if (this.terminalState === "query") this.runQuery("statechart_halt(" + chart.pid + ", _, 1).");
         },
-        // The diagram's Restart: halt the chart, unless it has finished, and once that is answered run it again.
-        restartChart: function(chart) {
-          var self = this;
-          if (chart.done) { this.runChart(); return; }
-          this.haltChart(chart);
-          this.terminalSettles(30000).then(function() { self.runChart(); });
+        abortChart: function(pid) {
+          var diagram = this.$refs.diagram;
+          if (diagram && diagram.following && diagram.run.pid === pid) diagram.stop();
+        },
+        // Keep the example's reply variable and timeout. Like a transition
+        // click, its $Pid targets the followed chart even after self(Pid).
+        haltExample: function(item) {
+          var diagram = this.$refs.diagram;
+          if (!diagram || !diagram.following || item.pid !== diagram.run.pid || this.terminalState !== "query") return;
+          this.runQuery(item.query.replace("$Pid", function() { return item.pid; }));
         },
         // A transition clicked in the diagram: its event, typed into the terminal.
         sendChartEvent: function(send) {
           var terminal = this.$refs.terminal;
+          var diagram = this.$refs.diagram;
+          if (!diagram || !diagram.following || !send.pid || send.pid !== diagram.run.pid) {
+            this.editorMessage("Run the chart before sending an event.");
+            return;
+          }
           if (!terminal || !terminal.sendEvent(send.pid, send.event)) {
             this.editorMessage("The terminal is busy · the event " + send.event + " was not sent");
             return;
           }
-          if (this.chartMode && this.sideTab !== "terminal" && this.sideTab !== "settings") this.selectTab("terminal");
+          if (diagram.review) this.$refs.logger?.latest();
         },
         // The diagram and the Inspector edit the SXML document through the editor.
         chartSourceText: function() {
@@ -642,13 +775,18 @@
         chartCursor: function(offset) {
           if (this.$refs.diagram) this.$refs.diagram.cursorAt(offset);
         },
+        prepareChartChange: async function() {
+          var diagram = this.$refs.diagram;
+          if (!diagram) return;
+          if (!diagram.inspectorOpen && !diagram.panelExit) return diagram.prepareChartChange();
+          // Prevent edits to the outgoing document during the short glide.
+          var pane = this.$refs.editor.$el;
+          pane.inert = true;
+          try { await diagram.prepareChartChange(); }
+          finally { pane.inert = false; }
+        },
         openNestedChart: function(nested) {
           if (this.$refs.editor) this.$refs.editor.openNested(nested);
-        },
-        // A state or transition chosen in the diagram: the Inspector shows it,
-        // unless the visitor is in Settings.
-        showInspector: function() {
-          if (this.chartMode && this.activeSideTab !== "settings" && this.activeSideTab !== "inspector") this.selectTab("inspector");
         },
         setDiagramPrefs: function(prefs) {
           this.diagramPrefs = stored.setDiagram(prefs);
@@ -657,54 +795,43 @@
           if (problem.key && this.$refs.diagram) this.$refs.diagram.show(problem.key);
         },
         log: function(kind, message, scope, direction) {
-          this.logStore.add(kind, message, scope, direction);
+          this.pendingChartLine = kind === "trace" ? {} : null;
+          this.logStore.add(kind, message, scope, direction, this.pendingChartLine);
         },
         setLogKinds: function(kinds) {
+          if (this.chartPid) {
+            this.chartLogKinds = kinds;
+            return;
+          }
           this.logKinds = kinds;
           stored.setLogKinds(kinds);
         },
         clearLog: function() {
+          this.$refs.diagram?.returnLive();
           this.logStore.clear();
         },
         terminalStatus: function(state) {
-          var self = this;
           this.terminalState = state;
-          // The prompt is shown just after the state changes.
-          if (state === "prompt" && this.terminalPrefs.inputDialog) {
-            this.$nextTick(function() {
-              var terminal = self.$refs.terminal;
-              if (self.terminalState === "prompt" && terminal) self.inputRequest = terminal.inputRequest();
-            });
-          } else if (state !== "prompt") {
-            this.inputRequest = null;
+          if (state === "disconnected") this.pendingQuery = "";
+          if (state === "starting" || state === "disconnected") {
+            var diagram = this.$refs.diagram;
+            if (diagram) {
+              if (diagram.run) diagram.unfollow();
+              diagram.seen.clear();
+            }
+            this.detachedCharts = [];
           }
           if (state === "query" && this.pendingQuery) this.runQuery(this.pendingQuery);
         },
-        // The input dialog: its response, typed at the terminal's prompt; Abort; or the terminal itself.
-        inputSend: function(value) {
-          this.inputRequest = null;
-          if (this.$refs.terminal) this.$refs.terminal.answer(value);
-        },
-        inputAbort: function() {
-          this.inputRequest = null;
-          if (this.$refs.terminal) this.$refs.terminal.abort();
-        },
-        inputInTerminal: function() {
-          this.inputRequest = null;
-          if (this.$refs.terminal) this.$refs.terminal.focus();
-        },
-        setTerminalPrefs: function(value) {
-          this.terminalPrefs = stored.setTerminal(Object.assign({}, this.terminalPrefs, value));
-        },
-        // A Runner button: its query, run in the terminal, which the editor pane shows.
         // A query waits while the terminal is busy; an answer with more to come is kept.
         runQuery: function(query) {
           var term = this.$refs.terminal && this.$refs.terminal.term;
           if (!term) return;
-          if (this.view === "source") this.setView("split");
           this.drawerOpen = false;
           if (this.terminalState === "query") {
             this.pendingQuery = "";
+            // A retry from Queries consumes the same goal restored after a load error.
+            if (term.get_command() === query) term.set_command("");
             term.exec(query);
           } else if (["running", "prompt", "starting", "more"].indexOf(this.terminalState) >= 0) {
             this.pendingQuery = query;
@@ -716,21 +843,21 @@
           }
           term.focus();
         },
-        // The examples index, fetched once: {actors, statecharts}, as the Examples panel shows them.
         examplesIndex: function() {
-          var catalogue = window.WPClient.examples;
+          var self = this;
           if (!this.indexPromise) {
-            this.indexPromise = fetch(catalogue.examplesIndexUrl(host), {cache: "no-store", headers: {Accept: "application/json"}}).then(function(response) {
-              if (!response.ok) throw new Error(response.status + " " + response.statusText);
-              return response.json();
-            }).then(function(json) {
-              var examples = catalogue.examplesFromIndex(json, true);
-              return {actors: examples.actors.filter(catalogue.isDrawerExampleVisible),
-                statecharts: examples.statecharts.filter(catalogue.isDrawerExampleVisible)};
-            });
-            this.indexPromise.catch(function() {});
+            this.indexPromise = window.WPStudio.loadExamples();
+            this.indexPromise.catch(function() { self.indexPromise = null; });
           }
           return this.indexPromise;
+        },
+        loadMenu: function() {
+          var self = this;
+          this.examplesIndex().then(function(index) {
+            self.menuExamples = {prolog: index.actors, statechart: index.statecharts};
+          }).catch(function(error) {
+            self.editorMessage("Could not load examples. Reopen the Open menu to retry. " + error.message);
+          });
         },
         // An address such as /studio#06 names an example: #06 (or the start of its name) a Web
         // Prolog example, #sxml-06 an SXML one. The address keeps no example once one is opened.
@@ -772,7 +899,7 @@
           var editor = this.$refs.editor;
           var dirty = example.kind === "statechart" ? editor.chartDirty : editor.prologDirty;
           if (dirty && !ask) {
-            this.editorMessage("Kept your unsaved changes · open " + example.name + " from the Examples");
+            this.editorMessage("Kept your unsaved changes · open " + example.name + " from Open → Open example");
             return;
           }
           this.openExample(example);
@@ -800,7 +927,7 @@
           }
           this.announceNode();
         },
-        announceNode: function() {
+        announceNode: function(reconnecting) {
           var self = this;
           studioNode.probeAdmin(host).then(function(admin) { self.nodeIsAdmin = admin; });
           return studioNode.announce({host: host, nodeInfo: nodeInfo}).then(function(result) {
@@ -809,13 +936,19 @@
             if (result.state.selfUrl) window.webPrologNodeSelfUrl = result.state.selfUrl;
             self.logFilters = logFormat.loggerFilters(result.state.profile);
             self.logKinds = storedLogKinds(self.logFilters);
+            if (reconnecting && !result.state.available) {
+              result.state.reconnectFailed = true;
+              self.log("error", "Reconnect failed. Check the node address and sign-in, then choose Reconnect.", "transport");
+            }
             self.nodeState = result.state;
+            return result.state.available;
           });
         },
         // As the demonstrator's disconnectRemoteNode: sessions end, the
         // visitor is anonymous and no admin, until Reconnect.
         disconnect: function(message) {
           if (!this.nodeState || this.nodeState.kind === "browser") return;
+          this.pendingQuery = "";
           this.$refs.terminal.disconnect(message);
           this.nodeState = Object.assign({}, this.nodeState, {principalId: "anonymous", principalExecution: false});
           this.nodeIsAdmin = false;
@@ -840,7 +973,7 @@
           if (!this.nodeState || this.nodeState.kind === "browser") return;
           this.disconnect();
           this.nodeState = null;
-          this.announceNode().then(function() { self.log("ui", "Reconnected to the node."); });
+          this.announceNode(true).then(function(ok) { if (ok) self.log("ui", "Node announcement received."); });
         },
         chooseTransport: function(mode) {
           this.transportChoice = mode;
@@ -853,14 +986,46 @@
           });
         },
         // The tour: on the visitor's page in a frame (WpTourShell), in the frame its card (WpTourCard).
-        startTour: function() {
+        startTour: function(lesson) {
+          if (this.hubOpen) this.showHub(false);
           var tour = this.tourDemo ? this.$refs.tour : this.$refs.tourShell;
-          if (tour) tour.start();
+          if (tour) tour.start(lesson, !!this.chartRunBlocked);
         },
         tourFinished: function() {
           window.parent.postMessage({type: "wps-tour-done"}, window.location.origin);
         },
-        // The page as a tour step wants it. Its example query and its SXML example run once.
+        // Replay only the missing events. Back may require a fresh actor.
+        tourPlayback: async function(step, isCurrent) {
+          var diagram = this.$refs.diagram;
+          var path = step.events;
+          var sent = this.tourEvents || [];
+          if (diagram && diagram.run && (!path || sent.some((event, i) => path[i] !== event))) {
+            diagram.stop();
+            await this.terminalSettles(30000);
+          }
+          if (!path || !isCurrent()) return;
+          if (!diagram.run) {
+            this.tourEvents = sent = [];
+            this.runChart();
+            await this.terminalSettles(30000);
+          }
+          var destinations = {play: "s2", pause: "interrupted", resume: "s2"};
+          var waitForState = async function(state) {
+            var deadline = Date.now() + 5000;
+            while (isCurrent() && !(diagram.run && diagram.run.active.includes(state))) {
+              if (Date.now() > deadline) throw new Error("Missing chart state " + state);
+              await new Promise(resolve => setTimeout(resolve, 50));
+            }
+          };
+          if (!sent.length) await waitForState("s1");
+          for (var event of path.slice(sent.length)) {
+            if (!isCurrent()) return;
+            this.sendChartEvent({pid: diagram.run.pid, event: event});
+            await this.terminalSettles(30000);
+            await waitForState(destinations[event]);
+            sent.push(event);
+          }
+        },
         tourShow: function(step, isCurrent) {
           var self = this;
           var editor = this.$refs.editor;
@@ -869,17 +1034,17 @@
           };
           var mode = step.mode || "prolog";
           var chart = Promise.resolve();
-          if (step.chart && !this.tourChart) {
-            this.tourChart = this.examplesIndex().then(function(index) {
-              var example = index.statecharts.filter(function(e) { return e.name.indexOf(step.chart) === 0; })[0] || index.statecharts[0];
-              return example && self.openExample(example);
+          var number = step.chart || step.program;
+          if (number && (!this.currentExample || this.currentExample.kind !== mode || !this.currentExample.name.startsWith(number + " "))) {
+            chart = this.examplesIndex().then(function(index) {
+              var example = (step.chart ? index.statecharts : index.actors).find(e => e.name.startsWith(number + " "));
+              if (!example) throw new Error("Missing tour example");
+              if (isCurrent()) return self.openExample(example);
             });
-            chart = this.tourChart;
           }
           return chart.then(function() {
             if (!isCurrent()) return null;
             if (mode !== self.mode) editor.setMode(mode);
-            if (step.examples !== undefined && step.examples !== self.examplesVisible) self.toggleExamples();
             if (step.shared !== undefined && step.shared !== self.sharedVisible) self.toggleShared();
             if (step.view) self.setView(step.view);
             if (step.side) self.selectTab(step.side);
@@ -890,44 +1055,37 @@
             // The diagram's selection and panels, as the step shows them.
             var diagram = self.$refs.diagram;
             if (!isCurrent() || !diagram) return null;
+            diagram.inspectorOpen = !!step.inspector;
             diagram.showMenu(step.menu);
             if (step.select && mode === "statechart") diagram.selectFirst(step.select);
             return frames();
           }).then(function() {
-            // Run the chart unless it runs already, and once send it its first example event.
-            var diagram = self.$refs.diagram;
-            if (!isCurrent() || !step.runChart || !diagram || diagram.run || self.chartRunBlocked) return null;
-            self.runChart();
-            return self.terminalSettles(30000);
-          }).then(function() {
-            var events;
-            if (!isCurrent() || !step.sendEvent || self.tourEventSent || !self.$refs.diagram || !self.$refs.diagram.run) return null;
-            events = window.WPClient.programExamples.chartQueries(self.chartText).filter(function(item) {
-              return /^\$\w+ ! [^,]+\.$/.test(item.query);
-            });
-            if (!events.length) return null;
-            self.tourEventSent = true;
-            self.runQuery(events[0].query);
-            return self.terminalSettles(30000);
-          }).then(function() {
-            var diagram = self.$refs.diagram;
-            if (!isCurrent() || !step.stopChart || !diagram || !diagram.run) return null;
-            diagram.stop();
-            return self.terminalSettles(30000);
-          }).then(function() {
-            var queries;
-            if (!isCurrent() || !step.run || self.tourRan) return null;
-            queries = window.WPClient.programExamples.queries(self.programText);
-            if (!queries.length) return null;
-            self.tourRan = true;
-            self.runQuery(queries[0].query);
-            return self.terminalSettles(30000).then(function() {
-              // Actors may print after the answer.
-              return new Promise(function(resolve) { setTimeout(resolve, 1200); });
-            });
+            if (isCurrent()) return self.tourPlayback(step, isCurrent);
+          }).then(async function() {
+            if (!isCurrent() || !step.program) return;
+            var queries = window.WPClient.programExamples.queries(self.programText);
+            var actions = step.actions || [];
+            var previous = self.tourProgram === step.program ? self.tourActions || [] : [];
+            // Back rebuilds the shorter demonstration from its first query.
+            if (previous.length > actions.length) {
+              if (self.terminalState === "more") self.$refs.terminal.stop();
+              else if (step.program === "04" && previous.at(-1) !== 2) self.runQuery(queries[2].query);
+              await self.terminalSettles(30000);
+              previous = [];
+            }
+            self.tourProgram = step.program;
+            self.tourActions = previous;
+            for (var action of actions.slice(previous.length)) {
+              if (!isCurrent()) return;
+              if (action === "next") self.$refs.terminal.next();
+              else if (action === "stop") self.$refs.terminal.stop();
+              else self.runQuery(queries[action].query);
+              await self.terminalSettles(30000);
+              previous.push(action);
+              if (step.program === "06") await new Promise(resolve => setTimeout(resolve, 800));
+            }
           });
         },
-        // Resolves once the terminal has an answer, or is ready again.
         terminalSettles: function(timeout) {
           var self = this;
           return new Promise(function(resolve) {
@@ -950,15 +1108,14 @@
           this.setUi(preferences.UI_DEFAULTS);
         },
         saveLayout: function() {
-          stored.setLayout({examplesVisible: this.examplesVisible, rightWidth: this.rightWidth, sideTab: this.sideTab,
-            view: this.view, split: this.split, sourceWidth: this.sourceWidth, sourceHeight: this.sourceHeight,
+          stored.setLayout({rightWidth: this.rightWidth, sideTab: this.sideTab,
+            terminalWidth: this.terminalWidth, chartTerminalWidth: this.chartTerminalWidth,
+            chartView: this.chartView, chartSplit: this.chartSplit, sourceWidth: this.sourceWidth, sourceHeight: this.sourceHeight,
             sharedVisible: this.sharedVisible, sharedWidth: this.sharedWidth, mode: this.mode});
         },
-        toggleExamples: function() {
-          this.examplesVisible = !this.examplesVisible;
-          this.rightWidth = this.clampRightWidth(this.rightWidth);
-          this.saveLayout();
-          this.refreshPanes();
+        findPid: function(pid) {
+          this.selectTab("logger");
+          this.$refs.logger.findPid(pid);
         },
         selectTab: function(id) {
           this.sideTab = id;
@@ -983,9 +1140,7 @@
           if (button) button.focus();
         },
         maxRightWidth: function() {
-          var examples = this.examplesVisible ? 220 : 0;
-          // The editor pane keeps room for the editor and the terminal.
-          return Math.max(280, window.innerWidth - examples - 420);
+          return Math.max(280, window.innerWidth - 600);
         },
         clampRightWidth: function(width) {
           return Math.round(Math.min(Math.max(width, 280), this.maxRightWidth()));
@@ -1027,6 +1182,20 @@
           stored.setWelcomeDismissed(dismissed);
           this.welcomeDismissed = dismissed;
         },
+        // The welcome is shown once: any way out of it marks it seen.
+        closeWelcome: function() {
+          this.welcomeOpen = false;
+          if (!this.welcomeDismissed) this.setWelcomeDismissed(true);
+        },
+        // Learn statecharts: the first statechart example, in SXML mode.
+        welcomeExample: function(chart) {
+          var self = this;
+          this.closeWelcome();
+          this.examplesIndex().then(function(index) {
+            var first = (chart ? index.statecharts : index.actors)[0];
+            if (first) self.openLinked(first, false);
+          });
+        },
         resetAll: function() {
           var ui;
           var layout;
@@ -1035,20 +1204,19 @@
           layout = stored.layout();
           this.fontSize = ui.fontSize;
           this.fontWeight = ui.fontWeight;
-          this.examplesVisible = layout.examplesVisible;
           this.rightWidth = this.clampRightWidth(layout.rightWidth);
           this.sideTab = layout.sideTab;
-          this.view = layout.view;
-          this.split = layout.split;
+          this.terminalWidth = layout.terminalWidth;
+          this.chartTerminalWidth = layout.chartTerminalWidth;
+          this.chartView = layout.chartView;
+          this.chartSplit = layout.chartSplit;
           this.sourceWidth = layout.sourceWidth;
           this.sourceHeight = layout.sourceHeight;
           this.sharedVisible = layout.sharedVisible;
           this.sharedWidth = layout.sharedWidth;
           this.welcomeDismissed = false;
           this.diagramPrefs = stored.diagram();
-          this.terminalPrefs = stored.terminal();
           // The documents stay, and so does the mode they are shown in.
-          if (this.chartMode) this.sideTab = "terminal";
           this.saveLayout();
           this.applyAppearance();
           this.refreshPanes();

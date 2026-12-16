@@ -29,10 +29,83 @@
     return queriesIn(source.slice(start + OPEN.length, end));
   }
 
-  // A chart's example queries, from its <!-- <examples> --> comment, as a program's.
+  // A chart's example queries, from its <!-- <examples> --> comment, as a
+  // program's, and its <!-- <example events> --> (the comment a new chart
+  // has): each event, ended by a full stop, as the query $Pid ! Event.
+  // with the % comment above it as its note.
   function chartQueries(text) {
-    var found = /<!--\s*<examples>([\s\S]*?)-->/.exec(String(text || ''));
-    return found ? queriesIn(found[1]) : [];
+    var source = String(text || '');
+    var found = /<!--\s*<examples>([\s\S]*?)-->/.exec(source);
+    var events = /<!--\s*<example events>([\s\S]*?)-->/.exec(source);
+    return (found ? queriesIn(found[1]) : []).concat(events ? eventsIn(events[1]) : []);
+  }
+
+  // Keep the author's queries in order, including multi-actor goals. A
+  // chart with just <example events> still needs a way to start and stop.
+  function chartMenu(text) {
+    var items = chartQueries(text);
+    if (!items.some(function(item) { return /^\s*statechart_spawn\s*\(/.test(item.query); })) {
+      items.unshift({query: 'statechart_spawn(Pid, [src_text(<editor>)]).'});
+    }
+    if (!items.some(function(item) { return /^\s*statechart_halt\s*\(/.test(item.query); })) {
+      items.push({query: 'statechart_halt($Pid, Reply, 1).'});
+    }
+    return items.map(function(item) {
+      return Object.assign({}, item, {
+        spawn: /^\s*statechart_spawn\s*\(/.test(item.query),
+        halt: /^\s*statechart_halt\s*\(\s*\$Pid\s*,/.test(item.query),
+        event: chartEvent(item.query)
+      });
+    });
+  }
+
+  // Only an isolated send is a chart control. Conjunctions, alternate
+  // recipients and arbitrary goals keep ordinary terminal semantics.
+  function chartEvent(query) {
+    var match = /^\s*\$Pid\s*!\s*([\s\S]+)\.\s*$/.exec(query);
+    if (!match) return '';
+    var event = match[1].trim(), depth = 0, quote = '', c;
+    for (var i = 0; i < event.length; i++) {
+      c = event[i];
+      if (quote) {
+        if (c === '\\') i++;
+        else if (c === quote) quote = '';
+      } else if (c === "'" || c === '"' || c === '`') quote = c;
+      else if ('([{'.includes(c)) depth++;
+      else if (')]}'.includes(c)) { if (--depth < 0) return ''; }
+      else if (!depth && /[,;|!%:.>]/.test(c)) return '';
+    }
+    return depth || quote ? '' : event;
+  }
+
+  // The events of an <example events> comment: terms ended by a full stop
+  // (outside quotes and brackets) before white space or the end.
+  function eventsIn(block) {
+    var out = [], note = [], term = '', quote = null, depth = 0, i, c, line;
+    for (i = 0; i < block.length; i++) {
+      c = block[i];
+      if (quote) {
+        term += c;
+        if (c === '\\' && i + 1 < block.length) term += block[++i];
+        else if (c === quote) quote = null;
+      } else if (c === '%' && !term.trim()) {
+        line = block.slice(i, block.indexOf('\n', i) < 0 ? block.length : block.indexOf('\n', i));
+        note.push(line.replace(/^%+\s?/, '').trim());
+        term = '';
+        i += line.length - 1;
+      } else if (c === '.' && depth === 0 && term.trim() && (i + 1 === block.length || /\s/.test(block[i + 1]))) {
+        out.push({note: note.join(' ').replace(/\s+/g, ' ').trim(), query: '$Pid ! ' + term.trim().replace(/\s+/g, ' ') + '.'});
+        note = [];
+        term = '';
+      } else {
+        if (c === "'" || c === '"' || c === '`') quote = c;
+        else if (c === '(' || c === '[' || c === '{') depth++;
+        else if ((c === ')' || c === ']' || c === '}') && depth > 0) depth--;
+        if (!term.trim() && /\s/.test(c) && /\n\s*\n/.test(term + c)) note = [];
+        term += c;
+      }
+    }
+    return out;
   }
 
   // A chart's opening comment, before its root element, as {heads, paragraphs}
@@ -219,5 +292,5 @@
     return out;
   }
 
-  return {queries: queries, about: about, chartQueries: chartQueries, chartAbout: chartAbout, spans: spans, counts: counts};
+  return {chartMenu: chartMenu, chartEvent: chartEvent, queries: queries, about: about, chartQueries: chartQueries, chartAbout: chartAbout, spans: spans, counts: counts};
 }));

@@ -22,6 +22,10 @@ assert.equal(f.normalizeErrorText(''), 'Unknown error');
 assert.equal(f.normalizeErrorText('custom_ball'), 'Custom_ball');
 assert.equal(f.normalizeRuntimeErrorMessage('Query error: evaluation_error(zero_divisor)'), 'Query error: Evaluation error: zero divisor');
 assert.equal(f.humanizePrologErrorTerm('error(statechart_startup_error("SXML validation failed: x"),_)'), 'SXML validation failed: x');
+// A message written as a list of characters is shown as text.
+assert.equal(f.humanizePrologErrorTerm("error(statechart_startup_error([s,x,m,l,'_',e,r,r,o,r,' ',a,'''',b,'\\n']),_)"),
+  "Statechart startup error: sxml_error a'b\n");
+assert.equal(f.humanizePrologErrorTerm("error(statechart_startup_error([ab,c]),_)"), 'Statechart startup error: [ab,c]');
 assert.deepEqual(['X', '[]', '42', '1.5', '"s"', '[a]', 'f(x)', '_{a:1}'].map(f.prologTermKindDescription),
   ['a variable', 'an atom', 'an integer', 'a float', 'a string', 'a list', 'a compound term', 'a dict']);
 

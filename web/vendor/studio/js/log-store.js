@@ -37,9 +37,10 @@
     }
 
     return {
-      add: function(kind, message, scope, direction) {
+      add: function(kind, message, scope, direction, chart) {
         var id = nextId++;
         pending.push({
+          ...(chart ? {chart: chart} : {}),
           id: id,
           kind: logFormat.normalizeLogKind(kind || 'info'),
           scope: scope || DEFAULT_SCOPE,

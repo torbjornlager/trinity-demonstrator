@@ -10,8 +10,8 @@
    and Ctrl or Command + Z in the diagram asks for them (undo, redo).
 
    It is edited as in SXML Studio: a click selects a state or transition and
-   shows it in the Inspector (sxml-inspector.js, drawn into the side panel's
-   Inspector tab); a double-click renames a state or edits a transition's
+   shows it in the Inspector (sxml-inspector.js, in a movable panel on
+   the chart); a double-click renames a state or edits a transition's
    trigger on the canvas, or adds a state; the selected state's toolbar adds
    a child, a transition to a new state, or a transition to a state chosen
    with the Transition tool (t), or deletes it (Delete). Every edit changes
@@ -34,11 +34,7 @@
    followed chart (send-event, which the page types into the terminal),
    asking for a concrete event where the pattern has variables. A change to
    the chart's states or transitions in the source stops the following.
-   Run and Stop sit at the end of the toolbar, as SXML Studio's: Run asks
-   the page to spawn the chart in the terminal (run-chart), which the
-   diagram then follows from its traces, and becomes Restart while a chart
-   is followed (restart-chart); Stop halts the followed chart (halt-chart)
-   and stops following it. */
+   Abort and the chart banner halt the followed actor. */
 (function(root) {
   'use strict';
   var CHART_CSS = '/vendor/studio/css/chart.css';
@@ -132,8 +128,8 @@
     var variables;
     if (candidates.length < 2) return candidates[0] || null;
     if (event && event.name === 'after' && event.args.length === 2) {
-      return candidates.filter(function(t) { return t.after != null && +t.after === +event.args[1]; })[0] ||
-        candidates.filter(function(t) { return t.after != null; })[0] || candidates[0];
+      same = candidates.filter(function(t) { return t.after != null && +t.after === +event.args[1]; });
+      return same.length === 1 ? same[0] : null;
     }
     if (event) {
       same = candidates.filter(function(t) {
@@ -142,14 +138,51 @@
         pattern = termOf(t.on.trim());
         return pattern.name === event.name && pattern.args.length === event.args.length;
       });
-      if (same.length) return same[0];
+      if (same.length) return same.length === 1 ? same[0] : null;
       variables = candidates.filter(function(t) { return t.on != null && /^[A-Z_]/.test(t.on.trim()); });
-      if (variables.length) return variables[0];
+      if (variables.length) return variables.length === 1 ? variables[0] : null;
     }
-    return candidates.filter(function(t) { return t.on == null && t.after == null; })[0] || candidates[0];
+    same = candidates.filter(function(t) { return t.on == null && t.after == null; });
+    return same.length === 1 ? same[0] : null;
   }
 
   // Whether an event pattern has variables, outside quoted atoms.
+  // Automatic fit never goes below this scale: in a small pane a large chart is shown
+  // legibly from its top left corner, to be moved or zoomed out, rather
+  // than shrunk out of reading.
+  var MIN_FIT = 0.7;
+  function adjustFit(diagram, whole) {
+    var r = diagram.host.getBoundingClientRect();
+    if (!diagram.geo || !r.width || !r.height) return;
+    if (!whole && diagram.k < MIN_FIT) {
+      diagram.k = MIN_FIT;
+      diagram.tx = Math.max(12, (r.width - diagram.geo.width * MIN_FIT) / 2);
+      diagram.ty = Math.max(8, (r.height - diagram.geo.height * MIN_FIT) / 2);
+    }
+    // Centre a compact chart above the default 38% Inspector. For taller
+    // charts use only spare space, retaining a margin above the drawing.
+    var spare = Math.max(0, diagram.ty - 12);
+    diagram.ty -= Math.min(r.height * 0.19, spare * 2 / 3);
+    diagram._apply();
+  }
+
+  // Whether the drawing reaches past the pane's edges.
+  function outsideView(diagram) {
+    var r = diagram.host.getBoundingClientRect();
+    if (!diagram.geo || !r.width || !r.height) return false;
+    return diagram.tx < 0 || diagram.ty < 0 || diagram.tx + diagram.geo.width * diagram.k > r.width + 1 ||
+      diagram.ty + diagram.geo.height * diagram.k > r.height + 1;
+  }
+
+  // Whether a new model is the same chart edited: it keeps at least half of
+  // its states' ids from the one drawn. Another document is fitted afresh.
+  function sameChart(before, after) {
+    var kept = 0;
+    if (!before || !after) return false;
+    after.byId.forEach(function(node, id) { if (before.byId.has(id)) kept++; });
+    return kept > 0 && kept * 2 >= after.byId.size;
+  }
+
   function hasVariables(pattern) {
     return /(^|[^\w])[A-Z_]\w*/.test(String(pattern).replace(/'(?:[^'\\]|\\.)*'/g, ''));
   }
@@ -190,6 +223,7 @@
 
   root.WPStudio = root.WPStudio || {components: {}};
   root.WPStudio.diagramProblems = problemsWithLines;
+  var nextRunId = 0;
   root.WPStudio.diagramTraces = {termOf: termOf, listOf: listOf, firedTransition: firedTransition, hasVariables: hasVariables};
   root.WPStudio.components.WpDiagram = {
     name: 'WpDiagram',
@@ -198,53 +232,80 @@
       text: {type: String, default: ''},
       name: {type: String, default: ''},
       visible: {type: Boolean, default: true},
+      terminalReady: {type: Boolean, default: true},
       dark: {type: Boolean, default: false},
       // The SXML document's text as the editor has it now, which can be
       // ahead of `text`: read before an edit, so that none is lost.
       sourceText: {type: Function, default: null},
       // Spacing and advanced layout: {horizontalSpacing, verticalSpacing, layout}.
-      layoutPrefs: {type: Object, default: function() { return {horizontalSpacing: 50, verticalSpacing: 50, layout: {}}; }},
-      // Why Run cannot spawn the chart here ('' when it can): the node's profile, say.
-      runBlocked: {type: String, default: ''}
+      layoutPrefs: {type: Object, default: function() { return {horizontalSpacing: 50, verticalSpacing: 50, layout: {}}; }}
     },
     // problems: [{severity, message, line, key, fatal}]; message: for the
     // editor's foot; send-event: {pid, event} for the followed chart;
     // edit: {text, origin}, the source after an edit in the diagram or the
     // Inspector (origin groups undo, as CodeMirror's); undo and redo;
-    // show-inspector; source-range: {start, end, scroll} of the selection,
+    // source-range: {start, end, scroll} of the selection,
     // or null; open-nested: {text, title, index} of an inline chart;
     // update-layout-prefs: as layoutPrefs.
-    emits: ['problems', 'message', 'send-event', 'edit', 'undo', 'redo', 'show-inspector', 'source-range', 'open-nested',
-      'update-layout-prefs', 'stats', 'run-chart', 'halt-chart', 'restart-chart'],
+    emits: ['return-live', 'chart-detached', 'follow-pid', 'problems', 'message', 'send-event', 'edit', 'undo', 'redo', 'source-range', 'open-nested',
+      'update-layout-prefs', 'stats', 'halt-chart'],
     data: function() {
       // run: the followed chart's pid, active states, and whether it has
       // reached a final state; null when no chart is followed. menu: the
       // open toolbar panel. region: the selected parallel state's region
       // arrangement, for the layout panel.
-      return {zoom: 100, stale: false, exportOpen: false, transparent: false, run: null, direction: 'RIGHT',
+      return {selKey: "#root", chartOptions: [], inspectorOpen: false, zoom: 100, wholeChart: false, stale: false, exportOpen: false, transparent: false, run: null, review: null, searchText: '', direction: 'RIGHT',
         menu: null, connecting: false, layoutStatus: '', region: null, layoutSelects: LAYOUT_SELECTS,
         layoutValues: root.SXMLDiagram.normalizeExperiments(this.layoutPrefs.layout)};
     },
     computed: {
-      // Run, or Restart while a chart is followed, as SXML Studio's.
-      runDisabled: function() { return !!this.runBlocked || this.stale; },
-      startLabel: function() { return this.run ? 'Restart chart' : 'Run chart'; },
-      startTitle: function() {
-        if (this.runBlocked) return this.runBlocked;
-        if (this.stale) return 'Fix the chart\'s problems to run it';
-        return this.run ? 'Restart chart: halt it and spawn it again · click a transition to send its event' : 'Run chart: spawn it in the terminal and follow it here';
+      matches: function() {
+        var query = this.searchText.trim().toLowerCase();
+        return this.chartOptions.filter(item => item.label.toLowerCase().includes(query));
       },
-      // Stop: halt the followed chart (halt-chart), unless it has finished, and stop following it.
-      stopTitle: function() {
-        if (!this.run) return 'Stop chart';
-        return this.run.done ? 'Stop chart: it has finished · stop following it' : 'Stop chart: halt it and stop following it';
+      chartIndex: function() {
+        return this.chartOptions.findIndex(item => item.key === this.selKey);
+      },
+      chartHelp: function() {
+        return '↑ ↓ items · ← → states · I Inspector · / search · Enter ' +
+          (this.connecting ? 'connect' : this.following && !this.review ? 'send event or inspect' : 'inspect');
       },
       directionTitle: function() {
         return this.direction === 'RIGHT' ? 'Arrange the diagram vertically' : 'Arrange the diagram horizontally';
       },
-      layoutLocked: function() { return !!this.run || this.stale; }
+      layoutLocked: function() { return !!this.run || this.stale; },
+      // Keep the final configuration for inspection after the actor finishes.
+      followedPid: function() { return this.following ? this.run.pid : ''; },
+      following: function() { return !!this.run && !this.run.atFinal; },
+      runStatus: function() {
+        var model = this.model;
+        var active;
+        var leaves;
+        if (!this.run) return null;
+        active = this.run.active || [];
+        leaves = active.filter(function(id) {
+          var node = model && model.byId.get(id);
+          return !active.some(function(other) {
+            var n = model && model.byId.get(other);
+            return n && n.parent === node;
+          });
+        });
+        return {where: leaves.join(', ')};
+      }
     },
     watch: {
+      inspectorOpen: function(open) {
+        if (open) this.$nextTick(this.revealAboveInspector);
+      },
+      menu: function(name) {
+        if (name !== 'layout') return;
+        this.$nextTick(function() {
+          if (!this.$refs.layoutPanel) return;
+          var anchor = this.$refs.layoutGroup.getBoundingClientRect();
+          this.positionLayoutPanel(anchor.left, anchor.bottom + 6);
+        });
+      },
+      followedPid: function(pid) { this.$emit('follow-pid', pid); },
       text: function() { this.render(); },
       dark: function() { this.applyTheme(); },
       visible: function(visible) {
@@ -281,6 +342,15 @@
         onZoom: function(k) { self.zoom = Math.round(k * 100); },
         onKey: function(event) { self.key(event); }
       }));
+      // The HTML listbox is the keyboard stop. The SVG still takes pointer
+      // focus and retains the renderer's shortcuts and standalone export.
+      this.diagram.svg.setAttribute('tabindex', '-1');
+      // The module fits a chart on its own (a new chart, a resized pane) at
+      // no less than Studio's least scale (MIN_FIT); Fit and the 0 key fit
+      // the whole chart, however small.
+      this.diagram.fit = (function(diagram, fit) {
+        return function(whole) { fit.call(diagram); adjustFit(diagram, whole || self.wholeChart); };
+      }(this.diagram, this.diagram.fit));
       this.diagram.horizontalSpacing = this.layoutPrefs.horizontalSpacing;
       this.diagram.verticalSpacing = this.layoutPrefs.verticalSpacing;
       this.diagram.layoutExperiments = this.layoutValues;
@@ -289,19 +359,81 @@
       if (root.ResizeObserver) {
         this.resizeObserver = new root.ResizeObserver(function() { self.refresh(); });
         this.resizeObserver.observe(this.$refs.host);
+        this.panelObserver = new root.ResizeObserver(function() {
+          var panel = self.$refs.panel;
+          if (!panel?.offsetHeight) return;
+          var height = panel.parentElement.clientHeight;
+          self.$refs.grip.setAttribute('aria-valuenow', panel.offsetHeight);
+          self.$refs.grip.setAttribute('aria-valuemin', Math.round(Math.min(150, height / 2)));
+          self.$refs.grip.setAttribute('aria-valuemax', Math.round(height * 0.7));
+        });
+        this.panelObserver.observe(this.$refs.panel);
+        this.panelObserver.observe(this.$refs.panel.parentElement);
       }
       this.onDocumentPointer = function(event) {
         if (self.exportOpen && !self.$refs.exportGroup.contains(event.target)) self.exportOpen = false;
         if (self.menu && !self.$refs.layoutGroup.contains(event.target)) self.menu = null;
       };
       root.document.addEventListener('pointerdown', this.onDocumentPointer);
+      root.addEventListener('resize', this.fitLayoutPanel);
     },
     beforeUnmount: function() {
+      root.removeEventListener('resize', this.fitLayoutPanel);
       if (this.resizeObserver) this.resizeObserver.disconnect();
+      if (this.panelObserver) this.panelObserver.disconnect();
       root.document.removeEventListener('pointerdown', this.onDocumentPointer);
       root.clearTimeout(this.layoutTimer);
     },
     methods: {
+      resizeInspectorKey: function(event) {
+        var panel = this.$refs.panel;
+        var step = event.shiftKey ? 64 : 16;
+        var sizes = {ArrowUp: panel.offsetHeight + step, ArrowDown: panel.offsetHeight - step,
+          Home: 0, End: panel.parentElement.clientHeight};
+        if (!(event.key in sizes)) return;
+        event.preventDefault();
+        panel.style.setProperty('--inspector-height', sizes[event.key] + 'px');
+        this.revealAboveInspector();
+      },
+      resizeInspector: function(event) {
+        var panel = this.$refs.panel;
+        if (event.type === 'pointerdown') {
+          if (event.button !== 0 || event.target.closest('button')) return;
+          event.currentTarget.setPointerCapture(event.pointerId);
+          this.inspectorAnchor = event.clientY + panel.offsetHeight;
+        } else if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+          panel.style.setProperty('--inspector-height', (this.inspectorAnchor - event.clientY) + 'px');
+        }
+      },
+      positionLayoutPanel: function(x, y) {
+        var panel = this.$refs.layoutPanel;
+        var rect = panel.getBoundingClientRect();
+        // Keep the grab handle accessible even after resizing the window.
+        panel.style.left = Math.max(8, Math.min(x, root.innerWidth - rect.width - 8)) + 'px';
+        panel.style.top = Math.max(8, Math.min(y, root.innerHeight - rect.height - 8)) + 'px';
+      },
+      fitLayoutPanel: function() {
+        var panel = this.$refs.layoutPanel;
+        if (!panel) return;
+        var rect = panel.getBoundingClientRect();
+        this.positionLayoutPanel(rect.left, rect.top);
+      },
+      moveLayoutPanel: function(event) {
+        var handle = event.currentTarget;
+        var rect = this.$refs.layoutPanel.getBoundingClientRect();
+        if (event.type === 'keydown') {
+          var delta = {ArrowLeft: [-12, 0], ArrowRight: [12, 0], ArrowUp: [0, -12], ArrowDown: [0, 12]}[event.key];
+          if (!delta) return;
+          event.preventDefault();
+          this.positionLayoutPanel(rect.left + delta[0], rect.top + delta[1]);
+        } else if (event.type === 'pointerdown') {
+          if (event.button !== 0) return;
+          handle.setPointerCapture(event.pointerId);
+          this.layoutOffset = [event.clientX - rect.left, event.clientY - rect.top];
+        } else if (handle.hasPointerCapture(event.pointerId)) {
+          this.positionLayoutPanel(event.clientX - this.layoutOffset[0], event.clientY - this.layoutOffset[1]);
+        }
+      },
       // The text given, or the editor's newer one: parsed and drawn, unless
       // it is what an edit here has just written.
       render: function(text) {
@@ -325,6 +457,8 @@
         var self = this;
         var model;
         var entry;
+        var continuing;
+        var problems;
         try {
           model = root.SXML.build(doc);
         } catch (error) {
@@ -343,10 +477,10 @@
         this.snap = root.SXML.snapshot(text, doc);
         this.located = root.SXML.locate(text, doc);
         if (this.run && root.SXML.machineSource(text) !== this.run.source) {
-          this.unfollow();
-          this.$emit('message', 'The chart\'s source changed · spawn it again to follow it');
+          this.detach('XML changed');
         }
         this.model = root.Vue.markRaw(model);
+        this.chartOptions = this.navigationItems(model);
         entry = this.entryFor(this.selEl) || this.entryByKey(this.selKey) || model.root;
         this.selEl = entry.el;
         this.selKey = entry.key;
@@ -354,8 +488,18 @@
         this.diagram.direction = model.layout && model.layout['@direction'] === 'DOWN' ? 'DOWN' : 'RIGHT';
         this.direction = this.diagram.direction;
         this.diagram.readOnly = !!this.run;
-        this.$emit('problems', problemsWithLines(model, text, doc, this.located));
+        problems = problemsWithLines(model, text, doc, this.located);
+        this.$emit('problems', problems);
+        // An edit of the chart drawn keeps the zoom and position, unless the
+        // drawing no longer fits and the visitor has not moved it; another
+        // chart is fitted to the pane.
+        var related = sameChart(this.drawnModel, model);
+        continuing = !opts && related;
+        if (!related) this.wholeChart = false;
+        if (continuing) opts = {preserveViewport: true};
+        this.drawnModel = model;
         this.diagram.setModel(model, opts).then(function() {
+          if (continuing && !self.diagram.userMoved && outsideView(self.diagram)) self.diagram.fit();
           self.diagram.select(self.selKey);
           self.layoutStatus = (self.diagram.geo && self.diagram.geo.fallbackNotes || []).join(' ');
         }).catch(function(error) {
@@ -382,7 +526,7 @@
       // (stillLive).
       guard: function() {
         var text = this.sourceText ? this.sourceText() : this.text;
-        if (this.run) { this.$emit('message', 'Stop the chart to edit it'); return false; }
+        if (this.run) { this.$emit('message', 'Halt the chart to edit the diagram'); return false; }
         if (text !== null && text !== undefined && text !== this.adoptedText) this.render(text);
         if (!this.model || this.stale) { this.$emit('message', 'Fix the XML error in the source first'); return false; }
         return true;
@@ -415,17 +559,148 @@
       },
       zoomIn: function() { this.diagram.zoomBy(1.2); },
       zoomOut: function() { this.diagram.zoomBy(1 / 1.2); },
-      fit: function() { this.diagram.fit(); },
+      fit: function() { this.wholeChart = true; this.diagram.fit(true); },
+      // Keep actions and transitions next to their owner even when ELK
+      // changes the geometry or a compound state is collapsed.
+      navigationItems: function(model) {
+        var items = [];
+        var groups = new Map();
+        model.items.forEach(function(item) {
+          if (!groups.has(item.owner)) groups.set(item.owner, []);
+          groups.get(item.owner).push(item);
+        });
+        model.nodes.forEach(function(node) {
+          var name = node.id || node.key;
+          if (node !== model.root) {
+            var label = node.kind + ' ' + name;
+            if (node.parent !== model.root) label += ', in ' + node.parent.id;
+            if (node.initial) label += ', initial ' + node.initial;
+            items.push({key: node.key, state: true, id: node.id, label: label});
+          }
+          (groups.get(node) || []).forEach(function(item) {
+            var kinds = {onentry: 'Entry action', onexit: 'Exit action', defer: 'Deferred event', spawn: 'Spawn', datamodel: 'Datamodel'};
+            var label = (kinds[item.kind] || item.kind) + ' in ' + name;
+            if (item.kind === 'go') {
+              var trigger = item.on || (item.after ? 'after ' + item.after : 'automatic');
+              label = 'Transition ' + trigger + ' from ' + name +
+                (item.to.length ? ' to ' + item.to.join(', ') : ', internal');
+            } else if (item.on) label += ', ' + item.on;
+            if (item.cond) label += ', if ' + item.cond;
+            if (item.body) label += ', ' + item.body;
+            items.push({key: item.key, label: label});
+          });
+        });
+        return root.Vue.markRaw(items);
+      },
+      optionName: function(item) {
+        return item.label + (item.state && this.run && (this.review || this.run).active.includes(item.id) ? ', active' : '');
+      },
+      navigateChart: function(event) {
+        var items = this.chartOptions;
+        var index = this.chartIndex;
+        var key = event.key;
+        if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+            !['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End', 'Enter'].includes(key)) return false;
+        event.preventDefault();
+        if (!items.length || this.stale) return true;
+        this.$refs.navigator.focus({preventScroll: true});
+        if (key === 'Enter' && index >= 0) {
+          if (event.repeat) return true;
+          var entry = this.entryByKey(items[index].key);
+          if (this.connecting && !this.diagram.connectSource) {
+            if (entry.kind === 'state' || entry.kind === 'parallel') this.setTool('connect', entry.key);
+            else this.$emit('message', 'Choose a source state · Escape cancels');
+          } else if (this.connecting || (this.following && entry.kind === 'go' && entry.on)) this.clicked(entry.key);
+          else this.openInInspector(entry.key);
+          return true;
+        }
+        var delta = key === 'ArrowUp' || key === 'ArrowLeft' ? -1 : 1;
+        if (key === 'Home') index = 0;
+        else if (key === 'End') index = items.length - 1;
+        else {
+          if (index < 0 && delta < 0) index = items.length;
+          do { index += delta; }
+          while (items[index] && !items[index].state && (key === 'ArrowLeft' || key === 'ArrowRight'));
+        }
+        if (items[index]) {
+          this.select(items[index].key, {reveal: true, scroll: false});
+          if (!this.run && !this.connecting) this.inspectorOpen = true;
+        }
+        return true;
+      },
+      // Leave zoom and horizontal placement alone. For a tall compound
+      // state keep its heading visible instead of chasing its lower edge.
+      revealAboveInspector: function() {
+        var panel = this.$refs.panel;
+        if (this.run || !this.inspectorOpen || !panel || !panel.offsetHeight || this.selKey === '#root') return;
+        var diagram = this.diagram;
+        var rect = diagram.boxRect(this.selKey);
+        var host = diagram.host.getBoundingClientRect();
+        var limit = host.height - panel.offsetHeight - 10;
+        if (!rect) {
+          var edges = diagram.edgeEls.get(this.selKey) || [];
+          var target = edges.find(function(el) { return el.classList.contains('tlabel'); }) || edges[0];
+          if (!target) return;
+          var bounds = target.getBoundingClientRect();
+          rect = {top: bounds.top - host.top, height: bounds.height};
+        }
+        var delta = Math.min(rect.top - 10, rect.top + rect.height - limit);
+        if (delta > 0) {
+          diagram.ty -= delta;
+          diagram._apply();
+          if (root.matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+            var frames = [{translate: '0 ' + delta + 'px'}, {translate: '0 0'}];
+            var timing = {duration: 260, easing: 'cubic-bezier(.22,.8,.28,1)'};
+            diagram.view.animate(frames, timing);
+            if (diagram.stateBar && !diagram.stateBar.hidden) diagram.stateBar.animate(frames, timing);
+          }
+        }
+      },
+      // Wait for the actual leave transition, including one already under way.
+      inspectorLeaving: function() {
+        this.panelExit = new Promise(resolve => { this.finishPanelExit = resolve; });
+      },
+      inspectorLeft: function() {
+        if (this.finishPanelExit) this.finishPanelExit();
+        this.panelExit = this.finishPanelExit = null;
+      },
+      prepareChartChange: async function() {
+        this.inspectorOpen = false;
+        await this.$nextTick();
+        if (this.panelExit) await this.panelExit;
+        this.selEl = null;
+        this.selKey = '#root';
+        this.focusItem = null;
+        this.diagram.select('#root');
+        this.renderInspector();
+        this.$refs.inspector.scrollTop = 0;
+      },
+      closeInspector: function() {
+        this.inspectorOpen = false;
+        this.$refs.navigator.focus({preventScroll: true});
+      },
       // SXML Studio's diagram keys.
       key: function(event) {
         var mod = event.ctrlKey || event.metaKey;
         var letter = event.key.toLowerCase();
+        if (event.key === '/' && !mod && !event.altKey) {
+          event.preventDefault();
+          this.openOutline();
+          return;
+        }
+        if (this.navigateChart(event)) return;
         if ((event.key === 'Delete' || event.key === 'Backspace') && !mod) { event.preventDefault(); this.removeSelected(); }
+        else if (event.key === 'Escape' && this.connecting) this.setTool(null);
+        else if (event.key === 'Escape' && this.inspectorOpen) this.inspectorOpen = false;
         else if (event.key === 'Escape') { this.setTool(null); this.select('#root'); }
         else if (mod && letter === 'z') { event.preventDefault(); this.$emit(event.shiftKey ? 'redo' : 'undo'); }
         else if (mod && letter === 'y') { event.preventDefault(); this.$emit('redo'); }
         else if (mod || event.altKey) return;
-        else if (event.key === 't') this.setTool(this.diagram.tool === 'connect' ? null : 'connect');
+        else if (letter === 'i' && !event.repeat) {
+          event.preventDefault();
+          this.inspectorOpen = !this.inspectorOpen;
+        }
+        else if (event.key === 't' && !this.run) this.setTool(this.diagram.tool === 'connect' ? null : 'connect');
         else if (event.key === '0') this.fit();
         else if (event.key === '+' || event.key === '=') this.zoomIn();
         else if (event.key === '-') this.zoomOut();
@@ -441,6 +716,7 @@
         this.expandAncestors(entry);
         if (opts && opts.reveal) this.diagram.reveal(this.ownerNode(entry).key);
         this.renderInspector();
+        if (this.inspectorOpen) this.revealAboveInspector();
         this.markSelection(!opts || opts.scroll !== false);
         this.syncRegion();
       },
@@ -501,7 +777,7 @@
           this.connect(source, key, {inPlace: true});
           return;
         }
-        if (this.run && !this.run.done && entry && entry.kind === 'go' && entry.on != null) {
+        if (!this.review && this.following && entry && entry.kind === 'go' && entry.on != null) {
           event = String(entry.on).trim();
           if (hasVariables(event)) {
             event = root.prompt('Enter a concrete event for this transition:', event);
@@ -512,7 +788,7 @@
         }
         if (entry && entry.kind === 'datamodel') {
           this.select(this.model.root.key, {reveal: false});
-          this.$emit('show-inspector');
+          this.inspectorOpen = true;
           this.$nextTick(function() {
             var section = self.$refs.inspector.querySelector('[data-section="datamodel"]');
             if (section) { section.open = true; section.scrollIntoView({block: 'nearest'}); }
@@ -520,16 +796,22 @@
           return;
         }
         this.select(key, {reveal: false});
-        if (!this.run) this.$emit('show-inspector');
+        if (!this.run && !this.connecting) {
+          if (key === '#root') this.inspectorOpen = false;
+          else if (entry && (entry.kind === 'go' || this.model.byKey.has(key))) this.inspectorOpen = true;
+        }
       },
       openInInspector: function(key) {
         var self = this;
         if (this.model && this.model.nested.has(key)) { this.openNested(key); return; }
         this.select(key, {reveal: false});
-        this.$emit('show-inspector');
+        this.inspectorOpen = true;
         this.$nextTick(function() {
-          var field = self.$refs.inspector.querySelector('.card.focus textarea, .card.focus input, input[data-f="id"], input[data-f="on"]');
+          var box = self.$refs.inspector;
+          var field = box.querySelector('textarea.focus, .card.focus textarea, .card.focus input') ||
+            box.querySelector('input[data-f="id"], input[data-f="on"], input[data-f="after"]') || box.querySelector('#transition-trigger-mode');
           if (field && !field.disabled) field.focus();
+          else self.$refs.panel.querySelector('button').focus();
         });
       },
       // A double-click, as in SXML Studio: rename a state from its name,
@@ -709,7 +991,7 @@
           });
         }
         this.commit();
-        this.$emit('show-inspector');
+        this.inspectorOpen = true;
         this.$nextTick(function() {
           var field = self.$refs.inspector.querySelector('input[data-f="on"]');
           if (field) field.focus();
@@ -874,8 +1156,50 @@
         this.commit();
       },
       // A trace from the terminal: {text, pid}.
+      openOutline: function() {
+        this.searchText = '';
+        this.$refs.outline.showModal();
+        this.$refs.search.focus();
+      },
+      locate: function(item) {
+        if (!item) return;
+        this.$refs.outline.close();
+        this.show(item.key);
+        this.$refs.navigator.focus();
+      },
+      reviewFrame: function(frame) {
+        if (!this.run || this.run.id !== frame.runId) return;
+        this.review = frame;
+        this.paint();
+        if (frame.key) this.show(frame.key);
+      },
+      returnLive: function() {
+        if (!this.review) return;
+        this.review = null;
+        this.paint();
+        this.$emit('return-live');
+      },
       trace: function(trace) {
         var t = termOf(trace.text);
+        var transition = this.applyTrace(trace, t);
+        var run = this.run;
+        if (!run || run.pid !== String(trace.pid)) return;
+        // An external event and all its internal reactions form one macrostep.
+        // Capture the last reported configuration, never predict the next one.
+        var fired = Array.from(this.fired);
+        var state = this.model.byId.get(run.active[run.active.length - 1]);
+        var source = this.model.byId.get(unquote(t.args[0] || ''));
+        var key = t.name === 'transition' ? transition?.key || source?.key : state?.key;
+        var frame = {runId: run.id, step: run.step, label: run.trigger, active: run.active.slice(), fired: fired, key: key};
+        // SWI-WASM emits the exact index immediately after the visible To line.
+        if (t.name === 'transition_fired' && transition && run.pendingTransition) {
+          run.pendingTransition.key = transition.key;
+          run.pendingTransition.fired = fired;
+        }
+        run.pendingTransition = t.name === 'transition' ? frame : null;
+        return frame;
+      },
+      applyTrace: function(trace, t) {
         var pid = trace.pid === null || trace.pid === undefined ? '' : String(trace.pid);
         var model = this.model;
         var ids;
@@ -903,7 +1227,9 @@
           }
           only = ids.length === 1 ? model.byId.get(ids[0]) : null;
           this.run.active = ids;
-          this.run.done = !!(only && only.kind === 'final' && only.parent === model.root);
+          if (this.run.externalEvent) this.run.feedback = this.run.externalEvent + ' → ' + this.runStatus.where;
+          this.run.atFinal = !!(only && only.kind === 'final' && only.parent === model.root);
+          if (this.run.atFinal) this.review = null;
           this.paint();
           if (this.earlyFacts && this.earlyFacts.pid === pid) this.showFacts(this.earlyFacts.updates);
           this.earlyFacts = null;
@@ -911,25 +1237,41 @@
         }
         if (!this.run || this.run.pid !== pid) return;
         if (t.name === 'external_event' || t.name === 'internal_event') {
+          if (t.name === 'external_event') {
+            this.run.externalEvent = trace.text.slice(t.name.length + 1, -1);
+            this.run.step++;
+            this.run.trigger = this.run.externalEvent;
+            this.run.feedback = 'Received ' + this.run.externalEvent;
+          }
           this.run.event = termOf(trace.text.slice(t.name.length + 1, -1));
           this.fired = new Set();
+        } else if (t.name === 'guard_result') {
+          this.run.inspected = true;
         } else if (t.name === 'transition_fired') {
           this.run.inspected = true;
           state = model.byId.get(unquote(t.args[0] || ''));
           transition = state && state.transitions[Number(t.args[1])];
           if (transition) { this.fired.add(transition.key); this.paint(); }
+          return transition;
         } else if (t.name === 'transition' && !this.run.inspected) {
           transition = firedTransition(model, unquote(t.args[0] || ''), listOf(t.args[1] || '[]'), this.run.event);
           if (transition) this.fired.add(transition.key);
+          return transition;
         } else if (t.name === 'unmatched') {
-          this.$emit('message', 'Unmatched event: ' + trace.text.slice(10, -1));
+          this.run.externalEvent = '';
+          this.run.feedback = 'Unmatched event: ' + trace.text.slice(10, -1);
         }
       },
       // While a chart is followed, clicks send events: the diagram and the
       // Inspector are read-only until Stop, as SXML Studio's are while a
       // chart runs. Its states show in the diagram, and its trace in the Logger.
+      detach: function(reason) {
+        if (this.following) this.$emit('chart-detached', {pid: this.run.pid, reason: reason});
+        this.unfollow();
+      },
       follow: function(pid) {
-        this.run = {pid: pid, active: [], done: false, event: null, inspected: false,
+        if (this.run) this.detach('Following a new chart');
+        this.run = {id: ++nextRunId, step: 0, trigger: 'Initial configuration', pid: pid, active: [], atFinal: false, event: null, externalEvent: '', feedback: '', inspected: false,
           source: root.SXML.machineSource(this.adoptedText || this.text)};
         this.fired = new Set();
         this.menu = null;
@@ -939,18 +1281,11 @@
         this.diagram._renderStateBar();
         this.renderInspector();
       },
-      start: function() {
-        var run = this.run;
-        if (this.runDisabled) return;
-        if (!run) { this.$emit('run-chart'); return; }
-        this.unfollow();
-        this.$emit('restart-chart', {pid: run.pid, done: run.done});
-      },
       stop: function() {
         var run = this.run;
         if (!run) return;
-        this.unfollow();
-        this.$emit('halt-chart', {pid: run.pid, done: run.done});
+        if (run.atFinal) this.unfollow();
+        else if (this.terminalReady) this.$emit('halt-chart', {pid: run.pid});
       },
       // The followed chart's facts, in its datamodel notes.
       showFacts: function(updates) {
@@ -959,6 +1294,7 @@
         });
       },
       unfollow: function() {
+        this.review = null;
         this.run = null;
         this.earlyFacts = null;
         this.fired = new Set();
@@ -969,7 +1305,7 @@
         this.renderInspector();
       },
       paint: function() {
-        if (this.run) this.diagram.setRun(true, this.run.active, Array.from(this.fired), null);
+        if (this.run) this.diagram.setRun(true, (this.review || this.run).active, this.review?.fired || Array.from(this.fired), null);
       },
       // A problem chosen under the source: show its state.
       show: function(key) {
@@ -1017,8 +1353,9 @@
       }
     },
     template: '\
-<div class="wps-diagram">\
+<div class="wps-diagram" @keydown.stop @keypress.stop>\
   <div class="chart-toolbar" role="toolbar" aria-label="Diagram tools">\
+    <div id="chart-file-tools"></div>\
     <div ref="exportGroup" class="toolbar-group wps-diagram-export" role="group" aria-label="Save diagram">\
       <button id="export" type="button" class="ui-button icon-only" aria-label="Save diagram" title="Save diagram"\
         aria-haspopup="menu" aria-controls="export-menu" :aria-expanded="String(exportOpen)" @click="toggleExport">\
@@ -1053,8 +1390,8 @@
         </div>\
         <p class="hint">Applies to automatic layout.</p>\
       </div>\
-      <div v-if="menu === \'layout\'" id="layout-popover" class="wps-menu wps-diagram-panel wps-layout-panel" role="group" aria-labelledby="layout-title">\
-        <h3 id="layout-title">Advanced layout</h3>\
+      <div v-if="menu === \'layout\'" id="layout-popover" ref="layoutPanel" class="wps-menu wps-diagram-panel wps-layout-panel" role="group" aria-labelledby="layout-title">\
+        <h3 id="layout-title" tabindex="0" title="Drag or use arrow keys to move" @pointerdown="moveLayoutPanel" @pointermove="moveLayoutPanel" @keydown="moveLayoutPanel">Advanced layout</h3>\
         <section aria-labelledby="layout-selection-title">\
           <h4 id="layout-selection-title">Selected parallel state<template v-if="region"> — {{ region.id }}</template></h4>\
           <template v-if="region">\
@@ -1086,26 +1423,52 @@
       </div>\
     </div>\
     <div class="toolbar-group" role="group" aria-label="Zoom">\
-      <button id="zoom-out" type="button" class="ui-button icon-only" title="Zoom out" aria-label="Zoom out" @click="zoomOut">\
+      <button id="zoom-out" type="button" class="ui-button icon-only" title="Zoom out (−)" aria-label="Zoom out" @click="zoomOut">\
         <wp-icon name="minus"></wp-icon><span class="ui-button-label">Zoom out</span></button>\
       <span id="zoom" aria-live="polite">{{ zoom }}%</span>\
-      <button id="zoom-in" type="button" class="ui-button icon-only" title="Zoom in" aria-label="Zoom in" @click="zoomIn">\
+      <button id="zoom-in" type="button" class="ui-button icon-only" title="Zoom in (+)" aria-label="Zoom in" @click="zoomIn">\
         <wp-icon name="plus"></wp-icon><span class="ui-button-label">Zoom in</span></button>\
-      <button id="fit" type="button" class="ui-button icon-only" title="Fit the chart to the pane" aria-label="Fit" @click="fit">\
+      <button id="fit" type="button" class="ui-button icon-only" title="Fit the chart to the pane (0)" aria-label="Fit" @click="fit">\
         <wp-icon name="fit"></wp-icon><span class="ui-button-label">Fit</span></button>\
     </div>\
-    <div class="toolbar-group" role="group" aria-label="Run controls">\
-      <button id="toolbar-run" type="button" class="ui-button icon-only primary" :disabled="runDisabled" :title="startTitle"\
-        :aria-label="startLabel" @click="start"><wp-icon :name="run ? \'restart\' : \'play\'"></wp-icon>\
-        <span class="ui-button-label">{{ run ? \'Restart\' : \'Run\' }}</span></button>\
-      <button id="toolbar-stop" type="button" class="ui-button icon-only" :disabled="!run" :title="stopTitle" aria-label="Stop chart"\
-        @click="stop"><wp-icon name="stop"></wp-icon><span class="ui-button-label">Stop</span></button>\
-    </div>\
   </div>\
-  <div id="chart" ref="host" class="chart-host" :class="{stale: stale, connect: connecting}"></div>\
-  <Teleport defer to="#side-inspector">\
+  <dialog ref="outline" class="wps-outline" aria-label="Search chart">\
+    <div><input ref="search" v-model="searchText" type="search" aria-label="Search chart items" placeholder="Find states, transitions or actions" @keydown.enter.prevent="locate(matches[0])">\
+      <button type="button" @click="$refs.outline.close()">Close</button></div>\
+    <p v-if="!matches.length">No matching chart items</p>\
+    <button v-for="item in matches" :key="item.key" type="button" @click="locate(item)">{{ item.label }}</button>\
+  </dialog>\
+  <div v-if="review" class="wps-review-strip" role="status">\
+    <strong>Reviewing step {{ review.step }} · {{ review.active.join(\', \') }}</strong>\
+    <span>{{ run.atFinal ? \'Final\' : \'Live\' }} · {{ runStatus.where }}</span>\
+    <button type="button" @click="returnLive">Return to live</button>\
+  </div>\
+  <div class="wps-chart-area">\
+    <div class="wps-chart-nav" ref="navigator" tabindex="0" role="listbox" aria-label="Statechart diagram" aria-keyshortcuts="/ I"\
+      aria-describedby="chart-key-help" :aria-activedescendant="chartIndex >= 0 ? \'chart-option-\' + chartIndex : null" @keydown="key">\
+      <div v-for="(item, i) in chartOptions" :key="item.key" :id="\'chart-option-\' + i" role="option"\
+        :aria-selected="String(item.key === selKey)">{{ optionName(item) }}</div>\
+    </div>\
+    <div id="chart-key-help">{{ chartHelp }}</div>\
+    <div id="chart" ref="host" class="chart-host" :class="{stale: stale, connect: connecting, following: following}"></div>\
+    <div v-if="run" id="chart-run-banner" class="wps-run-banner" role="status">\
+      <code>PID {{ run.pid }}</code> ·\
+      <template v-if="review">{{ review.label }} · Data values are live · </template>\
+      <template v-if="run.atFinal">Finished · <button type="button" @click="stop">Return to editing</button></template>\
+      <template v-else>{{ run.feedback || (review ? \'Live actor\' : \'\') || \'Select a transition to send an event\' }} · Diagram locked. Editing XML can end tracking. ·\
+        <button type="button" :disabled="!terminalReady" :aria-label="\'Halt chart \' + run.pid" @click="stop">Halt</button></template>\
+    </div>\
+    <Transition name="inspect" @before-leave="inspectorLeaving" @after-leave="inspectorLeft" @leave-cancelled="inspectorLeft">\
+    <section v-show="inspectorOpen" :inert="!inspectorOpen" ref="panel" id="chart-inspector" :class="{overlay: !run}" @keydown.esc.stop="closeInspector">\
+      <div class="inspect-handle" title="Drag to resize" @pointerdown="resizeInspector" @pointermove="resizeInspector" @lostpointercapture="revealAboveInspector"><span role="heading" aria-level="2">Inspector</span>\
+        <span ref="grip" class="inspect-grip" role="separator" aria-controls="inspector" aria-label="Resize Inspector" aria-orientation="horizontal" tabindex="0" title="Drag or use Up and Down to resize" @keydown="resizeInspectorKey"></span>\
+        <button type="button" aria-label="Close Inspector" @click="closeInspector">×</button></div>\
+    <p v-if="run" id="inspector-paused" class="wps-inspector-paused">Read-only ·\
+      <button type="button" :disabled="!run.atFinal && !terminalReady" @click="stop">{{ run.atFinal ? \'Return to editing\' : \'Halt to edit\' }}</button></p>\
     <div id="inspector" ref="inspector" class="wps-inspector" role="region" aria-label="Inspector"></div>\
-  </Teleport>\
+    </section>\
+    </Transition>\
+  </div>\
 </div>'
   };
 }(typeof window !== 'undefined' ? window : this));

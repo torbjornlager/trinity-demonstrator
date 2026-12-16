@@ -154,7 +154,7 @@ async function main() {
   }));
   assert.deepEqual([first.local, first.globe, first.brand, first.pane, first.spokes, first.pill],
     [true, 'none', 'Local Prolog Web', 'Network', 0, 'local hub · live']);
-  assert.deepEqual(first.nodes, ['n0 · hub, up, RELATION, localhost:' + HOME]);
+  assert.deepEqual(first.nodes, ['localhost:' + HOME + ' n0 · hub, up, RELATION']);
   assert.match(first.empty, /^No other nodes yet/);
   assert.equal(first.snippet, '"discovery_hubs": ["' + home + '"]');
   row('the hub page on a local hub: a network with the hub alone, in place of the globe');
@@ -249,9 +249,9 @@ async function launcher(context, errors) {
   const netLabel = key => page.evaluate(k => { const g = document.querySelector('#network .net-node[data-key="' + k + '"]'); return g ? g.getAttribute('aria-label') : ''; }, key);
   await page.waitForFunction(() => /^running$/.test((document.querySelector('.ln-row[data-name="alpha"] .ln-state') || {}).textContent || ''),
     null, {timeout: 60000});
-  await page.waitForFunction(() => /^alpha, up, ISOTOPE/.test((document.querySelector('#network .net-node[data-key="node:alpha"]') || {getAttribute() { return ''; }}).getAttribute('aria-label')),
+  await page.waitForFunction(() => /^localhost:\d+ alpha, up, ISOTOPE/.test((document.querySelector('#network .net-node[data-key="node:alpha"]') || {getAttribute() { return ''; }}).getAttribute('aria-label')),
     null, {timeout: 30000});
-  assert.match(await netLabel('node:alpha'), /^alpha, up, ISOTOPE, localhost:3098$|^alpha, up, ISOTOPE, localhost:\d+$/);
+  assert.match(await netLabel('node:alpha'), /^localhost:\d+ alpha, up, ISOTOPE$/);
   assert.equal(await page.locator('#network .net-spoke').count(), 2);
   row('a node started from the panel registers under its name and appears in the network');
 
@@ -288,7 +288,7 @@ async function launcher(context, errors) {
   assert.equal(hubStatus, 'down');
   assert.ok(seconds < 3, 'down after ' + seconds + ' s');
   // The page asks the hub every 10 seconds.
-  await page.waitForFunction(() => /^alpha, down/.test((document.querySelector('#network .net-node[data-key="node:alpha"]') || {getAttribute() { return ''; }}).getAttribute('aria-label')),
+  await page.waitForFunction(() => /^localhost:\d+ alpha, down/.test((document.querySelector('#network .net-node[data-key="node:alpha"]') || {getAttribute() { return ''; }}).getAttribute('aria-label')),
     null, {timeout: 25000});
   await page.waitForFunction(() => /^exited$/.test((document.querySelector('.ln-row[data-name="alpha"] .ln-state') || {}).textContent || ''), null, {timeout: 15000});
   assert.match(await page.textContent('.ln-row[data-name="alpha"] .ln-detail'), /signal 9/);
@@ -296,7 +296,7 @@ async function launcher(context, errors) {
 
   // Start brings it back.
   await page.click('.ln-row[data-name="alpha"] [data-ln-act="start"]');
-  await page.waitForFunction(() => /^alpha, up/.test((document.querySelector('#network .net-node[data-key="node:alpha"]') || {getAttribute() { return ''; }}).getAttribute('aria-label')),
+  await page.waitForFunction(() => /^localhost:\d+ alpha, up/.test((document.querySelector('#network .net-node[data-key="node:alpha"]') || {getAttribute() { return ''; }}).getAttribute('aria-label')),
     null, {timeout: 60000});
   assert.equal(await state('alpha'), 'running');
   await page.click('.ln-row[data-name="alpha"] [data-ln-act="log"]');
@@ -377,7 +377,7 @@ async function description(page, token) {
     document.querySelector('.ln-row.planned[data-name="beta"]'));
   assert.equal(fs.readFileSync(file, 'utf8'), withBeta);
   await page.click('#ln-apply-now');
-  await page.waitForFunction(() => /^beta, up/.test((document.querySelector('#network .net-node[data-key="node:beta"]') || {getAttribute() { return ''; }}).getAttribute('aria-label')) &&
+  await page.waitForFunction(() => /^localhost:\d+ beta, up/.test((document.querySelector('#network .net-node[data-key="node:beta"]') || {getAttribute() { return ''; }}).getAttribute('aria-label')) &&
     !document.querySelector('#network .net-node.planned') && document.getElementById('launch-pending').hidden, null, {timeout: 60000});
   row('a node added to the description is dashed in the network until Apply starts it');
 
@@ -482,7 +482,7 @@ async function traffic(context, errors, page) {
   await page.waitForFunction(() => /Apply would restart alpha/.test(document.getElementById('ln-desc-result').textContent) &&
     /described differently/.test((document.querySelector('.ln-row[data-name="alpha"] .ln-note') || {}).textContent || ''));
   await page.click('#ln-apply-now');
-  await page.waitForFunction(() => /^alpha, up, ACTOR/.test((document.querySelector('#network .net-node[data-key="node:alpha"]') || {getAttribute() { return ''; }}).getAttribute('aria-label')) &&
+  await page.waitForFunction(() => /^localhost:\d+ alpha, up, ACTOR/.test((document.querySelector('#network .net-node[data-key="node:alpha"]') || {getAttribute() { return ''; }}).getAttribute('aria-label')) &&
     document.getElementById('launch-pending').hidden, null, {timeout: 60000});
   row('Apply restarts a node whose options changed in the description');
 
@@ -571,12 +571,13 @@ async function studioTour(context, errors) {
   studio.on('pageerror', e => errors.push(String(e)));
   await studio.goto(home + '/studio');
   await ready(studio);
-  await studio.click('#start-tour');
+  await studio.click('#studio-help');
+  await studio.click('#tour-actors');
   await studio.waitForSelector('#tour-demo-shell[open] iframe');
   const frame = await (await studio.$('#tour-demo-shell iframe')).contentFrame();
   await frame.waitForSelector('#studio-tour[open]', {timeout: 90000});
-  assert.equal(await frame.textContent('#tour-count'), 'Step 1 of 23');
-  for (let i = 1; i < 11; i++) {
+  assert.equal(await frame.textContent('#tour-count'), 'Step 1 of 8');
+  for (let i = 1; i < 8; i++) {
     await frame.waitForFunction(() => !document.querySelector('#tour-next').disabled, null, {timeout: 60000});
     await frame.click('#tour-next');
   }
@@ -620,8 +621,8 @@ async function studioNetwork(context, errors, token) {
   row('a node\'s card says what the hub knows of it, and inserts its address at the terminal\'s cursor');
 
   // The pane still holds the document an earlier check edited: discarding it is asked first.
-  studio.once('dialog', d => d.accept());
   await studio.click('#network-shared');
+  await studio.click('#confirm-action');
   await studio.waitForFunction(() => /shared_db_alpha\.pl/.test(document.querySelector('#shared-tab').textContent), null, {timeout: 20000});
   assert.match(await studio.evaluate(() => document.querySelector('.wps-shared-host .CodeMirror').CodeMirror.getValue()), /human\(/);
   row('the card opens the node\'s shared database in the shared database pane');
@@ -768,6 +769,10 @@ async function studioNetwork(context, errors, token) {
   // the writer, so its output starts at its own lifeline, and it gets the page's acknowledgement.
   assert.deepEqual([await shows('#network-seq-nodes'), await shows('#network-seq-actors'), await shows('#network-seq-io')], ['true', 'false', 'true']);
   await studio.click('#network-seq-actors');
+  assert.equal(await studio.isVisible('#network-profile'), false);
+  await studio.click('#network-find-title');
+  assert.equal(await studio.isVisible('#network-profile'), true);
+  await studio.click('#network-find-title');
   assert.equal(await studio.evaluate(() => localStorage.getItem('wps.networkSeqMode')), 'actors');
   const onGamma = new RegExp('^a:\\d+@' + gamma.replace(/[.:/]/g, '\\$&') + '$');
   await studio.waitForFunction(re => [...document.querySelectorAll('.lws-msg[data-kind="browser_io_request"]')]
@@ -785,15 +790,17 @@ async function studioNetwork(context, errors, token) {
   await studio.waitForFunction(() => !document.querySelector('.lws-msg') && !document.querySelector('.lws-empty').hidden, null, {timeout: 5000});
   row('the traffic as a sequence diagram: a lifeline per node, an arrow per message, in order');
 
-  // Slice 7: the node menu says each node's port and profile, and leads to the network.
+  // Slice 7: the node menu says each node's port and profile; the network is the Network tab's alone.
   await studio.click('#tab-logger');
   await studio.click('#node-menu');
   const menu = await studio.innerText('#node-menu-list');
   assert.match(menu, new RegExp('alpha\\s+:' + (OTHER + 1) + ' · ACTOR'));
   assert.ok(await studio.$('#node-menu-new-node') && await studio.$('#node-menu-launch-db'), 'the launcher\'s items, with the token');
-  await studio.click('#node-menu-network');
+  assert.equal(await studio.$('#node-menu-network'), null, 'no second way to the Network tab');
+  await studio.keyboard.press('Escape');
+  await studio.click('#tab-network');
   await studio.waitForSelector('#side-network-panel', {state: 'visible', timeout: 10000});
-  row('the node menu shows each local node\'s port and profile, and opens the Network tab');
+  row('the node menu shows each local node\'s port and profile; the Network tab shows the network');
 
   // alpha's own Studio has the tab too; its asking the hub is discovery, not traffic.
   const after = (await (await fetch(home + '/local-web/traffic?after=0')).json()).last;
@@ -859,7 +866,7 @@ async function firstStart(context, errors) {
   await page.goto(home + '/discovery-hub');
   await page.waitForFunction(() => ['alpha', 'beta'].every(n => {
     const g = document.querySelector('#network .net-node[data-key="node:' + n + '"]');
-    return g && /^\w+, up, ACTOR/.test(g.getAttribute('aria-label')) && !g.classList.contains('planned');
+    return g && /^localhost:\d+ \w+, up, ACTOR/.test(g.getAttribute('aria-label')) && !g.classList.contains('planned');
   }), null, {timeout: 60000});
   row('a first start describes two ACTOR nodes, alpha and beta, starts them, and opens no browser without a terminal');
   await page.close();

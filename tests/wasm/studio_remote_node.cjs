@@ -1,5 +1,5 @@
 'use strict';
-// Web Prolog Studio on a remote node: choosing the node (web/vendor/studio/js/node.js),
+// Trinity Studio on a remote node: choosing the node (web/vendor/studio/js/node.js),
 // reading its announcement with the demonstrator's log lines, the labels the
 // page shows, and the terminal running the toplevel loop on an ACTOR session
 // over a fake WebSocket, an ISOTOPE or ISOBASE session over a fake fetch, or
@@ -158,7 +158,7 @@ async function main() {
     'powered by [[!u;;;;https://www.swi-prolog.org/]SWI-Prolog].\n');
   assert.equal(pane.state, 'query');
   assert.equal(sockets.length, 0, 'the toplevel is spawned for the first query');
-  assert.equal(pane.restartTitle, 'Start a new session on the node');
+  assert.match(pane.restartTitle, /New session: .*forgetting this session's bindings/);
   interpreter('spawn(worker, P), p(X).');
   await tick(); await tick();
   const ws = sockets[0];
@@ -202,6 +202,13 @@ async function main() {
   assert.ok(logged.some(e => e[0] === 'trace' && e[1] === '12: In: [idle]' && e[2] === 'statechart'));
   assert.ok(logged.some(e => e[0] === 'transport' && e[2] === 'ws' && e[3] === 'request' && /"command": "toplevel_call"/.test(e[1])));
   assert.ok(logged.some(e => e[0] === 'session' && e[1] === 'ACTOR socket connected.'));
+  interpreter('read(X).');
+  await tick();
+  ws.close(); ws.onclose();
+  await tick();
+  assert.equal(pane.state, 'disconnected');
+  assert.match(echoed.at(-1)[0], /Connection lost.*Reconnect.*outcome is unknown/);
+  assert.deepEqual(plain(pane.toplevel.bindings), {});
   component.beforeUnmount.call(pane);
   assert.equal(ws.readyState, 3, 'the socket is closed with the terminal');
 
@@ -213,7 +220,7 @@ async function main() {
   for (const [name, method] of Object.entries(component.methods)) other[name] = method.bind(other);
   component.mounted.call(other);
   assert.match(echoed[0][0], /the \[\[b;;\]ISOBASE\] profile on node \[\[b;;\]N1,\]/);
-  assert.equal(echoed[1][0], '% This node announces ISOBASE. Web Prolog Studio cannot run queries on it yet; the demonstrator runs this node.');
+  assert.equal(echoed[1][0], '% This node announces ISOBASE. Trinity Studio cannot run queries on it yet; the demonstrator runs this node.');
   assert.equal(other.state, 'unsupported');
   assert.equal(other.toplevel, undefined);
   other.next(); other.stop(); other.abort(); other.restart();
@@ -481,7 +488,7 @@ async function main() {
   nm.admin = true;
   assert.equal(nm.adminLink, 'https://n2.elfenbenstornet.se/admin', 'for an admin, on the configured node');
   nm.links = studioNode.links({kind: 'remote', selfUrl: 'https://n3.elfenbenstornet.se'}, served, client.nodeInfo, 'http://localhost:3053');
-  assert.deepEqual([nm.adminLink, nm.sessionControls], ['http://localhost:3053/admin', false]);
+  assert.deepEqual([nm.adminLink, nm.sessionControls], ['http://localhost:3053/admin', true]);
   NodeMenu.beforeUnmount.call(nm);
   assert.deepEqual(Object.keys(listeners), []);
   delete context.document;
@@ -501,7 +508,7 @@ async function main() {
   onEvent({type: 'prompt', data: '|:'});
   assert.deepEqual(lines, ['ab', 'c', '', 'd']);
 
-  console.log('Web Prolog Studio remote node: choice, announcement, labels, node menu, admin probe, profiles, ' +
+  console.log('Trinity Studio remote node: choice, announcement, labels, node menu, admin probe, profiles, ' +
     'disconnect and the terminal on ACTOR, ISOTOPE and ISOBASE nodes check out');
 }
 

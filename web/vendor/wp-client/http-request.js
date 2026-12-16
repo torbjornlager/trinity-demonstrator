@@ -31,6 +31,7 @@
     var headers = { Accept: "application/json" };
     var fetchOptions = { method: method, headers: headers, credentials: host.credentials };
 
+    if (requestOptions.signal) fetchOptions.signal = requestOptions.signal;
     if (method === "GET" && params) {
       url += "?" + new URLSearchParams(params).toString();
     } else if (jsonBody !== undefined) {

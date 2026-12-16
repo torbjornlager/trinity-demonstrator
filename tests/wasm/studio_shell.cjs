@@ -51,7 +51,8 @@ assert.ok(html.indexOf('wp-studio.css') > Math.max(...listed.map(name => html.in
 
 // Scripts load after what they use.
 const order = name => {
-  const index = html.indexOf('src="/vendor/' + name + '"');
+  const src = assets.find(asset => asset.split(/[?#]/)[0] === '/vendor/' + name);
+  const index = html.indexOf('src="' + src + '"');
   assert.ok(index > 0, name + ' is loaded');
   return index;
 };
@@ -108,15 +109,25 @@ inline.forEach(code => new vm.Script(code));
 // Components load with the page's Vue build and register on WPStudio.
 // SXML Studio's model and diagram need a few DOM classes when they load.
 const canvas = {getContext: () => ({font: '', measureText: text => ({width: String(text).length * 6})})};
+// Vue uses a scratch div to decode template text and attributes containing &.
+function scratchDiv() {
+  return {set innerHTML(html) {
+    const attr = html.match(/^<div foo="(.*)">$/s);
+    const value = (attr ? attr[1] : html).replaceAll('&quot;', '"')
+      .replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&amp;', '&');
+    this.textContent = value;
+    this.children = [{getAttribute: () => value}];
+  }};
+}
 const context = {console, URL, XMLSerializer: class {}, DOMParser: class {},
-  document: {createElement: () => canvas}};
+  document: {createElement: tag => tag === 'div' ? scratchDiv() : canvas}};
 context.window = context;
 vm.createContext(context);
 vm.runInContext(fs.readFileSync(path.join(root, 'web/vendor/vue.global.prod.js'), 'utf8') + ';window.Vue = Vue;', context);
 const studioScripts = [...html.matchAll(/<script src="(\/vendor\/studio\/js\/[^"]+)"><\/script>/g)].map(m => m[1]);
 assert.ok(studioScripts.filter(script => script.includes('/components/')).length >= 9);
 for (const script of studioScripts) {
-  vm.runInContext(fs.readFileSync(path.join(root, 'web', script), 'utf8'), context, {filename: script});
+  vm.runInContext(fs.readFileSync(path.join(root, 'web', script.split(/[?#]/)[0]), 'utf8'), context, {filename: script});
 }
 const components = context.WPStudio.components;
 const kebab = name => name.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();

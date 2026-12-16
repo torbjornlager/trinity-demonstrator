@@ -1,4 +1,4 @@
-/* Web Prolog Studio welcome dialog, in SXML Studio's welcome style. */
+/* Trinity Studio welcome dialog, in SXML Studio's welcome style. */
 (function(root) {
   'use strict';
   root.WPStudio = root.WPStudio || {components: {}};
@@ -6,10 +6,10 @@
     name: 'WpWelcome',
     props: {
       open: {type: Boolean, required: true},
-      dismissed: {type: Boolean, required: true},
       brandSrc: {type: String, required: true}
     },
-    emits: ['close', 'set-dismissed', 'tour'],
+    // Each exit marks the welcome seen. Settings can show it again.
+    emits: ['close', 'statecharts', 'prolog', 'tour'],
     watch: {
       open: function(value) { this.sync(value); }
     },
@@ -23,17 +23,21 @@
       }
     },
     template: '\
-<dialog id="studio-welcome" ref="dialog" aria-labelledby="welcome-title" aria-describedby="welcome-description" @close="$emit(\'close\')">\
+<dialog id="studio-welcome" ref="dialog" @keydown.enter.prevent.stop="$event.target.click()" aria-labelledby="welcome-title" aria-describedby="welcome-description" @close="$emit(\'close\')">\
   <div class="welcome-content">\
-    <div class="welcome-brand"><img :src="brandSrc" alt="" width="70" height="70"><h1 id="welcome-title">Web Prolog Studio</h1></div>\
-    <p id="welcome-description">Write Web Prolog programs and run them on the browser node or on remote nodes, with a terminal, examples and a protocol logger.</p>\
+    <div class="welcome-brand"><img :src="brandSrc" alt="" width="70" height="70"><h1 id="welcome-title">Trinity Studio</h1></div>\
+    <p id="welcome-description">Write Web Prolog programs and SXML statecharts, and run them on the browser node or on remote nodes.</p>\
     <hr class="welcome-divider">\
-    <p>New here? Start with a guided tour of the editor, the Runner and the terminal, using a working example.</p>\
-    <div class="welcome-actions"><button id="welcome-tour" type="button" class="primary" autofocus @click="$emit(\'tour\')">Take the tour</button>\
-      <button id="welcome-start" type="button" @click="$emit(\'close\')">Start using</button></div>\
-    <p class="welcome-later">You can always open the tour from the top of the page.</p>\
-    <label class="welcome-preference"><input id="welcome-skip" type="checkbox" :checked="dismissed"\
-      @change="$emit(\'set-dismissed\', $event.target.checked)">Don’t show this again</label>\
+    <p>Where would you like to begin?</p>\
+    <div class="welcome-actions wps-welcome-doors">\
+      <button id="welcome-start" type="button" @click="$emit(\'prolog\')"><strong>Try Web Prolog</strong>\
+        <span>Open Queens and find a solution in the Terminal</span></button>\
+      <button id="welcome-statecharts" type="button" @click="$emit(\'statecharts\')"><strong>Learn statecharts</strong>\
+        <span>Open Pause and resume and try the play event</span></button>\
+    </div>\
+    <div class="welcome-actions"><button id="welcome-tour" type="button" class="primary" @click="$emit(\'tour\')">Choose a guided tour</button>\
+      <button id="welcome-edit" type="button" autofocus @click="$emit(\'close\')">Start using</button></div>\
+    <p class="welcome-later">Find tours and guides in Help. Reopen this screen in Settings.</p>\
   </div>\
 </dialog>'
   };

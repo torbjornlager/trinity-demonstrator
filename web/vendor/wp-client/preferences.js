@@ -29,27 +29,17 @@
   // Web Prolog Studio's diagram: spacing (0 to 100 per cent, in steps of
   // 5) and SXML Studio's advanced layout settings, which the diagram checks.
   var DIAGRAM_KEY = "wps.diagram.v1";
-  // The terminal's settings in Studio: whether a program's request for input
-  // is answered in a dialog (as in SXML Studio) as well as at the terminal.
-  var TERMINAL_KEY = "wps.terminal.v1";
-  var TERMINAL_DEFAULTS = Object.freeze({inputDialog: true});
   var THEMES = ["system", "light", "dark"];
   var FONT_WEIGHTS = [300, 400, 500, 600, 700];
-  // The terminal shares the editor pane, where SXML Studio has its diagram:
-  // the editor alone (source), both (split) or the terminal alone, side by
-  // side (beside) or stacked (below), at a remembered share of the pane for
-  // each arrangement. Logger and settings are the side panel's tabs, in Web
-  // Prolog mode the Runner too (shown first), and in
-  // SXML mode (mode "statechart") the terminal, where the diagram has taken
-  // its place in the editor pane.
-  var SIDE_TABS = ["runner", "inspector", "terminal", "logger", "settings"];
+  // Legacy Runner and Terminal tabs fall back to the default for the current mode.
+  var SIDE_TABS = ["auto", "network", "logger", "settings"];
   var MODES = ["prolog", "statechart"];
-  var VIEWS = ["source", "split", "terminal"];
+  var VIEWS = ["auto", "source", "split", "diagram"];
   var SPLITS = ["beside", "below"];
   var UI_DEFAULTS = Object.freeze({fontSize: 100, fontWeight: 500});
-  var LAYOUT_DEFAULTS = Object.freeze({examplesVisible: true, rightWidth: 320, sideTab: "runner",
-    view: "split", split: "beside", sourceWidth: 50, sourceHeight: 50, sharedVisible: false, sharedWidth: 30,
-    mode: "prolog"});
+  var LAYOUT_DEFAULTS = Object.freeze({rightWidth: 320, sideTab: "auto",
+    terminalWidth: 40, chartTerminalWidth: 25, sourceWidth: 38, sourceHeight: 50, sharedVisible: false, sharedWidth: 30,
+    mode: "prolog", chartView: "auto", chartSplit: "beside"});
 
   function isLoopbackHost(host) {
     return host === "localhost" || host === "127.0.0.1" || host === "::1" || host === "[::1]";
@@ -107,14 +97,17 @@
     return systemDark ? "dark" : "light";
   }
 
-  // As the demonstrator's normalizeCodeColoringValue for Web Prolog code.
+  // The demonstrator's key and values for Web Prolog code, which it reads
+  // as its normalizeCodeColoringValue does; but in Studio colouring is on
+  // unless turned off ("none"), where the demonstrator has it off unless
+  // turned on.
   function normalizeCodeColoring(value) {
-    return value === "prolog" ? "prolog" : "none";
+    return value === "none" ? "none" : "prolog";
   }
 
-  // As the demonstrator's normalizeCodeColoringValue for SXML code.
+  // The same for SXML code.
   function normalizeSxmlColoring(value) {
-    return value === "xml" ? "xml" : "none";
+    return value === "none" ? "none" : "xml";
   }
 
   function normalizeUi(value) {
@@ -126,22 +119,34 @@
     };
   }
 
+  // Reserve enough room for both editors and a legible chart on first use.
+  // An explicit choice always takes precedence, including after resizing.
+  function editorView(view, width) {
+    return view === "auto" ? (width >= 1500 ? "split" : "diagram") : view;
+  }
+
   function normalizeLayout(value) {
     value = value || {};
+    // The preview saved its stacked default even when the user had never
+    // selected an arrangement. Migrate that preset, keeping resized layouts.
+    var oldDefault = value.chartTerminalWidth === undefined && value.chartView === "split" &&
+      value.chartSplit === "below" && value.sourceHeight === 50 && value.sourceWidth === 50;
+    if (oldDefault) value = Object.assign({}, value, {chartView: LAYOUT_DEFAULTS.chartView,
+      chartSplit: LAYOUT_DEFAULTS.chartSplit, sourceWidth: LAYOUT_DEFAULTS.sourceWidth});
     return {
-      examplesVisible: typeof value.examplesVisible === "boolean"
-        ? value.examplesVisible : LAYOUT_DEFAULTS.examplesVisible,
       rightWidth: typeof value.rightWidth === "number" && isFinite(value.rightWidth) &&
         value.rightWidth >= 280 && value.rightWidth <= 4000
         ? Math.round(value.rightWidth) : LAYOUT_DEFAULTS.rightWidth,
       sideTab: SIDE_TABS.indexOf(value.sideTab) >= 0 ? value.sideTab : LAYOUT_DEFAULTS.sideTab,
-      view: VIEWS.indexOf(value.view) >= 0 ? value.view : LAYOUT_DEFAULTS.view,
-      split: SPLITS.indexOf(value.split) >= 0 ? value.split : LAYOUT_DEFAULTS.split,
+      terminalWidth: terminalShare(value.terminalWidth, LAYOUT_DEFAULTS.terminalWidth),
+      chartTerminalWidth: terminalShare(value.chartTerminalWidth, LAYOUT_DEFAULTS.chartTerminalWidth),
       sourceWidth: share(value.sourceWidth, LAYOUT_DEFAULTS.sourceWidth),
       sourceHeight: share(value.sourceHeight, LAYOUT_DEFAULTS.sourceHeight),
       sharedVisible: typeof value.sharedVisible === "boolean" ? value.sharedVisible : LAYOUT_DEFAULTS.sharedVisible,
       sharedWidth: share(value.sharedWidth, LAYOUT_DEFAULTS.sharedWidth),
-      mode: MODES.indexOf(value.mode) >= 0 ? value.mode : LAYOUT_DEFAULTS.mode
+      mode: MODES.indexOf(value.mode) >= 0 ? value.mode : LAYOUT_DEFAULTS.mode,
+      chartView: value.chartView === "terminal" ? "diagram" : VIEWS.indexOf(value.chartView) >= 0 ? value.chartView : LAYOUT_DEFAULTS.chartView,
+      chartSplit: SPLITS.indexOf(value.chartSplit) >= 0 ? value.chartSplit : LAYOUT_DEFAULTS.chartSplit
     };
   }
 
@@ -158,9 +163,8 @@
     };
   }
 
-  function normalizeTerminal(value) {
-    value = value && typeof value === "object" ? value : {};
-    return {inputDialog: typeof value.inputDialog === "boolean" ? value.inputDialog : TERMINAL_DEFAULTS.inputDialog};
+  function terminalShare(value, fallback) {
+    return value >= 20 && value <= 70 ? share(value, fallback) : fallback;
   }
 
   function share(value, fallback) {
@@ -260,22 +264,28 @@
         writeJson(UI_KEY, next);
         return next;
       },
-      layout: function() { return normalizeLayout(readJson(LAYOUT_KEY)); },
+      layout: function() {
+        var saved = readJson(LAYOUT_KEY);
+        // Earlier versions stored the default widths even without a divider drag.
+        if (saved && (
+          (!saved.widthsVersion && saved.terminalWidth === 42 && saved.chartTerminalWidth === 27 && saved.sourceWidth === 36) ||
+          (saved.widthsVersion === 2 && saved.terminalWidth === 38 && saved.chartTerminalWidth === 24 && saved.sourceWidth === 39)
+        )) {
+          delete saved.terminalWidth;
+          delete saved.chartTerminalWidth;
+          delete saved.sourceWidth;
+        }
+        return normalizeLayout(saved);
+      },
       setLayout: function(value) {
         var next = normalizeLayout(value);
-        writeJson(LAYOUT_KEY, next);
+        writeJson(LAYOUT_KEY, Object.assign({widthsVersion: 3}, next));
         return next;
       },
       diagram: function() { return normalizeDiagram(readJson(DIAGRAM_KEY)); },
       setDiagram: function(value) {
         var next = normalizeDiagram(value);
         writeJson(DIAGRAM_KEY, next);
-        return next;
-      },
-      terminal: function() { return normalizeTerminal(readJson(TERMINAL_KEY)); },
-      setTerminal: function(value) {
-        var next = normalizeTerminal(value);
-        writeJson(TERMINAL_KEY, next);
         return next;
       },
       welcomeDismissed: function() { return env.storage.getItem(WELCOME_KEY) === "1"; },
@@ -286,7 +296,7 @@
       // Studio's own settings go back to their defaults. The colour mode and
       // code colouring are shared with the demonstrator and are left alone.
       resetStudio: function() {
-        [UI_KEY, LAYOUT_KEY, WELCOME_KEY, DIAGRAM_KEY, TERMINAL_KEY].forEach(function(key) { env.storage.removeItem(key); });
+        [UI_KEY, LAYOUT_KEY, WELCOME_KEY, DIAGRAM_KEY, "wps.terminal.v1"].forEach(function(key) { env.storage.removeItem(key); });
       }
     };
   }
@@ -318,8 +328,6 @@
     LAYOUT_KEY: LAYOUT_KEY,
     WELCOME_KEY: WELCOME_KEY,
     DIAGRAM_KEY: DIAGRAM_KEY,
-    TERMINAL_KEY: TERMINAL_KEY,
-    TERMINAL_DEFAULTS: TERMINAL_DEFAULTS,
     normalizeDiagram: normalizeDiagram,
     THEMES: THEMES,
     FONT_WEIGHTS: FONT_WEIGHTS,
@@ -333,6 +341,7 @@
     normalizeCodeColoring: normalizeCodeColoring,
     normalizeSxmlColoring: normalizeSxmlColoring,
     normalizeUi: normalizeUi,
+    editorView: editorView,
     normalizeLayout: normalizeLayout,
     create: create,
     apply: apply

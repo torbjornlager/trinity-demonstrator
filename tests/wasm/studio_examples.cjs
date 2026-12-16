@@ -1,5 +1,5 @@
 'use strict';
-// Web Prolog Studio examples panel and opening examples in the editor, with
+// Trinity Studio Open menu and opening examples in the editor, with
 // a fake fetch serving an index built from this repository's examples, as the
 // static build does. Phase 4 of docs/EDITOR_UI_PLAN.md.
 //   node tests/wasm/studio_examples.cjs
@@ -40,36 +40,33 @@ async function main() {
   // On a node: the index comes from /examples_index; the tutorials are left out for now.
   let requested;
   let context = load({isStatic: false}, url => { requested = url; return ok(index); });
-  let panel = instance(context.WPStudio.components.WpExamplesPanel);
-  await panel.load();
+  const {actors, statecharts} = await context.WPStudio.loadExamples();
   assert.equal(requested, '/examples_index');
-  assert.equal(panel.loading, false);
-  const [prolog, sxml] = panel.groups;
-  assert.equal(prolog.title, 'Web Prolog code');
-  assert.ok(prolog.examples.some(e => e.name === '01 queens.pl'));
-  assert.ok(!prolog.examples.some(e => e.name === '21 model-actor.pl'), 'experimental examples stay hidden');
-  assert.ok(sxml.examples.some(e => e.name === '02 spaghetti.xml'));
-  assert.ok(!sxml.examples.some(e => e.name === '15 spawn-server.xml'));
-  assert.equal(panel.tutorials, undefined);
-  assert.equal(panel.title(prolog.examples[0]), 'Open 01 queens.pl in the editor');
-  // Only the mode's examples are listed, without their extensions.
-  panel.mode = 'prolog';
-  assert.deepEqual(Array.from(panel.shown, g => g.title), ['Web Prolog code']);
-  panel.mode = 'statechart';
-  assert.deepEqual(Array.from(panel.shown, g => g.title), ['SXML code']);
-  assert.deepEqual([panel.label(prolog.examples[0]), panel.label(sxml.examples[1])], ['01 queens', '02 spaghetti']);
+  assert.ok(actors.some(e => e.name === '01 queens.pl'));
+  assert.ok(!actors.some(e => e.name === '21 model-actor.pl'));
+  assert.ok(statecharts.some(e => e.name === '02 spaghetti.xml'));
+  assert.ok(!statecharts.some(e => e.name === '15 spawn-server.xml'));
+  // Every example offered by Open has a guide entry and a runnable menu.
+  const programs = require(path.join(root, 'web/vendor/wp-client/program-examples.js'));
+  const guide = fs.readFileSync(path.join(root, 'docs/STUDIO_EXAMPLES.md'), 'utf8');
+  for (const example of [...actors, ...statecharts]) {
+    assert.ok(guide.includes('(..' + example.url + ')'), example.name);
+    const source = fs.readFileSync(path.join(root, decodeURIComponent(example.url)), 'utf8');
+    const chart = example.kind === 'statechart';
+    const items = chart ? programs.chartQueries(source) : programs.queries(source);
+    assert.ok(items.length, example.name);
+    if (chart) assert.match(items[0].query, /^statechart_spawn\(/, example.name);
+  }
 
-  // In the static build: the index file comes from the asset base.
+  const menu = instance(context.WPStudio.components.WpEditorPane, {examples: {prolog: actors, statechart: statecharts}});
+  assert.equal(menu.exampleLabel(menu.modeExamples()[0]), '01 queens');
+  menu.mode = 'statechart';
+  assert.equal(menu.exampleLabel(menu.modeExamples()[1]), '02 spaghetti');
   context = load({isStatic: true, asset: p => '/release/' + p}, url => { requested = url; return ok(index); });
-  panel = instance(context.WPStudio.components.WpExamplesPanel);
-  await panel.load();
+  await context.WPStudio.loadExamples();
   assert.equal(requested, '/release/examples_index.json');
-
-  // A failed index is reported, and Retry loads it again.
   context = load({isStatic: false}, () => Promise.resolve({ok: false, status: 404, statusText: 'Not Found'}));
-  panel = instance(context.WPStudio.components.WpExamplesPanel);
-  await panel.load();
-  assert.equal(panel.error, 'Could not load the examples: 404 Not Found');
+  await assert.rejects(context.WPStudio.loadExamples(), /404 Not Found/);
 
   // Opening an example replaces the document, after confirmation if it has changes.
   const queens = fs.readFileSync(path.join(root, 'examples/actors/01 queens.pl'), 'utf8');
@@ -80,7 +77,7 @@ async function main() {
   context.localStorage = {getItem: () => null, setItem() {}};
   context.setTimeout = () => 0; context.clearTimeout = () => {};
   let answer = false;
-  context.confirm = () => answer;
+  context.WPStudio.confirmAction = () => answer;
   const cm = {value: '', mode: null, overlays: 0,
     getValue() { return this.value; }, setValue(v) { this.value = v; }, clearHistory() {}, focus() {},
     setOption(k, v) { if (k === 'mode') this.mode = v; }, addOverlay() { this.overlays++; }, removeOverlay() { this.overlays = 0; }};

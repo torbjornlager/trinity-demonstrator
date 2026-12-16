@@ -233,11 +233,11 @@
       var r = p.r, name = 'browser node', h = host(r.url), W = 30 * s, H = 20 * s, m = 6 * s;
       return '<g class="net-node browser' + (r.quiet ? ' quiet' : '') + (sel ? ' sel' : '') + '" data-key="' + esc(p.key) +
         '" transform="translate(' + p.x.toFixed(1) + ',' + p.y.toFixed(1) + ')" style="--c:var(--link)" tabindex="0" role="button" aria-label="' +
-        esc(name + ', ' + (r.quiet ? 'quiet' : 'talking') + ', in a Studio tab from ' + h) + '">' +
+        esc('WASM ' + name + ', ' + (r.quiet ? 'quiet' : 'talking') + ', in a Studio tab from ' + h) + '">' +
         '<rect class="halo" x="' + num(-W - m) + '" y="' + num(-H - m) + '" width="' + num(2 * (W + m)) + '" height="' + num(2 * (H + m)) + '" rx="' + num(9 * s) + '"/>' +
         '<rect class="body" x="' + num(-W) + '" y="' + num(-H) + '" width="' + num(2 * W) + '" height="' + num(2 * H) + '" rx="' + num(6 * s) + '"/>' +
         '<rect class="bar" x="' + num(-W) + '" y="' + num(-H) + '" width="' + num(2 * W) + '" height="' + num(9 * s) + '" rx="' + num(3 * s) + '"/>' +
-        '<text class="prof" y="' + num(9 * s) + '" style="font-size:' + num(Math.max(7, 10 * s)) + 'px">' + 'WASM' + '</text>' +
+        '<text class="prof" y="' + num(9 * s) + '" style="font-size:' + num(Math.max(7, 10 * s)) + 'px">' + 'WASM' + '</text> ' +
         '<text class="name" y="' + num(H + 16) + '" style="font-size:' + num(Math.max(11, 13 * s)) + 'px">' + esc(name) + '</text></g>';
     }
 
@@ -276,9 +276,9 @@
         var name = q.hub ? q.r.id + ' · hub' : q.r.id;
         out += '<g class="net-node' + (q.hub ? ' hub' : '') + (lk ? ' ' + lk : '') + (q.key === selected ? ' sel' : '') + '" data-key="' +
           esc(q.key) + '" transform="translate(' + q.x.toFixed(1) + ',' + q.y.toFixed(1) + ')" style="--c:var(' + st.v +
-          ')" tabindex="0" role="button" aria-label="' + esc(name + ', ' + st.label + (prof ? ', ' + prof : '') + (h ? ', ' + h : '')) + '">' +
+          ')" tabindex="0" role="button" aria-label="' + esc((h && h.endsWith(':' + pt) ? h : pt || '?') + ' ' + name + ', ' + st.label + (prof ? ', ' + prof : '')) + '">' +
           '<circle class="halo" r="' + num(R + 6 * s) + '"/><circle class="body" r="' + num(R) + '"/>' +
-          '<text class="port" y="' + num(4 * s) + '" style="font-size:' + num(Math.max(8, 12 * s)) + 'px">' + esc(pt || '?') + '</text>' +
+          '<text class="port" y="' + num(4 * s) + '" style="font-size:' + num(Math.max(8, 12 * s)) + 'px">' + esc(pt || '?') + '</text> ' +
           '<text class="name" y="' + num(R + 17) + '" style="font-size:' + num(Math.max(11, 13 * s)) + 'px">' + esc(name) + '</text></g>';
       });
       if (hub && p.pts.filter(function(q) { return !q.browser; }).length === 1) {

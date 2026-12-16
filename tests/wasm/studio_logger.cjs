@@ -79,8 +79,8 @@ nodeOptions.onEvent({type: 'statechart_trace', data: 'configuration([idle])'});
 nodeOptions.onEvent({type: 'statechart_trace', data: 'microstep(a,b)'});
 assert.deepEqual(plain(recorded.map(e => [e[0], e[2], e[3] || null])), [
   ['transport', 'wasm-worker', 'response'], ['transport', 'wasm-worker', 'request'], ['info', 'swi-wasm', null],
-  ['transport', 'wasm-worker', 'response'], ['transport', 'wasm-worker', 'response'], ['trace', 'statechart', null]]);
-assert.equal(recorded[5][1], 'swi-wasm: In: [idle]', 'traces in the demonstrator wording');
+  ['transport', 'wasm-worker', 'response'], ['transport', 'wasm-worker', 'response'], ['info', 'output', null], ['trace', 'statechart', null]]);
+assert.equal(recorded[6][1], 'swi-wasm: In: [idle]', 'traces in the demonstrator wording');
 assert.equal(events.length, 8, 'every event still reaches the terminal');
 
 const logger = context.WPStudio.components.WpLogger;

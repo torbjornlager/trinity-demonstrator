@@ -65,6 +65,29 @@
     return "a term";
   }
 
+  // A list of one-character atoms, as a code-less node may write a message
+  // made with atom_chars/2: [s,x,m,l,'_',e,r,r,o,r,' ',...]. The characters
+  // joined, or null for any other text.
+  function charListText(text) {
+    var value = String(text).trim();
+    var item = /\s*(?:'((?:[^'\\]|\\.|'')?)'|([^,\]'\s]))\s*(,|\])/y;
+    var out = "";
+    var match;
+    if (value.length < 3 || value[0] !== "[" || value[value.length - 1] !== "]") return null;
+    item.lastIndex = 1;
+    while ((match = item.exec(value))) {
+      var c = match[1] !== undefined ? match[1] : match[2];
+      if (c === "''") c = "'";
+      else if (c.length === 2 && c[0] === "\\") {
+        c = ({n: "\n", t: "\t", "\\": "\\", "'": "'"})[c[1]] || c[1];
+      }
+      if (c.length !== 1) return null;
+      out += c;
+      if (match[3] === "]") return item.lastIndex === value.length ? out : null;
+    }
+    return null;
+  }
+
   function humanizePrologErrorTerm(text) {
     var value = stripRuntimeErrorScaffolding(text);
     var args = unwrapPrologCompound(value, "exception");
@@ -80,6 +103,8 @@
       var startupMessage = args[0];
       if (/^"(?:[^"\\]|\\.)*"$/.test(startupMessage)) {
         try { startupMessage = JSON.parse(startupMessage); } catch (_error) {}
+      } else if (charListText(startupMessage) !== null) {
+        startupMessage = charListText(startupMessage);
       }
       startupMessage = String(startupMessage)
         .replace(/^Error:\s*/, "")

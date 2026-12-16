@@ -10,12 +10,12 @@ const tour = require('../../web/vendor/studio/js/tour.js');
 const storage = require('../../web/vendor/studio/js/tour-storage.js');
 const root = path.join(__dirname, '../..');
 
-// Twenty-two steps, ten of them SXML Studio's for SXML mode, the Network step only on a
-// local Prolog Web; every icon is one Studio has.
-assert.equal(tour.stepsFor({localWeb: false}).length, 22);
-assert.equal(tour.stepsFor({localWeb: true}).length, 23);
-assert.equal(tour.steps.filter(step => step.mode === 'statechart').length, 10);
-assert.ok(tour.stepsFor({localWeb: true}).some(step => step.side === 'network'));
+// Each lesson has a separate starting point. Only the local actor tour has Network.
+assert.equal(tour.stepsFor({path: 'prolog'}).length, 5);
+assert.equal(tour.stepsFor({path: 'actors'}).length, 7);
+assert.equal(tour.stepsFor({path: 'actors', localWeb: true}).at(-1).side, 'network');
+assert.equal(tour.stepsFor({path: 'charts'}).length, 7);
+assert.equal(tour.stepsFor({path: 'unknown'})[0].program, '01');
 const icons = fs.readFileSync(path.join(root, 'web/vendor/studio/js/components/icons.js'), 'utf8');
 for (const step of tour.steps) {
   assert.ok(step.title && step.text, 'a step has a title and a text');
@@ -23,10 +23,8 @@ for (const step of tour.steps) {
     if (part.icon) assert.match(icons, new RegExp("(^|\\s|')" + part.icon + "'?:"), step.title + ': icon ' + part.icon);
   }
 }
-assert.equal(tour.steps.filter(step => step.run).length, 1);
-assert.equal(tour.steps.filter(step => step.chart).length, 1);
-assert.deepEqual(tour.steps.filter(step => step.select || step.menu || step.sendEvent || step.stopChart).map(step => step.title),
-  ['Work directly in the diagram', 'Let the layout do the work', 'Inspect and edit a selection', 'Send events', 'Follow the trace', 'Stop the chart']);
+assert.deepEqual(tour.steps.filter(step => step.events).map(step => step.events),
+  [[], ['play'], ['play', 'pause'], ['play', 'pause', 'resume']]);
 assert.deepEqual(tour.parts('{play} Run it, {stop} stop.'), [{icon: 'play'}, {text: ' Run it, '}, {icon: 'stop'}, {text: ' stop.'}]);
 
 // The card: centred without a target, beside it when there is room, on screen always.

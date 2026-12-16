@@ -16,7 +16,7 @@
   'use strict';
 
   var SECTION_NAMES = {datamodel: 'Datamodel', onentry: 'Entry actions', onexit: 'Exit actions', children: 'Child states',
-    defer: 'Deferred events', spawn: 'Actors', description: 'Description', subchart: 'Subchart tools'};
+    defer: 'Deferred events', spawn: 'Actors', subchart: 'Subchart tools'};
   // Which sections the visitor has opened or closed, by name, for this page.
   var sectionState = new Map();
   // The transition fields shown before they have a value (guard, actions).
@@ -42,23 +42,6 @@
     return e;
   }
 
-  // Backtick code spans as code elements, so XML in descriptions stays literal.
-  function descriptionText(text) {
-    var parts = [];
-    var ticks = /`+/g;
-    var start = 0;
-    var opening;
-    var closing;
-    while ((opening = ticks.exec(text))) {
-      while ((closing = ticks.exec(text)) && closing[0] !== opening[0]) { /* the matching run */ }
-      if (!closing) { ticks.lastIndex = opening.index + opening[0].length; continue; }
-      parts.push(text.slice(start, opening.index), h('code', {}, text.slice(opening.index + opening[0].length, closing.index)));
-      start = ticks.lastIndex;
-    }
-    parts.push(text.slice(start));
-    return parts;
-  }
-
   function render(box, context) {
     var model = context.model;
     var entry = context.entry;
@@ -77,6 +60,7 @@
   }
 
   function controls(context) {
+    var fieldNumber = 0;
     function input(f, value, onchange, extra) {
       return h('input', Object.assign({'data-f': f, value: value == null ? '' : value, spellcheck: 'false', autocomplete: 'off',
         disabled: context.readOnly, onchange: function(ev) { onchange(ev.target.value.trim()); }}, extra || {}));
@@ -95,7 +79,8 @@
       return s;
     }
     function field(label, control, block) {
-      return h('div', {class: 'field' + (block ? ' block' : '')}, h('label', {}, label), control);
+      if (!control.id) control.id = 'inspector-field-' + (++fieldNumber);
+      return h('div', {class: 'field' + (block ? ' block' : '')}, h('label', {for: control.id}, label), control);
     }
     function addButton(title, onclick) {
       return h('button', {type: 'button', class: 'panel-add', title: title, 'aria-label': title, disabled: context.readOnly, onclick: onclick}, '+');
@@ -110,15 +95,15 @@
     // A collapsible section, as SXML Studio's chrome makes of its headings:
     // open where it has content, unless the visitor chose otherwise.
     function section(box, name, buttons, body, meaningful) {
-      var summary = h('summary', {}, SECTION_NAMES[name], buttons || []);
+      var summary = h('summary', {}, SECTION_NAMES[name]);
       var content = h('div', {class: 'ui-section-body'}, body);
       var details = h('details', {class: 'ui-section', 'data-section': name}, summary, content);
       details.open = sectionState.has(name) ? sectionState.get(name) : meaningful && name !== 'subchart';
       if (content.querySelector('.focus')) details.open = true;
-      summary.addEventListener('click', function(ev) {
-        if (!ev.target.closest('button')) root.setTimeout(function() { sectionState.set(name, details.open); }, 0);
+      summary.addEventListener('click', function() {
+        root.setTimeout(function() { sectionState.set(name, details.open); }, 0);
       });
-      box.append(details);
+      box.append(buttons ? h('div', {class: 'inspector-section'}, details, buttons) : details);
       return content;
     }
     return {input: input, area: area, selectBox: selectBox, field: field, addButton: addButton,
@@ -162,18 +147,20 @@
         else if (v && !/\s/.test(v)) SXML.renameState(model.doc, n.el, v);
       });
     }, {id: 'state-id', 'aria-label': isRoot ? 'Statechart ID' : 'State ID', placeholder: isRoot ? 'doc1' : 'State ID'});
-    box.append(h('div', {class: 'state-heading field'}, h('label', {for: 'state-id'}, 'ID'), id));
+    var heading = h('div', {class: 'inspector-fields'});
+    box.append(heading);
+    heading.append(h('div', {class: 'state-heading field'}, h('label', {for: 'state-id'}, 'ID'), id));
     if (!isRoot) {
-      box.append(c.field('Type', c.selectBox('kind', [['state', 'state'], ['parallel', 'parallel'], ['final', 'final'], ['history', 'history']], n.kind,
+      heading.append(c.field('Type', c.selectBox('kind', [['state', 'state'], ['parallel', 'parallel'], ['final', 'final'], ['history', 'history']], n.kind,
         function(v) { context.edit(function() { context.setSelected(SXML.retag(model.doc, n.el, v)); }); })));
       initial = initialStateField(n, context);
-      if (initial) box.append(initial);
+      if (initial) heading.append(initial);
     }
-    if (isRoot) box.append(c.field('Version', c.input('version', n.el.getAttribute('version'), function(v) { context.edit(function() { SXML.setAttr(n.el, 'version', v); }); })));
+    if (isRoot) heading.append(c.field('Version', c.input('version', n.el.getAttribute('version'), function(v) { context.edit(function() { SXML.setAttr(n.el, 'version', v); }); })));
     if ((isRoot || n.kind === 'state') && (kids.length || n.initial)) {
       options = kids.map(function(x) { return [x.id, x.id]; });
       if (!kids.some(function(x) { return x.id === n.initial; })) options.unshift([n.initial, n.initial ? n.initial + ' (missing)' : '(choose)']);
-      box.append(c.field('Initial', c.selectBox('initial', options, n.initial, function(v) { context.edit(function() { SXML.setAttr(n.el, 'initial', v); }); })));
+      heading.append(c.field('Initial', c.selectBox('initial', options, n.initial, function(v) { context.edit(function() { SXML.setAttr(n.el, 'initial', v); }); })));
     }
     if (n.kind === 'history') {
       box.append(c.field('History', c.selectBox('htype', [['shallow', 'shallow — immediate children'], ['deep', 'deep — full configuration']], n.htype,
@@ -186,11 +173,6 @@
       })));
       box.append(h('p', {class: 'hint'}, 'A transition to “' + n.id + '” restores what was active in “' + (n.parent.id || 'the root') +
         '” when it was last exited. The default target is used before any history exists.'));
-    }
-    if (isRoot && model.description) {
-      c.section(box, 'description', null, h('div', {class: 'chart-description'}, model.description.split(/\n\s*\n/).map(function(paragraph) {
-        return h('p', {}, descriptionText(paragraph.replace(/\s*\n\s*/g, ' ')));
-      })), true);
     }
     if (allow.indexOf('datamodel') >= 0) datamodelField(box, n, context, c);
     if (allow.indexOf('onentry') >= 0) actionField(box, n, n.onentry, 'onentry', context, c);
