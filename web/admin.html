@@ -823,6 +823,16 @@
       .doctor-hero-button.doctor-warn { background: var(--tblr-warning-lt, #fff5e6); color: var(--tblr-warning, #f59f00); border-color: var(--tblr-warning, #f59f00); }
       .doctor-hero-button.doctor-fail { background: var(--tblr-danger-lt, #fde8e8); color: var(--tblr-danger, #d63939); border-color: var(--tblr-danger, #d63939); }
 
+      #metricsGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 12px; }
+      .metric { padding: 12px; border: 1px solid var(--line); border-radius: 6px; font-size: 13px; }
+      .metric b { font-size: 21px; font-variant-numeric: tabular-nums; }
+      .metric small { margin-left: 10px; color: var(--muted); }
+      .metric svg { display: block; width: 100%; height: 45px; margin-top: 6px; color: #206bc4; fill: currentColor; }
+      .metric[data-metric^="trace_"] svg { color: #087c71; }
+      #metricsPanel .toolbar { flex-wrap: wrap; align-items: center; }
+      #metricsPanel input { width: auto; vertical-align: middle; }
+      #metricsPanel h3 { margin: 0 auto 0 0; }
+
       /* Runtime: each panel is a bordered card; buckets read as nested items */
       .runtime-panel {
         background: var(--tblr-bg-surface, #fff);
@@ -1172,6 +1182,16 @@
         <div class="toolbar">
           <button id="refreshRuntimeButton" class="button" type="button">Refresh Runtime</button>
         </div>
+        <section id="metricsPanel" class="runtime-panel" aria-labelledby="metricsTitle">
+          <div class="toolbar">
+            <h3 id="metricsTitle">Metrics</h3>
+            <label><input id="metricsAuto" type="checkbox" checked> Refresh metrics every 5 seconds</label>
+            <a href="/admin/metrics" target="_blank" rel="noopener">Raw metrics ↗</a>
+          </div>
+          <div class="note">Up to 15 minutes in this tab. Each graph runs from zero to its own peak. Memory, threads and tracing cover the entire process.</div>
+          <div id="metricsStatus" class="note">Waiting for the first sample…</div>
+          <div id="metricsGrid"></div>
+        </section>
         <div id="runtimeGrid" class="runtime-grid"></div>
       </section>
 
@@ -2198,6 +2218,123 @@
           });
         }
 
+        // Sample only the aggregate endpoint. Never refresh the operator's
+        // session list or replace reclaim controls while they are in use.
+        var metrics = (function() {
+          var fields = [
+            ["process_resident_bytes", "Resident memory"],
+            ["threads", "Prolog threads"],
+            ["requests_total", "Requests since start"],
+            ["errors_total", "Execution errors since start"],
+            ["active_sessions", "HTTP sessions"],
+            ["active_ws_connections", "WebSockets"],
+            ["active_ws_actors", "WebSocket actors"],
+            ["recent_errors", "Errors in retained log"],
+            ["trace_subscriptions", "Trace subscriptions"],
+            ["trace_actor_memberships", "Actor memberships"],
+            ["trace_forwarded", "Forwarding entries"],
+            ["trace_remote_children", "Remote children"]
+          ];
+          var grid = document.getElementById("metricsGrid");
+          var status = document.getElementById("metricsStatus");
+          var automatic = document.getElementById("metricsAuto");
+          var history = [], timer, controller, active = false;
+          var period = 5000, windowMs = 15 * 60000;
+
+          function parse(text) {
+            var values = Object.create(null);
+            text.split(/\r?\n/).forEach(function(line) {
+              var match = /^web_prolog_(\w+)\s+(\S+)$/.exec(line);
+              if (match && Number.isFinite(Number(match[2]))) values[match[1]] = Number(match[2]);
+            });
+            if (values.threads === undefined) throw new Error("Missing metrics");
+            return values;
+          }
+
+          function clock(time) {
+            return new Date(time).toLocaleTimeString();
+          }
+
+          function render() {
+            var first = history[0].time, last = history[history.length - 1];
+            var span = Math.max(last.time - first, period);
+            grid.innerHTML = fields.map(function(field, index) {
+              var key = field[0], peak = 0, path = "", previous, dots = "";
+              function format(value) {
+                if (value === undefined) return "—";
+                return key === "process_resident_bytes" ? (value / 1048576).toFixed(1) + " MiB" : value.toLocaleString();
+              }
+              history.forEach(function(row) { peak = Math.max(peak, row.values[key] || 0); });
+              history.forEach(function(row) {
+                var value = row.values[key];
+                if (value === undefined) { previous = null; return; }
+                var x = (3 + 194 * (row.time - first) / span).toFixed(2);
+                var y = (41 - 37 * value / (peak || 1)).toFixed(2);
+                var gap = !previous || row.time - previous > period * 2;
+                path += (gap ? "M" : "L") + x + " " + y;
+                if (gap || row === last) dots += '<circle cx="' + x + '" cy="' + y + '" r="2.5"/>';
+                previous = row.time;
+              });
+              var value = last.values[key];
+              return '<div class="metric" data-metric="' + key + '">' +
+                '<div>' + field[1] + '</div><b>' + format(value) + '</b>' +
+                '<small>' + (value === undefined ? "Unavailable" : "Peak " + format(peak)) + '</small>' +
+                '<svg viewBox="0 0 200 45" preserveAspectRatio="none" aria-hidden="true">' +
+                '<path d="M3 41H197" stroke="var(--line)"/><path d="' + path +
+                '" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/>' +
+                dots + '</svg></div>';
+            }).join("");
+            status.textContent = "Sampled " + clock(first) + " – " + clock(last.time) +
+              " · " + history.length + (history.length === 1 ? " sample" : " samples");
+          }
+
+          function refresh() {
+            clearTimeout(timer);
+            if (!active || document.hidden || controller) return;
+            var current = controller = new AbortController();
+            var timeout = setTimeout(function() { current.abort(); }, 10000);
+            fetch("/admin/metrics", {cache: "no-store", signal: current.signal}).then(function(response) {
+              if (!response.ok) throw Object.assign(new Error(), {status: response.status});
+              return response.text();
+            }).then(function(text) {
+              if (current !== controller) return;
+              var values = parse(text), time = Date.now(), last = history[history.length - 1];
+              if (last && (time < last.time || values.uptime_seconds < last.values.uptime_seconds)) history = [];
+              history.push({time: time, values: values});
+              while (history.length > 181 || time - history[0].time > windowMs) history.shift();
+              render();
+            }).catch(function(error) {
+              if (current !== controller) return;
+              if (error.status === 401 || error.status === 403) {
+                history = [];
+                grid.replaceChildren();
+                automatic.checked = false;
+                status.textContent = "Admin access required.";
+              } else {
+                status.textContent = "Metrics unavailable." + (history.length ?
+                  " Last sample at " + clock(history[history.length - 1].time) + "." : "");
+              }
+            }).finally(function() {
+              clearTimeout(timeout);
+              if (current !== controller) return;
+              controller = null;
+              if (active && automatic.checked && !document.hidden) timer = setTimeout(refresh, period);
+            });
+          }
+
+          function sync() {
+            clearTimeout(timer);
+            if (active && automatic.checked && !document.hidden) refresh();
+            else if (controller) { controller.abort(); controller = null; }
+          }
+          automatic.addEventListener("change", sync);
+          document.addEventListener("visibilitychange", sync);
+          return {
+            show: function(visible) { active = visible; sync(); },
+            refresh: refresh
+          };
+        })();
+
         function loadRuntime() {
           return requestJson("/admin/runtime", { method: "GET" }).then(function(json) {
             runtimeState = normalizeRuntime(json);
@@ -2704,6 +2841,7 @@
             return;
           }
           busy.runtime = true;
+          metrics.refresh();
           clearStatus();
           loadRuntime().then(function() {
             setStatus("success", "Runtime snapshot refreshed.");
@@ -2753,6 +2891,7 @@
             links[j].classList.toggle("is-active", active);
             links[j].setAttribute("aria-selected", active ? "true" : "false");
           }
+          metrics.show(name === "runtime");
           if (window.history && window.history.replaceState) {
             window.history.replaceState(null, "", "#" + name);
           }
