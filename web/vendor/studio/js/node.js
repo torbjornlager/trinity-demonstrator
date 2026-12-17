@@ -76,6 +76,7 @@
     var info = getJson(host, fetchJson, '/node_info').then(function(json) {
       var id, execution;
       state.available = true;
+      state.sessionActorEvents = !!json && json.session_actor_events === true;
       state.statechartInspection = !!json && json.statechart_inspection === true;
       if (json && typeof json.self_url === 'string') state.selfUrl = json.self_url;
       if (json && typeof json.profile === 'string') {
@@ -126,6 +127,7 @@
     transport = nodeInfo.effectiveTransportProfile(state.profile);
     return {
       browser: false,
+      sessionActorEvents: state.sessionActorEvents === true,
       statechartInspection: state.statechartInspection === true,
       label: label,
       address: String(address || '').replace(/\/$/, ''),

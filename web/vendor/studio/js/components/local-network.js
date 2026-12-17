@@ -2,7 +2,8 @@
    §11.6, slice 6; §11.10).
 
    Public pages read the N0 register only while the panel is open. They do
-   not subscribe to traffic, and draw only this tab's terminal protocol or browser actors.
+   not subscribe to hub traffic. They draw this tab’s terminal protocol,
+   its opted-in native session actors or its browser actors.
 
    On a page whose node belongs to a local Prolog Web (TrinityHost.localWebHub),
    the Network tab lists the local hub's nodes, each with its port, name,
@@ -117,6 +118,7 @@
       local: {type: Boolean, default: false},
       visible: {type: Boolean, default: false},
       admin: {type: Boolean, default: false},   // opened with the launcher's admin token
+      sessionActors: {type: Boolean, default: false},
       browserNode: {type: Boolean, default: false}   // this Studio runs on the browser node, whichever node served it
     },
     // insert: text for the terminal's cursor. open-shared: {label, url, credentials} for the
@@ -204,8 +206,16 @@
       },
       seqMode: function(v) {
         this.findOpen = v !== 'actors';
-        try { root.localStorage.setItem('wps.networkSeqMode', v); } catch (e) {}
+        if (this.local) {
+          try { root.localStorage.setItem('wps.networkSeqMode', v); } catch (e) {}
+        }
         if (this.seq) this.seq.mode(v);
+      },
+      sessionActors: function(enabled) {
+        if (!enabled && !this.local && !this.browserNode) {
+          this.clearSequence();
+          this.seqMode = 'nodes';
+        }
       },
       // The browser node's actors are this page's: they are drawn while the Studio runs on it.
       browserNode: function(browser) {
@@ -222,6 +232,7 @@
       if (Seq) {
         this.seq = root.Vue.markRaw(Seq.create({
           box: this.$refs.stage,
+          separateActors: !this.local,
           findPid: function(pid) { self.$emit('find-pid', pid); },
           label: function(ep) { return self.endpointLabel(ep); },
           empty: function() { return self.seqMode === 'actors' ? 'Run a goal such as ping_pong. from the ping-pong example to see actor messages.' : self.local ? 'No node traffic.' : 'Run a query in the terminal to see requests and replies from this tab.'; },
@@ -248,6 +259,22 @@
       if (this.seq) this.seq.stop();
     },
     methods: {
+      recordActor: function(address, event) {
+        if (!this.seq || !this.sessionActors || !address) return;
+        if (!event) { this.clearSequence(); return; }
+        var node = origin(address), kind = event.kind, text = event.text;
+        if (!/^[0-9]+$/.test(event.from) || !/^[0-9]+$/.test(event.to)) return;
+        var item = {t: Date.now(), layer: 'actor', kind: kind, from: node, to: node,
+          fromActor: event.from + '@' + node, toActor: event.to + '@' + node, what: text};
+        if (kind === 'spawn' || kind === 'registered') item.name = text;
+        if (kind === 'spawn' || kind === 'down' || kind === 'exit') item.what = kind + '(' + text + ')';
+        if (!this.actorRoot || this.actorRoot !== event.session) {
+          this.actorRoot = event.session;
+          this.seq.add([{t: item.t, layer: 'actor', kind: 'registered', name: 'toplevel',
+            from: node, to: node, fromActor: event.session + '@' + node}]);
+        }
+        this.seq.add([item]);
+      },
       // Only protocol labels go to the diagram. Never retain query text,
       // source, credentials, answers or prompt input in sequence history.
       recordTransport: function(address, scope, direction, message) {
@@ -437,7 +464,7 @@
         if (!this.local && !this.browserNode) return {main: r ? r.id.toUpperCase() : ep, sub: 'node'};
         return {main: pt ? ':' + pt : ep, sub: r ? (r.id === 'n0' ? 'hub' : r.id) : ''};
       },
-      clearSequence: function() { if (this.seq) this.seq.clear(); },
+      clearSequence: function() { this.actorRoot = null; if (this.seq) this.seq.clear(); },
       seqShows: function(group) { return this.seqHidden.indexOf(group) < 0; },
       toggleSeqGroup: function(group) {
         this.seqHidden = this.seqShows(group) ? this.seqHidden.concat([group]) :
@@ -491,17 +518,17 @@
   <p class="wps-network-result" :class="{\'wps-network-bad\': bad}" aria-live="polite" v-if="result">{{ result }}</p>\
   </template>\
   <div class="wps-network-viewbar" role="group" aria-label="Messages">\
-    <b class="wps-network-messages">{{ local ? \'Messages\' : browserNode ? \'Browser messages\' : \'Terminal messages · this tab\' }}</b>\
-    <span v-if="local" class="wps-network-show">\
+    <b class="wps-network-messages">{{ local ? \'Messages\' : browserNode ? \'Browser messages\' : sessionActors ? \'This session\' : \'Terminal messages · this tab\' }}</b>\
+    <span v-if="local || sessionActors" class="wps-network-show">\
     \
     <span class="wps-network-views" role="group" aria-label="Lifelines">\
       <button type="button" id="network-seq-nodes" :aria-pressed="seqMode === \'nodes\' ? \'true\' : \'false\'" @click="seqMode = \'nodes\'"\
         title="A lifeline for each node and browser page, with what crosses between them">Nodes</button>\
       <button type="button" id="network-seq-actors" :aria-pressed="seqMode === \'actors\' ? \'true\' : \'false\'" @click="seqMode = \'actors\'"\
-        title="A lifeline for each actor, from its spawn to its exit, with the messages between actors, on one node or across nodes">Actors</button>\
+        :title="local ? \'Actor messages on one node or across nodes\' : \'Messages between actors in this terminal session only\'">Actors</button>\
     </span>\
     \
-    <span class="wps-network-views" role="group" aria-label="Show">\
+    <span v-if="local" class="wps-network-views" role="group" aria-label="Show">\
       <button type="button" id="network-seq-handshake" :aria-pressed="seqShows(\'handshake\') ? \'true\' : \'false\'" @click="toggleSeqGroup(\'handshake\')"\
         title="Show or hide the handshake a browser node makes with each node it first talks to (transport_hello, transport_welcome)">Handshake</button>\
       <button type="button" id="network-seq-io" :aria-pressed="seqShows(\'io\') ? \'true\' : \'false\'" @click="toggleSeqGroup(\'io\')"\

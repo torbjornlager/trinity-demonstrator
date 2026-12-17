@@ -150,7 +150,7 @@
       <template #terminal>
           <wp-terminal ref="terminal" :chart-pid="chartPid" :earlier-program="earlierProgram" :blocked="chartRunBlocked"
             @chart-ended="chartEnded" @halt-chart="abortChart" :program="currentProgram" :chart="currentChart" :node="terminalNode" :shared-db="sharedDbRunning"
-            @load-problem="loadProblem" @status="terminalStatus" @state-text="terminalStateText = $event" @log="log" @choose-transport="chooseTransport" @unauthorized="unauthorized"
+            @load-problem="loadProblem" @status="terminalStatus" @state-text="terminalStateText = $event" @log="log" @session-event="sessionEvent" @choose-transport="chooseTransport" @unauthorized="unauthorized"
             @shared-db-applied="sharedDbApplied" @statechart-trace="statechartTrace">
             <template #actions>
               <wp-query-menu :key="mode" :continuing="terminalState === 'more'" :items="queryItems" :spawn-blocked="spawnBlocked"
@@ -201,6 +201,7 @@
       <div id="side-network-panel" class="side-view wps-side-network" role="tabpanel" aria-labelledby="tab-network"
         v-show="activeSideTab === 'network'">
         <wp-local-network @find-pid="findPid" ref="network" :hub="networkHub" :local="localWeb" :visible="networkVisible" :admin="launcherOn" :browser-node="onBrowserNode"
+          :session-actors="!!terminalNode && !localWeb && terminalNode.transport === 'actor' && !!terminalNode.sessionActorEvents"
           @insert="insertInTerminal" @open-shared="openSharedFrom" @query="runInTerminal" @message="editorMessage" @launched="refreshLocalNodes"></wp-local-network>
       </div>
       <div id="logger" class="side-view" role="tabpanel" aria-labelledby="tab-logger" v-show="activeSideTab === 'logger'">
@@ -790,6 +791,9 @@
         },
         showProblem: function(problem) {
           if (problem.key && this.$refs.diagram) this.$refs.diagram.show(problem.key);
+        },
+        sessionEvent: function(event) {
+          if (this.$refs.network && this.nodeDescription) this.$refs.network.recordActor(this.nodeDescription.address, event);
         },
         log: function(kind, message, scope, direction) {
           this.pendingChartLine = kind === "trace" ? {} : null;

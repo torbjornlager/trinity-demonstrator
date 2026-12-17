@@ -163,8 +163,8 @@ async function publicNetwork(page, sent, browserNode) {
   assert.match(await page.innerText('#network-card'), /SWI-Prolog 11.0.3[\s\S]*linda/);
   assert.equal(await page.getAttribute('.wps-network-link', 'href'), 'https://n3.elfenbenstornet.se/studio');
   assert.equal(await page.isVisible('.wps-network-stage'), true);
-  assert.match(await page.innerText('.wps-network-messages'), browserNode ? /Browser messages/ : /Terminal messages/);
-  assert.equal(await page.locator('#network-new-node,#network-shared,#network-seq-nodes,#network-run').count(), 0);
+  assert.match(await page.innerText('.wps-network-messages'), browserNode ? /Browser messages/ : /Terminal messages|This session/);
+  assert.equal(await page.locator('#network-new-node,#network-shared,#network-seq-handshake,#network-run').count(), 0);
   await node('n5').click();
   assert.equal(await page.locator('.wps-network-link').count(), 0);
   await node('other').click();

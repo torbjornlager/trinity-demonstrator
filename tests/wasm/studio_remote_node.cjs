@@ -61,18 +61,18 @@ async function main() {
 
   // The announcement, with the demonstrator's defaults and log lines.
   let fetch = fakeFetch({
-    '/node_info': [200, {self_url: 'https://n3.elfenbenstornet.se', profile: 'actor', statechart_inspection: true, auth: 'open', sandbox: 'blacklist',
+    '/node_info': [200, {self_url: 'https://n3.elfenbenstornet.se', profile: 'actor', session_actor_events: true, statechart_inspection: true, auth: 'open', sandbox: 'blacklist',
       principal_id: 'anon:visitor:abc', principal_execution: true}],
     '/version': [200, {swipl: '11.0.0'}]});
   let result = await studioNode.announce({host: served, nodeInfo: client.nodeInfo, fetch});
   assert.deepEqual(fetch.calls.map(c => [c[0], c[1].credentials, c[1].headers.Accept]),
     [['http://localhost:3053/node_info', 'same-origin', 'application/json'], ['http://localhost:3053/version', 'same-origin', 'application/json']]);
-  assert.deepEqual(plain(result.state), {kind: 'remote', available: true, statechartInspection: true, selfUrl: 'https://n3.elfenbenstornet.se', profile: 'actor',
+  assert.deepEqual(plain(result.state), {kind: 'remote', available: true, sessionActorEvents: true, statechartInspection: true, selfUrl: 'https://n3.elfenbenstornet.se', profile: 'actor',
     auth: 'open', sandbox: 'blacklist', principalId: 'anon:visitor:abc', principalExecution: true,
     versions: {swipl: '11.0.0', trealla: '', gprolog: ''}});
   assert.deepEqual(result.logs, [['ui', 'Principal: anonymous.', 'transport']]);
   let described = studioNode.describe(result.state, served, client.nodeInfo);
-  assert.deepEqual(plain(described), {browser: false, statechartInspection: true, label: 'N3', address: 'https://n3.elfenbenstornet.se', profile: 'actor', transport: 'actor',
+  assert.deepEqual(plain(described), {browser: false, sessionActorEvents: true, statechartInspection: true, label: 'N3', address: 'https://n3.elfenbenstornet.se', profile: 'actor', transport: 'actor',
     profileLabel: 'ACTOR', nodeProfileLabel: 'ACTOR', runtimeName: 'SWI-Prolog', runtimeUrl: 'https://www.swi-prolog.org/',
     runtimeVersion: '11.0.0', supported: true});
 

@@ -18,6 +18,7 @@
             describeError(event) -> text, connectError() -> text,
             traceText(data, pid) -> text, setTimeout, clearTimeout;
             optionally onTrace(data, pid) and onDisconnect() for an unexpected close
+            onActorEvent(frame) opts into local session events. null clears a retired session.
    events:  output {data, stdout, kind}, prompt {data}, session_replaced,
             actor_down {pid, reason} for another actor's abnormal exit */
 (function(root, factory) {
@@ -51,6 +52,11 @@
     var prompt = null;     // {pid, ref, data}
     var source = '';
     var disposed = false;
+
+    function forgetSession() {
+      if (pid !== null && options.onActorEvent) options.onActorEvent(null);
+      pid = null;
+    }
 
     function send(command) {
       if (ws && ws.readyState === OPEN) {
@@ -92,7 +98,7 @@
         ws = null;
         try { current.close(); } catch (error) { /* already closed */ }
       }
-      pid = null;
+      forgetSession();
       prompt = null;
       connectPromise = null;
     }
@@ -121,6 +127,10 @@
           } catch (error) {
             return;
           }
+          if (event.type === 'actor_event') {
+            if (options.onActorEvent && pid !== null && String(event.session) === String(pid)) options.onActorEvent(event);
+            return;
+          }
           log('transport', JSON.stringify(event, null, 2), 'ws', 'response');
           handle(event);
         };
@@ -134,7 +144,7 @@
           if (generation !== socketGeneration) return;
           log('session', 'ACTOR socket closed.', 'actor');
           ws = null;
-          pid = null;
+          forgetSession();
           prompt = null;
           connectPromise = null;
           // The demonstrator leaves these waiting; here they end with the socket.
@@ -161,6 +171,7 @@
         });
         spawn = current;
         var command = {command: 'toplevel_spawn', options: methods.toplevelSpawnOptionsText(source, true)};
+        if (options.onActorEvent) command.session_actor_events = true;
         if (options.statechartInspection) command.statechart_inspection = true;
         send(command);
         current.timer = setTimer(function() {
@@ -177,7 +188,7 @@
       if (!current || String(exitedPid) !== String(current.pid)) return false;
       if (current.timer) clearTimer(current.timer);
       retire = null;
-      pid = null;
+      forgetSession();
       prompt = null;
       onEvent({type: 'session_replaced'});
       current.resolve(true);
@@ -267,7 +278,7 @@
         if (event.pid === pid) {
           text = 'Toplevel exited: ' + (event.reason || 'terminated');
           log('down', text, 'actor');
-          pid = null;
+          forgetSession();
           prompt = null;
           settle({type: 'error', data: text});
         } else {

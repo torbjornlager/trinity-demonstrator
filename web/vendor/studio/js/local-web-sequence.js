@@ -445,6 +445,7 @@
         if (e.kind === 'exited' && quiet(e.fromActor)) return false;
         return true;
       }
+      if (o.separateActors) return false;
       return COVERED.indexOf(String(e.kind)) < 0 || !reporting[e.from];
     }
     // The lifeline an event's end is on: its actor's, unless that actor's node is folded or the
@@ -694,7 +695,7 @@
       // node or a quiet actor keeps is not, and is no message between actors.
       var inThisMode = events.filter(drawable).length, actors = events.some(function(e) { return e.layer === 'actor'; });
       emptyEl.hidden = cols.length > 0;
-      var emptyText = mode === 'actors' && !actors && events.length ?
+      var emptyText = mode === 'actors' && !actors && events.length && !o.separateActors ?
         'No actors to draw: these nodes do not report their actors\' events. Their swi-prolog-node publishes them from the version with node events on.' :
         inThisMode ? 'The ' + inThisMode + ' messages so far are all hidden.' :
         mode === 'actors' && actors ? 'No messages between actors yet.' :

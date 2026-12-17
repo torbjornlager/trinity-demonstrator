@@ -206,6 +206,28 @@ async function main() {
   h.session.dispose();
   assert.ok(ws.closed);
 
+  // Actor frames belong to this toplevel only. Keep them out of the logger.
+  const observed = [];
+  h = make({onActorEvent: event => observed.push(event)});
+  answer = h.session.query('true');
+  await tick();
+  ws = sockets.at(-1);
+  ws.open();
+  await tick();
+  assert.equal(ws.last.session_actor_events, true);
+  ws.reply({type: 'spawned', pid: 42});
+  await tick();
+  const own = {type: 'actor_event', session: '42', text: 'own'};
+  ws.reply({...own, session: '43', text: 'foreign'});
+  ws.reply(own);
+  assert.deepEqual(observed, [own]);
+  assert(!h.logs.some(entry => entry[1].includes('"actor_event"')));
+  ws.reply({type: 'success', pid: 42, data: []});
+  await answer;
+  h.session.dispose();
+  ws.reply(own);
+  assert.deepEqual(observed, [own, null]);
+
   // A socket that cannot connect.
   h = make({connectError: () => 'WebSocket connection failed. Sign in to the node in the other tab, then choose Reconnect.'});
   answer = h.session.query('true');

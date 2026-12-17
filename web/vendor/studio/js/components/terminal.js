@@ -112,12 +112,13 @@
   // A session on the page's remote ACTOR node, over its /ws WebSocket. Error
   // texts use the short detail, the demonstrator's default, until Settings
   // has the error detail setting.
-  function actorNodeSession(onEvent, log, auth, onTrace, inspection) {
+  function actorNodeSession(onEvent, log, auth, onTrace, inspection, onActorEvent) {
     var host = root.TrinityHost;
     var client = root.WPClient;
     return client.actorSession.create({
       url: host.websocket(),
       statechartInspection: inspection,
+      onActorEvent: onActorEvent,
       WebSocket: root.WebSocket,
       onDisconnect: function() { onEvent({type: 'disconnected'}); },
       onEvent: onEvent,
@@ -195,11 +196,12 @@
     });
   }
 
-  function sessionFactory(node, log, onUnauthorized, onTrace) {
+  function sessionFactory(node, log, onUnauthorized, onTrace, onActorEvent) {
     if (node.browser) return function(onEvent, sharedDb) { return browserNodeSession(onEvent, log, sharedDb, onTrace); };
     if (node.transport === 'isotope') return function(onEvent) { return isotopeNodeSession(onEvent, log, onUnauthorized, onTrace); };
     if (node.transport === 'stateless') return function() { return isobaseNodeSession(log, node.profile, onUnauthorized); };
-    return function(onEvent) { return actorNodeSession(onEvent, log, node.auth, onTrace, node.statechartInspection); };
+    return function(onEvent) { return actorNodeSession(onEvent, log, node.auth, onTrace, node.statechartInspection,
+        node.sessionActorEvents && !root.TrinityHost.localWebHub ? onActorEvent : null); };
   }
 
   var PROFILE_MODES = ['actor', 'isotope', 'stateless'];
@@ -230,7 +232,7 @@
     },
     // shared-db-applied: the shared database the browser node now runs (null: its own).
     // statechart-trace: {text, pid}, a chart's trace for the diagram.
-    emits: ['chart-ended', 'halt-chart', 'load-problem', 'status', 'state-text', 'log', 'choose-transport', 'unauthorized', 'shared-db-applied', 'statechart-trace'],
+    emits: ['session-event', 'chart-ended', 'halt-chart', 'load-problem', 'status', 'state-text', 'log', 'choose-transport', 'unauthorized', 'shared-db-applied', 'statechart-trace'],
     data: function() {
       return {recent: [], longRunning: false, draft: false, state: 'waiting', profileOpen: false};
     },
@@ -511,7 +513,8 @@
           chart: self.chart ? function() { return self.chart(); } : null,
           sharedDb: function() { return node.browser ? self.sharedDb : null; },
           createSession: sessionFactory(node, log, function() { self.$emit('unauthorized'); },
-            function(text, pid) { self.$emit('statechart-trace', {text: text, pid: pid === undefined || pid === null ? null : String(pid)}); }),
+            function(text, pid) { self.$emit('statechart-trace', {text: text, pid: pid === undefined || pid === null ? null : String(pid)}); },
+            function(event) { self.$emit('session-event', event); }),
           stateless: this.stateless,
           abortGraceMs: node.browser ? undefined : null,
           startError: node.browser ? undefined : function(message) { return message; },
