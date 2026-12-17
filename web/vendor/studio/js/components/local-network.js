@@ -74,7 +74,7 @@
 
   // What the sequence diagram's lifelines are, nodes or actors, as the reader last chose.
   function storedMode() {
-    try { return root.localStorage.getItem('wps.networkSeqMode') === 'actors' ? 'actors' : 'nodes'; } catch (e) { return 'nodes'; }
+    try { return root.localStorage.getItem('wps.networkSeqMode') === 'nodes' ? 'nodes' : 'actors'; } catch (e) { return 'actors'; }
   }
 
   function unq(s) {
@@ -129,8 +129,8 @@
       return {rows: [], launched: [], answered: false, offline: false, selectedKey: '', tick: 0,
         loading: false, busy: false, result: '', bad: false, log: '', logName: '',
         profile: '', status: '', provides: '', matches: null, matchError: false,
-        seqHidden: this.local ? storedHidden() : [], seqMode: this.local ? storedMode() : (this.browserNode ? 'actors' : 'nodes'),
-        findOpen: this.local ? storedMode() !== 'actors' : !this.browserNode};
+        seqHidden: this.local ? storedHidden() : [], seqMode: this.local ? storedMode() : (this.browserNode || this.sessionActors ? 'actors' : 'nodes'),
+        findOpen: this.local ? storedMode() !== 'actors' : !(this.browserNode || this.sessionActors)};
     },
     computed: {
       localAdmin: function() { return this.local && this.admin; },
@@ -212,7 +212,9 @@
         if (this.seq) this.seq.mode(v);
       },
       sessionActors: function(enabled) {
-        if (!enabled && !this.local && !this.browserNode) {
+        if (this.local || this.browserNode) return;
+        if (enabled) this.seqMode = 'actors';
+        else {
           this.clearSequence();
           this.seqMode = 'nodes';
         }
@@ -221,7 +223,7 @@
       browserNode: function(browser) {
         if (!this.local) {
           this.clearSequence();
-          this.seqMode = browser ? 'actors' : 'nodes';
+          this.seqMode = browser || this.sessionActors ? 'actors' : 'nodes';
         }
         this.listenActors();
       }
@@ -273,6 +275,7 @@
         }
         var from = event.from_node ? origin(event.from_node) : node;
         var to = event.to_node ? origin(event.to_node) : node;
+        if (kind === 'send' && root.LocalWebActorEvents) text = root.LocalWebActorEvents.short(text);
         var item = {t: time, layer: 'actor', kind: kind, from: from, to: to,
           fromActor: event.from + '@' + from, toActor: event.to + '@' + to, what: text};
         if (kind === 'spawn' || kind === 'registered') item.name = text;
@@ -286,6 +289,17 @@
       },
       // Only protocol labels go to the diagram. Never retain query text,
       // source, credentials, answers or prompt input in sequence history.
+      recordBrowserTransport: function(transport, direction) {
+        if (!this.seq || !this.browserNode || this.local) return;
+        var op = transport.operation, outgoing = direction === 'request';
+        if (!outgoing && direction !== 'response') return;
+        if (typeof op !== 'string' || !/^[a-z_]{1,48}$/.test(op)) return;
+        var worker = 'browser:' + root.location.origin;
+        var start = transport.origin ? worker : 'studio:' + root.location.origin;
+        var end = transport.origin ? origin(transport.origin) : worker;
+        this.seq.add([{t: Date.now(), kind: op, what: op,
+          from: outgoing ? start : end, to: outgoing ? end : start}]);
+      },
       recordTransport: function(address, scope, direction, message) {
         if (!this.seq || this.local || this.browserNode || !address) return;
         if (scope !== 'ws' && scope !== 'http' && scope !== 'isotope') return;
@@ -464,14 +478,17 @@
           });
         }, 250);
       },
-      // A lifeline's heading: the port, and the hub's name for the node; a browser node by its page's port.
+      // Public node names remain stable even when discovery is offline.
       endpointLabel: function(ep) {
-        if (!this.local && !this.browserNode && ep.indexOf('browser:') === 0) return {main: 'Studio', sub: 'this tab'};
+        if (ep.indexOf('studio:') === 0 || (!this.local && !this.browserNode && ep.indexOf('browser:') === 0)) return {main: 'Studio', sub: 'this tab'};
+        if (!this.local && ep.indexOf('browser:') === 0) return {main: 'SWI-WASM', sub: 'browser'};
+        var known = root.LocalWebActorEvents && root.LocalWebActorEvents.publicNode(ep);
+        if (known) return {main: known, sub: this.seqMode === 'actors' ? '' : 'node'};
         var pt = port(ep.replace(/^browser:/, ''));
         if (ep.indexOf('browser:') === 0) return {main: 'browser node', sub: pt ? 'page on :' + pt : ''};
         var r = this.rows.filter(function(r) { return r.url && origin(r.url) === ep; })[0];
-        if (!r && !this.local && !this.browserNode && /^https?:\/\/(localhost|127\.0\.0\.1):\d+$/.test(ep)) return {main: ':' + pt, sub: 'node'};
-        if (!this.local && !this.browserNode) return {main: r ? r.id.toUpperCase() : ep, sub: 'node'};
+        if (!r && !this.local && /^https?:\/\/(localhost|127\.0\.0\.1):\d+$/.test(ep)) return {main: ':' + pt, sub: 'node'};
+        if (!this.local) return {main: r ? r.id.toUpperCase() : ep, sub: 'node'};
         return {main: pt ? ':' + pt : ep, sub: r ? (r.id === 'n0' ? 'hub' : r.id) : ''};
       },
       clearSequence: function() { this.actorRoot = null; if (this.seq) this.seq.clear(); },
@@ -529,7 +546,7 @@
   </template>\
   <div class="wps-network-viewbar" role="group" aria-label="Messages">\
     <b class="wps-network-messages">{{ local ? \'Messages\' : browserNode ? \'Browser messages\' : sessionActors ? \'This session\' : \'Terminal messages · this tab\' }}</b>\
-    <span v-if="local || sessionActors" class="wps-network-show">\
+    <span v-if="local || browserNode || sessionActors" class="wps-network-show">\
     \
     <span class="wps-network-views" role="group" aria-label="Lifelines">\
       <button type="button" id="network-seq-nodes" :aria-pressed="seqMode === \'nodes\' ? \'true\' : \'false\'" @click="seqMode = \'nodes\'"\

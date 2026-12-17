@@ -19,7 +19,7 @@ const goal = [
   'writeln(ready)', 'flush_output',
   // Private fixture control on stdin only. Return counts, never keys.
   'repeat', 'read(stats)',
-  'findall(1,(node_session_events:member_of(_,_,_);node_session_events:home(_,_,_);' +
+  'findall(1,(node_session_events:member_of(_,_,_);node_session_events:self_spawn(_,_,_,_);node_session_events:home(_,_,_);' +
     'node_session_events:forwarded(_,_);node_session_events:remote_child(_,_,_)),Rows)',
   'length(Rows,N)', 'writeln(N)', 'flush_output', 'fail'
 ].join(',');
@@ -61,7 +61,7 @@ async function tab(context, home, peer, marker, errors) {
   await page.goto(home.origin + '/studio');
   await page.waitForFunction(() => /Ready/.test(document.querySelector('#terminal-state')?.textContent));
   await page.click('#tab-network');
-  await page.click('#network-seq-actors');
+  assert.equal(await page.getAttribute('#network-seq-actors','aria-pressed'),'true');
   async function query(text) {
     const start = frames.length;
     await page.evaluate(g => { jQuery('.wps-terminal-host').terminal().exec(g); }, text + '.');
@@ -101,6 +101,7 @@ async function browserMatches(context, a, b, source, errors) {
     await page.waitForFunction(() => /Ready/.test(document.querySelector('#terminal-state')?.textContent));
     await page.evaluate(text => document.querySelector('.source-pane .CodeMirror').CodeMirror.setValue(text), source);
     await page.click('#tab-network');
+    assert.equal(await page.getAttribute('#network-seq-actors','aria-pressed'),'true');
     await page.click('#terminal-queries');
     await page.locator('#query-menu [role=menuitem]').filter({hasText:'distributed_ping_pong.'}).waitFor();
     tabs.push({page,frames,requests});
@@ -145,6 +146,23 @@ async function browserMatches(context, a, b, source, errors) {
       for(let i=0;i<5;i++) await t.page.locator('#right-divider').press('Shift+ArrowLeft');
       await t.page.locator('.wps-network-stage').screenshot({path:process.env.BROWSER_MATCH_SCREENSHOT});
     }
+  }
+  for (const t of tabs) {
+    await t.page.click('#network-seq-nodes');
+    await t.page.waitForSelector('.lws-msg[data-kind="spawned"]');
+    const operations = await t.page.locator('.lws-msg title').allTextContents();
+    if (process.env.BROWSER_NODES_SCREENSHOT && t === tabs[0]) {
+      await t.page.locator('.wps-network-stage').screenshot({path:process.env.BROWSER_NODES_SCREENSHOT});
+    }
+    const headings = await t.page.locator('.lws-col .lws-name').allTextContents();
+    assert.equal(headings.length, 4);
+    assert(headings[0].includes('Studio') && headings[1].includes('SWI-WASM'));
+    assert(operations.includes('toplevel_call') && operations.includes('success'));
+    assert(operations.filter(x=>x==='spawn').length===2);
+    assert(!operations.some(x=>x.includes('ping(') || x.includes('trace') || x.includes(t.trace.secret)));
+    await t.page.click('#network-seq-actors');
+    await t.page.waitForFunction(()=>[...document.querySelectorAll('.lws-msg title')].some(l=>l.textContent==='pong(5)'));
+    assert.equal(await t.page.locator('.lws-msg[data-kind="send"]').count(), 11);
   }
   assert(tabs[0].trace.secret !== tabs[1].trace.secret);
   for(const [i,t] of tabs.entries()) {
@@ -302,6 +320,40 @@ async function main() {
       assert.deepEqual(arrows.filter(label => /^p(ing|ong)\(/.test(label)), labels);
     }
     console.log('PASS example 26 from the query menu in both directions');
+    // Explicit node(Home) still traverses the distribution socket.
+    // Ping on the peer sends its own PID to Pong on the home node.
+    const players = require('node:fs').readFileSync(path.join(__dirname,
+      '../../examples/actors/06 ping-pong.pl'), 'utf8').split('\nping_pong :-')[0];
+    for (const t of [tabs[1], tabs[3]]) {
+      const explicit = players + `
+ping_pong_remote :-
+    spawn(pong, P, [node('${t.home.url}'), src_predicates([pong/0]), monitor(true)]),
+    spawn(ping(4, P), Q, [node('${t.peer.url}'), src_predicates([ping/2]), monitor(true)]),
+    receive({down(P, _, true) -> true}),
+    receive({down(Q, _, true) -> true}).
+`;
+      await t.page.evaluate(text => document.querySelector('.source-pane .CodeMirror').CodeMirror.setValue(text), explicit);
+      const start = t.frames.length;
+      await t.query('ping_pong_remote');
+      const events = t.frames.slice(start).filter(e=>e.type === 'actor_event' && e.kind !== 'registered');
+      const root = events.find(e=>e.kind==='spawn').session;
+      const match = events.filter(e=>e.session===root);
+      assert.equal(match.filter(e=>e.kind==='spawn').length,2);
+      assert.equal(match.filter(e=>e.kind==='send').length,9);
+      assert.equal(match.filter(e=>e.kind==='exited').length,2);
+      assert.equal(match.filter(e=>e.kind==='down').length,2);
+      await t.page.waitForFunction(()=>document.querySelectorAll('.lws-msg[data-kind="down"]').length===2);
+      const arrows = await t.page.locator('.lws-msg title').allTextContents();
+      assert.equal(arrows.filter(x=>x==='ping(pid@:' + new URL(t.peer.url).port + ')').length,4);
+      if (process.env.SELF_MATCH_SCREENSHOT && t === tabs[1]) {
+        await t.page.setViewportSize({width:1600,height:1200});
+        for (let i=0;i<4;i++) await t.page.locator('#right-divider').press('Shift+ArrowLeft');
+        await t.page.locator('.wps-network-stage').screenshot({path:process.env.SELF_MATCH_SCREENSHOT});
+      }
+      assert.equal(arrows.filter(x=>x==='pong').length,4);
+      assert(arrows.includes('finished'));
+    }
+    console.log('PASS explicit self URL, both spawns, four rounds, finished and two down events');
     if (process.env.SWI_WASM_ROOT) await browserMatches(context, a, b, source, errors);
     await context.close();
     await until(async () => (await a.rows()) === 0 && (await b.rows()) === 0, 'trace cleanup');

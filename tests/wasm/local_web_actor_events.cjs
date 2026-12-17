@@ -83,3 +83,25 @@ assert.ok(unlistened);
 assert.equal(typeof E.listen({}, O, () => {}), 'function');
 assert.equal(typeof E.listen(undefined, O, () => {}), 'function');
 console.log('ok   listen adds what it maps, stops on request, and does nothing on an older swi-wasm-node');
+
+// Both views use the same public identity, even with no directory response.
+const sandbox = {URL, LocalWebActorEvents: E};
+require('node:vm').runInNewContext(require('node:fs').readFileSync(
+  path.join(__dirname, '../../web/vendor/studio/js/components/local-network.js'), 'utf8'), sandbox);
+const panel = sandbox.WPStudio.components.WpLocalNetwork;
+const n3 = 'https://n3.elfenbenstornet.se', n4 = 'https://n4.elfenbenstornet.se';
+for (const browserNode of [true, false]) {
+  const view = {browserNode, sessionActors: !browserNode, rows: [], seqMode: 'actors'};
+  assert.equal(panel.data.call(view).seqMode, 'actors');
+  assert.equal(panel.methods.endpointLabel.call(view, n3).main, 'N3');
+  assert.equal(panel.methods.endpointLabel.call(view, n4).main, 'N4');
+}
+assert.equal(panel.data.call({}).seqMode, 'nodes');
+const text = "ping(1234567890@'" + n4 + "')";
+assert.equal(E.short("ping(@(1234567890,'" + n4 + "'))"), 'ping(pid@N4)');
+assert.equal(only(ev('sent', {from:"1234567890@'"+n4+"'", pid:"9876543210@'"+n3+"'", message:text})).what, 'ping(pid@N4)');
+const items = [];
+panel.methods.recordActor.call({sessionActors:true,seq:{add:list=>items.push(...list)}}, n3,
+  {session:TOP,kind:'send',from:PING,to:PONG,from_node:n4,to_node:n3,text});
+assert.equal(items.at(-1).what, 'ping(pid@N4)');
+console.log('ok   native and browser node labels, message PIDs and default views');

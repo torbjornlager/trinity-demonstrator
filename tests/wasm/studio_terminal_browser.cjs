@@ -207,6 +207,10 @@ async function remoteNode(browser, number) {
     await run(page, 'X = diagram_probe.');
     await page.click('#tab-network');
     const stage = page.locator('.wps-network-stage');
+    if (await page.locator('#network-seq-nodes').count()) {
+      assert.equal(await page.getAttribute('#network-seq-actors', 'aria-pressed'), 'true');
+      await page.click('#network-seq-nodes');
+    }
     await stage.locator('.lws-msg.rep[data-kind="success"]').first().waitFor();
     assert.ok(await stage.locator('.lws-msg.req').count());
     assert.match(await stage.textContent(), /success/);

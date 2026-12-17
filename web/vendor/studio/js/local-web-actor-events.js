@@ -13,7 +13,7 @@
    The browser node is the endpoint 'browser:<page origin>', as the nodes
    report a page, and its actor Id is 'Id@browser:<page origin>', as a native
    actor is 'Id@<node origin>'. A pid in a label is shortened as the nodes
-   shorten it: pid@browser for the browser node's, pid@:Port for a node's. */
+   shorten it, using pid@browser, pid@N4 or a local port such as pid@:3097. */
 (function(root, factory) {
   var api = factory();
   if (typeof module === 'object' && module.exports) module.exports = api;
@@ -69,15 +69,23 @@
   }
 
   function originOf(url) { try { return new URL(url).origin; } catch (e) { return ''; } }
-  function portOf(url) { try { var u = new URL(url); return u.port || (u.protocol === 'https:' ? '443' : '80'); } catch (e) { return ''; } }
+  function publicNode(url) {
+    var m = /^https:\/\/(n\d+)\.elfenbenstornet\.se\/?$/i.exec(url);
+    return m ? m[1].toUpperCase() : '';
+  }
+  function pidLabel(url) {
+    try {
+      var u = new URL(url);
+      return 'pid@' + (publicNode(u.origin) || (/^(localhost|127\.0\.0\.1)$/.test(u.hostname) && u.port ? ':' + u.port : u.host));
+    } catch (e) { return 'pid'; }
+  }
 
-  // A label: pids shortened, cut at MAX_TEXT characters.
   function short(text) {
     var t = String(text)
       .replace(/@\(\s*(?:[1-9][0-9]*|main)\s*,\s*localhost\s*\)/g, 'pid@browser')
       .replace(/\b(?:[1-9][0-9]{9}|main)@localhost\b/g, 'pid@browser')
-      .replace(/@\(\s*[0-9]+\s*,\s*'([^']+)'\s*\)/g, function(_, url) { return 'pid@:' + portOf(url); })
-      .replace(/\b[0-9]+@'([^']+)'/g, function(_, url) { return 'pid@:' + portOf(url); });
+      .replace(/@\(\s*[0-9]+\s*,\s*'([^']+)'\s*\)/g, function(_, url) { return pidLabel(url); })
+      .replace(/\b[0-9]+@'([^']+)'/g, function(_, url) { return pidLabel(url); });
     return t.length > MAX_TEXT ? t.slice(0, MAX_TEXT - 1) + '…' : t;
   }
 
@@ -154,5 +162,5 @@
     });
   }
 
-  return {toDiagram: toDiagram, listen: listen, goalName: goalName, short: short};
+  return {publicNode: publicNode, toDiagram: toDiagram, listen: listen, goalName: goalName, short: short};
 }));

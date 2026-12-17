@@ -795,10 +795,12 @@
         sessionEvent: function(event) {
           if (this.$refs.network && this.nodeDescription) this.$refs.network.recordActor(this.nodeDescription.address, event);
         },
-        log: function(kind, message, scope, direction) {
+        log: function(kind, message, scope, direction, transport) {
           this.pendingChartLine = kind === "trace" ? {} : null;
           this.logStore.add(kind, message, scope, direction, this.pendingChartLine);
-          if (kind === "transport" && !this.localWeb && !this.onBrowserNode && this.$refs.network && this.nodeDescription) {
+          if (kind === "transport" && !this.localWeb && this.onBrowserNode && transport && this.$refs.network) {
+            this.$refs.network.recordBrowserTransport(transport, direction);
+          } else if (kind === "transport" && !this.localWeb && !this.onBrowserNode && this.$refs.network && this.nodeDescription) {
             this.$refs.network.recordTransport(this.nodeDescription.address, scope, direction, message);
           }
         },

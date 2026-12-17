@@ -56,7 +56,8 @@
     var record = log || function() {};
     var node;
     function traffic(message, direction) {
-      record('transport', client.logFormat.formatJavaScriptObject(message || {}), 'wasm-worker', direction);
+      record('transport', client.logFormat.formatJavaScriptObject(message || {}), 'wasm-worker', direction,
+        {operation: message && (direction === 'request' ? message.command : message.type)});
     }
     function display(text) {
       return client.pidFormat.formatDisplayText(text, true, root.WPStudio.toplevel.isLocalNode);
@@ -82,6 +83,9 @@
       onEvent(e);
     }
     node = root.SwiWasmNode.create(Object.assign({mode: 'worker', onEvent: event, statechartInspection: true,
+      onTransport: function(origin, direction, operation) {
+        record('transport', operation, 'wasm-ws', direction, {origin: origin, operation: operation});
+      },
       actorTracePair: ['https://n3.elfenbenstornet.se', 'https://n4.elfenbenstornet.se']}, assets || {},
       sharedUrl ? {sharedDatabaseUrl: sharedUrl} : {}));
     var unsubscribe = root.SwiWasmNode.listenActorEvents && root.SwiWasmNode.listenActorEvents(function(e) {
@@ -353,7 +357,7 @@
         }
       });
       this.term = root.Vue.markRaw(term);
-      this.log = function(kind, message, scope, direction) { self.$emit('log', kind, message, scope, direction); };
+      this.log = function(kind, message, scope, direction, transport) { self.$emit('log', kind, message, scope, direction, transport); };
       // Output is written in batches, as the demonstrator's queueTerminalOutput
       // and flushTerminalOutput do (every OUTPUT_FLUSH_MS, at most OUTPUT_BATCH
       // pieces), so that a burst of output does not block the page. Anything

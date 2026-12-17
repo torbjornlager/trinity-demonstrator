@@ -190,8 +190,10 @@
   }
   function seconds(ms) { return '+' + (ms < 10000 ? (ms / 1000).toFixed(2) : Math.round(ms / 1000)) + ' s'; }
 
-  // The browser nodes first, then the nodes by port.
+  // Studio, then browser workers, then the remote nodes by port.
   function columnOrder(a, b) {
+    var sa = a.indexOf('studio:') === 0, sb = b.indexOf('studio:') === 0;
+    if (sa !== sb) return sa ? -1 : 1;
     var ba = a.indexOf('browser:') === 0, bb = b.indexOf('browser:') === 0;
     if (ba !== bb) return ba ? -1 : 1;
     return portOf(a) - portOf(b) || (a < b ? -1 : a > b ? 1 : 0);
@@ -553,6 +555,7 @@
         return 'actor ' + (heads[a] || names[a] || actorId(ep)) + (goals[a] ? ', running ' + goals[a] : '') +
           ' (pid ' + actorId(ep) + ') on ' + actorNode(ep);
       }
+      if (ep.indexOf('studio:') === 0) return 'Studio at ' + ep.slice(7);
       return ep.indexOf('browser:') === 0 ? 'browser node at ' + ep.slice(8) : folded(ep) ? ep + ', its actors folded' : ep;
     }
     function nodeOf(key) { return actorKey(key) ? actorNode(key) : key; }

@@ -1,6 +1,10 @@
 # Studio session actor diagrams
 
-On a native ACTOR connection, Studio offers **Network → Nodes** for the terminal protocol and **Network → Actors** for the current toplevel and its local and trusted remote descendants. A session starts on the first query. Try this in the terminal.
+**Network → Actors** opens by default on SWI-WASM and native sessions with actor tracing. Switch to **Nodes** to see protocol operations from the same run. For SWI-WASM these include Studio’s exchanges with the browser worker and the worker coordinator’s WebSocket exchanges with remote nodes. Direct peer-to-peer messages appear in **Actors**. Connections without actor tracing open in **Nodes**. Local Web remembers an explicit view selection.
+
+Both views identify the public nodes by name, even without discovery. A PID in a message such as `ping(pid@N4)` identifies the node, while the actor heading gives the individual PID.
+
+On a native ACTOR connection, **Actors** follows the current toplevel and its local and trusted remote descendants. A session starts on the first query. Try this in the terminal.
 
 ```prolog
 self(Me),
@@ -41,9 +45,11 @@ A random key identifies each opted-in root inside the trusted pair. It travels o
 
 The supported kinds are `spawn`, `send`, `registered`, `exit`, `exited` and `down`. Message previews can contain session data. They are depth-limited to six levels and replaced by an ellipsis above 160 characters. Tracing is best effort. The runtime skips frames if the relay queue already has 128 pending items.
 
+An explicit `node(URL)` pointing back to the current native node still goes through its receiving WebSocket. A random single-use ticket correlates the spawn with the live local parent. The sender removes any unused ticket when the request finishes. The controller reports its monitor notification once.
+
 ## Browser-originated matches
 
-With SWI-WASM selected, open example 26 and run `distributed_ping_pong.` from the Terminal’s **?-** menu. **Network → Browser messages** shows the browser toplevel starting Ping on N4 and Pong on N3. The ten numbered messages travel directly between the native nodes. Both exits and both monitor notifications appear in the diagram.
+With SWI-WASM selected, open example 26 and run `distributed_ping_pong.` from the Terminal’s **?-** menu. **Network → Actors** shows the browser toplevel starting Ping on N4 and Pong on N3. The ten numbered messages travel directly between the native nodes. Both exits and both monitor notifications appear in the diagram.
 
 Studio configures the SWI-WASM worker runtime with the two exact HTTPS origins in `actorTracePair`. Each node must advertise the other in the browser transport welcome. Each shell generates a fresh 256-bit secret using Web Crypto. It sends this only on the two trusted WebSockets for traced spawns and cleanup. Treat outgoing browser transport captures as private. Neither the diagram nor the returned event frames contain this credential.
 
