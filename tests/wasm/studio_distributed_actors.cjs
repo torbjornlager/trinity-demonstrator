@@ -1,6 +1,6 @@
 'use strict';
 // Two fresh, mutually authenticated native processes. No deployed endpoints or credentials.
-// SWI_NODE_ROOT=/path/to/swi-prolog-node node tests/wasm/studio_distributed_actors.cjs
+// SWI_WASM_ROOT=/path/to/swi-wasm-node SWI_NODE_ROOT=/path/to/swi-prolog-node node tests/wasm/studio_distributed_actors.cjs
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const {spawn} = require('node:child_process');
@@ -13,8 +13,8 @@ const {createServer} = require('../../tools/serve-studio.cjs');
 const goal = [
   'use_module(prolog/web_prolog/node)', 'use_module(library(socket))',
   'tcp_socket(S)', 'tcp_bind(S,ip(127,0,0,1):Port)', 'tcp_listen(S,128)',
-  'writeln(Port)', 'flush_output', 'read(config(Peer,In,Out))',
-  'node(Port,[tcp_socket(S),profile(actor),sandbox(blacklist),auth(open),actor_trace_peer(Peer),' +
+  'writeln(Port)', 'flush_output', 'read(config(Peer,In,Out,Origins))',
+  'node(Port,[tcp_socket(S),profile(actor),sandbox(blacklist),auth(open),actor_trace_peer(Peer),ws_allowed_origins(Origins),' +
     'bearer_token(Peer,In,[execute,internal_transport]),peer_transport_tokens([Peer-Out])])',
   'writeln(ready)', 'flush_output',
   // Private fixture control on stdin only. Return counts, never keys.
@@ -39,7 +39,7 @@ async function start(cleanup) {
   return {
     url: 'http://localhost:' + port, origin: 'http://127.0.0.1:' + server.address().port,
     async configure(peer, inbound, outbound) {
-      child.stdin.write("config('" + peer.url + "','" + inbound + "','" + outbound + "').\n");
+      child.stdin.write("config('" + peer.url + "','" + inbound + "','" + outbound + "',['" + this.origin + "','" + peer.origin + "']).\n");
       assert.equal(await read(), 'ready');
     },
     async rows() { child.stdin.write('stats.\n'); return Number(await read()); }
@@ -73,6 +73,117 @@ async function tab(context, home, peer, marker, errors) {
     }, marker + ' answer');
   }
   return {page, home, peer, marker, frames, query, events: () => frames.filter(f => f.type === 'actor_event')};
+}
+
+async function browserMatches(context, a, b, source, errors) {
+  const fs = require('node:fs');
+  const web = path.resolve(__dirname, '../../web');
+  const pair = text => text.replaceAll('https://n3.elfenbenstornet.se', a.url)
+    .replaceAll('https://n4.elfenbenstornet.se', b.url);
+  await context.route(a.origin + '/vendor/swi-wasm-node.js', route =>
+    route.fulfill({path:path.join(process.env.SWI_WASM_ROOT, 'web/vendor/swi-wasm-node.js')}));
+  await context.route(a.origin + '/vendor/studio/js/components/terminal.js', route =>
+    route.fulfill({contentType:'application/javascript', body:pair(fs.readFileSync(path.join(web,'vendor/studio/js/components/terminal.js'),'utf8'))}));
+  await context.route(a.origin + '/wasm/*', route =>
+    route.fulfill({path:path.join(web,'../.trinity/browser-runtime/current/web/wasm',path.basename(route.request().url()))}));
+  const tabs = [];
+  for (let i=0; i<2; i++) {
+    const page = await context.newPage(), frames = [], requests = [];
+    page.setDefaultTimeout(12000);
+    page.on('pageerror', e => errors.push(e.message));
+
+    page.on('websocket', ws => {
+      assert([a.url,b.url].includes(new URL(ws.url()).origin.replace('ws:', 'http:')));
+      ws.on('framereceived', f => frames.push(JSON.parse(f.payload)));
+      ws.on('framesent', f => requests.push(JSON.parse(f.payload)));
+    });
+    await page.goto(a.origin+'/studio?node=swi-wasm');
+    await page.waitForFunction(() => /Ready/.test(document.querySelector('#terminal-state')?.textContent));
+    await page.evaluate(text => document.querySelector('.source-pane .CodeMirror').CodeMirror.setValue(text), source);
+    await page.click('#tab-network');
+    await page.click('#terminal-queries');
+    await page.locator('#query-menu [role=menuitem]').filter({hasText:'distributed_ping_pong.'}).waitFor();
+    tabs.push({page,frames,requests});
+  }
+  await Promise.all(tabs.map(t=>t.page.locator('#query-menu [role=menuitem]').filter({hasText:'distributed_ping_pong.'}).click()));
+  for (const t of tabs) {
+    try {
+      await t.page.waitForFunction(()=>document.querySelectorAll('.lws-msg[data-kind="down"]').length===2);
+    } catch (e) {
+      console.error(await t.page.locator('#terminal').innerText(), t.requests.map(m=>m.command),t.frames.map(m=>m.type));
+      throw e;
+    }
+    const events = t.frames.filter(f=>f.type==='browser_actor_event');
+
+    const labels = await t.page.locator('.lws-msg title').allTextContents();
+
+    const rounds = Array.from({length:5},(_,i)=>[`ping(${i+1})`,`pong(${i+1})`]).flat();
+    assert.deepEqual(labels.filter(x=>/^p(ing|ong)\(/.test(x)),rounds);
+    assert.equal(events.filter(e=>e.kind==='spawn').length,2);
+    assert.equal(events.filter(e=>e.kind==='exited').length,2);
+    assert.equal(events.filter(e=>e.kind==='send').length,10);
+    await t.page.waitForFunction(()=>/Match\s+complete\s+after\s+5\s+rounds/.test(document.querySelector('#terminal').innerText));
+    const spawns = t.requests.filter(m=>m.command==='spawn');
+    assert.equal(spawns.length, 2);
+    t.trace = spawns[0].browser_trace;
+    assert(t.trace && t.trace.secret.length === 64 && spawns[1].browser_trace.secret === t.trace.secret);
+    assert(events.every(e=>e.session===t.trace.root));
+    assert(!JSON.stringify(t.frames).includes(t.trace.secret));
+    const ping = events.find(e => e.kind === 'spawn' && e.to_node === b.url);
+    const pong = events.find(e => e.kind === 'spawn' && e.to_node === a.url);
+    assert(ping && pong && ping.from === String(t.trace.root) && pong.from === ping.from);
+    for (const [i, label] of rounds.entries()) {
+      const [from, to] = i % 2 ? [pong, ping] : [ping, pong];
+      assert(events.some(e => e.text === label && e.from_node === from.to_node &&
+        e.from === from.to && e.to_node === to.to_node && e.to === to.to));
+    }
+    t.players = events.filter(e=>e.kind==='spawn').map(e=>e.to);
+    assert.equal(await t.page.locator('.lws-end').count(),2);
+    assert(labels.indexOf('pong(5)') < labels.indexOf('down(true)'));
+    if (process.env.BROWSER_MATCH_SCREENSHOT && t === tabs[0]) {
+      await t.page.setViewportSize({width:1600,height:1200});
+      for(let i=0;i<5;i++) await t.page.locator('#right-divider').press('Shift+ArrowLeft');
+      await t.page.locator('.wps-network-stage').screenshot({path:process.env.BROWSER_MATCH_SCREENSHOT});
+    }
+  }
+  assert(tabs[0].trace.secret !== tabs[1].trace.secret);
+  for(const [i,t] of tabs.entries()) {
+    const diagram = await t.page.locator('.wps-network-stage').textContent();
+    for(const pid of tabs[1-i].players) assert(!diagram.includes(pid) && !JSON.stringify(t.frames).includes(pid));
+  }
+  console.log('PASS two concurrent SWI-WASM tabs playing five rounds');
+  // A directly addressed actor still receives a message across the tab
+  // boundary. Neither end may disclose it via the event subscription.
+  const [sender, receiver] = tabs;
+  const query = (t, goal) => t.page.evaluate(g => {
+    jQuery('.wps-terminal-host').terminal().exec(g + '.');
+  }, goal);
+  const recent = t => t.frames.slice(t.start).filter(f => f.type === 'browser_actor_event');
+  for (const t of tabs) t.start = t.frames.length;
+  await query(receiver, "spawn(receive({between_tabs -> true}),R,[node('" + b.url + "'),monitor(true)]),receive({down(R,_,true) -> writeln(delivered)})");
+  await until(() => recent(receiver).some(e=>e.kind==='spawn'), 'recipient spawn');
+  const target = recent(receiver).find(e=>e.kind==='spawn').to;
+  await query(sender, "spawn(send(" + target + "@'" + b.url + "',between_tabs),S,[node('" + a.url + "'),monitor(true)]),receive({down(S,_,true) -> true})");
+  await receiver.page.waitForFunction(()=>document.querySelector('#terminal').innerText.includes('delivered'));
+  for (const t of tabs) {
+    await until(()=>recent(t).some(e=>e.kind==='exited' && e.text==='true'), 'probe exit');
+    assert(!JSON.stringify(recent(t)).includes('between_tabs'));
+    assert(!(await t.page.locator('.wps-network-stage').textContent()).includes('between_tabs'));
+  }
+  console.log('PASS browser cross-tab delivery without trace disclosure');
+  // Reload the program on the same page. Its new worker must not reuse
+  // a retired shell's subscription even when the sockets stay open.
+  const before = sender.requests.length;
+  await sender.page.evaluate(text => document.querySelector('.source-pane .CodeMirror').CodeMirror.setValue(text),
+    source + '\n% fresh shell\n');
+  await query(sender, 'distributed_ping_pong');
+  await until(() => sender.requests.slice(before).some(m => m.command === 'spawn'), 'new browser spawn');
+  const next = sender.requests.slice(before).find(m => m.command === 'spawn').browser_trace;
+  assert(next && next.secret !== sender.trace.secret && next.root !== sender.trace.root);
+  await until(() => recent(sender).filter(e => e.session === next.root && e.kind === 'exited').length === 2, 'new match exits');
+  assert(!JSON.stringify(receiver.frames).includes(next.secret));
+  console.log('PASS browser toplevel replacement with fresh credentials');
+  await Promise.all(tabs.map(t=>t.page.close()));
 }
 
 async function main() {
@@ -191,6 +302,7 @@ async function main() {
       assert.deepEqual(arrows.filter(label => /^p(ing|ong)\(/.test(label)), labels);
     }
     console.log('PASS example 26 from the query menu in both directions');
+    if (process.env.SWI_WASM_ROOT) await browserMatches(context, a, b, source, errors);
     await context.close();
     await until(async () => (await a.rows()) === 0 && (await b.rows()) === 0, 'trace cleanup');
     assert.deepEqual(errors, []);

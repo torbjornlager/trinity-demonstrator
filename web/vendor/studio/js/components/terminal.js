@@ -81,7 +81,8 @@
       }
       onEvent(e);
     }
-    node = root.SwiWasmNode.create(Object.assign({mode: 'worker', onEvent: event, statechartInspection: true}, assets || {},
+    node = root.SwiWasmNode.create(Object.assign({mode: 'worker', onEvent: event, statechartInspection: true,
+      actorTracePair: ['https://n3.elfenbenstornet.se', 'https://n4.elfenbenstornet.se']}, assets || {},
       sharedUrl ? {sharedDatabaseUrl: sharedUrl} : {}));
     var unsubscribe = root.SwiWasmNode.listenActorEvents && root.SwiWasmNode.listenActorEvents(function(e) {
       if (e.type !== 'down') return;

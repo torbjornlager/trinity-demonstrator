@@ -1,31 +1,35 @@
 %% Distributed ping-pong between N3 and N4
 %
-% On N3 or N4, open Network → Actors and choose distributed_ping_pong.
+% On SWI-WASM, N3 or N4, open Network → Actors and choose distributed_ping_pong.
 % from the Terminal’s ?- menu. The toplevel starts the two players,
 % introduces them with play(Pong), then watches them finish.
 %
 % Follow ping(1), pong(1) through ping(5), pong(5) between the players.
-% Switch nodes to give the other player the first serve.
+% In SWI-WASM the browser watches N4 serve to N3.
+% On a native node the home player serves to the other node.
 
 distributed_ping_pong :-
     self(Me),
-    (   Me = _@Home, peer_node(Home, Peer)
-    ->  play_match(Peer, 5)
-    ;   writeln('Select N3 or N4 in Studio and try again.'),
+    Rounds = 5,
+    (   Me = _@localhost
+    ->  spawn(ping_player(Rounds), Ping,
+              [node('https://n4.elfenbenstornet.se'),
+               src_predicates([ping_player/1]), monitor(true)]),
+        spawn_pong('https://n3.elfenbenstornet.se', Ping, Rounds, Pong)
+    ;   Me = _@Home, peer_node(Home, Peer)
+    ->  spawn(ping_player(Rounds), Ping,
+              [src_predicates([ping_player/1]), monitor(true)]),
+        spawn_pong(Peer, Ping, Rounds, Pong)
+    ;   writeln('Select SWI-WASM, N3 or N4 in Studio and try again.'),
         fail
-    ).
-
-peer_node('https://n3.elfenbenstornet.se', 'https://n4.elfenbenstornet.se').
-peer_node('https://n4.elfenbenstornet.se', 'https://n3.elfenbenstornet.se').
-
-play_match(Peer, Rounds) :-
-    spawn(ping_player(Rounds), Ping,
-          [src_predicates([ping_player/1]), monitor(true)]),
-    spawn_pong(Peer, Ping, Rounds, Pong),
+    ),
     Ping ! play(Pong),
     receive({down(Ping, _, true) -> true}),
     receive({down(Pong, _, true) -> true}),
     format('Match complete after ~d rounds.~n', [Rounds]).
+
+peer_node('https://n3.elfenbenstornet.se', 'https://n4.elfenbenstornet.se').
+peer_node('https://n4.elfenbenstornet.se', 'https://n3.elfenbenstornet.se').
 
 % Studio checks the remote destination when it loads the program.
 spawn_pong('https://n4.elfenbenstornet.se', Ping, Rounds, Pong) :-

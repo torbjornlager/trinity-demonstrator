@@ -41,15 +41,27 @@ A random key identifies each opted-in root inside the trusted pair. It travels o
 
 The supported kinds are `spawn`, `send`, `registered`, `exit`, `exited` and `down`. Message previews can contain session data. They are depth-limited to six levels and replaced by an ellipsis above 160 characters. Tracing is best effort. The runtime skips frames if the relay queue already has 128 pending items.
 
+## Browser-originated matches
+
+With SWI-WASM selected, open example 26 and run `distributed_ping_pong.` from the Terminal’s **?-** menu. **Network → Browser messages** shows the browser toplevel starting Ping on N4 and Pong on N3. The ten numbered messages travel directly between the native nodes. Both exits and both monitor notifications appear in the diagram.
+
+Studio configures the SWI-WASM worker runtime with the two exact HTTPS origins in `actorTracePair`. Each node must advertise the other in the browser transport welcome. Each shell generates a fresh 256-bit secret using Web Crypto. It sends this only on the two trusted WebSockets for traced spawns and cleanup. Treat outgoing browser transport captures as private. Neither the diagram nor the returned event frames contain this credential.
+
+The nodes associate only newly spawned actors and their local descendants with this browser group. The authenticated peer supplies a digest and root ID on sends and exit signals. The destination compares these with its own recipient membership before emitting a `browser_actor_event` to the owning socket. Browser input cannot supply the authenticated peer metadata. A different group can still deliver a normal message without either diagram disclosing the exchange. Replacing the shell rotates the secret. Closing a subscription only removes tracing on its own socket.
+
+The browser feature covers actors spawned directly by SWI-WASM on the configured pair. It does not recursively follow a further remote spawn by a native child. Unsupported peers continue to handle ordinary actor traffic without the extra events.
+
 ## Local verification
 
 From the demonstrator checkout with Playwright available to Node and Chrome and SWI-Prolog installed, run the following against the matching native checkout.
 
 ```sh
 SWI_NODE_ROOT=/path/to/swi-prolog-node node tests/wasm/studio_session_actors.cjs
-SWI_NODE_ROOT=/path/to/swi-prolog-node node tests/wasm/studio_distributed_actors.cjs
+SWI_WASM_ROOT=/path/to/swi-wasm-node SWI_NODE_ROOT=/path/to/swi-prolog-node node tests/wasm/studio_distributed_actors.cjs
 ```
 
 The first test starts a new loopback-only ACTOR server and blocks external browser requests. Two tabs share a browser context. Assertions cover the received frames, visible diagrams, nested actor messages, terminal session replacement and switching views. The native T4 node tests also cover opt-in, two roots sharing a socket and cross-socket sends.
 
 The distributed test starts two loopback nodes with temporary credentials and four Studio tabs. It checks both directions, successful cross-session delivery without trace disclosure, return spawns, event ordering, session replacement and trace cleanup on both nodes.
+
+Supplying `SWI_WASM_ROOT` also runs two simultaneous browser matches in the same Chrome context. The fixture loads the working runtime script with Studio’s installed WASM assets and substitutes loopback origins for both public URLs. It checks actor IDs, the ten rendered arrows, a deliberate cross-tab delivery, credential rotation and cleanup.

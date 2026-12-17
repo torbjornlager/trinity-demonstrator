@@ -31,7 +31,7 @@ call public nodes, check the addresses in the source before running them.
 | [18 proof-trees](../examples/actors/18%20proof-trees.pl) | Compare `mortal(Who).` with the proof returned by the second query. The last query calls public nodes n3 and n4. |
 | [19 promise-and-yield](../examples/actors/19%20promise-and-yield.pl) | **Remote.** In the second query, compare the initial timeout with the answer collected later by `yield/2`. |
 | [20 expert-system-agent](../examples/actors/20%20expert-system-agent.pl) | Run the simulation twice. A simulated user answers at random. Compare with 03, where you answer yourself. |
-| [26 distributed-ping-pong](../examples/actors/26%20distributed-ping-pong.pl) | **N3 or N4.** Open **Network → Actors** and run `distributed_ping_pong.` from the Terminal’s **?-** menu. Watch two players exchange five numbered pings and pongs. Switch nodes to reverse the first serve. |
+| [26 distributed-ping-pong](../examples/actors/26%20distributed-ping-pong.pl) | **SWI-WASM, N3 or N4.** Open **Network** (choose **Actors** on native nodes) and run `distributed_ping_pong.` from **?-**. Watch five numbered exchanges. The browser starts a player on each node with N4 serving. On N3 or N4 the selected node serves. |
 
 ### Restarting a counter
 
