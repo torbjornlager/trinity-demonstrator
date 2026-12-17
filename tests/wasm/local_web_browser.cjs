@@ -409,7 +409,8 @@ async function restore(token) {
   }, 20000);
   hubNode = startHome();
   await up(home, hubNode);
-  assert.match(hubNode.log(), /Starting the 1 node\(s\)/);
+  // The HTTP listener can answer before the launcher's startup message arrives.
+  await until('launcher announces the described node', () => /Starting the 1 node\(s\)/.test(hubNode.log()), 10000);
   await until('alpha is up again', async () => await hubStatus('alpha') === 'up', 60000);
   row('the home node starts the described nodes again when it starts');
 }
@@ -652,7 +653,9 @@ async function studioNetwork(context, errors, token) {
   await studio.waitForFunction(() => /Id = alpha,/.test(jQuery('.wps-terminal-host').terminal().get_output()), null, {timeout: 30000});
   if (/^More answers/.test(await studio.textContent('#terminal-state'))) await studio.keyboard.press('Enter');
   await ready(studio);
+  await studio.click('#network-provides');
   await studio.fill('#network-provides', 'no_such_predicate/9');
+  assert.match(await studio.textContent('#network-goal'), /no_such_predicate\/9/);
   await studio.waitForFunction(() => /No node matches/.test(document.getElementById('network-matches').textContent), null, {timeout: 15000})
     .catch(async () => assert.match(await studio.textContent('#network-matches'), /No node matches/));
   await studio.click('#network-clear');

@@ -198,9 +198,9 @@
           <wp-icon name="settings"></wp-icon></button>
       </div>
 
-      <div v-if="hasNetwork" id="side-network-panel" class="side-view wps-side-network" role="tabpanel" aria-labelledby="tab-network"
+      <div id="side-network-panel" class="side-view wps-side-network" role="tabpanel" aria-labelledby="tab-network"
         v-show="activeSideTab === 'network'">
-        <wp-local-network @find-pid="findPid" ref="network" :hub="localWebHub" :visible="networkVisible" :admin="launcherOn" :browser-node="onBrowserNode"
+        <wp-local-network @find-pid="findPid" ref="network" :hub="networkHub" :local="localWeb" :visible="networkVisible" :admin="launcherOn" :browser-node="onBrowserNode"
           @insert="insertInTerminal" @open-shared="openSharedFrom" @query="runInTerminal" @message="editorMessage" @launched="refreshLocalNodes"></wp-local-network>
       </div>
       <div id="logger" class="side-view" role="tabpanel" aria-labelledby="tab-logger" v-show="activeSideTab === 'logger'">
@@ -308,7 +308,7 @@
           // The nodes the local hub lists, when the page is on a local Prolog Web's home node.
           localNodes: [],
           // Whether this page is the home node's Studio, opened with the launcher's admin token.
-          launcherOn: window.WPStudio.localWebAdmin.available(window.TrinityHost),
+          launcherOn: !!host.localWebHub && window.WPStudio.localWebAdmin.available(window.TrinityHost),
           // The transport chosen in the Profile menu of a WORKBENCH node; null for the node's own.
           transportChoice: null,
           // Whether /admin would let this visitor in (the demonstrator's probe).
@@ -383,8 +383,8 @@
         paneSplit: function() { return this.chartMode ? this.chartSplit : "beside"; },
         tabs: function() {
           var logger = {id: "logger", label: "Logger", icon: "logger", panel: "logger"};
-          if (this.localWeb) return [{id: "network", label: "Network", title: "Network · Nodes and Messages", icon: "node", panel: "side-network-panel"}, logger];
-          return this.hasNetwork ? [logger, {id: "network", label: "Messages", title: "Messages between browser actors", icon: "messages", panel: "side-network-panel"}] : [logger];
+          var network = {id: "network", label: "Network", title: this.localWeb ? "Nodes and messages" : "Discover nodes on the public Prolog Web", icon: "node", panel: "side-network-panel"};
+          return this.localWeb ? [network, logger] : [logger, network];
         },
         sidePanelLabel: function() {
           return this.tabs.map(function(tab) { return tab.label; }).concat("Settings").join(", ");
@@ -400,19 +400,16 @@
         },
         // The page's node belongs to a local Prolog Web, and its hub.
         localWeb: function() { return !!host.localWebHub; },
-        localWebHub: function() { return host.localWebHub || ""; },
+        networkHub: function() { return host.localWebHub || new URL(this.hubUrl).origin; },
         // The page runs on the browser node, whichever node served it.
         onBrowserNode: function() { return !!this.nodeState && this.nodeState.kind === "browser"; },
-        hasNetwork: function() {
-          return this.localWeb || (this.onBrowserNode && window.SwiWasmNode && typeof window.SwiWasmNode.listenActorEvents === "function");
-        },
         networkVisible: function() { return this.activeSideTab === "network"; },
         tabOrder: function() {
           return this.tabs.map(function(tab) { return tab.id; }).concat("settings");
         },
         activeSideTab: function() {
           if (this.sideTab === "auto") return "logger";
-          return this.sideTab === "network" && !this.hasNetwork ? "logger" : this.sideTab;
+          return this.sideTab;
         },
         diagramVisible: function() {
           return this.chartMode && this.paneView !== "source";
@@ -929,7 +926,7 @@
         },
         announceNode: function(reconnecting) {
           var self = this;
-          studioNode.probeAdmin(host).then(function(admin) { self.nodeIsAdmin = admin; });
+          if (host.localWebHub) studioNode.probeAdmin(host).then(function(admin) { self.nodeIsAdmin = admin; });
           return studioNode.announce({host: host, nodeInfo: nodeInfo}).then(function(result) {
             result.logs.forEach(function(entry) { self.log(entry[0], entry[1], entry[2]); });
             // As the demonstrator, which shows pids on this node without the node.

@@ -362,6 +362,9 @@ body.light .wps-network{container:network / inline-size;--up:#1f9d55;--unreach:#
 .wps-network-node.planned i{background:none;border:1.5px dashed var(--c)}
 .wps-network-node.orphan{opacity:.5}
 .wps-network-node .port{flex:none;min-width:3.4em;color:var(--muted);font-variant-numeric:tabular-nums}
+.wps-network.publicNetwork .name{min-width:5.5em;overflow-wrap:anywhere}
+.wps-network.publicNetwork .wps-network-card{overflow-wrap:anywhere}
+.wps-network-provides summary{cursor:pointer;color:var(--accent);font-size:calc(12px * var(--ui-font-scale,1))}
 .wps-network-node .name{font-weight:600}
 .wps-network-node .prof{color:var(--muted);font-size:calc(11px * var(--ui-font-scale,1))}
 .wps-network-node .st{margin-left:auto;color:var(--muted);font-size:calc(11px * var(--ui-font-scale,1));white-space:nowrap}

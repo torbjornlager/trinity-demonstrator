@@ -1,5 +1,8 @@
-/* Web Prolog Studio: the local Prolog Web in a side tab (docs/LOCAL_WEB_PLAN.md
+/* Web Prolog Studio: public discovery and the local Prolog Web in a side tab (docs/LOCAL_WEB_PLAN.md
    §11.6, slice 6; §11.10).
+
+   Public pages read the N0 register only while the panel is open. They do
+   not subscribe to traffic, and show only the browser's own actor events.
 
    On a page whose node belongs to a local Prolog Web (TrinityHost.localWebHub),
    the Network tab lists the local hub's nodes, each with its port, name,
@@ -24,6 +27,19 @@
 
   var DIRECTORY = 'node_directory_row(Id,Status,Profile,Auth,_,_,Url,Implementation,Version,Description)';
   var PROVIDES = 'node_provides(Id,Predicate)';
+  var SERVICES = 'node_service(Id,Service)';
+  var PROFILES = ['relation', 'isobase', 'isotope', 'actor'];
+
+  // Public entries can be nominated by third parties. Only link to Studio
+  // on the four origins where we serve it. Never contact a listed node here.
+  function publicOrigin(value) {
+    try {
+      var u = new URL(value);
+      if (u.protocol === 'https:' && !u.username && !u.password && u.pathname === '/' && !u.search && !u.hash) return u.origin;
+    } catch (e) {}
+    return '';
+  }
+
   var LAUNCH_STATE = {
     running: {v: '--up', label: 'running'},
     starting: {v: '--maint', label: 'starting…'},
@@ -83,11 +99,12 @@
 
   function callJSON(hub, goal) {
     var qs = new URLSearchParams({goal: '(' + goal + ')', template: '(' + goal + ')', format: 'json', offset: '0', limit: '2000'});
-    return root.fetch(hub + '/call?' + qs.toString(), {credentials: 'omit', cache: 'no-store', headers: {Accept: 'application/json'}})
+    return root.fetch(hub + '/call?' + qs.toString(), {credentials: 'omit', cache: 'no-store', signal: AbortSignal.timeout(10000), headers: {Accept: 'application/json'}})
       .then(function(response) { return response.ok ? response.json() : null; })
       .then(function(json) {
         if (json && json.type === 'failure') return [];   // no solutions
-        return json && json.type === 'success' && Array.isArray(json.data) ? json.data : null;
+        return json && json.type === 'success' && !json.more && Array.isArray(json.data) &&
+          json.data.every(function(row) { return row && typeof row.Id === 'string'; }) ? json.data : null;
       })
       .catch(function() { return null; });
   }
@@ -97,6 +114,7 @@
     name: 'WpLocalNetwork',
     props: {
       hub: {type: String, required: true},
+      local: {type: Boolean, default: false},
       visible: {type: Boolean, default: false},
       admin: {type: Boolean, default: false},   // opened with the launcher's admin token
       browserNode: {type: Boolean, default: false}   // this Studio runs on the browser node, whichever node served it
@@ -107,12 +125,13 @@
     emits: ['find-pid', 'insert', 'open-shared', 'message', 'launched', 'query'],
     data: function() {
       return {rows: [], launched: [], answered: false, offline: false, selectedKey: '', tick: 0,
-        busy: false, result: '', bad: false, log: '', logName: '',
+        loading: false, busy: false, result: '', bad: false, log: '', logName: '',
         profile: '', status: '', provides: '', matches: null, matchError: false,
-        seqHidden: this.hub ? storedHidden() : [], seqMode: this.hub ? storedMode() : 'actors',
-        findOpen: storedMode() !== 'actors'};
+        seqHidden: this.local ? storedHidden() : [], seqMode: this.local ? storedMode() : 'actors',
+        findOpen: this.local ? storedMode() !== 'actors' : !this.browserNode};
     },
     computed: {
+      localAdmin: function() { return this.local && this.admin; },
       filtering: function() { return filterGoal(this.filters).length > 0; },
       filters: function() { return {profile: this.profile, status: this.status, provides: this.provides.trim()}; },
       // What Run in terminal runs: the filters and each node's address, asked of the hub.
@@ -121,19 +140,24 @@
         return 'rpc(' + prologAtom(this.hub) + ', (' + conj.join(', ') + ')).';
       },
       provided: function() {
-        var all = {};
-        this.rows.forEach(function(r) { (r.provides || []).forEach(function(p) { all[p] = true; }); });
+        var all = Object.create(null);
+        this.rows.forEach(function(r) { (r.provides || []).concat(r.services || []).forEach(function(p) { all[p] = true; }); });
         return Object.keys(all).sort();
       },
       matchText: function() {
         if (!this.filtering) return 'No filter: every node the hub lists.';
-        if (this.matchError) return 'The hub could not answer this filter.';
+        if (this.matchError || (this.offline && !this.rows.length)) return 'The hub could not answer this filter.';
         if (!this.matches) return 'Asking the hub…';
         return this.matches.length ? this.matches.length + (this.matches.length === 1 ? ' node matches: ' : ' nodes match: ') +
           this.matches.join(', ') : 'No node matches.';
       },
       hubPage: function() { return this.hub + '/discovery-hub'; },
       summary: function() {
+        if (!this.local) {
+          if (!this.answered) return 'Asking N0…';
+          if (this.offline) return this.rows.length ? 'N0 unavailable · showing last results' : 'N0 unavailable · retrying';
+          return 'N0 · ' + this.rows.filter(function(r) { return r.status === 'up'; }).length + ' of ' + this.rows.length + ' nodes up';
+        }
         var nodes = this.rows.filter(function(r) { return r.id !== 'n0'; });
         var up = nodes.filter(function(r) { return r.status === 'up'; }).length;
         if (!this.answered) return 'Asking the local hub…';
@@ -148,10 +172,10 @@
           var look = self.look(r), st = self.statusOf(r, look, STATUS[r.status] || STATUS.unknown);
           var prof = r.profile && r.profile !== 'unknown' ? String(r.profile).toUpperCase() : '';
           var name = r.id === 'n0' ? r.id + ' · hub' : r.id;
-          return {key: 'node:' + r.id, r: r, hub: r.id === 'n0', name: name, port: port(r.url), profile: prof,
+          return {key: 'node:' + r.id, r: r, hub: r.id === 'n0', name: name, port: self.local ? port(r.url) : '', profile: prof,
             status: st.label, color: 'var(' + st.v + ')', look: look,
             mark: !lit ? '' : lit.indexOf(r.id) >= 0 ? 'match' : 'dim',
-            address: r.url || null};
+            label: [r.id, st.label, prof].filter(Boolean).join(', '), address: r.url || null};
         }).sort(function(a, b) { return (b.hub - a.hub) || (+a.port || 0) - (+b.port || 0) || (a.r.id < b.r.id ? -1 : 1); });
       },
       card: function() {
@@ -159,7 +183,7 @@
         var node = key ? this.nodes.filter(function(n) { return n.key === key; })[0] : null;
         return node ? this.cardFor(node) : null;
       },
-      canOpenShared: function() { return !!this.card && this.card.node && this.browserNode; },
+      canOpenShared: function() { return !!this.card && this.card.node && this.browserNode && this.local; },
       canAct: function() { return !!this.card && !!this.card.launched; },
       running: function() { return this.canAct && this.card.launched.running; },
       described: function() { return this.canAct && this.card.launched.described; }
@@ -167,7 +191,7 @@
     watch: {
       visible: function(now) {
         var self = this;
-        if (!now) return;
+        if (!now) { if (!this.local) root.clearTimeout(this.timer); return; }
         this.refresh();
         this.$nextTick(function() { if (self.seq) self.seq.redraw(); });
       },
@@ -203,7 +227,7 @@
           mode: this.seqMode,
           // The hub's own actors answer the pages' queries: they start folded into its lifeline.
           foldFirst: function(ep) { return self.rows.some(function(r) { return r.id === 'n0' && r.url && origin(r.url) === ep; }); },
-          url: this.hub ? this.hub + '/local-web/traffic' : '', actorHint: true,
+          url: this.local ? this.hub + '/local-web/traffic' : '', actorHint: true,
           active: function() { return self.visible; }
         }));
       }
@@ -227,31 +251,42 @@
       },
       // The hub's rows, and the launcher's nodes when the token is here.
       refresh: function() {
-        if (!this.hub) return;
+        if (!this.hub || (!this.local && (!this.visible || this.loading))) return;
         var self = this;
         root.clearTimeout(this.timer);
+        if (!this.local && root.document.hidden) {
+          this.timer = root.setTimeout(function() { self.refresh(); }, 30000);
+          return;
+        }
         var asked = [callJSON(this.hub, DIRECTORY), callJSON(this.hub, PROVIDES)];
-        if (this.admin) asked.push(root.WPStudio.localWebAdmin.request('status'));
+        if (!this.local) { this.loading = true; asked.push(callJSON(this.hub, SERVICES)); }
+        if (this.localAdmin) asked.push(root.WPStudio.localWebAdmin.request('status'));
         return Promise.all(asked).then(function(answers) {
-          var directory = answers[0], provides = answers[1], status = answers[2];
+          self.loading = false;
+          var directory = answers[0], provides = answers[1], status = self.local ? answers[2] : null;
+          var services = self.local ? [] : answers[2];
+          if (!self.local && (!provides || !services)) directory = null;
           self.answered = true;
           self.offline = !directory;
           if (directory) {
-            var byId = {};
+            var byId = Object.create(null);
             self.rows = directory.map(function(d) {
               var row = {id: unq(d.Id), status: unq(d.Status) || 'down', profile: unq(d.Profile), auth: unq(d.Auth),
                 url: unq(d.Url).replace(/\/$/, ''), implementation: unq(d.Implementation), version: unq(d.Version),
-                description: unq(d.Description), provides: []};
+                description: unq(d.Description), provides: [], services: []};
+              if (!self.local) row.url = publicOrigin(row.url);
               byId[row.id] = row;
               return row;
             });
             (provides || []).forEach(function(d) { var r = byId[unq(d.Id)]; if (r) r.provides.push(unq(d.Predicate)); });
+            services.forEach(function(d) { var r = byId[unq(d.Id)]; if (r) r.services.push(unq(d.Service)); });
+            if (!self.local) self.findMatches();
           }
           if (status && Array.isArray(status.nodes)) self.launched = status.nodes;
           self.tick++;
         }).then(function() {
-          if (self.gone) return;
-          self.timer = root.setTimeout(function() { self.refresh(); }, self.visible ? 3000 : 15000);
+          if (self.gone || (!self.local && !self.visible)) return;
+          self.timer = root.setTimeout(function() { self.refresh(); }, self.local ? (self.visible ? 3000 : 15000) : 30000);
         });
       },
       launchedFor: function(id, r) {
@@ -261,7 +296,7 @@
       // With the token, the nodes the launcher knows are listed too, as the hub page draws them.
       netRows: function() {
         var rows = this.rows.slice(), listed = this.rows;
-        if (!this.admin) return rows;
+        if (!this.localAdmin) return rows;
         this.launched.forEach(function(n) {
           if (n.hub_id && listed.some(function(r) { return r.id === n.hub_id; })) return;
           rows.push({id: n.name, url: n.url, status: n.state === 'exited' || n.state === 'failed' ? 'down' : 'unknown',
@@ -283,23 +318,25 @@
       cardFor: function(node) {
         var r = node.r, n = this.launchedFor(r.id, r);
         var provides = (r.provides || []).slice().sort();
-        return {key: node.key, title: node.hub ? r.id + ' · the local hub' : r.id, status: node.status, color: node.color,
+        return {key: node.key, title: node.hub ? r.id + (this.local ? ' · the local hub' : ' · Discovery Hub') : r.id, status: node.status, color: node.color,
           url: r.url, description: r.description || '', node: true,
           facts: [r.profile ? String(r.profile).toUpperCase() : '', r.auth, [r.implementation, r.version].filter(Boolean).join(' ')]
             .filter(Boolean).join(' · '),
-          provides: provides.length > 12 ? provides.slice(0, 12).join(', ') + ' and ' + (provides.length - 12) + ' more' : provides.join(', '),
-          studio: r.url ? r.url + '/studio' : '', launched: this.admin ? n : null, name: n ? n.name : r.id};
+          services: (r.services || []).join(', '), predicateCount: provides.length,
+          provides: this.local && provides.length > 12 ? provides.slice(0, 12).join(', ') + ' and ' + (provides.length - 12) + ' more' : provides.join(', '),
+          studio: r.url && (this.local || /^https:\/\/n[1-4]\.elfenbenstornet\.se$/.test(r.url)) ? r.url + '/studio' : '',
+          launched: this.localAdmin ? n : null, name: n ? n.name : r.id};
       },
       say: function(text, bad) { this.result = text; this.bad = !!bad; if (text) this.$emit('message', text); },
       insertAddress: function() {
-        if (this.card) this.$emit('insert', "'" + this.card.url + "'");
+        if (this.card && this.card.url) this.$emit('insert', prologAtom(this.card.url));
       },
       openShared: function() {
-        if (this.card) this.$emit('open-shared', {label: this.card.name, url: this.card.url + '/', credentials: 'omit'});
+        if (this.canOpenShared) this.$emit('open-shared', {label: this.card.name, url: this.card.url + '/', credentials: 'omit'});
       },
       newNode: function() {
         var self = this, admin = root.WPStudio.localWebAdmin;
-        if (this.busy) return;
+        if (!this.localAdmin || this.busy) return;
         this.busy = true;
         this.say('Starting a new node…');
         admin.request('create', {}).then(function(answer) {
@@ -340,8 +377,20 @@
       findMatches: function() {
         var self = this, conj = filterGoal(this.filters), asked;
         root.clearTimeout(this.findTimer);
+        this.findAsked = null;
         this.matches = null; this.matchError = false;
         if (!conj.length) return;
+        // Match the N0 register locally. Never send partial search text.
+        if (!this.local) {
+          var f = this.filters;
+          if (!this.answered || (this.offline && !this.rows.length)) return;
+          this.matches = this.rows.filter(function(r) {
+            return (!f.profile || PROFILES.indexOf(r.profile) >= PROFILES.indexOf(f.profile)) &&
+              (!f.status || r.status === f.status) &&
+              (!f.provides || r.provides.includes(f.provides) || r.services.includes(f.provides));
+          }).map(function(r) { return r.id; });
+          return;
+        }
         this.findTimer = root.setTimeout(function() {
           asked = self.findAsked = conj.join(', ');
           callJSON(self.hub, asked).then(function(rows) {
@@ -369,21 +418,21 @@
       runQuery: function() { this.$emit('query', this.query); }
     },
     template: '\
-<div class="wps-network">\
+<div class="wps-network" :class="{publicNetwork: !local}">\
   <template v-if="hub">\
   <div class="wps-network-bar">\
     <span class="wps-network-summary" id="network-summary">{{ summary }}</span>\
-    <button v-if="admin" type="button" class="primary" id="network-new-node" :disabled="busy" @click="newNode"\
+    <button v-if="localAdmin" type="button" class="primary" id="network-new-node" :disabled="busy" @click="newNode"\
       title="Start a node on this machine with the next free name and port, and the ACTOR profile">New node</button>\
-    <a :href="hubPage" target="_blank" rel="noopener" class="wps-network-hub" title="The hub page: the register, and the description of the local web">Hub page</a>\
+    <a :href="hubPage" target="_blank" rel="noopener" class="wps-network-hub" title="Open the Discovery Hub">Hub page</a>\
   </div>\
-  <ul class="wps-network-nodes" id="network-nodes" aria-label="The local nodes">\
+  <ul class="wps-network-nodes" id="network-nodes" aria-label="Nodes">\
     <li v-for="n in nodes" :key="n.key">\
       <button type="button" class="wps-network-node" :class="[n.look, n.mark, {sel: n.key === selectedKey, hub: n.hub}]"\
-        :data-key="n.key" :aria-description="n.address" :title="n.address" :aria-pressed="n.key === selectedKey ? \'true\' : \'false\'" :style="{\'--c\': n.color}" @click="choose(n)">\
-        <i aria-hidden="true"></i><span class="port">{{ n.port ? \':\' + n.port : \'\' }}</span><span class="name">{{ n.name }}</span>\
+        :data-key="n.key" :aria-label="n.label" :aria-description="n.address" :title="n.address" :aria-pressed="n.key === selectedKey ? \'true\' : \'false\'" :style="{\'--c\': n.color}" @click="choose(n)">\
+        <i aria-hidden="true"></i><span v-if="local" class="port">{{ n.port ? \':\' + n.port : \'\' }}</span><span class="name">{{ n.name }}</span>\
         <span class="prof">{{ n.profile }}</span><span class="st">{{ n.status }}</span></button></li>\
-    <li v-if="!nodes.length" class="wps-network-none">{{ offline ? \'The local hub does not answer.\' : \'Asking the hub…\' }}</li>\
+    <li v-if="!nodes.length" class="wps-network-none">{{ answered && !offline ? \'No nodes listed.\' : offline ? \'The hub does not answer.\' : \'Asking the hub…\' }}</li>\
   </ul>\
   <section class="wps-network-card" id="network-card" v-if="card" :aria-label="card.title">\
     <div class="wps-network-card-head"><b>{{ card.title }}</b>\
@@ -392,9 +441,13 @@
     <div class="wps-network-addr">{{ card.url }}</div>\
     <div class="wps-network-facts" v-if="card.facts">{{ card.facts }}</div>\
     <p v-if="card.description">{{ card.description }}</p>\
-    <p v-if="card.provides" class="wps-network-provides">Provides <code>{{ card.provides }}</code></p>\
+    <p v-if="card.services">Services <code>{{ card.services }}</code></p>\
+    <details v-if="!local && card.provides" :key="card.key" class="wps-network-provides">\
+      <summary>Predicates ({{ card.predicateCount }})</summary><code>{{ card.provides }}</code>\
+    </details>\
+    <p v-if="local && card.provides" class="wps-network-provides">Provides <code>{{ card.provides }}</code></p>\
     <div class="wps-network-actions">\
-      <button v-if="card.node" type="button" id="network-insert" @click="insertAddress"\
+      <button v-if="card.url" type="button" id="network-insert" @click="insertAddress"\
         title="Put this node\'s address at the terminal\'s cursor, for rpc/2 or a node/1 option">Insert address</button>\
       <button v-if="canOpenShared" type="button" id="network-shared" @click="openShared"\
         title="Open this node\'s shared database in the shared database pane">Shared database</button>\
@@ -408,9 +461,9 @@
   </section>\
   <p class="wps-network-result" :class="{\'wps-network-bad\': bad}" aria-live="polite" v-if="result">{{ result }}</p>\
   </template>\
-  <div class="wps-network-viewbar" role="group" aria-label="Messages">\
-    <b class="wps-network-messages">Messages</b>\
-    <span v-if="hub" class="wps-network-show">\
+  <div v-show="local || browserNode" class="wps-network-viewbar" role="group" aria-label="Messages">\
+    <b class="wps-network-messages">{{ local ? \'Messages\' : \'Browser messages\' }}</b>\
+    <span v-if="local" class="wps-network-show">\
     \
     <span class="wps-network-views" role="group" aria-label="Lifelines">\
       <button type="button" id="network-seq-nodes" :aria-pressed="seqMode === \'nodes\' ? \'true\' : \'false\'" @click="seqMode = \'nodes\'"\
@@ -428,7 +481,7 @@
     </span>\
     <button type="button" id="network-seq-clear" @click="clearSequence" class="ui-button" aria-label="Clear messages" title="Clear messages"><wp-icon name="eraser"></wp-icon></button>\
   </div>\
-  <div class="wps-network-stage" ref="stage"></div>\
+  <div v-show="local || browserNode" class="wps-network-stage" ref="stage"></div>\
   <section v-if="hub" class="wps-network-find" aria-labelledby="network-find-title">\
     <div class="wps-network-find-head"><button type="button" id="network-find-title" :aria-expanded="String(findOpen)" aria-controls="network-search" @click="findOpen = !findOpen">Find nodes</button>\
       <button v-if="filtering" type="button" class="wps-network-clear" id="network-clear" @click="clearFilters">Clear</button></div>\
@@ -442,8 +495,8 @@
         placeholder="a predicate, e.g. human/1, or a service" autocomplete="off" spellcheck="false"></label>\
       <datalist id="network-provided"><option v-for="p in provided" :key="p" :value="p"></option></datalist>\
     </div>\
-    <pre class="wps-network-goal" id="network-goal">?- {{ query }}</pre>\
-    <div class="wps-network-actions"><button type="button" class="primary" id="network-run" @click="runQuery"\
+    <pre v-if="local" class="wps-network-goal" id="network-goal">?- {{ query }}</pre>\
+    <div class="wps-network-actions"><button v-if="local" type="button" class="primary" id="network-run" @click="runQuery"\
       title="Run this goal in the terminal: an rpc/2 to the hub, whose answers are the nodes and their addresses">Run in terminal</button>\
       <span class="wps-network-matches" id="network-matches" aria-live="polite">{{ matchText }}</span></div>\
     </div>\

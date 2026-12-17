@@ -134,6 +134,60 @@ async function sharedDbLoaded(page) {
   return sharedDb(page);
 }
 
+// Keep the suite offline and exercise the public register separately from
+// the local launcher tests. No discovery requests until the tab opens.
+async function publicNetwork(page, sent, browserNode) {
+  const hub = 'https://n0.elfenbenstornet.se';
+  const calls = [];
+  let offline = false;
+  const directory = [
+    {Id: 'n0', Status: 'up', Profile: 'relation', Url: hub},
+    {Id: 'n3', Status: 'up', Profile: 'actor', Url: 'https://n3.elfenbenstornet.se', Implementation: "'SWI-Prolog'", Version: '"11.0.3"'},
+    {Id: 'n5', Status: 'down', Profile: 'actor', Url: 'https://n5.elfenbenstornet.se'},
+    {Id: 'other', Status: 'up', Profile: 'isotope', Url: 'javascript:alert(1)'}
+  ];
+  await page.route(hub + '/call?*', route => {
+    const goal = new URL(route.request().url()).searchParams.get('goal');
+    calls.push(goal);
+    if (offline) return route.abort();
+    const data = goal.includes('node_directory_row') ? directory :
+      goal.includes('node_provides') ? [{Id: 'n3', Predicate: "'human/1'"}, {Id: 'n5', Predicate: "'human/1'"}] :
+      [{Id: 'n3', Service: 'linda'}];
+    return route.fulfill({headers: {'Access-Control-Allow-Origin': '*'}, json: {type: 'success', data}});
+  });
+  assert.equal(await page.innerText('#tab-network'), 'Network');
+  assert(!sent.some(r => r.url && r.url.startsWith(hub + '/call')));
+  await page.click('#tab-network');
+  const node = id => page.locator('#network-nodes [data-key="node:' + id + '"]');
+  await node('n3').click();
+  assert.match(await page.innerText('#network-card'), /SWI-Prolog 11.0.3[\s\S]*linda/);
+  assert.equal(await page.getAttribute('.wps-network-link', 'href'), 'https://n3.elfenbenstornet.se/studio');
+  assert.equal(await page.isVisible('.wps-network-stage'), browserNode);
+  assert.equal(await page.locator('#network-new-node,#network-shared,#network-seq-nodes,#network-run').count(), 0);
+  await node('n5').click();
+  assert.equal(await page.locator('.wps-network-link').count(), 0);
+  await node('other').click();
+  assert.equal(await page.locator('#network-insert,.wps-network-link').count(), 0);
+  await node('other').click();
+  if (!await page.isVisible('#network-profile')) await page.click('#network-find-title');
+  await page.fill('#network-provides', 'human/1');
+  assert.equal(await page.locator('.wps-network-node.match').count(), 2);
+  await page.selectOption('#network-status', 'up');
+  await page.selectOption('#network-profile', 'actor');
+  await page.fill('#network-provides', 'linda');
+  assert.deepEqual(await page.locator('.wps-network-node.match .name').allTextContents(), ['n3']);
+  assert.equal(calls.length, 3);
+  await page.click('#network-clear');
+  await page.click('#tab-logger');
+  offline = true;
+  await page.click('#tab-network');
+  await page.waitForSelector('#network-summary:has-text("last results")');
+  assert.equal(await node('n3').count(), 1);
+  assert(!sent.some(r => r.url && /\/(local-web|admin)\//.test(r.url)));
+  await page.click('#tab-logger');
+  offline = false;
+}
+
 async function remoteNode(browser, number) {
   const target = 'http://localhost:' + PORTS[number];
   const server = createServer({webRoot, target});
@@ -146,6 +200,9 @@ async function remoteNode(browser, number) {
     const transport = /Transport: (\w+)/.exec(status)[1];
     assert.match(status, new RegExp('Node: ' + label + ' \\('), status);
     row('status bar: ' + status.replace(/\s+/g, ' ').trim());
+
+    await publicNetwork(page, sent, false);
+    row('public Network tab and offline fallback');
 
     // The node's shared database, read-only, left of the editor.
     if (await page.getAttribute('#toggle-shared', 'aria-pressed') === 'false') await page.click('#toggle-shared');
@@ -805,7 +862,7 @@ async function queryMenu(page, row) {
   await api.click();
   await page.click('#tab-network');
   await page.waitForSelector('.lws-msg');
-  assert.equal(await page.locator('#network-profile').count(), 0);
+  assert.equal(await page.locator('#network-profile').count(), 1);
   await page.locator('.lws-msg[data-kind="send"] text').first().click();
   await page.waitForSelector('.lws-detail:visible');
   assert.match(await page.innerText('.lws-detail'), /Send[\s\S]*From[\s\S]*\d{10}[\s\S]*To/);
@@ -877,10 +934,12 @@ async function queryMenu(page, row) {
 async function browserNode(browser) {
   const server = createServer({webRoot, target: 'http://localhost:' + PORTS[3]});
   const port = await listen(server);
-  const {context, page, errors} = await open(browser, 'http://localhost:' + port + '/studio?node=swi-wasm');
+  const {context, page, sent, errors} = await open(browser, 'http://localhost:' + port + '/studio?node=swi-wasm');
   const row = (check, extra) => rows.push(Object.assign({node: 'SWI-WASM', check, passed: true}, extra || {}));
   try {
     assert.match(await page.textContent('#status'), /Node: SWI-WASM \(browser node\)/);
+    await publicNetwork(page, sent, true);
+    row('public Network tab and offline fallback');
     await queryMenu(page, row);
     let output = await run(page, 'write(a),write(b).');
     assert.ok(output.includes('\nab\ntrue.'), output);

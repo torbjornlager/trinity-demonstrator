@@ -83,8 +83,11 @@ async function main() {
   const [ping] = named(lifelines, 'ping'), [pong] = named(lifelines, 'pong'), [top] = named(lifelines, 'toplevel');
   assert.ok(ping && pong && top, JSON.stringify(lifelines));
   for (const a of [ping, pong, top]) assert.ok(a.endsWith('@' + B), a + ' is an actor of the browser node');
-  assert.match(lifelines.find(([ep]) => ep === ping)[1], /browser node page on :\d+/, 'under the browser node\'s name');
-  assert.deepEqual(await studio.$$eval('.wps-network-stage .lws-grp', bs => bs.map(b => b.textContent.trim())).then(g => g.filter(t => /browser node/.test(t)).length), 1);
+  // The group carries the node name. Each actor column shows its PID.
+  const grp = '.wps-network-stage .lws-grp[data-node="' + B + '"]';
+  assert.equal(await studio.textContent(grp), 'browser node page on :' + HOME);
+  assert.equal(await studio.locator('.wps-network-stage .lws-grp').filter({hasText: 'browser node'}).count(), 1);
+  assert.equal(lifelines.find(([ep]) => ep === ping)[1], 'ping ' + ping.slice(2, ping.indexOf('@')));
   console.log('ok   ping_pong in the browser node draws toplevel, pong and ping, each with a lifeline under the browser node');
 
   const arrows = await studio.$$eval('.wps-network-stage .lws-msg', gs => gs.map(g => [g.getAttribute('data-kind'), g.getAttribute('data-from'), g.getAttribute('data-to')]));
@@ -99,7 +102,6 @@ async function main() {
   await studio.screenshot({path: process.env.SHOT || path.join(os.tmpdir(), 'local-web-browser-actors.png')});
 
   // The browser node's heading folds its actors into its lifeline, as a node's does, and unfolds them.
-  const grp = '.wps-network-stage .lws-grp[data-node="' + B + '"]';
   await studio.click(grp);
   await studio.waitForFunction(b => ![...document.querySelectorAll('.wps-network-stage .lws-col')].some(c => c.getAttribute('data-ep').endsWith('@' + b)), B);
   assert.equal(await studio.getAttribute(grp, 'aria-expanded'), 'false');
