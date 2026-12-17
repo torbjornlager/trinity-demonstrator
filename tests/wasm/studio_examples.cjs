@@ -46,6 +46,19 @@ async function main() {
   assert.ok(!actors.some(e => e.name === '21 model-actor.pl'));
   assert.ok(statecharts.some(e => e.name === '02 spaghetti.xml'));
   assert.ok(!statecharts.some(e => e.name === '15 spawn-server.xml'));
+  const catalogue = {actors, statecharts};
+  const examplesForMenu = context.WPStudio.examplesForMenu;
+  assert.equal(examplesForMenu(null, {transport: 'actor'}).prolog.length, 0);
+  assert.equal(examplesForMenu(catalogue, null).prolog.length, 0);
+  for (const transport of ['actor', 'stateless', 'isotope', 'actor']) {
+    const visible = examplesForMenu(catalogue, {transport});
+    const names = visible.prolog.map(e => e.name);
+    assert.ok(names.includes('01 queens.pl'));
+    assert.equal(names.includes('03 expert-system.pl'), transport !== 'stateless');
+    assert.equal(names.includes('26 distributed-ping-pong.pl'), transport === 'actor');
+    assert.equal(visible.statechart.length, transport === 'actor' ? statecharts.length : 0);
+  }
+
   // Every example offered by Open has a guide entry and a runnable menu.
   const programs = require(path.join(root, 'web/vendor/wp-client/program-examples.js'));
   const guide = fs.readFileSync(path.join(root, 'docs/STUDIO_EXAMPLES.md'), 'utf8');

@@ -2,6 +2,15 @@
 (function(root) {
   'use strict';
   root.WPStudio = root.WPStudio || {components: {}};
+  // Keep the shared index intact when switching terminal transports.
+  root.WPStudio.examplesForMenu = function(index, node) {
+    if (!index || !node || !node.transport) return {prolog: [], statechart: []};
+    function available(example) {
+      return !root.WPClient.examples.isExampleUnavailable(example, node.transport);
+    }
+    return {prolog: index.actors.filter(available), statechart: index.statecharts.filter(available)};
+  };
+
   root.WPStudio.loadExamples = function() {
     var catalogue = root.WPClient.examples;
     return root.fetch(catalogue.examplesIndexUrl(root.TrinityHost), {

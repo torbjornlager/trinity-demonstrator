@@ -263,7 +263,7 @@
           logEntries: [],
           logFilters: ACTOR_FILTERS,
           logKinds: storedLogKinds(ACTOR_FILTERS),
-          menuExamples: {prolog: [], statechart: []},
+          menuIndex: null,
           chartPid: "", chartRunId: 0,
           detachedCharts: [],
           chartLogKinds: ["trace"],
@@ -428,6 +428,9 @@
         terminalNode: function() {
           if (!this.editorReady) return null;
           return studioNode.forTerminal(this.nodeDescription, this.nodeState, this.transportChoice, nodeInfo);
+        },
+        menuExamples: function() {
+          return window.WPStudio.examplesForMenu(this.menuIndex, this.terminalNode);
         },
         nodeLinks: function() {
           return this.nodeState ? studioNode.links(this.nodeState, host, nodeInfo, window.location.origin, this.localNodes) : null;
@@ -860,7 +863,7 @@
         loadMenu: function() {
           var self = this;
           this.examplesIndex().then(function(index) {
-            self.menuExamples = {prolog: index.actors, statechart: index.statecharts};
+            self.menuIndex = index;
           }).catch(function(error) {
             self.editorMessage("Could not load examples. Reopen the Open menu to retry. " + error.message);
           });
