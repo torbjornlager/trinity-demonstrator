@@ -39,6 +39,22 @@ class ExtractionTools(unittest.TestCase):
             equiv = ('--native-root', native, '--wasm-dir', output)
             result = tool('check_statechart_wasm_equivalence.py', *equiv)
             self.assertEqual(result.returncode, 0, result.stderr)
+            executor = native / 'prolog/web_prolog/statechart_exec.pl'
+            original = executor.read_text()
+            if 'dedup_selected(' in original:
+                for before, after in [
+                    ('( evaluate_condition(Condition)', '( evaluate_condition(Condition), evaluate_condition(Condition)'),
+                    ('memberchk(T, Seen)', 'memberchk(selected(T,I), Seen)'),
+                    ('Event == null', 'Event == next'),
+                    ('transition_index(State, Ref, Index)', 'transition_index(State, Ref, 0)'),
+                ]:
+                    with self.subTest(change=after):
+                        self.assertIn(before, original)
+                        executor.write_text(original.replace(before, after))
+                        result = tool('check_statechart_wasm_equivalence.py', *equiv)
+                        self.assertNotEqual(result.returncode, 0)
+                        self.assertIn('shared microstep algorithm: FAIL', result.stderr)
+                executor.write_text(original)
             (output / 'sxml_schema.pl').write_text('mismatch')
             result = tool('check_statechart_wasm_equivalence.py', *equiv)
             self.assertNotEqual(result.returncode, 0)

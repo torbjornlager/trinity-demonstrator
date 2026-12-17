@@ -1,7 +1,23 @@
 # syntax=docker/dockerfile:1@sha256:4edf897a3ffa55b89f906fc8cc78afdb3f1834cc9c7083565e611a8a7d5fe99e
 # Build from the repository root. For a private native dependency, pass
 # --secret id=github_token,src=/path/to/read-token (never a build argument).
-FROM swipl:11.0.0@sha256:1296dcde9f7cfe93a21e8ad86c6ee2962b56bc6189622f02e27f2543453fee1c
+FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e AS base
+FROM base AS swi-build
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential pkg-config libutf8proc-dev cmake ninja-build curl ca-certificates libgmp-dev libpcre2-dev \
+    libssl-dev zlib1g-dev libedit-dev libarchive-dev libyaml-dev uuid-dev
+COPY Deployment/build-swi.sh /tmp/build-swi.sh
+RUN sh /tmp/build-swi.sh /opt/swipl
+
+FROM base AS swi-runtime
+COPY --from=swi-build /opt/swipl /opt/swipl
+ENV PATH="/opt/swipl/bin:${PATH}" LANG=C.UTF-8
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates \
+    libgmp10 libutf8proc2 libpcre2-8-0 libssl3 zlib1g libedit2 libarchive13 libyaml-0-2 libuuid1 \
+    && rm -rf /var/lib/apt/lists/* \
+    && swipl --version
+
+FROM swi-runtime
 RUN apt-get update && apt-get install -y --no-install-recommends python3 git \
     && rm -rf /var/lib/apt/lists/* \
     && groupadd -r webprolog \

@@ -18,9 +18,22 @@ Read-only checks of the eight public `/node_info` responses on 16 December gave 
 
 Neither candidate advertised `statechart_inspection`. Both returned 404 for public `/studio` and `/readyz`. Use container readiness internally and the public node metadata plus WebSocket checks externally. A runtime upgrade alone will not publish Studio.
 
+## Local rehearsal on 17 December 2026
+
+N3 and N4 still reported 11.0.0 and neither advertised native inspection. The candidate uses [SWI-Prolog stable 11.0.3](https://www.swi-prolog.org/download/stable), the latest maintenance release at the time of the check. The official Docker stable tag still resolved to 11.0.2. CI and both container recipes build the verified archive with `Deployment/build-swi.sh`. The browser engine stays separately pinned.
+
+The isolated Linux ARM64 rehearsal used local archives of the pinned Git inputs in place of remote fetches. Browser tests passed on 11.0.0, after replacement with 11.0.3 and after restoring 11.0.0. Both images contain the WebSocket inspector. The candidate also passed three simultaneous client checks. The opted-in session received four closure snapshots. An ordinary session and a session with an explicit chart opt-out received none. The local service used the local Studio route and a loopback host port. No public registration, live volumes or production configuration were used.
+
+| Local image | Docker image ID |
+|---|---|
+| trinity-inspection:baseline | 35bd85c4228b4355359bcb403a51988f4f3e407550b78e2048db3a4b21a617ea |
+| trinity-inspection:candidate | a1b59ba8e9864121d0d775de20c2f66d1340734beb4c1a6d12594e9a7c9741be |
+
+These images test engine replacement only. Production rollback requires the exact live image and configuration of each target. Repeat the rehearsal on the target architecture with the actual release recipe, including authenticated dependency fetches, the previous public runtime and the proposed Studio hosting configuration.
+
 ## Before requesting deployment approval
 
-1. Require green CI on the exact candidate. The tested Studio code is [1cbd9d6](https://github.com/torbjornlager/trinity-demonstrator/commit/1cbd9d61e0ee00f9656670f64c9de4501182b42b). Its native pin is [bc23fc2](https://github.com/torbjornlager/swi-prolog-node/commit/bc23fc2c645bd95ecb410cc6a8f4f7d6761c075d). Keep that native object reachable after merging. If the pin changes, rebuild and rerun checks. WASM remains at ee77ff7.
+1. Require green CI on the exact candidate. Check the [native pin](../dependencies/swi-prolog-node.json) against [61d50fb](https://github.com/torbjornlager/swi-prolog-node/commit/61d50fb1f2c0b9ec1c5ee4b86c1039c1317da285). Keep that native object reachable after merging. If the pin changes, rebuild and rerun checks. WASM remains at ee77ff7.
 2. Record each running service's exact image digest, platform, resolved Compose inputs and overrides, volumes, limits, authentication, sandbox, permitted origins, current connections, error rates and restart count privately. Preserve a runnable rollback image per node. Confirm that the proposed change affects only the named service. Never recreate the stack or reuse the N0 release image.
 3. Build from a clean checkout using the active node build recipe and pinned dependencies. Validate with `python3 tools/setup_swi.py --validate`. Rehearse upgrade and rollback on isolated copies with fresh volumes and no public registration or peering. Compare the candidate configuration with each live baseline. Reject unintended changes.
 4. Run the native statechart and profile tests. With local Studio on the candidate and Chrome and Playwright installed, run `STUDIO_PORT=<port> node tools/test-studio-datamodel.cjs`. Verify old Studio with the candidate and new Studio with the old runtime. Check simultaneous sessions, explicit opt-out, trace suppression and large datamodels. Compare memory, latency and trace volume with baseline. Full snapshots have no clause cap.

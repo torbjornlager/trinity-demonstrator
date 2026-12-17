@@ -4,7 +4,7 @@ The [Studio guide](STUDIO_GUIDE.md) and [example catalogue](STUDIO_EXAMPLES.md) 
 
 ## Runtime dependencies
 
-Studio pins swi-wasm-node at `ee77ff7250d79b94c294e9c62a79902c644aa256`. This revision preserves compiler locations, rejects partial loads and clears a cancelled shell prompt before accepting more input. The native pin is `bc23fc2c645bd95ecb410cc6a8f4f7d6761c075d`. Setup checks the packaged browser schema against its original provenance and compares the bytes with the selected native schema.
+Studio pins swi-wasm-node at `ee77ff7250d79b94c294e9c62a79902c644aa256`. This revision preserves compiler locations, rejects partial loads and clears a cancelled shell prompt before accepting more input. The native pin is `61d50fb1f2c0b9ec1c5ee4b86c1039c1317da285`. Setup checks the packaged browser schema against its original provenance and compares the bytes with the selected native schema.
 
 ## Live datamodel notes
 
