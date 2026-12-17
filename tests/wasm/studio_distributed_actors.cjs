@@ -157,6 +157,27 @@ async function main() {
     await left.query("self(New),spawn(send(New,replaced),P,[node('" + b.url + "')]),receive({replaced -> true})");
     assert(left.events().some(e => e.text === 'replaced' && e.session !== left.root));
     assert(!JSON.stringify(tabs[1].frames).includes('replaced'));
+    // Run the actual Studio example in both directions with loopback peers.
+    const source = require('node:fs').readFileSync(path.join(__dirname,
+      '../../examples/actors/26 distributed-ping-pong.pl'), 'utf8')
+      .replaceAll('https://n3.elfenbenstornet.se', a.url)
+      .replaceAll('https://n4.elfenbenstornet.se', b.url);
+    for (const t of [tabs[0], tabs[2]]) {
+      const start = t.frames.length;
+      await t.page.evaluate(text => document.querySelector('.source-pane .CodeMirror').CodeMirror.setValue(text), source);
+      await t.page.click('#terminal-queries');
+      await t.page.locator('#query-menu [role=menuitem]').filter({hasText: 'distributed_ping_pong.'}).click();
+      await until(() => t.frames.slice(start).some(f => ['success','failure','error','timeout'].includes(f.type)), 'example answer');
+      const frames = t.frames.slice(start);
+      assert(frames.some(f => f.type === 'success'), JSON.stringify(frames));
+      const events = frames.filter(f => f.type === 'actor_event');
+      assert(events.some(e => e.text === 'ping' && e.from_node === t.home.url && e.to_node === t.peer.url));
+      assert(events.some(e => e.text === 'pong' && e.from_node === t.peer.url && e.to_node === t.home.url));
+      assert(events.some(e => e.kind === 'down'));
+      await t.page.waitForFunction(() => ['ping', 'pong'].every(label =>
+        [...document.querySelectorAll('.lws-msg title')].some(title => title.textContent === label)));
+    }
+    console.log('PASS example 26 from the query menu in both directions');
     await context.close();
     await until(async () => (await a.rows()) === 0 && (await b.rows()) === 0, 'trace cleanup');
     assert.deepEqual(errors, []);

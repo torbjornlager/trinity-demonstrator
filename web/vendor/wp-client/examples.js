@@ -48,7 +48,8 @@
     "22 service-policy.pl": "stateless",
     "23 jev-agent.pl": "actor",
     "24 jev-sxml-agent.pl": "actor",
-    "25 linda.pl": "actor"
+    "25 linda.pl": "actor",
+    "26 distributed-ping-pong.pl": "actor"
   });
 
   function normalizeExampleEntry(entry, kind) {
