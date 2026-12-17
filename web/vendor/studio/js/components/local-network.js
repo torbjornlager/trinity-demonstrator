@@ -264,8 +264,17 @@
         if (!event) { this.clearSequence(); return; }
         var node = origin(address), kind = event.kind, text = event.text;
         if (!/^[0-9]+$/.test(event.from) || !/^[0-9]+$/.test(event.to)) return;
-        var item = {t: Date.now(), layer: 'actor', kind: kind, from: node, to: node,
-          fromActor: event.from + '@' + node, toActor: event.to + '@' + node, what: text};
+        // The reply and the remote exit can arrive on different sockets.
+        // Align the nodes' timestamps to this page's clock for sorting.
+        var now = Date.now(), time = now;
+        if (Number.isFinite(event.time)) {
+          if (this.actorRoot !== event.session) this.clockOffset = now - event.time * 1000;
+          time = event.time * 1000 + this.clockOffset;
+        }
+        var from = event.from_node ? origin(event.from_node) : node;
+        var to = event.to_node ? origin(event.to_node) : node;
+        var item = {t: time, layer: 'actor', kind: kind, from: from, to: to,
+          fromActor: event.from + '@' + from, toActor: event.to + '@' + to, what: text};
         if (kind === 'spawn' || kind === 'registered') item.name = text;
         if (kind === 'spawn' || kind === 'down' || kind === 'exit') item.what = kind + '(' + text + ')';
         if (!this.actorRoot || this.actorRoot !== event.session) {
@@ -461,6 +470,7 @@
         var pt = port(ep.replace(/^browser:/, ''));
         if (ep.indexOf('browser:') === 0) return {main: 'browser node', sub: pt ? 'page on :' + pt : ''};
         var r = this.rows.filter(function(r) { return r.url && origin(r.url) === ep; })[0];
+        if (!r && !this.local && !this.browserNode && /^https?:\/\/(localhost|127\.0\.0\.1):\d+$/.test(ep)) return {main: ':' + pt, sub: 'node'};
         if (!this.local && !this.browserNode) return {main: r ? r.id.toUpperCase() : ep, sub: 'node'};
         return {main: pt ? ':' + pt : ep, sub: r ? (r.id === 'n0' ? 'hub' : r.id) : ''};
       },
@@ -525,7 +535,7 @@
       <button type="button" id="network-seq-nodes" :aria-pressed="seqMode === \'nodes\' ? \'true\' : \'false\'" @click="seqMode = \'nodes\'"\
         title="A lifeline for each node and browser page, with what crosses between them">Nodes</button>\
       <button type="button" id="network-seq-actors" :aria-pressed="seqMode === \'actors\' ? \'true\' : \'false\'" @click="seqMode = \'actors\'"\
-        :title="local ? \'Actor messages on one node or across nodes\' : \'Messages between actors in this terminal session only\'">Actors</button>\
+        :title="local ? \'Actor messages on one node or across nodes\' : \'Messages in this session, including actors on its trusted peer\'">Actors</button>\
     </span>\
     \
     <span v-if="local" class="wps-network-views" role="group" aria-label="Show">\

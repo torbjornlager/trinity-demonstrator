@@ -46,6 +46,7 @@ start_n3 :-
     node(3053, [
         sandbox(blacklist),
         profile(actor),
+        actor_trace_peer('https://n4.elfenbenstornet.se'),
         auth(open),
         timeout(1),
         max_inflight_calls(3),
