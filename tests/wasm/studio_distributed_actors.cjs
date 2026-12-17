@@ -171,11 +171,24 @@ async function main() {
       const frames = t.frames.slice(start);
       assert(frames.some(f => f.type === 'success'), JSON.stringify(frames));
       const events = frames.filter(f => f.type === 'actor_event');
-      assert(events.some(e => e.text === 'ping' && e.from_node === t.home.url && e.to_node === t.peer.url));
-      assert(events.some(e => e.text === 'pong' && e.from_node === t.peer.url && e.to_node === t.home.url));
-      assert(events.some(e => e.kind === 'down'));
-      await t.page.waitForFunction(() => ['ping', 'pong'].every(label =>
-        [...document.querySelectorAll('.lws-msg title')].some(title => title.textContent === label)));
+      const players = events.filter(e => e.kind === 'spawn');
+      assert.equal(players.length, 2, JSON.stringify(events));
+      const ping = players.find(e => e.to_node === t.home.url);
+      const pong = players.find(e => e.to_node === t.peer.url);
+      assert.equal(ping.from, pong.from);
+      const labels = [];
+      for (let n = 1; n <= 5; n++) {
+        for (const [from, to, label] of [[ping, pong, `ping(${n})`], [pong, ping, `pong(${n})`]]) {
+          labels.push(label);
+          assert(events.some(e => e.kind === 'send' && e.text === label &&
+            e.from === from.to && e.from_node === from.to_node &&
+            e.to === to.to && e.to_node === to.to_node), JSON.stringify(events));
+        }
+      }
+      await until(() => t.frames.slice(start).filter(e => e.type === 'actor_event' && e.kind === 'down').length === 2, 'both monitors');
+      await t.page.waitForFunction(() => [...document.querySelectorAll('.lws-msg title')].some(title => title.textContent === 'pong(5)'));
+      const arrows = await t.page.locator('.lws-msg title').allTextContents();
+      assert.deepEqual(arrows.filter(label => /^p(ing|ong)\(/.test(label)), labels);
     }
     console.log('PASS example 26 from the query menu in both directions');
     await context.close();
