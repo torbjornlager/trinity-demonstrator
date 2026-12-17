@@ -794,6 +794,9 @@
         log: function(kind, message, scope, direction) {
           this.pendingChartLine = kind === "trace" ? {} : null;
           this.logStore.add(kind, message, scope, direction, this.pendingChartLine);
+          if (kind === "transport" && !this.localWeb && !this.onBrowserNode && this.$refs.network && this.nodeDescription) {
+            this.$refs.network.recordTransport(this.nodeDescription.address, scope, direction, message);
+          }
         },
         setLogKinds: function(kinds) {
           if (this.chartPid) {

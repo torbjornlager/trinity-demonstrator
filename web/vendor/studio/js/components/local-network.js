@@ -2,7 +2,7 @@
    §11.6, slice 6; §11.10).
 
    Public pages read the N0 register only while the panel is open. They do
-   not subscribe to traffic, and show only the browser's own actor events.
+   not subscribe to traffic, and draw only this tab's terminal protocol or browser actors.
 
    On a page whose node belongs to a local Prolog Web (TrinityHost.localWebHub),
    the Network tab lists the local hub's nodes, each with its port, name,
@@ -127,7 +127,7 @@
       return {rows: [], launched: [], answered: false, offline: false, selectedKey: '', tick: 0,
         loading: false, busy: false, result: '', bad: false, log: '', logName: '',
         profile: '', status: '', provides: '', matches: null, matchError: false,
-        seqHidden: this.local ? storedHidden() : [], seqMode: this.local ? storedMode() : 'actors',
+        seqHidden: this.local ? storedHidden() : [], seqMode: this.local ? storedMode() : (this.browserNode ? 'actors' : 'nodes'),
         findOpen: this.local ? storedMode() !== 'actors' : !this.browserNode};
     },
     computed: {
@@ -208,7 +208,13 @@
         if (this.seq) this.seq.mode(v);
       },
       // The browser node's actors are this page's: they are drawn while the Studio runs on it.
-      browserNode: function() { this.listenActors(); }
+      browserNode: function(browser) {
+        if (!this.local) {
+          this.clearSequence();
+          this.seqMode = browser ? 'actors' : 'nodes';
+        }
+        this.listenActors();
+      }
     },
     mounted: function() {
       var self = this;
@@ -218,7 +224,7 @@
           box: this.$refs.stage,
           findPid: function(pid) { self.$emit('find-pid', pid); },
           label: function(ep) { return self.endpointLabel(ep); },
-          empty: function() { return self.seqMode === 'actors' ? 'Run a goal such as ping_pong. from the ping-pong example to see actor messages.' : 'No node traffic.'; },
+          empty: function() { return self.seqMode === 'actors' ? 'Run a goal such as ping_pong. from the ping-pong example to see actor messages.' : self.local ? 'No node traffic.' : 'Run a query in the terminal to see requests and replies from this tab.'; },
           showActors: function() {
             self.seqMode = 'actors';
             self.$nextTick(() => self.$el.querySelector('#network-seq-actors')?.focus());
@@ -242,6 +248,27 @@
       if (this.seq) this.seq.stop();
     },
     methods: {
+      // Only protocol labels go to the diagram. Never retain query text,
+      // source, credentials, answers or prompt input in sequence history.
+      recordTransport: function(address, scope, direction, message) {
+        if (!this.seq || this.local || this.browserNode || !address) return;
+        if (scope !== 'ws' && scope !== 'http' && scope !== 'isotope') return;
+        if (direction !== 'request' && direction !== 'response') return;
+        var outgoing = direction === 'request', op;
+        if (scope !== 'ws' && outgoing) {
+          var match = /^(GET|POST) (?:https?:\/\/[^/ ]+)?\/([a-z_]+)(?:[? ]|$)/.exec(message);
+          if (match) op = match[1] + ' /' + match[2];
+        } else {
+          try {
+            var frame = JSON.parse(message);
+            var name = outgoing ? frame.command : frame.type;
+            if (typeof name === 'string' && /^[a-z_]{1,48}$/.test(name)) op = name;
+          } catch (e) { /* An unrecognised frame gets a direction label. */ }
+        }
+        var page = 'browser:' + root.location.origin, node = origin(address);
+        this.seq.add([{t: Date.now(), kind: op || direction, what: op || direction,
+          from: outgoing ? page : node, to: outgoing ? node : page}]);
+      },
       listenActors: function() {
         var seq = this.seq, Events = root.LocalWebActorEvents;
         if (this.unlistenActors) { this.unlistenActors(); this.unlistenActors = null; }
@@ -403,9 +430,11 @@
       },
       // A lifeline's heading: the port, and the hub's name for the node; a browser node by its page's port.
       endpointLabel: function(ep) {
+        if (!this.local && !this.browserNode && ep.indexOf('browser:') === 0) return {main: 'Studio', sub: 'this tab'};
         var pt = port(ep.replace(/^browser:/, ''));
         if (ep.indexOf('browser:') === 0) return {main: 'browser node', sub: pt ? 'page on :' + pt : ''};
         var r = this.rows.filter(function(r) { return r.url && origin(r.url) === ep; })[0];
+        if (!this.local && !this.browserNode) return {main: r ? r.id.toUpperCase() : ep, sub: 'node'};
         return {main: pt ? ':' + pt : ep, sub: r ? (r.id === 'n0' ? 'hub' : r.id) : ''};
       },
       clearSequence: function() { if (this.seq) this.seq.clear(); },
@@ -461,8 +490,8 @@
   </section>\
   <p class="wps-network-result" :class="{\'wps-network-bad\': bad}" aria-live="polite" v-if="result">{{ result }}</p>\
   </template>\
-  <div v-show="local || browserNode" class="wps-network-viewbar" role="group" aria-label="Messages">\
-    <b class="wps-network-messages">{{ local ? \'Messages\' : \'Browser messages\' }}</b>\
+  <div class="wps-network-viewbar" role="group" aria-label="Messages">\
+    <b class="wps-network-messages">{{ local ? \'Messages\' : browserNode ? \'Browser messages\' : \'Terminal messages · this tab\' }}</b>\
     <span v-if="local" class="wps-network-show">\
     \
     <span class="wps-network-views" role="group" aria-label="Lifelines">\
@@ -481,7 +510,7 @@
     </span>\
     <button type="button" id="network-seq-clear" @click="clearSequence" class="ui-button" aria-label="Clear messages" title="Clear messages"><wp-icon name="eraser"></wp-icon></button>\
   </div>\
-  <div v-show="local || browserNode" class="wps-network-stage" ref="stage"></div>\
+  <div class="wps-network-stage" ref="stage"></div>\
   <section v-if="hub" class="wps-network-find" aria-labelledby="network-find-title">\
     <div class="wps-network-find-head"><button type="button" id="network-find-title" :aria-expanded="String(findOpen)" aria-controls="network-search" @click="findOpen = !findOpen">Find nodes</button>\
       <button v-if="filtering" type="button" class="wps-network-clear" id="network-clear" @click="clearFilters">Clear</button></div>\

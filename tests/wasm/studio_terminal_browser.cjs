@@ -162,7 +162,8 @@ async function publicNetwork(page, sent, browserNode) {
   await node('n3').click();
   assert.match(await page.innerText('#network-card'), /SWI-Prolog 11.0.3[\s\S]*linda/);
   assert.equal(await page.getAttribute('.wps-network-link', 'href'), 'https://n3.elfenbenstornet.se/studio');
-  assert.equal(await page.isVisible('.wps-network-stage'), browserNode);
+  assert.equal(await page.isVisible('.wps-network-stage'), true);
+  assert.match(await page.innerText('.wps-network-messages'), browserNode ? /Browser messages/ : /Terminal messages/);
   assert.equal(await page.locator('#network-new-node,#network-shared,#network-seq-nodes,#network-run').count(), 0);
   await node('n5').click();
   assert.equal(await page.locator('.wps-network-link').count(), 0);
@@ -203,6 +204,17 @@ async function remoteNode(browser, number) {
 
     await publicNetwork(page, sent, false);
     row('public Network tab and offline fallback');
+    await run(page, 'X = diagram_probe.');
+    await page.click('#tab-network');
+    const stage = page.locator('.wps-network-stage');
+    await stage.locator('.lws-msg.rep[data-kind="success"]').first().waitFor();
+    assert.ok(await stage.locator('.lws-msg.req').count());
+    assert.match(await stage.textContent(), /success/);
+    assert.doesNotMatch(await stage.textContent(), /diagram_probe/);
+    await page.click('#network-seq-clear');
+    await page.waitForFunction(() => !document.querySelector('.wps-network-stage .lws-msg'));
+    await page.click('#tab-logger');
+    row('native sequence shows requests and replies without payloads');
 
     // The node's shared database, read-only, left of the editor.
     if (await page.getAttribute('#toggle-shared', 'aria-pressed') === 'false') await page.click('#toggle-shared');
