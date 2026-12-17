@@ -15,7 +15,8 @@ ENV PATH="/opt/swipl/bin:${PATH}" LANG=C.UTF-8
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates \
     libgmp10 libutf8proc2 libpcre2-8-0 libssl3 zlib1g libedit2 libarchive13 libyaml-0-2 libuuid1 \
     && rm -rf /var/lib/apt/lists/* \
-    && swipl --version
+    && ln -s /opt/swipl/bin/swipl /usr/local/bin/swipl \
+    && /usr/local/bin/swipl --version
 
 FROM swi-runtime
 RUN apt-get update && apt-get install -y --no-install-recommends python3 git \
