@@ -89,7 +89,7 @@
     },
     template: '\
 <header class="topbar">\
-  <div class="wps-identity"><div class="brand" role="heading" aria-level="1"><img class="brand-mark" :src="brandSrc" width="42" height="42" alt=""><span><strong>Trinity Studio</strong></span></div>\
+  <div class="wps-identity"><div class="brand" role="heading" aria-level="1"><a class="wps-home" href="https://trinity.elfenbenstornet.se/" aria-label="Trinity home"><img class="brand-mark" :src="brandSrc" width="42" height="42" alt=""></a><span><strong>Trinity Studio</strong></span></div>\
   <span class="wps-preview" title="Work in progress: Trinity Studio does not yet have all of the demonstrator\'s features">Preview</span></div>\
   <div id="studio-modes"></div>\
   <div class="top-actions">\

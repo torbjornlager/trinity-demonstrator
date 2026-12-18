@@ -556,7 +556,7 @@ async function chartRun(page, row, browserNode = false) {
   assert.equal(await following(page), true);
   assert.deepEqual(await lit(), {active: ['idle'], fired: []});
   const oldPid = /Pid = (\d+)/.exec(output)[1];
-  assert.equal(await page.textContent('#chart-run-banner code'), 'PID ' + oldPid);
+  assert.equal(await page.textContent('#chart-run-controls code'), 'PID ' + oldPid);
   row('running chart: the diagram follows the chart spawned from the editor');
 
   await page.evaluate(() => jQuery('.wps-terminal-host').terminal().clear());
@@ -587,7 +587,7 @@ async function chartRun(page, row, browserNode = false) {
   await chooseQuery(page);
   await activeIs(page, 'idle');
   await idle(page);
-  await page.click('#chart-run-banner button');
+  await page.click('#chart-run-controls button');
   await page.waitForSelector('#chart-run-status', {state: 'detached'});
   await idle(page);
   output = await shown(page);
@@ -616,7 +616,7 @@ async function chartRun(page, row, browserNode = false) {
     await page.waitForFunction(() => /seed\(2\)\./.test([...document.querySelectorAll('#chart svg.chart g.note')].map(g => g.textContent).join(' ')));
     await idle(page);
   }
-  await page.click('#chart-run-banner button');
+  await page.click('#chart-run-controls button');
   await page.waitForSelector('#chart-run-status', {state: 'detached'});
   await idle(page);
   if (browserNode) {
@@ -821,7 +821,7 @@ async function chartEditing(page, row) {
   await settle();
   assert.match(await cm(), /id="outer"/);
   assert.equal(await page.textContent('.editor-foot [role=status]'), 'Halt the chart to edit the diagram');
-  await page.click('#chart-run-banner button');
+  await page.click('#chart-run-controls button');
   await idle(page);
   assert.equal(await page.isDisabled('#inspector #state-id'), false);
   row('editing: none while a chart is followed, until Stop');
@@ -1588,8 +1588,8 @@ async function auditRegressions(browser) {
     assert.match(await selected(), /^history h/);
     row('diagram: Fit tabs to named states, arrows select states and transitions, Inspector returns focus');
     await chooseQuery(page);
-    const feedback = text => page.waitForFunction(text => document.querySelector('#chart-run-banner')?.textContent.includes(text), text);
-    await page.waitForSelector('#chart-run-banner');
+    const feedback = text => page.waitForFunction(text => document.querySelector('#chart-run-controls')?.textContent.includes(text), text);
+    await page.waitForSelector('#chart-run-controls');
     await idle(page);
     await page.click('#terminal-queries');
     await page.getByText('$Pid ! resume.', {exact: true}).click();
@@ -1605,7 +1605,7 @@ async function auditRegressions(browser) {
     assert.equal(await chartNav.getByRole('option', {name: 'state s1, in play, active', exact: true}).count(), 1);
     await press('Enter');
     await feedback('play → s2');
-    assert.doesNotMatch(await page.textContent('#chart-run-banner'), /Unmatched/);
+    assert.doesNotMatch(await page.textContent('#chart-run-controls'), /Unmatched/);
     await idle(page);
     assert.ok(await chartNav.evaluate(el => document.activeElement === el), 'sending keeps keyboard focus');
     await page.click('#tab-logger');
@@ -1645,13 +1645,13 @@ async function auditRegressions(browser) {
     row('search selects without sending and reviewing a configuration leaves the live actor intact');
     row('a successful event replaces unmatched feedback and sending from the chart keeps Logger open');
     await idle(page);
-    const finalPid = await page.textContent('#chart-run-banner code');
+    const finalPid = await page.textContent('#chart-run-controls code');
     await page.click('#terminal-queries');
     await page.getByText('$Pid ! stop.', {exact: true}).click();
     await activeIs(page, 'final');
     await idle(page);
-    assert.equal(await page.textContent('#chart-run-banner code'), finalPid);
-    assert.match(await page.innerText('#chart-run-banner'), /Finished/);
+    assert.equal(await page.textContent('#chart-run-controls code'), finalPid);
+    assert.match(await page.innerText('#chart-run-controls'), /Finished/);
     assert.equal(await following(page), false);
     assert.ok(await page.isDisabled('#terminal-abort'));
     const outputAtFinal = await shown(page);
@@ -1661,8 +1661,8 @@ async function auditRegressions(browser) {
     if (!await page.isVisible('#chart-inspector')) await chartNav.press('i');
     await page.waitForSelector('#inspector-paused');
     assert.equal(await page.evaluate(ACTIVE), 'final');
-    await page.click('#chart-run-banner button');
-    await page.waitForSelector('#chart-run-banner', {state: 'detached'});
+    await page.click('#chart-run-controls button');
+    await page.waitForSelector('#chart-run-controls', {state: 'detached'});
     assert.equal(await page.evaluate(ACTIVE), '');
     assert.equal(await shown(page), outputAtFinal);
     row('a finished chart stays inspectable and returns to editing without a halt query');
@@ -1844,7 +1844,14 @@ async function chartToolbar(browser) {
     assert.ok((await shown(page)).includes('?- ' + followed + ' ! c.\ntrue.'));
     assert.match(await page.innerText('#terminal-heading #chart-run-status'), /^Live/);
     assert.equal(await page.locator('.wps-document-title #chart-run-status').count(), 0);
-    assert.ok(await page.$('#chart-run-banner'), 'a banner says how to send events and that editing waits for Stop');
+    assert.ok(await page.$('.chart-toolbar #chart-run-controls button'), 'Halt is in the toolbar');
+    assert.equal(await page.$('.wps-chart-area #chart-run-banner'), null);
+    assert.equal(await page.getAttribute('.brand .wps-home', 'href'), 'https://trinity.elfenbenstornet.se/');
+    for (const mode of ['light', 'dark']) {
+      await page.click('[data-theme=' + mode + ']');
+      const bg = await page.$eval('#logger .wps-logger-item', item => getComputedStyle(item).backgroundColor);
+      assert.equal(bg === 'rgb(255, 255, 255)', mode === 'light', mode + ' logger background');
+    }
     row('chart toolbar: Queries spawns the chart and the diagram follows it, Queries sends to the followed actor even after rebinding Pid');
 
     // Abort targets the followed actor even after rebinding Pid.
@@ -1875,14 +1882,14 @@ async function chartToolbar(browser) {
     assert.equal(await page.isDisabled('#terminal-stop'), true);
     assert.deepEqual(await filters(), ['Info', 'SXML trace']);
     row('Logger starts each chart with only SXML trace and restores filters after Abort and Halt');
-    assert.deepEqual([await page.$('#chart-run-status'), await page.$('#chart-run-banner')], [null, null]);
+    assert.deepEqual([await page.$('#chart-run-status'), await page.$('#chart-run-controls')], [null, null]);
     await page.click('#terminal-queries');
     assert.ok(await page.isDisabled('#query-menu button:nth-child(2)'));
     await page.keyboard.press('Escape');
     await chooseQuery(page);
     await page.waitForSelector('#chart-run-status');
     await idle(page);
-    const previous = await page.textContent('#chart-run-banner code');
+    const previous = await page.textContent('#chart-run-controls code');
     await page.click('#open');
     await page.click('#open-example');
     await page.click('#example-menu button:has-text("01 pause-and-resume")');
@@ -1891,15 +1898,15 @@ async function chartToolbar(browser) {
     await chooseQuery(page);
     await activeIs(page, 'game,play,s1');
     await idle(page);
-    const current = await page.textContent('#chart-run-banner code');
+    const current = await page.textContent('#chart-run-controls code');
     assert.notEqual(current, previous);
     await page.click('.wps-detached button:first-of-type');
     await page.waitForSelector('.wps-detached', {state: 'detached'});
     await idle(page);
-    assert.equal(await page.textContent('#chart-run-banner code'), current);
+    assert.equal(await page.textContent('#chart-run-controls code'), current);
     await page.evaluate(() => jQuery('.wps-terminal-host').terminal().exec('read(Value).'));
     await page.waitForSelector('textarea[aria-label="Prolog response"]');
-    assert.ok(await page.isDisabled('#chart-run-banner button'));
+    assert.ok(await page.isDisabled('#chart-run-controls button'));
     assert.equal(await page.getAttribute('#terminal-abort', 'title'), 'Abort the running query');
     assert.match(await page.innerText('#terminal-heading'), /Waiting for input/);
     assert.equal(await page.textContent('#terminal-heading code'), current);
@@ -1907,7 +1914,7 @@ async function chartToolbar(browser) {
     await idle(page);
     assert.match(await page.innerText('#terminal-heading'), /Ready for query/);
     assert.equal(await page.textContent('#terminal-heading code'), current);
-    assert.equal(await page.textContent('#chart-run-banner code'), current);
+    assert.equal(await page.textContent('#chart-run-controls code'), current);
     assert.equal(await page.getAttribute('#terminal-abort', 'title'), 'Halt chart ' + current.slice(4));
     row('Abort while waiting for input targets the query and leaves the chart running');
     await run(page, 'statechart_halt($Pid, Reply, 1).');
@@ -1917,7 +1924,7 @@ async function chartToolbar(browser) {
     await chooseQuery(page);
     await activeIs(page, 'game,play,s1');
     await idle(page);
-    const linked = await page.textContent('#chart-run-banner code');
+    const linked = await page.textContent('#chart-run-controls code');
     await page.evaluate(() => jQuery('.wps-terminal-host').terminal().exec('X = .'));
     await page.waitForFunction(() => jQuery('.wps-terminal-host').terminal().get_command() === 'X = .', null, {timeout: 5000});
     assert.ok((await shown(page)).replace(/\n/g, '').includes('No longer following chart ' + linked));
@@ -1926,7 +1933,7 @@ async function chartToolbar(browser) {
     await chooseQuery(page);
     await activeIs(page, 'game,play,s1');
     await idle(page);
-    assert.notEqual(await page.textContent('#chart-run-banner code'), linked);
+    assert.notEqual(await page.textContent('#chart-run-controls code'), linked);
     await page.click('#terminal-abort');
     await page.waitForSelector('#chart-run-status', {state: 'detached'});
     await idle(page);
