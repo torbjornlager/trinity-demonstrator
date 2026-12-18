@@ -196,6 +196,8 @@ body.light .wps-terminal-host .terminal-output .wps-terminal-timing,body.light .
 
 
 /* The logger: the demonstrator's entries and filters in the Studio look. */
+.wps-home{display:inline-flex;flex:none;border-radius:6px}
+body.light #logger,body.light #logger :is(.wps-logger-item,.wps-logger-list){background:#fff}
 #side-panel #logger{display:flex;flex-direction:column;overflow:hidden}
 .wps-logger{container:logger / inline-size;display:flex;flex-direction:column;flex:1;min-height:0}
 .wps-logger-toolbar,.wps-network-viewbar{display:flex;align-items:center;gap:5px;padding:7px 8px;box-sizing:border-box;border-bottom:1px solid var(--line);background:var(--panel);flex-wrap:wrap}
@@ -475,8 +477,8 @@ body.light .wps-menu-dot-up{background:#1f9d55}body.light .wps-menu-dot-down{bac
    clicked to send its event and that editing waits for Stop; transitions
    show they can be clicked, and the Inspector says it is read-only. */
 .wps-chart-area{position:relative;overflow:clip;flex:1;min-height:0;display:flex;flex-direction:column}
-.wps-run-banner{flex:none;padding:8px 10px;border-top:1px solid var(--line);background:var(--raised);font-size:calc(12px * var(--ui-font-scale,1));text-align:center;overflow-wrap:anywhere;max-height:25%;overflow:auto}
-.wps-run-banner button,.wps-inspector-paused button{padding:0;border:0;background:none;color:var(--accent);font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+.wps-run-details{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.wps-inspector-paused button{padding:0;border:0;background:none;color:var(--accent);font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
 .chart-host.following svg.chart .tlabel:not(.inner) .tlabel-bg{fill-opacity:1;fill:color-mix(in srgb,var(--accent) 10%,var(--raised))}
 .chart-host.following svg.chart .tlabel:hover .tlabel-bg{fill:color-mix(in srgb,var(--accent) 26%,var(--raised))}
 .wps-inspector-paused{margin:0;padding:8px 14px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--accent) 10%,transparent);font-size:calc(12px * var(--ui-font-scale,1))}
@@ -508,7 +510,7 @@ body.light .wps-menu-dot-up{background:#1f9d55}body.light .wps-menu-dot-down{bac
 .wps-detached{max-height:24%;overflow:auto;flex:none;background:var(--raised);font-size:calc(12px * var(--ui-font-scale,1))}
 .wps-detached>div{display:flex;align-items:center;gap:8px;padding:7px 10px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
 .wps-detached span{flex:1}
-.wps-detached button:disabled,.wps-run-banner button:disabled,.wps-inspector-paused button:disabled{opacity:.55;cursor:default}
+.wps-detached button:disabled,.wps-inspector-paused button:disabled{opacity:.55;cursor:default}
 
 #terminal-hint,.wps-replay{padding:6px 10px;font-size:calc(12px * var(--ui-font-scale,1));line-height:1.4;color:var(--fg);background:var(--raised);white-space:normal}
 #terminal-hint{flex:none;border-top:1px solid var(--line)}

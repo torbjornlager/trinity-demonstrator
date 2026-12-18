@@ -34,7 +34,7 @@
    followed chart (send-event, which the page types into the terminal),
    asking for a concrete event where the pattern has variables. A change to
    the chart's states or transitions in the source stops the following.
-   Abort and the chart banner halt the followed actor. */
+   Abort and the diagram toolbar halt the followed actor. */
 (function(root) {
   'use strict';
   var CHART_CSS = '/vendor/studio/css/chart.css';
@@ -1366,7 +1366,13 @@
         <label class="wps-menu-option"><input id="export-transparent" v-model="transparent" type="checkbox">Transparent</label>\
       </div>\
     </div>\
-    <div ref="layoutGroup" class="toolbar-group wps-diagram-layout" role="group" aria-label="Layout" @keydown="menuKey">\
+    <div v-if="run" id="chart-run-controls" class="toolbar-group" role="group" aria-label="Chart execution">\
+      <span class="wps-run-details" role="status"><code>PID {{ run.pid }}</code> {{ run.atFinal ? \'Finished\' : run.feedback }}</span>\
+      <button v-if="run.atFinal" class="ui-button" type="button" aria-label="Return to editing" title="Finished · Return to editing" @click="stop">Edit</button>\
+      <button v-else class="ui-button" type="button" :disabled="!terminalReady" :aria-label="\'Halt chart \' + run.pid"\
+        :title="\'Halt chart \' + run.pid + (run.feedback ? \' · \' + run.feedback : \'\')" @click="stop">Halt</button>\
+    </div>\
+    <div v-show="!run" ref="layoutGroup" class="toolbar-group wps-diagram-layout" role="group" aria-label="Layout" @keydown="menuKey">\
       <button id="direction" type="button" class="ui-button icon-only" :aria-label="directionTitle" :title="directionTitle"\
         :disabled="layoutLocked" @click="toggleDirection"><wp-icon :name="direction === \'RIGHT\' ? \'flow-down\' : \'flow-right\'"></wp-icon>\
         <span class="ui-button-label">Direction</span></button>\
@@ -1451,13 +1457,6 @@
     </div>\
     <div id="chart-key-help">{{ chartHelp }}</div>\
     <div id="chart" ref="host" class="chart-host" :class="{stale: stale, connect: connecting, following: following}"></div>\
-    <div v-if="run" id="chart-run-banner" class="wps-run-banner" role="status">\
-      <code>PID {{ run.pid }}</code> ·\
-      <template v-if="review">{{ review.label }} · Data values are live · </template>\
-      <template v-if="run.atFinal">Finished · <button type="button" @click="stop">Return to editing</button></template>\
-      <template v-else>{{ run.feedback || (review ? \'Live actor\' : \'\') || \'Select a transition to send an event\' }} · Diagram locked. Editing XML can end tracking. ·\
-        <button type="button" :disabled="!terminalReady" :aria-label="\'Halt chart \' + run.pid" @click="stop">Halt</button></template>\
-    </div>\
     <Transition name="inspect" @before-leave="inspectorLeaving" @after-leave="inspectorLeft" @leave-cancelled="inspectorLeft">\
     <section v-show="inspectorOpen" :inert="!inspectorOpen" ref="panel" id="chart-inspector" :class="{overlay: !run}" @keydown.esc.stop="closeInspector">\
       <div class="inspect-handle" title="Drag to resize" @pointerdown="resizeInspector" @pointermove="resizeInspector" @lostpointercapture="revealAboveInspector"><span role="heading" aria-level="2">Inspector</span>\
