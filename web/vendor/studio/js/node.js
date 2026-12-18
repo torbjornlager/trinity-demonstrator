@@ -35,7 +35,10 @@
   }
 
   function getJson(host, fetchJson, path) {
-    return fetchJson(host.endpoint(path), {credentials: host.credentials, headers: {Accept: 'application/json'}})
+    var controller = new AbortController();
+    var timer = setTimeout(function() { controller.abort(); }, 5000);
+    return fetchJson(host.endpoint(path), {credentials: host.credentials, headers: {Accept: 'application/json'},
+      signal: controller.signal, cache: 'no-store'})
       .then(function(response) {
         if (!response.ok) {
           var error = new Error(response.status + ' ' + response.statusText);
@@ -43,7 +46,23 @@
           throw error;
         }
         return response.json();
+      }).finally(function() { clearTimeout(timer); });
+  }
+
+  function capabilities(host, fetchJson) {
+    function read() {
+      return getJson(host, fetchJson, '/node_info').then(function(info) {
+        if (!info || typeof info.profile !== 'string' || !info.profile.trim()) {
+          throw new Error('Missing node profile');
+        }
+        return info;
       });
+    }
+    return read().catch(function(error) {
+      // Retry the read once on transport, decoding or transient HTTP failure.
+      if (error.status && ![408, 500, 502, 503, 504].includes(error.status)) throw error;
+      return read();
+    });
   }
 
   // The remote node's state, starting from the demonstrator's defaults.
@@ -73,7 +92,7 @@
         else if (normalized === 'dev') log('warn', nodeInfo.devAuthHint());
       }
     }
-    var info = getJson(host, fetchJson, '/node_info').then(function(json) {
+    var info = capabilities(host, fetchJson).then(function(json) {
       var id, execution;
       state.available = true;
       state.sessionActorEvents = !!json && json.session_actor_events === true;
@@ -98,7 +117,8 @@
     }).catch(function(error) {
       // As the demonstrator: marked private without the auth log line.
       if (error && error.status === 401 && host.isStatic) state.auth = 'private';
-      if (host.isStatic) log('warn', 'Node connection unavailable: ' + error.message + '. Sign in if required, then Reconnect.');
+      state.principalExecution = false;
+      log('warn', 'Node connection unavailable: ' + error.message + '. Sign in if required, then Reconnect.');
     });
     var version = getJson(host, fetchJson, '/version').then(function(json) {
       if (json && json.gprolog) state.versions.gprolog = String(json.gprolog);
@@ -149,7 +169,7 @@
     var node;
     if (!description) return null;
     node = Object.assign({auth: (state && state.auth) || 'open'}, description);
-    if (state && state.reconnectFailed) node.reconnectFailed = true;
+    if (state && state.kind === 'remote' && state.available === false) node.announcementFailed = true;
     if (choice && node.profile === 'workbench' && nodeInfo.isTransportModeAllowed(choice, node.profile)) {
       node.transport = choice;
       node.profileLabel = nodeInfo.transportModeLabel(choice);

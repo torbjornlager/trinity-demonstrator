@@ -486,12 +486,12 @@
       start: function() {
         var node = this.node;
         this.flushOutput();
-        if (!this.greeted) this.term.echo(greeting(node));
-        this.greeted = true;
-        if (node.reconnectFailed) {
-          this.disconnect('Reconnect failed. Check the node and sign-in, then choose Reconnect in the node menu.');
+        if (node.announcementFailed) {
+          this.disconnect('Could not read node capabilities. Check the node and sign-in, then choose Reconnect in the node menu.');
           return;
         }
+        if (!this.greeted) this.term.echo(greeting(node));
+        this.greeted = true;
         if (!node.supported) {
           this.screen.info('% This node announces ' + node.nodeProfileLabel + '. Trinity Studio cannot run queries ' +
             'on it yet; the demonstrator runs this node.');

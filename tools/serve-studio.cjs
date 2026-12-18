@@ -59,7 +59,14 @@ function createServer(options) {
     }
     const headers = Object.assign({}, req.headers, {host: target.host});
     if (headers.origin) headers.origin = target.origin;
-    const upstream = http.request({hostname: target.hostname, port: targetPort, path: req.url, method: req.method, headers}, (up) => {
+    const options = {hostname: target.hostname, port: targetPort, path: req.url, method: req.method, headers};
+    // SWI may close an idle socket while the development proxy reuses it.
+    // Isolate the two announcement GETs without replaying session commands.
+    if (req.method === 'GET' && (urlPath === '/node_info' || urlPath === '/version')) {
+      options.agent = false;
+      headers.connection = 'close';
+    }
+    const upstream = http.request(options, (up) => {
       res.writeHead(up.statusCode, up.headers);
       up.pipe(res);
     });

@@ -30,7 +30,11 @@ function get(port, urlPath, options) {
 
 (async () => {
   const seen = [];
+  const announcements = [];
   const node = http.createServer((req, res) => {
+    if (/^\/(node_info|version)(\?|$)/.test(req.url)) {
+      announcements.push([req.socket, req.headers.connection]);
+    }
     let body = '';
     req.on('data', chunk => { body += chunk; });
     req.on('end', () => {
@@ -71,6 +75,12 @@ function get(port, urlPath, options) {
   await get(port, '/node_info?x=1');
   const plainGet = seen.pop();
   assert.deepEqual([plainGet.url, plainGet.origin], ['/node_info?x=1', undefined], 'no Origin is added');
+  await get(port, '/version');
+  await get(port, '/node_info');
+  assert.equal(announcements.length, 3);
+  assert.equal(new Set(announcements.map(a => a[0])).size, 3);
+  assert.ok(announcements.every(a => a[1] === 'close'));
+  seen.length = 0;
   // A POST to a path that is also a file still goes to the node.
   await get(port, '/studio.html', {method: 'POST', body: 'x'});
   assert.equal(seen.pop().url, '/studio.html');

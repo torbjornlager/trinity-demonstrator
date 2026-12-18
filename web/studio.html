@@ -946,7 +946,6 @@
             self.logFilters = logFormat.loggerFilters(result.state.profile);
             self.logKinds = storedLogKinds(self.logFilters);
             if (reconnecting && !result.state.available) {
-              result.state.reconnectFailed = true;
               self.log("error", "Reconnect failed. Check the node address and sign-in, then choose Reconnect.", "transport");
             }
             self.nodeState = result.state;

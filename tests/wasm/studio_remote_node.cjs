@@ -100,10 +100,33 @@ async function main() {
   assert.equal(result.state.auth, 'private');
   assert.equal(result.state.principalExecution, false);
   assert.deepEqual(result.logs, [['warn', 'Node connection unavailable: 401 Unauthorized. Sign in if required, then Reconnect.', 'transport']]);
-  // Served by the node itself, a failure is silent, as in the demonstrator.
-  result = await studioNode.announce({host: served, nodeInfo: client.nodeInfo, fetch: fakeFetch({})});
-  assert.deepEqual(result.logs, []);
-  assert.equal(result.state.profile, 'actor', 'the default profile');
+  assert.equal(fetch.calls.length, 2, 'authentication failures do not retry');
+
+  // Recover the advertised capabilities before creating the first session.
+  for (const failure of [[502, {}], [503, {}], [200, {}], new Error('reset')]) {
+    const replies = {'/node_info': failure, '/version': [503, {}]};
+    const get = fakeFetch(replies);
+    const recovered = await studioNode.announce({host: served, nodeInfo: client.nodeInfo, fetch(url, init) {
+      const response = get(url, init);
+      if (new URL(url).pathname === '/node_info') {
+        replies['/node_info'] = [200, {profile: 'actor', session_actor_events: true, statechart_inspection: true}];
+      }
+      return response;
+    }});
+    assert.equal(get.calls.filter(([url]) => url.endsWith('/node_info')).length, 2);
+    assert.equal(recovered.state.available, true);
+    assert.equal(recovered.state.sessionActorEvents, true);
+    assert.equal(recovered.state.statechartInspection, true);
+  }
+  for (const status of [403, 404, 502]) {
+    fetch = fakeFetch({'/node_info': [status, {}]});
+    result = await studioNode.announce({host: served, nodeInfo: client.nodeInfo, fetch});
+    assert.equal(fetch.calls.length, status === 502 ? 3 : 2);
+    assert.match(result.logs[0][1], /Reconnect/);
+    assert.equal(result.state.principalExecution, false);
+    const description = studioNode.describe(result.state, served, client.nodeInfo);
+    assert.equal(studioNode.forTerminal(description, result.state, null, client.nodeInfo).announcementFailed, true);
+  }
 
   // Every profile maps onto a transport Studio runs.
   for (const [profile, label, nodeLabel, supported] of [['isotope', 'ISOTOPE', 'ISOTOPE', true], ['session', 'ISOTOPE', 'ISOTOPE', true],
@@ -149,6 +172,18 @@ async function main() {
   assert.equal(pane.stateLabel, 'Waiting for the node…');
   assert.equal(pane.canRestart, false);
   assert.deepEqual(echoed, [], 'nothing is shown until the node is known');
+
+  // Exhausted retries leave the terminal disconnected until a new announcement.
+  pane.node = studioNode.forTerminal(studioNode.describe(result.state, served, client.nodeInfo),
+    result.state, null, client.nodeInfo);
+  component.watch.node.call(pane, pane.node);
+  await tick();
+  assert.equal(pane.state, 'disconnected');
+  assert.match(echoed.at(-1)[0], /Reconnect/);
+  assert.equal(pane.toplevel, null);
+  assert.equal(sockets.length, 0);
+  component.watch.node.call(pane, null, pane.node);
+  echoed.length = 0;
 
   // The node becomes known: the demonstrator's greeting, then queries over /ws.
   pane.node = Object.assign({auth: 'open'}, studioNode.describe({kind: 'remote', selfUrl: 'https://n3.elfenbenstornet.se', profile: 'actor',
