@@ -1,5 +1,10 @@
 # Trinity demonstrator: project and operations handover
 
+> **Back after a break? Start with
+> [docs/RETURN_HANDOVER.md](docs/RETURN_HANDOVER.md)** (14 December 2026).
+> It covers where the live nodes, the repositories, the uncommitted work and
+> the open items stood, and how to pick them up again.
+
 ## Top priority: distributed nodes across machines
 
 [docs/DISTRIBUTION_AGENDA.md](docs/DISTRIBUTION_AGENDA.md) (24 November 2026)

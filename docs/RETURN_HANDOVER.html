@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Handover for the return: 14 December 2026</title>
+  <style>
+      code{white-space: pre-wrap;}
+      span.smallcaps{font-variant: small-caps;}
+      span.underline{text-decoration: underline;}
+      div.column{display: inline-block; vertical-align: top; width: 50%;}
+  </style>
+  <style>
+code.sourceCode > span { display: inline-block; line-height: 1.25; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode { white-space: pre; position: relative; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+code.sourceCode { white-space: pre-wrap; }
+code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+    color: #aaaaaa;
+  }
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+code span.at { color: #7d9029; } /* Attribute */
+code span.bn { color: #40a070; } /* BaseN */
+code span.bu { } /* BuiltIn */
+code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+code span.ch { color: #4070a0; } /* Char */
+code span.cn { color: #880000; } /* Constant */
+code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+code span.dt { color: #902000; } /* DataType */
+code span.dv { color: #40a070; } /* DecVal */
+code span.er { color: #ff0000; font-weight: bold; } /* Error */
+code span.ex { } /* Extension */
+code span.fl { color: #40a070; } /* Float */
+code span.fu { color: #06287e; } /* Function */
+code span.im { } /* Import */
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+code span.op { color: #666666; } /* Operator */
+code span.ot { color: #007020; } /* Other */
+code span.pp { color: #bc7a00; } /* Preprocessor */
+code span.sc { color: #4070a0; } /* SpecialChar */
+code span.ss { color: #bb6688; } /* SpecialString */
+code span.st { color: #4070a0; } /* String */
+code span.va { color: #19177c; } /* Variable */
+code span.vs { color: #4070a0; } /* VerbatimString */
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
+  </style>
+  <!--[if lt IE 9]>
+    <script src="//cdnjs.cloudflare.com/ajax/libs/html5shiv/3.7.3/html5shiv-printshiv.min.js"></script>
+  <![endif]-->
+  <style>
+    :root { --fg:#1f2328; --muted:#59636e; --line:#d1d9e0; --accent:#0b6e4f; --code:#f6f8fa; }
+    body { max-width: 52rem; margin: 2.5rem auto; padding: 0 1.25rem; color: var(--fg);
+           font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+    h1 { font-size: 1.9rem; line-height: 1.25; border-bottom: 2px solid var(--accent); padding-bottom: .4rem; }
+    h2 { font-size: 1.45rem; margin-top: 2.6rem; border-bottom: 1px solid var(--line); padding-bottom: .25rem; }
+    h3 { font-size: 1.15rem; margin-top: 1.8rem; }
+    h4 { font-size: 1rem; }
+    a { color: var(--accent); }
+    code { font: 0.88em ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--code);
+           padding: .1em .3em; border-radius: 4px; }
+    pre { background: var(--code); border: 1px solid var(--line); border-radius: 6px; padding: .8rem 1rem; overflow-x: auto; }
+    pre code { background: none; padding: 0; }
+    table { border-collapse: collapse; margin: 1rem 0; font-size: .92rem; width: 100%; }
+    th, td { border: 1px solid var(--line); padding: .4rem .6rem; text-align: left; vertical-align: top; }
+    th { background: var(--code); }
+    hr { border: none; border-top: 1px solid var(--line); margin: 2rem 0; }
+    blockquote { margin: 1rem 0; padding: .2rem 1rem; border-left: 4px solid var(--accent); color: var(--muted); }
+    @media print {
+      body { max-width: none; margin: 0; font-size: 11pt; }
+      h2 { page-break-before: auto; page-break-after: avoid; }
+      h3, h4 { page-break-after: avoid; }
+      pre, table, tr { page-break-inside: avoid; }
+      a { color: inherit; }
+    }
+  </style>
+</head>
+<body>
+<h1 id="handover-for-the-return-where-everything-stands-14-december-2026">Handover for the return: where everything stands, 14 December 2026</h1>
+<p>Written on 14 December 2026, late evening, before about a month away. It covers:</p>
+<ul>
+<li>the live nodes;</li>
+<li>the three repositories;</li>
+<li>the work in progress and what is open;</li>
+<li>how to pick it up again.</li>
+</ul>
+<p><a href="../HANDOVER.md"><code>HANDOVER.md</code></a> remains the operations log, with one dated entry per release. This document is the overview to read first.</p>
+<p><strong>Contents</strong></p>
+<ol>
+<li><a href="#1-before-you-leave">Before you leave</a></li>
+<li><a href="#2-the-first-hour-back">The first hour back</a></li>
+<li><a href="#3-the-live-system">The live system</a></li>
+<li><a href="#4-the-repositories">The repositories</a></li>
+<li><a href="#5-uncommitted-work-in-this-checkout">Uncommitted work in this checkout</a></li>
+<li><a href="#6-what-happened-in-the-last-three-weeks">What happened in the last three weeks</a></li>
+<li><a href="#7-open-work-by-area">Open work, by area</a></li>
+<li><a href="#8-how-to-work-here">How to work here</a></li>
+<li><a href="#9-rules-that-hold">Rules that hold</a></li>
+<li><a href="#10-where-things-are-kept">Where things are kept</a></li>
+<li><a href="#11-sessions-in-the-claude-app">Sessions in the Claude app</a></li>
+<li><a href="#12-a-suggested-order-on-return">A suggested order on return</a></li>
+</ol>
+<hr />
+<h2 id="1-before-you-leave">1. Before you leave</h2>
+<p>The public nodes N0–N7 all run in Docker Desktop on this Mac, behind Caddy. <strong>If the Mac sleeps, restarts and waits at login, or Docker Desktop quits, every node is offline until you are back.</strong> As things stand on 14 December:</p>
+<table>
+<thead>
+<tr class="header">
+<th>Setting</th>
+<th>Now</th>
+<th>What it means</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>System sleep (<code>pmset sleep</code>)</td>
+<td>1 minute</td>
+<td>The Mac sleeps after a minute idle. Only running apps (Claude, ChatGPT, powerd, bluetoothd) prevent it now. If they quit, it sleeps.</td>
+</tr>
+<tr class="even">
+<td>Restart after power failure (<code>autorestart</code>)</td>
+<td>off</td>
+<td>After a power cut the Mac stays off.</td>
+</tr>
+<tr class="odd">
+<td>Docker Desktop at login (<code>AutoStart</code>)</td>
+<td>on</td>
+<td>Docker comes back after a reboot, once someone has logged in.</td>
+</tr>
+<tr class="even">
+<td>Containers' restart policy</td>
+<td><code>unless-stopped</code> for every public service</td>
+<td>They come back when Docker starts. N7's per-user shells (<code>trinity-n7-…</code>) have none, which is intended.</td>
+</tr>
+</tbody>
+</table>
+<p>These are your decisions, and they need your password. To keep the nodes up, you could run:</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1"></a><span class="fu">sudo</span> pmset -a sleep 0</span></code></pre></div>
+<div class="sourceCode" id="cb2"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1"></a><span class="fu">sudo</span> pmset -a autorestart 1</span></code></pre></div>
+<p>Also consider:</p>
+<ul>
+<li><strong>macOS automatic updates</strong> can restart the Mac. Turn them off for the month, or allow restarts only with a login that does not need you.</li>
+<li><strong>Docker Desktop's "Update version"</strong> button restarts the engine, and with it every node. Leave it until you are back.</li>
+<li><strong>Quitting Docker Desktop</strong> stops every node. It happened once on 14 December, at 20:40 UTC: a normal quit, "Quitting whole Docker Desktop" in its log. The nodes were down for 3½ minutes until it was started again.</li>
+</ul>
+<p><strong>Nothing else needs doing before you leave.</strong> All three repositories' <code>main</code> branches are pushed. Two sets of changes are not committed; both are described in <a href="#5-uncommitted-work-in-this-checkout">section 5</a>.</p>
+<h2 id="2-the-first-hour-back">2. The first hour back</h2>
+<p><strong>1. Are the nodes up?</strong></p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1"></a><span class="kw">for</span> <span class="ex">n</span> in n0 n1 n2 n3 n4 n5 n6<span class="kw">;</span> <span class="kw">do</span> <span class="bu">printf</span> <span class="st">&quot;%s %s\n&quot;</span> <span class="va">$n</span> <span class="st">&quot;</span><span class="va">$(</span><span class="ex">curl</span> -s -o /dev/null -m 10 -w <span class="st">&#39;%{http_code}&#39;</span> https://<span class="va">$n</span>.elfenbenstornet.se/node_info<span class="va">)</span><span class="st">&quot;</span><span class="kw">;</span> <span class="kw">done</span>; <span class="bu">printf</span> <span class="st">&quot;n7 %s\n&quot;</span> <span class="st">&quot;</span><span class="va">$(</span><span class="ex">curl</span> -s -o /dev/null -m 10 -w <span class="st">&#39;%{http_code}&#39;</span> https://n7.elfenbenstornet.se/demonstrator<span class="va">)</span><span class="st">&quot;</span></span></code></pre></div>
+<p>Every line should say 200. Then:</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1"></a><span class="ex">docker</span> ps --format <span class="st">&#39;{{.Names}}\t{{.Status}}&#39;</span> <span class="kw">|</span> <span class="fu">sort</span></span></code></pre></div>
+<p><strong>2. Which images run?</strong> This should list all six SWI services as <code>candidate</code>:</p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1"></a><span class="bu">cd</span> ~/trinity-demonstrator/.trinity/sandbox-release-20261214/swi <span class="kw">&amp;&amp;</span> <span class="ex">python3</span> deploy_swi.py --check</span></code></pre></div>
+<p><strong>3. Are the repositories as left?</strong></p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1"></a><span class="bu">cd</span> ~/trinity-demonstrator <span class="kw">&amp;&amp;</span> <span class="fu">git</span> status -sb <span class="kw">&amp;&amp;</span> <span class="fu">git</span> log --oneline -3</span></code></pre></div>
+<p><code>claude-lw</code> should be at the commit that added this document, one ahead of <code>main</code> at <code>34469b2</code>. <code>origin/main</code> should still be <code>34469b2</code>. If they are, nothing was committed or pushed in the meantime.</p>
+<p><strong>4. Is there a newer SWI-Prolog?</strong> See <a href="#76-toolchain">section 7.6</a>. If 11.1.2 or later is out, that is the first piece of real work.</p>
+<p><strong>5. Read sections 5 and 7.</strong> Then choose from <a href="#12-a-suggested-order-on-return">section 12</a>.</p>
+<h2 id="3-the-live-system">3. The live system</h2>
+<h3 id="31-what-runs-where">3.1 What runs where</h3>
+<table>
+<thead>
+<tr class="header">
+<th>Node</th>
+<th>Address</th>
+<th>Profile</th>
+<th>Runs</th>
+<th>Image</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>N0</td>
+<td>n0.elfenbenstornet.se</td>
+<td>RELATION: the Discovery Hub</td>
+<td>swi-prolog-node <code>816b985</code></td>
+<td><code>4fa50392b614</code></td>
+</tr>
+<tr class="even">
+<td>N1</td>
+<td>n1.elfenbenstornet.se</td>
+<td>ISOBASE</td>
+<td>swi-prolog-node <code>816b985</code></td>
+<td><code>f35a23504e48</code></td>
+</tr>
+<tr class="odd">
+<td>N2</td>
+<td>n2.elfenbenstornet.se</td>
+<td>ISOTOPE</td>
+<td>swi-prolog-node <code>816b985</code></td>
+<td><code>b5328398e710</code></td>
+</tr>
+<tr class="even">
+<td>N3</td>
+<td>n3.elfenbenstornet.se</td>
+<td>ACTOR</td>
+<td>swi-prolog-node <code>816b985</code></td>
+<td><code>f35a23504e48</code></td>
+</tr>
+<tr class="odd">
+<td>N4</td>
+<td>n4.elfenbenstornet.se</td>
+<td>ACTOR</td>
+<td>swi-prolog-node <code>816b985</code></td>
+<td><code>f35a23504e48</code></td>
+</tr>
+<tr class="even">
+<td>admin</td>
+<td>loopback only, 127.0.0.1:3054</td>
+<td>ACTOR, the admin node</td>
+<td>swi-prolog-node <code>816b985</code></td>
+<td><code>f974f6abb0e3</code></td>
+</tr>
+<tr class="odd">
+<td>N5</td>
+<td>n5.elfenbenstornet.se</td>
+<td>Trealla</td>
+<td>unchanged since 25 November</td>
+<td>—</td>
+</tr>
+<tr class="even">
+<td>N6</td>
+<td>n6.elfenbenstornet.se</td>
+<td>GNU Prolog adapter</td>
+<td>unchanged since 25 November</td>
+<td>—</td>
+</tr>
+<tr class="odd">
+<td>N7</td>
+<td>n7.elfenbenstornet.se</td>
+<td>ECLiPSe adapter, with per-user shells</td>
+<td>unchanged since 25 November</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>The SWI images (N0–N4, admin)</strong> carry demonstrator <code>cf6fd4a</code> and browser package <code>a8e010c</code>, on SWI-Prolog 11.0.0.</li>
+<li><strong>Loopback ports:</strong> 127.0.0.1:3051 is N1, 3052 N2, 3053 N3, 3054 admin and 3055 N4. <strong>These are the production containers.</strong> Anything sent there reaches the live nodes.</li>
+</ul>
+<h3 id="32-what-caddy-serves">3.2 What Caddy serves</h3>
+<p><strong>Caddy serves static pages for N0–N6 from its own edge root</strong>: the demonstrator page and most tutorials, as of the 5 December edge release.</p>
+<ul>
+<li><strong>A node image change doesn't change these pages.</strong></li>
+<li><strong>The exceptions are proxied to the node:</strong>
+<ul>
+<li>N0's <code>/discovery-hub</code>, so N0 shows <code>main</code>'s hub page, with the globe;</li>
+<li>N5's ISOTOPE tutorial, which goes to N3.</li>
+</ul></li>
+</ul>
+<p><strong>Studio is not on the public nodes yet.</strong> Neither are the Local Prolog Web pages. That is Studio's phase 7 (<a href="#72-web-prolog-studio">section 7.2</a>).</p>
+<h3 id="33-the-last-release-the-sandbox-fix-14-december">3.3 The last release: the sandbox fix, 14 December</h3>
+<p><strong>The fix:</strong> a public goal can no longer leave a goal behind for the node to run later, outside the sandbox, in either sandbox mode. Blacklist mode also refuses <code>create_prolog_flag/3</code>.</p>
+<ul>
+<li><strong>Commit:</strong> swi-prolog-node <code>52999ae</code>.</li>
+<li><strong>Also carried, by your choice:</strong> the down-reason changes and node events stage 1.</li>
+<li><strong>How it went:</strong> rehearsed on isolated clones, switched one service at a time, verified, then pushed.</li>
+</ul>
+<table>
+<thead>
+<tr class="header">
+<th></th>
+<th>Where</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Record</td>
+<td><a href="verification/sandbox-deferred-2026-12-14/REPORT.md"><code>docs/verification/sandbox-deferred-2026-12-14/REPORT.md</code></a> and <code>release.json</code></td>
+</tr>
+<tr class="even">
+<td>Operations entry</td>
+<td>the top of <a href="../HANDOVER.md"><code>HANDOVER.md</code></a></td>
+</tr>
+<tr class="odd">
+<td>Rollback, one service at a time</td>
+<td><code>deploy_swi.py --rollback &lt;service&gt;</code> in <code>.trinity/sandbox-release-20261214/swi/</code>. The services are <code>wp_n1</code>, <code>wp_n2</code>, <code>wp_n3</code>, <code>wp_n4</code>, <code>wp_admin</code> and <code>n0</code>. It restores the 5 December images.</td>
+</tr>
+<tr class="even">
+<td>Private checklist</td>
+<td><code>tmp/sandbox-report-20261214/DEPLOY_CHECKLIST.md</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="34-things-noticed-on-the-live-system">3.4 Things noticed on the live system</h3>
+<ul>
+<li><strong>N2 restarted on 14 December at 16:08 UTC.</strong> That was before the release, on the same image, exit 0. Its logs were truncated, so the cause is unknown. If it happens again, look before the logs roll over: <code>docker inspect -f '{{.RestartCount}} {{.State.StartedAt}}' deployment-wp_n2-1</code>.</li>
+<li><strong>Docker Desktop was quit once</strong>, at 20:40 UTC on 14 December. See <a href="#1-before-you-leave">section 1</a>.</li>
+<li><strong>A stopped container <code>deployment-n0-1</code></strong> (<code>12968393cfc4</code>, image <code>b728c88d</code>) is an old N0 kept from an earlier release. It is harmless, and it shows as a half-filled icon on the "deployment" group in Docker Desktop.</li>
+</ul>
+<h2 id="4-the-repositories">4. The repositories</h2>
+<p>All three <code>main</code> branches are pushed and equal to <code>origin/main</code> as of 14 December.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Repository</th>
+<th><code>main</code></th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>~/swi-prolog-node</code></td>
+<td><code>816b985</code> (+ tag <code>release-sandbox-20261214</code>)</td>
+<td>The native node. Upstream of everything here.</td>
+</tr>
+<tr class="even">
+<td><code>~/swi-wasm-node</code></td>
+<td><code>a8e010c</code></td>
+<td>The browser runtime and its tests.</td>
+</tr>
+<tr class="odd">
+<td><code>~/trinity-demonstrator</code></td>
+<td><code>34469b2</code></td>
+<td>This repository: the demonstrator, Studio, the local web, examples, tutorials, records.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Pins in this repository:</strong></p>
+<ul>
+<li><code>dependencies/swi-prolog-node.json</code>: <code>816b985</code>;</li>
+<li><code>dependencies/swi-wasm-node.json</code>: <code>a8e010c</code>, manifest sha256 <code>aa107d4d…</code>.</li>
+</ul>
+<p><strong>The two pins move together.</strong> The browser package records the native revision its SXML schema came from, and <code>setup_swi.py</code> requires the two to agree.</p>
+<h3 id="41-checkouts-and-worktrees">4.1 Checkouts and worktrees</h3>
+<p><strong>trinity-demonstrator</strong></p>
+<table>
+<thead>
+<tr class="header">
+<th>Path</th>
+<th>Branch</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>~/trinity-demonstrator</code></td>
+<td><code>claude-lw</code> at <code>34469b2</code> (= <code>main</code>)</td>
+<td>Uncommitted work: see <a href="#5-uncommitted-work-in-this-checkout">section 5</a>.</td>
+</tr>
+<tr class="even">
+<td><code>~/trinity-demonstrator-wt-browser-actors</code></td>
+<td><code>browser-actor-lifelines</code></td>
+<td>Merged into <code>main</code>. Can be removed.</td>
+</tr>
+<tr class="odd">
+<td><code>.claude/worktrees/cool-gates-db3e8b</code></td>
+<td><code>claude/cool-gates-db3e8b</code> at <code>0065504</code></td>
+<td>Merged. Can be removed.</td>
+</tr>
+<tr class="even">
+<td><code>.claude/worktrees/festive-lalande-fd8bbb</code></td>
+<td><code>claude/festive-lalande-fd8bbb</code> at <code>0065504</code></td>
+<td>Merged. Can be removed.</td>
+</tr>
+<tr class="odd">
+<td><code>~/.codex/worktrees/n7-shell-preview/…</code></td>
+<td><code>codex/n7-shell-preview</code></td>
+<td>November work from Codex; 63 commits not on <code>main</code> (records of the N7 shell release).</td>
+</tr>
+<tr class="even">
+<td><code>~/.codex/worktrees/runtime-pin-qualification/…</code></td>
+<td><code>codex/terminal-stdout-deployment-record</code></td>
+<td>November; 8 commits not on <code>main</code> (records).</td>
+</tr>
+</tbody>
+</table>
+<p><strong>swi-prolog-node.</strong> Leave the main checkout alone; work in worktrees.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Path</th>
+<th>Branch</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>~/swi-prolog-node</code> (main checkout)</td>
+<td><code>claude/project-thread-fxf4hh</code></td>
+<td>The "bar simulation" from 6 December: 5 local commits, not on <code>main</code>. Also an untracked <code>RELEASE-BRIEF-2026-12-05.md</code>.</td>
+</tr>
+<tr class="even">
+<td><code>~/swi-prolog-node-wt-main</code></td>
+<td><code>main</code> at <code>816b985</code></td>
+<td>The worktree used for main.</td>
+</tr>
+<tr class="odd">
+<td><code>~/swi-prolog-node-wt-node-events</code></td>
+<td><code>feature/node-events-stage1</code></td>
+<td>Merged.</td>
+</tr>
+<tr class="even">
+<td><code>~/swi-prolog-node-wt-sandbox-broadcast</code></td>
+<td><code>fix/sandbox-broadcast-listeners</code></td>
+<td>Merged.</td>
+</tr>
+<tr class="odd">
+<td><code>~/swi-prolog-node-wt-flush-race</code></td>
+<td><code>fix/toplevel-monitor-flush-race</code></td>
+<td>Merged by cherry-pick (<code>816b985</code>).</td>
+</tr>
+<tr class="even">
+<td><code>~/swi-prolog-node-wt-kill-reason</code></td>
+<td><code>monitor-reasons-portal-test</code></td>
+<td>Merged.</td>
+</tr>
+<tr class="odd">
+<td><code>~/swi-prolog-node-wt-portal-test</code></td>
+<td><code>fix/portal-test-examples-js</code></td>
+<td>Merged.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>swi-wasm-node</strong></p>
+<table>
+<thead>
+<tr class="header">
+<th>Path</th>
+<th>Branch</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>~/swi-wasm-node</code> (main checkout)</td>
+<td><code>remote-spawn-monitor</code> at <code>4de94ef</code></td>
+<td>Merged into <code>main</code>.</td>
+</tr>
+<tr class="even">
+<td><code>~/swi-wasm-node-wt-actor-events</code></td>
+<td><code>browser-actor-events</code> at <code>a8e010c</code> (= <code>main</code>)</td>
+<td>Merged.</td>
+</tr>
+<tr class="odd">
+<td><code>~/swi-wasm-node-wt-sync-816b985</code></td>
+<td><code>sync-native-816b985</code> at <code>d27c3eb</code></td>
+<td>Merged.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="42-branches-with-work-that-is-not-on-main">4.2 Branches with work that is not on <code>main</code></h3>
+<table>
+<thead>
+<tr class="header">
+<th>Repository</th>
+<th>Branch</th>
+<th>Commits</th>
+<th>Pushed</th>
+<th>What</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>swi-prolog-node</td>
+<td><code>discovery-opt-in</code></td>
+<td>1 (<code>f225d20</code>, 1 Dec)</td>
+<td>yes</td>
+<td><strong>The node side of the Discovery Hub's slice 3:</strong> a node reports <code>discovery_hubs</code> and <code>location</code> in <code>/node_info</code>. Not merged, so the live nodes don't opt in. Decide whether to merge it (<a href="#74-discovery-hub">section 7.4</a>).</td>
+</tr>
+<tr class="even">
+<td>swi-prolog-node</td>
+<td><code>claude/project-thread-fxf4hh</code></td>
+<td>5</td>
+<td>no</td>
+<td>The bar simulation, a side project.</td>
+</tr>
+<tr class="odd">
+<td>swi-prolog-node</td>
+<td><code>codex/*</code> (several)</td>
+<td>various</td>
+<td>mostly</td>
+<td>November work, superseded by later releases.</td>
+</tr>
+<tr class="even">
+<td>trinity-demonstrator</td>
+<td><code>isotope-timeout-keeps-running</code></td>
+<td>2</td>
+<td>yes</td>
+<td>The 5 December page fix, released through another branch. Superseded.</td>
+</tr>
+<tr class="odd">
+<td>trinity-demonstrator</td>
+<td><code>codex/*</code> (several)</td>
+<td>various</td>
+<td>no</td>
+<td>November records from Codex sessions.</td>
+</tr>
+<tr class="even">
+<td>swi-wasm-node</td>
+<td><code>codex/*</code> (several)</td>
+<td>1–5 each</td>
+<td>yes</td>
+<td>November provenance syncs, superseded.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Stashes from the 10 November cleanup</strong> exist in all three repositories. Nothing since depends on them.</p>
+<h2 id="5-uncommitted-work-in-this-checkout">5. Uncommitted work in this checkout</h2>
+<p><code>~/trinity-demonstrator</code> holds two sets of uncommitted changes. Neither is committed, and they come from two sessions.</p>
+<h3 id="51-the-usability-audit-and-its-changes-another-session">5.1 The usability audit and its changes (another session)</h3>
+<p><strong>The audit.</strong> A separate session, <a href="claude://claude.ai/epitaxy/local_da6996f3-aea3-4ecb-bca2-a3b856466cf7">Web Prolog studio usability audit</a>, audited Studio on 14 December and wrote:</p>
+<ul>
+<li><code>docs/usability-audit-2026-12-14/REPORT.md</code>, about 45 KB;</li>
+<li>its screenshots, in <code>img/</code>.</li>
+</ul>
+<p><strong>The report's three main points:</strong></p>
+<ul>
+<li><strong>Space and layout:</strong> the side tab strip overflows, and the default Split view leaves a diagram too small to read.</li>
+<li><strong>Running a chart is spread over three places:</strong> Run only in the diagram, events typed as Prolog, chart state only in tooltips.</li>
+<li><strong>Onboarding is broad rather than task-shaped.</strong></li>
+</ul>
+<p>Its section 9 is a plan in three phases: quick wins, workflow, structural.</p>
+<p><strong>The changes.</strong> After the report, that session also changed Studio:</p>
+<ul>
+<li>about 425 lines over 19 files;</li>
+<li><code>web/studio.html</code>, the Studio components, <code>wp-studio.css</code>, three <code>wp-client</code> modules and five tests.</li>
+</ul>
+<p>These follow the report's quick wins. For example:</p>
+<ul>
+<li><strong>Open</strong> opens a document at once, and examples are opened only from the Examples panel;</li>
+<li><strong>Split</strong> switches at once, and a second click offers the arrangements;</li>
+<li>the node menu no longer opens the Network tab;</li>
+<li>the welcome is marked seen after the tour.</li>
+</ul>
+<p><strong>Their state is unknown.</strong> The session is idle, and it was last active at 23:09 local time. Neither its tests nor its changes have been checked from here.</p>
+<p><strong>On return,</strong> open that session or read <code>git diff</code> first. Then:</p>
+<ol>
+<li>Decide whether to keep the changes.</li>
+<li>Run the Studio tests (see <a href="#83-tests">section 8.3</a>).</li>
+<li>Commit, or discard.</li>
+</ol>
+<h3 id="52-the-studio-guide-this-session">5.2 The Studio guide (this session)</h3>
+<p><a href="STUDIO_GUIDE.md"><code>docs/STUDIO_GUIDE.md</code></a> is a text tour of Studio, about 3,000 words, written against <code>34469b2</code>.</p>
+<ul>
+<li><strong>Some of it is now out of date:</strong> if the audit's changes are kept, they change what it says about the Open menu and the Split view.</li>
+<li><strong>Update it after deciding on 5.1,</strong> then commit it.</li>
+</ul>
+<h3 id="53-other-untracked-files">5.3 Other untracked files</h3>
+<ul>
+<li><strong><code>tmp/hostup-20261204/</code>:</strong> old, never committed. Because it is untracked, static builds need <code>--allow-dirty</code>.</li>
+<li><strong><code>tmp/sandbox-report-20261214/</code>:</strong> private and git-excluded.</li>
+</ul>
+<h2 id="6-what-happened-in-the-last-three-weeks">6. What happened in the last three weeks</h2>
+<p>In brief; the details are in the plans and in <code>HANDOVER.md</code>.</p>
+<p><strong>24–25 November: cross-node work on N5, N6 and N7.</strong></p>
+<ul>
+<li>Third-party sends work across N3, N4, N5 and N7.</li>
+<li>The day's boundary bugs led to the distribution agenda (<a href="DISTRIBUTION_AGENDA.md"><code>DISTRIBUTION_AGENDA.md</code></a>), still the top priority.</li>
+</ul>
+<p><strong>1 December: the Discovery Hub on N0</strong>, with the globe. Its slice 3 (open self-registration by node opt-in) is built on the hub side.</p>
+<p><strong>5 December: three SWI releases on N0–N4:</strong></p>
+<ul>
+<li>a sandbox security release;</li>
+<li>the lineage race and prompt reference fixes;</li>
+<li>the ISOTOPE timeout fix.</li>
+</ul>
+<p>Plus an edge release of the pages on N0–N6.</p>
+<p><strong>7–14 December: Web Prolog Studio</strong>, at <code>/studio</code> (<a href="EDITOR_UI_PLAN.md"><code>EDITOR_UI_PLAN.md</code></a>):</p>
+<ul>
+<li>phases 0–6 built;</li>
+<li>the SXML mode merged in from SXML Studio;</li>
+<li>the Runner and the guided tour.</li>
+</ul>
+<p><strong>12–14 December: the Local Prolog Web</strong> (<a href="LOCAL_WEB_PLAN.md"><code>LOCAL_WEB_PLAN.md</code></a>):</p>
+<ul>
+<li>a home node on port 3060 that is Studio, hub and launcher;</li>
+<li>slices 1–9, then the Studio's network drawing removed in favour of a sequence diagram;</li>
+<li>lifelines that can be chosen, hidden and moved;</li>
+<li>one lifeline per actor (§11.12).</li>
+</ul>
+<p><strong>14 December: node events stage 1</strong> (<a href="NODE_EVENTS_PROPOSAL.md"><code>NODE_EVENTS_PROPOSAL.md</code></a>).</p>
+<ul>
+<li><strong>Upstream:</strong> actors publish what they do as <code>web_prolog(Event)</code> broadcasts, while a listener exists.</li>
+<li><strong>The browser node:</strong> it reports the same events from swi-wasm-node.</li>
+</ul>
+<p><strong>14 December: a security hole found and fixed</strong> in the SWI node's sandbox, in both modes. It was deployed to N0–N4 and admin before anything was pushed.</p>
+<p><strong>14 December, last: two Studio fixes:</strong></p>
+<ul>
+<li>charts whose datamodel or onentry is traced before the first configuration are followed (examples 04, 09 and 10);</li>
+<li>datamodel notes show a running chart's live facts.</li>
+</ul>
+<p>Plus native statechart inspection put on the agenda.</p>
+<h2 id="7-open-work-by-area">7. Open work, by area</h2>
+<p>Each item says where its plan or record is.</p>
+<h3 id="71-security">7.1 Security</h3>
+<ol>
+<li><strong>Audit N5, N6 and N7 for the same kind of goal.</strong> Trealla, GNU Prolog and ECLiPSe each have their own sandbox; none runs swi-prolog-node.
+<ul>
+<li><strong>What to look for:</strong> whether a public goal can leave a goal for the node to run later, outside the sandbox: listeners, hooks, at-exit goals, engines.</li>
+<li><strong>How:</strong> test only on local copies, never against the live nodes.</li>
+<li><strong>Why it matters now:</strong> the SWI fix is described in public, in swi-prolog-node's DEVIATIONS rows. Someone could try the same idea on the other nodes.</li>
+<li><strong>Where:</strong> <code>tmp/sandbox-report-20261214/DEPLOY_CHECKLIST.md</code> §6; the memory note on the sandbox.</li>
+</ul></li>
+<li><strong>SWI-Prolog's own library fix for whitelist mode</strong> (swipl-devel <code>f034058</code>) comes with a release after 11.0.0. The node's fix doesn't depend on it. It arrives with the toolchain update in 7.6.</li>
+<li><strong>Keep the details private.</strong> Don't put probe goals or exploit recipes in anything pushed. Don't contact SWI-Prolog's maintainers or post about it publicly without deciding to.</li>
+</ol>
+<h3 id="72-web-prolog-studio">7.2 Web Prolog Studio</h3>
+<p>Plan: <a href="EDITOR_UI_PLAN.md"><code>EDITOR_UI_PLAN.md</code></a>. Guide: <a href="STUDIO_GUIDE.md"><code>STUDIO_GUIDE.md</code></a>. Audit: <a href="usability-audit-2026-12-14/REPORT.md"><code>usability-audit-2026-12-14/REPORT.md</code></a>.</p>
+<ol>
+<li><p><strong>Decide on the audit's changes</strong> (<a href="#51-the-usability-audit-and-its-changes-another-session">section 5.1</a>), and then on its phase 2 and 3 proposals. Phase 2 includes chart status in view and Run in Source view; phase 3 includes stepping and time travel.</p></li>
+<li><p><strong>Phase 7: serve Studio on the public nodes.</strong> The choice:</p>
+<ul>
+<li><strong>(a)</strong> a <code>studio</code> route in swi-prolog-node's <code>node.pl</code>, which is a native release: commit, pins and images;</li>
+<li><strong>(b)</strong> <code>/studio</code> from Caddy's edge root, beside <code>/demonstrator</code>, with <code>web/vendor/studio/</code> and <code>web/vendor/wp-client/</code>, which is an edge release with no node restart.</li>
+</ul>
+<p>Either way, one node first (N3), then N1–N4.</p></li>
+<li><p><strong>Agree the v1 scope.</strong> The phase 1 checklist has proposed marks still awaiting your agreement. The plan's other open decisions are listed under "Open decisions": the split with the distribution work, which nodes go first, interaction reporting, and a shared style package.</p></li>
+<li><p><strong>The tutorials</strong> are left out of the Examples panel. They need to sit beside the terminal, as in the demonstrator, before their buttons work.</p></li>
+<li><p><strong>Native statechart inspection</strong> (agenda item in the plan's "Later" section, 14 December).</p>
+<ul>
+<li><strong>The gap:</strong> only the browser node reports datamodel snapshots and fired transitions.</li>
+<li><strong>The proposal:</strong> send the same inspection traces from the native runtime upstream, through the chart's own trace channel, behind a client option.</li>
+<li><strong>Broadcast:</strong> it is an open question in the node events proposal, for node-side observers only.</li>
+</ul></li>
+<li><p><strong>Phase 8: N5, N6 and N7</strong>, each with its own server and route. N7's owner shell needs a decision of its own.</p></li>
+</ol>
+<h3 id="73-local-prolog-web-and-node-events">7.3 Local Prolog Web and node events</h3>
+<p>Plans: <a href="LOCAL_WEB_PLAN.md"><code>LOCAL_WEB_PLAN.md</code></a> and <a href="NODE_EVENTS_PROPOSAL.md"><code>NODE_EVENTS_PROPOSAL.md</code></a>.</p>
+<ol>
+<li><p><strong>Node events stage 2:</strong> the transport events, so that <code>Deployment/local_web_traffic.pl</code> can drop its <code>prolog_wrap</code> wrappers of private node predicates. <strong>Stage 3:</strong> <code>received</code>.</p></li>
+<li><p><strong>Noise in Actors mode.</strong> On a hub, the sequence diagram is flooded with the hub's own actors: registry boot, probes, <code>$call</code> queries. It needs a filter.</p></li>
+<li><p><strong><code>node_session.pl</code>'s <code>hook_stop</code></strong> has the same global-pid down-reason lookup that was fixed elsewhere. It is still unfixed.</p></li>
+<li><p><strong>Cookies per port.</strong> Local nodes on <code>localhost</code> share one cookie jar, so their anonymous visitor cookies replace each other. That costs recomputation, not wrong answers. The fix would be upstream: a cookie name with the port (plan §12, decision 10).</p></li>
+<li><p><strong>Open decisions,</strong> plan §12:</p>
+<ul>
+<li>6: what the admin panel offers next;</li>
+<li>8: two generations of a shared database;</li>
+<li>9: node monitoring, groups and multicall as built-ins or services.</li>
+</ul>
+<p>§13.13 says which Erlang features to take first.</p></li>
+<li><p><strong>The SWI thread GC crash</strong> can abort a home node (<a href="#76-toolchain">section 7.6</a>). It is a known SWI-Prolog bug, not local-web code.</p></li>
+</ol>
+<h3 id="74-discovery-hub">7.4 Discovery Hub</h3>
+<p>Plan: <a href="DISCOVERY_HUB_PLAN.md"><code>DISCOVERY_HUB_PLAN.md</code></a>.</p>
+<ul>
+<li><strong>Slice 3 is built on the hub side,</strong> with nomination, admission, the <code>registered</code> tier and eviction.</li>
+<li><strong>The node side is not on <code>main</code>:</strong> swi-prolog-node branch <code>discovery-opt-in</code>, <code>f225d20</code>. Merging it is a native release, and <code>Deployment/start_node.pl</code> already reads <code>WP_DISCOVERY_HUBS</code> and the location settings.</li>
+<li><strong>Decide</strong> whether the public nodes should opt in to N0.</li>
+</ul>
+<h3 id="75-distribution-the-top-priority">7.5 Distribution: the top priority</h3>
+<p>Plan: <a href="DISTRIBUTION_AGENDA.md"><code>DISTRIBUTION_AGENDA.md</code></a>.</p>
+<p><strong>Not started since 24 November;</strong> the Studio and the local web came first. The agenda, in order:</p>
+<ol>
+<li>a node-to-node specification, wire protocol 2 draft;</li>
+<li>cross-node conformance on separate hosts;</li>
+<li>peer identity and trust for the open internet;</li>
+<li>implementation work per node;</li>
+<li>deployment on separate machines.</li>
+</ol>
+<p><strong>The Local Prolog Web was meant partly as a local rehearsal</strong> for this. Node events and the sequence diagram make cross-node traffic visible, which should help with item 2.</p>
+<h3 id="76-toolchain">7.6 Toolchain</h3>
+<ul>
+<li><p><strong>SWI-Prolog 11.0.0 everywhere:</strong> locally (<code>/usr/local/bin/swipl</code>), in CI, in the images and in <code>setup_swi</code>.</p></li>
+<li><p><strong>11.0.0 has a known crash,</strong> <code>free_thread_info</code> in its GC thread when a detached thread is cleaned up twice. It is fixed in swipl-devel <code>63bc10258d</code>, and the next release with it is 11.1.2.</p></li>
+<li><p><strong>Your decision:</strong> live with the crash until then, and track development releases afterwards.</p></li>
+<li><p><strong>When 11.1.2 or later is out:</strong></p>
+<ol>
+<li>install it;</li>
+<li>qualify swi-prolog-node on it (<code>./tools/test.sh</code> with an explicit <code>SWIPL</code>);</li>
+<li>move the 11.0.0 pins: native first, then here (README, CI, containers);</li>
+<li>rebuild the images.</li>
+</ol>
+<p>That also brings the library fix in 7.1.</p></li>
+<li><p><strong>Node 22</strong> is under nvm only; the default <code>node</code> is 18. Prepend <code>~/.nvm/versions/node/v22.23.4/bin</code> to <code>PATH</code> for the WASM tier and the browser tests.</p></li>
+</ul>
+<h3 id="77-housekeeping">7.7 Housekeeping</h3>
+<ul>
+<li>Remove the merged worktrees and branches listed in <a href="#4-the-repositories">section 4</a>.</li>
+<li>Decide what to do with the bar simulation branch and the November <code>codex/*</code> branches.</li>
+<li><code>tmp/hostup-20261204/</code>: commit, move or delete.</li>
+<li>The flaky T4 test <code>ws_actor_toplevel_monitor_notification_visible_to_flush</code> was a test race. It is fixed in <code>816b985</code>; watch that it stays quiet.</li>
+</ul>
+<h2 id="8-how-to-work-here">8. How to work here</h2>
+<h3 id="81-setting-up">8.1 Setting up</h3>
+<div class="sourceCode" id="cb7"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb7-1"><a href="#cb7-1"></a><span class="bu">cd</span> ~/trinity-demonstrator <span class="kw">&amp;&amp;</span> <span class="ex">python3</span> tools/setup_swi.py</span></code></pre></div>
+<p><code>setup_swi.py</code> fetches and checks the pinned native node and browser package; see README.md.</p>
+<ul>
+<li><strong>The durable native checkout</strong> is <code>.trinity/native</code>. The default state, <code>.trinity/native-swi.json</code>, points there.</li>
+<li><strong>To try other pins,</strong> use a state file in a scratch folder and <code>WP_NATIVE_STATE</code>; never point the default state into a scratch folder.</li>
+</ul>
+<h3 id="82-the-home-node-of-the-local-prolog-web">8.2 The home node of the Local Prolog Web</h3>
+<div class="sourceCode" id="cb8"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb8-1"><a href="#cb8-1"></a><span class="bu">cd</span> ~/trinity-demonstrator <span class="kw">&amp;&amp;</span> <span class="ex">swipl</span> Deployment/start_local_web.pl</span></code></pre></div>
+<p>Then open:</p>
+<ul>
+<li><code>http://localhost:3060/studio</code>, Studio on the home node;</li>
+<li><code>http://localhost:3060/discovery-hub</code>, the hub page.</li>
+</ul>
+<p>The first start opens the admin link itself. A folder with no <code>local_web.pl</code> gets two ACTOR nodes, alpha and beta. Launched nodes use 3061–3099.</p>
+<h3 id="83-tests">8.3 Tests</h3>
+<p><strong>The whole suite:</strong></p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb9-1"><a href="#cb9-1"></a><span class="bu">cd</span> ~/trinity-demonstrator <span class="kw">&amp;&amp;</span> <span class="va">PATH=</span>~/.nvm/versions/node/v22.23.4/bin:<span class="va">$PATH</span> <span class="ex">./tools/test.sh</span></span></code></pre></div>
+<p>It takes about five minutes.</p>
+<p><strong>Studio in Chrome,</strong> on the browser node only:</p>
+<div class="sourceCode" id="cb10"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb10-1"><a href="#cb10-1"></a><span class="bu">cd</span> ~/trinity-demonstrator <span class="kw">&amp;&amp;</span> <span class="va">STUDIO_NODES=</span>browser <span class="va">NODE_PATH=</span>~/eclipse-node/node_modules <span class="ex">~/.nvm/versions/node/v22.23.4/bin/node</span> tests/wasm/studio_terminal_browser.cjs</span></code></pre></div>
+<p>Without <code>STUDIO_NODES</code> it also runs against <code>localhost:3053</code>, <code>3052</code> and <code>3051</code>, and <strong>those are the live N3, N2 and N1.</strong> The queries are ordinary, but they reach production.</p>
+<p><strong>Other browser tests:</strong></p>
+<ul>
+<li><code>tests/wasm/studio_diagram.cjs</code>, the diagram;</li>
+<li><code>tests/wasm/local_web_browser.cjs</code>, the local web, on test ports 3096–3099.</li>
+</ul>
+<p><strong>swi-prolog-node:</strong> run its tests in a worktree, with an explicit <code>SWIPL</code>:</p>
+<div class="sourceCode" id="cb11"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb11-1"><a href="#cb11-1"></a><span class="bu">cd</span> ~/swi-prolog-node-wt-main <span class="kw">&amp;&amp;</span> <span class="va">SWIPL=</span>/usr/local/bin/swipl <span class="ex">./tools/test.sh</span></span></code></pre></div>
+<h3 id="84-serving-studio-against-a-node-for-development">8.4 Serving Studio against a node, for development</h3>
+<div class="sourceCode" id="cb12"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb12-1"><a href="#cb12-1"></a><span class="ex">node</span> tools/serve-studio.cjs http://localhost:3061 3062</span></code></pre></div>
+<p>This serves this checkout's <code>web/</code> on the same origin as a running node, here a local-web node, and passes everything else through. Point it at a local node, not at 3051–3055.</p>
+<h3 id="85-releasing">8.5 Releasing</h3>
+<p><code>HANDOVER.md</code> §9–10 and the last three release records give the pattern:</p>
+<ol>
+<li><strong>Capture the predecessor:</strong> images, models, configuration and a probe baseline.</li>
+<li><strong>Build overlay images</strong> from the predecessor images, with the new sources.</li>
+<li><strong>Rehearse</strong> each service on an isolated clone: its own network, fresh volumes, a loopback port. Include an injected failure, so that the automatic rollback is tested.</li>
+<li><strong>Switch live</strong> one service at a time, with your yes for each.</li>
+<li><strong>Record:</strong> a verification report and a <code>HANDOVER.md</code> entry.</li>
+<li><strong>Push</strong>, in the order swi-prolog-node → swi-wasm-node → this repository.</li>
+</ol>
+<p>The operator for the last release is <code>.trinity/sandbox-release-20261214/swi/deploy_swi.py</code>, derived from the 5 December one. Copy it for the next SWI release.</p>
+<h2 id="9-rules-that-hold">9. Rules that hold</h2>
+<p>From <code>CLAUDE.md</code>, swi-prolog-node's <code>CLAUDE.md</code> and decisions along the way:</p>
+<p><strong>Where work belongs</strong></p>
+<ul>
+<li><strong>Implementation fixes and runtime tests belong upstream:</strong> native in swi-prolog-node, browser runtime in swi-wasm-node. This repository owns the pages, the examples, the tutorials, the adapters and the consumer tests.</li>
+<li><strong>No second native implementation or SXML schema here.</strong> Runtime paths are tracked relative symlinks into the pinned browser package; never replace them with copies.</li>
+<li><strong>Preserve Web Prolog's semantics.</strong> Record any intentional observable change in <code>DEVIATIONS.md</code>, upstream.</li>
+<li><strong>Don't edit the stylesheets copied from SXML Studio,</strong> listed in <code>web/vendor/studio/css/PROVENANCE.json</code>. <code>wp-studio.css</code> is Studio's own.</li>
+<li><strong><code>~/trinity_homepage</code>,</strong> home of SXML Studio, is read-only from here.</li>
+</ul>
+<p><strong>Repositories</strong></p>
+<ul>
+<li><strong>Work in worktrees</strong> for swi-prolog-node; leave its main checkout alone.</li>
+<li><strong>Commit and push only when you ask.</strong> Push the three repositories in order, together when pins change.</li>
+</ul>
+<p><strong>The live nodes</strong></p>
+<ul>
+<li><strong>Each live switch needs your explicit yes.</strong></li>
+<li><strong>Don't send security probes to the live nodes,</strong> including 3051–3055.</li>
+</ul>
+<p><strong>Secrets</strong></p>
+<ul>
+<li><strong>Treat the admin token as a secret.</strong> Keep Compose models and container environment dumps private: <code>*.private.*</code>, mode 600, never in Git.</li>
+</ul>
+<h2 id="10-where-things-are-kept">10. Where things are kept</h2>
+<table>
+<thead>
+<tr class="header">
+<th>What</th>
+<th>Where</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Operations log, one entry per release</td>
+<td><a href="../HANDOVER.md"><code>HANDOVER.md</code></a></td>
+</tr>
+<tr class="even">
+<td>Verification reports</td>
+<td><code>docs/verification/&lt;release&gt;/</code></td>
+</tr>
+<tr class="odd">
+<td>Release operators, journals and images (private)</td>
+<td><code>.trinity/&lt;release&gt;/</code>, for example <code>.trinity/sandbox-release-20261214/</code> and <code>.trinity/isotope-timeout-release-20261205/</code></td>
+</tr>
+<tr class="even">
+<td>The private deployment checklist of 14 December</td>
+<td><code>tmp/sandbox-report-20261214/DEPLOY_CHECKLIST.md</code></td>
+</tr>
+<tr class="odd">
+<td>Plans</td>
+<td><code>docs/DISTRIBUTION_AGENDA.md</code>, <code>EDITOR_UI_PLAN.md</code>, <code>LOCAL_WEB_PLAN.md</code>, <code>NODE_EVENTS_PROPOSAL.md</code>, <code>DISCOVERY_HUB_PLAN.md</code>, <code>THIRD_PARTY_SEND_PLAN.md</code>, <code>WP_NET_ADDRESS_PLAN.md</code>, <code>LAYERED_REAL_NODE_PLAN.md</code> (history)</td>
+</tr>
+<tr class="even">
+<td>Claude's memory notes on this project</td>
+<td><code>~/.claude/projects/-Users-lager-trinity-demonstrator/memory/</code>. A new session reads them, and can be asked to read this document.</td>
+</tr>
+<tr class="odd">
+<td>SXML Studio, the original</td>
+<td><code>~/trinity_homepage/sxml-studio</code>, served at <a href="https://trinity.elfenbenstornet.se/sxml-studio/">https://trinity.elfenbenstornet.se/sxml-studio/</a></td>
+</tr>
+<tr class="even">
+<td>N7's own repository</td>
+<td><code>~/eclipse-node</code>. Its <code>node_modules</code> also provides Playwright for the browser tests.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="11-sessions-in-the-claude-app">11. Sessions in the Claude app</h2>
+<table>
+<thead>
+<tr class="header">
+<th>Session</th>
+<th>State on 14 December</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><a href="claude://claude.ai/epitaxy/local_da6996f3-aea3-4ecb-bca2-a3b856466cf7">Web Prolog studio usability audit</a></td>
+<td>Idle. Left the report and the uncommitted Studio changes of section 5.1.</td>
+</tr>
+<tr class="even">
+<td><a href="claude://claude.ai/epitaxy/local_03e5e2d4-6362-4475-95b5-74b6137aad57">Actor events for the browser node (SWI-WASM)</a></td>
+<td>Done; merged and released. Can be archived.</td>
+</tr>
+<tr class="odd">
+<td><a href="claude://claude.ai/epitaxy/local_84b2c836-d625-4b78-a63c-c3920fd4d535">Fix the kill reason for browser monitors in swi-prolog-node</a></td>
+<td>Done; merged. Can be archived, with its worktree.</td>
+</tr>
+<tr class="even">
+<td><a href="claude://claude.ai/epitaxy/local_3b666e71-9ec7-4bbe-a8e6-cb67c3df5e7a">Repair T4's portal test after the examples moved</a></td>
+<td>Done; merged. Can be archived, with its worktree.</td>
+</tr>
+</tbody>
+</table>
+<p>The session that wrote this document ran the 14 December release and the Studio work since 7 December.</p>
+<h2 id="12-a-suggested-order-on-return">12. A suggested order on return</h2>
+<ol>
+<li><strong>Check the nodes, the images and the repositories</strong> (section 2).</li>
+<li><strong>Settle the uncommitted work</strong> (section 5): the audit's changes, then the guide.</li>
+<li><strong>SWI-Prolog 11.1.2,</strong> if it is out (section 7.6).</li>
+<li><strong>The N5–N7 sandbox audit</strong> (section 7.1), before the SWI fix's description has been public much longer.</li>
+<li><strong>Studio's phase 7,</strong> so that the public nodes get Studio (section 7.2). It needs the decision between a node route and the Caddy edge root.</li>
+<li><strong>The distribution agenda</strong> (section 7.5), the standing top priority. Studio and the local web are the tools for it now.</li>
+</ol>
+</body>
+</html>

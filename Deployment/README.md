@@ -12,6 +12,12 @@ the existing BuildKit `github_token` secret must have read access to both privat
 repositories. Host `.trinity/` state is excluded and rebuilt inside the image.
 
 
+The shared N1–N4 and Admin image defaults to `MALLOC_ARENA_MAX=4` to limit
+glibc arena growth during actor and WebSocket churn. This caps the per-process
+arena count. To check a locally built image, run
+`tests/swi_image_allocator.sh web-prolog-node` from the repository root.
+The separate `Dockerfile.node` image retains its own allocator defaults.
+
 ## Container image pins
 
 All external `FROM` images, Compose `image:` entries, Dockerfile frontends, and

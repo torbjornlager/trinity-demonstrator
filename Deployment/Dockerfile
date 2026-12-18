@@ -34,6 +34,7 @@ RUN --mount=type=secret,id=github_token \
     && mkdir -p /var/log/webprolog \
     && chown -R webprolog:webprolog /app/.trinity /var/log/webprolog
 USER webprolog
-ENV HOME=/tmp
+# Bound glibc arena retention across short-lived actor and session threads.
+ENV HOME=/tmp MALLOC_ARENA_MAX=4
 
 CMD ["swipl", "-q", "-s", "/app/load.pl"]
