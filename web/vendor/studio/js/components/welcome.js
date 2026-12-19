@@ -5,6 +5,7 @@
   root.WPStudio.components.WpWelcome = {
     name: 'WpWelcome',
     props: {
+      chartsAvailable: {type: Boolean, default: true},
       open: {type: Boolean, required: true},
       brandSrc: {type: String, required: true}
     },
@@ -32,7 +33,7 @@
     <div class="welcome-actions wps-welcome-doors">\
       <button id="welcome-start" type="button" @click="$emit(\'prolog\')"><strong>Try Web Prolog</strong>\
         <span>Open Queens and find a solution in the Terminal</span></button>\
-      <button id="welcome-statecharts" type="button" @click="$emit(\'statecharts\')"><strong>Learn statecharts</strong>\
+      <button v-if="chartsAvailable" id="welcome-statecharts" type="button" @click="$emit(\'statecharts\')"><strong>Learn statecharts</strong>\
         <span>Open Pause and resume and try the play event</span></button>\
     </div>\
     <div class="welcome-actions"><button id="welcome-tour" type="button" class="primary" @click="$emit(\'tour\')">Choose a guided tour</button>\
