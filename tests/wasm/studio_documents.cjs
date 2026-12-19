@@ -152,6 +152,17 @@ async function main() {
   assert.deepEqual({...modes.chartDocument()}, {label: 'door.sxml', kind: 'statechart', text: '<statechart/>'});
   cm.setValue('p.\nq.\n');
   modes.changed();
+  modes.chartsAvailable = false;
+  modes.setMode('statechart');
+  assert.equal(modes.mode, 'prolog');
+  assert.equal(await modes.replaceDocument('test.xml', '<statechart/>', null), false);
+  assert.equal(cm.getValue(), 'p.\nq.\n', 'blocked chart cannot overwrite the program');
+  let selected = '';
+  modes.$refs.modeProlog = {};
+  modes.$refs.modeHub = {click() { selected = 'hub'; }, focus() {}};
+  modes.modeKey({key: 'ArrowRight', target: modes.$refs.modeProlog, preventDefault() {}});
+  assert.equal(selected, 'hub', 'keyboard navigation skips the absent chart tab');
+  modes.chartsAvailable = true;
   modes.setMode('statechart');
   assert.deepEqual([modes.mode, modes.name, cm.getValue(), modes.dirty, modes.otherName, modes.otherDirty, modes.prologDirty],
     ['statechart', 'door.sxml', '<statechart/>', false, 'family.pl', true, true], 'the SXML document is shown');

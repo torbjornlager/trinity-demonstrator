@@ -121,7 +121,7 @@
   <iframe v-if="hubVisited" v-show="hubOpen" id="discovery-hub" title="Public Discovery Hub"
     ref="hubFrame" :src="hubFrameUrl" @load="syncHubTheme" referrerpolicy="no-referrer"></iframe>
   <main v-show="!hubOpen" class="studio" :style="studioStyle">
-    <wp-editor-pane ref="editor" :hub-open="hubOpen" @show-hub="showHub" :before-chart-change="prepareChartChange" :code-coloring="codeColoring" :sxml-coloring="sxmlColoring"
+    <wp-editor-pane ref="editor" :charts-available="!chartRunBlocked" :hub-open="hubOpen" @show-hub="showHub" :before-chart-change="prepareChartChange" :code-coloring="codeColoring" :sxml-coloring="sxmlColoring"
       :stats="documentStats" :examples="menuExamples" @open-example="openExample" @retry-examples="loadMenu"
       :terminal-width="chartMode ? chartTerminalWidth : terminalWidth" @resize-terminal="resizeTerminal"
       :initial-mode="mode" :problems="chartMode ? chartProblems : programProblems" @mode-changed="modeChanged"
@@ -218,7 +218,7 @@
   </main>
   <wp-status-bar v-show="!hubOpen" :runtime="runtimeLabel" :node="nodeLabel" :transport="transportLabel"></wp-status-bar>
   <button type="button" class="drawer-dismiss" aria-label="Close side panel" @click="drawerOpen = false"></button>
-  <wp-welcome :open="welcomeOpen" brand-src="/img/spider-agent.png"
+  <wp-welcome :charts-available="!chartRunBlocked" :open="welcomeOpen" brand-src="/img/spider-agent.png"
     @close="closeWelcome" @statecharts="welcomeExample(true)" @prolog="welcomeExample(false)" @tour="closeWelcome(); $refs.header.openHelp(false)"></wp-welcome>
   <wp-tour-shell v-if="!tourDemo" ref="tourShell"></wp-tour-shell>
   <wp-tour-card v-else ref="tour" :steps="tourSteps" :show="tourShow" @finish="tourFinished"></wp-tour-card>
@@ -356,7 +356,7 @@
         },
         chartRunBlocked: function() {
           var node = this.terminalNode;
-          if (!node) return "Waiting for the node";
+          if (!node || node.announcementFailed) return "Waiting for the node";
           return node.browser || node.transport === "actor" ? "" : "Charts run on an ACTOR node · choose one from the node menu";
         },
         queryItems: function() {
@@ -476,6 +476,9 @@
           window.parent.postMessage({type: "wps-tour-ready"}, window.location.origin);
         },
         terminalNode: function(node, previous) {
+          // Preserve the chart in the editor stash if a restored layout or
+          // a WORKBENCH transport switch leaves its tab unavailable.
+          if (node && this.chartRunBlocked && this.chartMode) this.$refs.editor.setMode("prolog");
           if (node && !previous) this.openInitialDocument(node);
         },
         drawerOpen: function(open) {

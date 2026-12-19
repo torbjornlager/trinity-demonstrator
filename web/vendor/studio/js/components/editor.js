@@ -90,6 +90,7 @@
     name: 'WpEditorPane',
     props: {
       hubOpen: Boolean,
+      chartsAvailable: {type: Boolean, default: true},
       codeColoring: {type: String, required: true},
       // The examples Open example offers in each mode: {prolog: [...], statechart: [...]}.
       examples: {type: Object, default: function() { return {prolog: [], statechart: []}; }},
@@ -308,6 +309,7 @@
       // Shows the other mode's document; the page follows with the panes.
       setMode: function(mode) {
         var shown;
+        if (mode === 'statechart' && this.chartsAvailable === false) return;
         if (!MODES[mode] || mode === this.mode || !this.editor) return;
         this.closeSplitMenu();
         this.closeOpenMenu();
@@ -350,7 +352,12 @@
       replaceDocument: async function(name, text, handle, creating) {
         var previous = this.mode;
         var replaced;
-        this.setMode(docs.kindForName(name));
+        var target = docs.kindForName(name);
+        if (target === 'statechart' && this.chartsAvailable === false) {
+          this.say('Choose an ACTOR node or SWI-WASM to open a statechart.');
+          return false;
+        }
+        this.setMode(target);
         replaced = await actions.methods.replaceDocument.call(this, name, text, handle, creating);
         if (!replaced) this.setMode(previous);
         else if (this.chartMode) this.emitChartText(true);
@@ -548,7 +555,7 @@
         if (mode !== 'hub') this.setMode(mode);
       },
       modeKey: function(event) {
-        var tabs = [this.$refs.modeProlog, this.$refs.modeChart, this.$refs.modeHub];
+        var tabs = [this.$refs.modeProlog, this.$refs.modeChart, this.$refs.modeHub].filter(Boolean);
         var index = tabs.indexOf(event.target);
         if (event.key === 'Home') index = 0;
         else if (event.key === 'End') index = tabs.length - 1;
@@ -847,7 +854,7 @@
       <button id="mode-prolog" ref="modeProlog" type="button" role="tab" class="ui-button" aria-label="Web Prolog" :aria-selected="String(!hubOpen && !chartMode)"\
         :tabindex="hubOpen || chartMode ? -1 : 0" title="Web Prolog: a program and the terminal" @click="selectTab(\'prolog\')">\
         <span class="wps-mode-label">Web Prolog</span><span v-if="prologDirty" class="wps-mode-dirty" aria-label="Unsaved changes">*</span></button>\
-      <button id="mode-sxml" ref="modeChart" type="button" role="tab" class="ui-button" aria-label="Statechart" :aria-selected="String(!hubOpen && chartMode)"\
+      <button v-if="chartsAvailable" id="mode-sxml" ref="modeChart" type="button" role="tab" class="ui-button" aria-label="Statechart" :aria-selected="String(!hubOpen && chartMode)"\
         :tabindex="!hubOpen && chartMode ? 0 : -1" title="Statechart: a statechart and its diagram" @click="selectTab(\'statechart\')">\
         <span class="wps-mode-label">Statechart</span><span v-if="chartDirty" class="wps-mode-dirty" aria-label="Unsaved changes">*</span></button>\
       <button id="mode-hub" ref="modeHub" type="button" role="tab" class="ui-button" :aria-selected="String(hubOpen)"\
