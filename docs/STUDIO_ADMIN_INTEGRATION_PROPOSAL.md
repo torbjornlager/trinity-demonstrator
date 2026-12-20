@@ -48,11 +48,13 @@ part of this proposal.
 ```mermaid
 sequenceDiagram
     participant S as Studio
+    participant B as Admin browser tab
     participant A as Admin gateway
     participant O as OAuth2 Proxy
     participant G as GitHub
     participant N as Approved native node
-    S->>A: Open Admin for configured node ID
+    S->>B: Open approved Admin URL with noopener
+    B->>A: Request Admin for configured node ID
     A->>O: Check session and owner allowlist
     O->>G: Authorization-code flow when sign-in is needed
     G-->>O: Callback
@@ -61,7 +63,7 @@ sequenceDiagram
     A->>N: Fixed upstream route with verified principal
     N->>N: Require native admin capability
     N-->>A: Admin response
-    A-->>S: Separate authenticated Admin workspace
+    A-->>B: Authenticated Admin workspace
 ```
 
 ## Routing and required application work
