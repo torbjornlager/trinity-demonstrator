@@ -40,3 +40,9 @@ configuration after replacement. Public admin API routing remains unchanged.
 Older staged deployment evidence under `tmp/hostup-20261204` is unrelated to
 this release and remains outside its commits. The old runtime handover is a
 historical record, not the current release baseline.
+
+The layout update is deployed and verified on N1/N2. N3/N4 retain their
+previous images while N4 has an active actor; candidates and rollback models
+are prepared. The separate legacy admin service is unchanged. See the
+[layout release record](ADMIN_RUNTIME_LAYOUT_RELEASE_2026_12_20.md) for scope,
+validation and rollback details.
