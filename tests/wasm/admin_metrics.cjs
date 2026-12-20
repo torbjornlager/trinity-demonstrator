@@ -7,22 +7,25 @@ const {createInterface} = require('node:readline');
 const {chromium} = require('playwright');
 
 async function main() {
-  assert(process.env.SWI_NODE_ROOT);
+  assert(process.env.ADMIN_TEST_ORIGIN || process.env.SWI_NODE_ROOT);
   const goal = [
     'use_module(prolog/web_prolog/node)', 'use_module(library(socket))',
     'tcp_socket(S)', 'tcp_bind(S,ip(127,0,0,1):Port)', 'tcp_listen(S,128)',
     'node(Port,[tcp_socket(S),profile(actor),sandbox(blacklist),auth(open)])',
     'writeln(Port)', 'flush_output', 'read(_)'].join(',');
-  const child = spawn('swipl', ['-q','-f','none','-g',goal,'-t','halt'], {
+  const child = process.env.ADMIN_TEST_ORIGIN ? null : spawn('swipl', ['-q','-f','none','-g',goal,'-t','halt'], {
     cwd: process.env.SWI_NODE_ROOT, stdio: ['pipe','pipe','inherit'],
     env: {PATH: process.env.PATH, WP_ASSET_ROOT: path.resolve(__dirname, '../..')}
   });
   let browser;
   try {
-    const lines = createInterface({input: child.stdout})[Symbol.asyncIterator]();
-    const port = Number((await lines.next()).value);
-    assert(port > 0);
-    const origin = 'http://127.0.0.1:' + port;
+    let origin = process.env.ADMIN_TEST_ORIGIN;
+    if (child) {
+      const lines = createInterface({input: child.stdout})[Symbol.asyncIterator]();
+      const port = Number((await lines.next()).value);
+      assert(port > 0);
+      origin = 'http://127.0.0.1:' + port;
+    }
     browser = await chromium.launch({channel:'chrome'});
     const page = await browser.newPage({viewport:{width:1280,height:960}});
     page.setDefaultTimeout(9000);
@@ -49,7 +52,16 @@ async function main() {
     await tab('runtime');
     await cards.first().waitFor();
     assert.equal(await cards.count(),12);
-    assert.equal(await cards.locator('svg').count(),12);
+    assert.equal(await cards.locator('svg[role=img][aria-label]').count(),12);
+    assert.deepEqual(await page.locator('.metric-group-title').allTextContents(),
+      ['Process resources','Traffic and sessions','Actor tracing']);
+    assert.equal(await cards.locator('.metric-time').count(),12);
+    await page.setViewportSize({width:390,height:844});
+    assert.equal(await cards.evaluateAll(nodes => nodes.every(node => {
+      const box = node.getBoundingClientRect();
+      return box.left >= 0 && box.right <= innerWidth;
+    })),true);
+    await page.setViewportSize({width:1280,height:960});
     const traces = page.locator('[data-metric^=trace_] b');
     assert.deepEqual(await traces.allTextContents(), ['0','0','0','0']);
     await page.evaluate(() => {
@@ -81,11 +93,13 @@ async function main() {
     await refresh();
     await page.waitForFunction(()=>document.querySelector('#metricsStatus').textContent.includes('Last sample'));
     assert.equal(await cards.count(),12);
+    assert.equal(await page.locator('#metricsPanel').evaluate(n=>n.classList.contains('is-stale')),true);
     mode = 'partial';
     await refresh();
     await page.waitForFunction(()=>document.querySelector('[data-metric=threads] b').textContent==='12');
     assert.equal(await page.locator('[data-metric=trace_forwarded] b').innerText(),'—');
     assert.match(await status.innerText(),/1 sample$/);
+    assert.equal(await page.locator('#metricsPanel').evaluate(n=>n.classList.contains('is-stale')),false);
     mode = 403;
     await refresh();
     await page.waitForFunction(()=>document.querySelector('#metricsStatus').textContent.includes('access required'));
@@ -101,7 +115,7 @@ async function main() {
     console.log('PASS local admin metrics, charts, refresh, pause, recovery and access denial');
   } finally {
     if (browser) await browser.close();
-    child.kill();
+    if (child) child.kill();
   }
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});

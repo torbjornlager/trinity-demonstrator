@@ -823,11 +823,16 @@
       .doctor-hero-button.doctor-warn { background: var(--tblr-warning-lt, #fff5e6); color: var(--tblr-warning, #f59f00); border-color: var(--tblr-warning, #f59f00); }
       .doctor-hero-button.doctor-fail { background: var(--tblr-danger-lt, #fde8e8); color: var(--tblr-danger, #d63939); border-color: var(--tblr-danger, #d63939); }
 
-      #metricsGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 12px; }
+      .metric-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 12px; }
       .metric { padding: 12px; border: 1px solid var(--line); border-radius: 6px; font-size: 13px; }
       .metric b { font-size: 21px; font-variant-numeric: tabular-nums; }
-      .metric small { margin-left: 10px; color: var(--muted); }
-      .metric svg { display: block; width: 100%; height: 45px; margin-top: 6px; color: #206bc4; fill: currentColor; }
+      .metric-group-title { margin: 20px 0 10px; font-size: 15px; }
+      .metric-label { color: var(--muted); margin-bottom: 4px; }
+      .metric-scale, .metric-time { display: flex; justify-content: space-between; gap: 8px; color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+      .metric-scale { margin-top: 10px; }
+      #metricsPanel.is-stale .metric svg { opacity: .45; }
+      #metricsPanel.is-stale #metricsStatus { color: var(--tblr-warning, #b57000); }
+      .metric svg { display: block; width: 100%; height: 64px; margin: 4px 0; color: #206bc4; fill: currentColor; }
       .metric[data-metric^="trace_"] svg { color: #087c71; }
       #metricsPanel .toolbar { flex-wrap: wrap; align-items: center; }
       #metricsPanel input { width: auto; vertical-align: middle; }
@@ -2222,20 +2227,21 @@
         // session list or replace reclaim controls while they are in use.
         var metrics = (function() {
           var fields = [
-            ["process_resident_bytes", "Resident memory"],
+            ["process_resident_bytes", "Resident memory", "Process resources"],
             ["threads", "Prolog threads"],
-            ["requests_total", "Requests since start"],
+            ["requests_total", "Requests since start", "Traffic and sessions"],
             ["errors_total", "Execution errors since start"],
             ["active_sessions", "HTTP sessions"],
             ["active_ws_connections", "WebSockets"],
             ["active_ws_actors", "WebSocket actors"],
             ["recent_errors", "Errors in retained log"],
-            ["trace_subscriptions", "Trace subscriptions"],
+            ["trace_subscriptions", "Trace subscriptions", "Actor tracing"],
             ["trace_actor_memberships", "Actor memberships"],
             ["trace_forwarded", "Forwarding entries"],
             ["trace_remote_children", "Remote children"]
           ];
           var grid = document.getElementById("metricsGrid");
+          var panel = document.getElementById("metricsPanel");
           var status = document.getElementById("metricsStatus");
           var automatic = document.getElementById("metricsAuto");
           var history = [], timer, controller, active = false;
@@ -2269,21 +2275,24 @@
                 var value = row.values[key];
                 if (value === undefined) { previous = null; return; }
                 var x = (3 + 194 * (row.time - first) / span).toFixed(2);
-                var y = (41 - 37 * value / (peak || 1)).toFixed(2);
+                var y = (57 - 49 * value / (peak || 1)).toFixed(2);
                 var gap = !previous || row.time - previous > period * 2;
                 path += (gap ? "M" : "L") + x + " " + y;
                 if (gap || row === last) dots += '<circle cx="' + x + '" cy="' + y + '" r="2.5"/>';
                 previous = row.time;
               });
               var value = last.values[key];
-              return '<div class="metric" data-metric="' + key + '">' +
-                '<div>' + field[1] + '</div><b>' + format(value) + '</b>' +
-                '<small>' + (value === undefined ? "Unavailable" : "Peak " + format(peak)) + '</small>' +
-                '<svg viewBox="0 0 200 45" preserveAspectRatio="none" aria-hidden="true">' +
-                '<path d="M3 41H197" stroke="var(--line)"/><path d="' + path +
+              var heading = field[2] ? (index ? '</div></section>' : '') + '<section class="metric-group"><h4 class="metric-group-title">' + field[2] + '</h4><div class="metric-cards">' : '';
+              return heading + '<div class="metric" data-metric="' + key + '">' +
+                '<div class="metric-label">' + field[1] + '</div><b>' + format(value) + '</b>' +
+                '<div class="metric-scale"><span>0</span><span>' +
+                (value === undefined ? "Unavailable" : "Peak " + format(peak)) + '</span></div>' +
+                '<svg viewBox="0 0 200 64" preserveAspectRatio="none" role="img" aria-label="' +
+                field[1] + ': ' + format(value) + ', retained peak ' + format(peak) + '">' +
+                '<path d="M3 8H197M3 32.5H197M3 57H197" stroke="var(--line)" stroke-dasharray="2 3"/><path d="' + path +
                 '" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/>' +
-                dots + '</svg></div>';
-            }).join("");
+                dots + '</svg><div class="metric-time"><span>' + clock(first) + '</span><span>' + clock(last.time) + '</span></div></div>';
+            }).join("") + "</div></section>";
             status.textContent = "Sampled " + clock(first) + " – " + clock(last.time) +
               " · " + history.length + (history.length === 1 ? " sample" : " samples");
           }
@@ -2302,9 +2311,11 @@
               if (last && (time < last.time || values.uptime_seconds < last.values.uptime_seconds)) history = [];
               history.push({time: time, values: values});
               while (history.length > 181 || time - history[0].time > windowMs) history.shift();
+              panel.classList.remove("is-stale");
               render();
             }).catch(function(error) {
               if (current !== controller) return;
+              panel.classList.toggle("is-stale", history.length > 0 && error.status !== 401 && error.status !== 403);
               if (error.status === 401 || error.status === 403) {
                 history = [];
                 grid.replaceChildren();

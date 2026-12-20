@@ -246,6 +246,20 @@ Discards unsaved edits and reloads the last saved policy.
 
 Real-time inspection of active sessions, actors, and resource usage. Click **Refresh Runtime** to poll the latest state.
 
+### Rolling metrics
+
+The Runtime tab samples aggregate metrics every five seconds while visible
+and retains up to 15 minutes in the current page. Metrics are grouped into
+process resources, traffic and sessions, and actor tracing. Each chart shows
+its own zero-to-peak scale and the retained time range. The current value and
+peak remain readable alongside the chart; resident memory uses MiB.
+
+When sampling fails, the last values remain visible, the charts fade, and the
+status shows the last sample time. Successful sampling restores the charts.
+Turn off automatic refresh to pause sampling, or use **Refresh Runtime** for
+a manual snapshot. Reloading the page clears the history. Process memory and
+thread counts cover the whole process rather than an individual actor.
+
 ### ISOTOPE Sessions
 
 Lists active ISOTOPE (semi-stateful HTTP) session actors grouped by principal.
