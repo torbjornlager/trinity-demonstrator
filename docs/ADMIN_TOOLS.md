@@ -244,21 +244,36 @@ Discards unsaved edits and reloads the last saved policy.
 
 ## Runtime Section
 
-Real-time inspection of active sessions, actors, and resource usage. Click **Refresh Runtime** to poll the latest state.
+Real-time inspection of active sessions, actors, and resource usage. Click **Refresh snapshot** to poll the latest state.
 
 ### Rolling metrics
 
-The Runtime tab samples aggregate metrics every five seconds while visible
-and retains up to 15 minutes in the current page. Metrics are grouped into
-process resources, traffic and sessions, and actor tracing. Each chart shows
-its own zero-to-peak scale and the retained time range. The current value and
-peak remain readable alongside the chart; resident memory uses MiB.
+The Runtime page uses Trinity Studio's shared palette, typography and theme
+preferences. The header's **Appearance** selector supports light, dark and
+system modes and shares the existing Studio/demonstrator preference.
 
-When sampling fails, the last values remain visible, the charts fade, and the
-status shows the last sample time. Successful sampling restores the charts.
-Turn off automatic refresh to pause sampling, or use **Refresh Runtime** for
-a manual snapshot. Reloading the page clears the history. Process memory and
-thread counts cover the whole process rather than an individual actor.
+**Live · 5s** samples aggregate metrics while Runtime is visible. The page
+retains up to 15 minutes; the **Window** selector shows the last 1, 5 or 15
+minutes of recorded data without fetching or changing the snapshot lists.
+**Clear history** clears only chart samples. While paused, **Refresh snapshot**
+adds a sample and refreshes the session/activity lists. Reloading clears chart
+history. A detected node restart or backwards clock change resets the history.
+
+Charts are grouped into process resources, traffic and sessions, and actor
+tracing. Each uses its own scale starting at zero. Current values remain
+visible, with memory in MiB. Counter cards show totals since node restart and
+the increase in the selected window; gauge cards show current values and the
+visible peak. Missing values are shown as unavailable, rather than zero.
+
+Hover over a chart to inspect a retained sample. Keyboard users can focus a
+chart and use Left/Right Arrow, Home or End. Its accessible value includes the
+sample time and units. Sampling preserves focused chart controls and session
+action buttons. Charts break across missing samples or polling gaps.
+
+When sampling fails, retained values remain visible, the charts fade and the
+status shows the last sample time. Successful sampling restores them. Losing
+admin access clears the history and stops live sampling. Process memory,
+thread counts and tracing gauges cover the entire process.
 
 ### ISOTOPE Sessions
 
@@ -356,7 +371,7 @@ alice:
 
 ### Monitor Active Sessions
 
-1. Click **Refresh Runtime**
+1. Click **Refresh snapshot**
 2. Check "Concurrent Limit Usage" to see if any principal is hitting their limits
 3. If approaching limits, either:
    - Increase "Max Sessions" / "Max WS Actors" in Config
@@ -370,4 +385,4 @@ alice:
 - **Not persisted:** All changes via Admin tools are in-memory only. Restart the node to reset to startup options.
 - **No rollback:** Changes take effect immediately with no undo. Use "Revert" in the Principals editor to discard unsaved edits.
 - **Access control:** The Admin tools require the `admin` capability. Dev mode (`dev` principal) has this by default.
-- **Performance:** Large principal lists or many active sessions may slow the "Refresh Runtime" response. Consider paginating or caching in production.
+- **Performance:** Large principal lists or many active sessions may slow the "Refresh snapshot" response. Consider paginating or caching in production.

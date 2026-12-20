@@ -823,21 +823,6 @@
       .doctor-hero-button.doctor-warn { background: var(--tblr-warning-lt, #fff5e6); color: var(--tblr-warning, #f59f00); border-color: var(--tblr-warning, #f59f00); }
       .doctor-hero-button.doctor-fail { background: var(--tblr-danger-lt, #fde8e8); color: var(--tblr-danger, #d63939); border-color: var(--tblr-danger, #d63939); }
 
-      .metric-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 12px; }
-      .metric { padding: 12px; border: 1px solid var(--line); border-radius: 6px; font-size: 13px; }
-      .metric b { font-size: 21px; font-variant-numeric: tabular-nums; }
-      .metric-group-title { margin: 20px 0 10px; font-size: 15px; }
-      .metric-label { color: var(--muted); margin-bottom: 4px; }
-      .metric-scale, .metric-time { display: flex; justify-content: space-between; gap: 8px; color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
-      .metric-scale { margin-top: 10px; }
-      #metricsPanel.is-stale .metric svg { opacity: .45; }
-      #metricsPanel.is-stale #metricsStatus { color: var(--tblr-warning, #b57000); }
-      .metric svg { display: block; width: 100%; height: 64px; margin: 4px 0; color: #206bc4; fill: currentColor; }
-      .metric[data-metric^="trace_"] svg { color: #087c71; }
-      #metricsPanel .toolbar { flex-wrap: wrap; align-items: center; }
-      #metricsPanel input { width: auto; vertical-align: middle; }
-      #metricsPanel h3 { margin: 0 auto 0 0; }
-
       /* Runtime: each panel is a bordered card; buckets read as nested items */
       .runtime-panel {
         background: var(--tblr-bg-surface, #fff);
@@ -896,18 +881,30 @@
         .posture-label { margin-top: 8px; }
       }
     </style>
+    <link rel="stylesheet" href="/vendor/studio/css/studio-fonts.css">
+    <link rel="stylesheet" href="/vendor/studio/css/studio-theme.css">
+    <link rel="stylesheet" href="/vendor/studio/css/admin-runtime.css">
+    <script src="/vendor/wp-client/preferences.js"></script>
   </head>
-  <body>
+  <body class="studio-admin">
+    <script>
+      window.adminPreferences = WPClient.preferences.create();
+      WPClient.preferences.apply(document, adminPreferences.resolvedTheme(), adminPreferences.ui());
+    </script>
     <div class="page">
       <header class="hero">
-        <div>
+        <div class="admin-brand">
+          <img src="/img/spider-agent.png" alt="">
+          <div>
           <div class="eyebrow">Owner Console</div>
-          <h1>Portal administration</h1>
+          <h1>Trinity <span>Admin</span></h1>
           <div id="heroMeta" class="hero-meta">
             <div>Loading node summary...</div>
           </div>
+          </div>
         </div>
         <div class="hero-actions">
+          <label class="admin-theme-label"><span>Appearance</span><select id="adminTheme" aria-label="Appearance"><option value="system">System theme</option><option value="light">Light theme</option><option value="dark">Dark theme</option></select></label>
           <button id="doctorHeroButton" class="button doctor-hero-button" type="button" title="Go to the Doctor diagnostics">Doctor: —</button>
           <a class="button subtle" href="/demonstrator">Open Demonstrator</a>
           <button id="reloadAllButton" class="button accent" type="button">Reload All</button>
@@ -1180,23 +1177,25 @@
       </section>
 
       <section id="runtime" class="card tab-panel">
-        <div>
-          <h2>Runtime</h2>
-          <p>Inspect live sessions, WebSocket connections and actors, per-principal activity, concurrent resource usage, rate buckets, and recent retained events.</p>
-        </div>
-        <div class="toolbar">
-          <button id="refreshRuntimeButton" class="button" type="button">Refresh Runtime</button>
+        <div class="runtime-heading">
+          <div><h2>Runtime</h2><p>Process resources, live activity and actor tracing.</p></div>
+          <button id="refreshRuntimeButton" class="button" type="button">Refresh snapshot</button>
         </div>
         <section id="metricsPanel" class="runtime-panel" aria-labelledby="metricsTitle">
-          <div class="toolbar">
-            <h3 id="metricsTitle">Metrics</h3>
-            <label><input id="metricsAuto" type="checkbox" checked> Refresh metrics every 5 seconds</label>
-            <a href="/admin/metrics" target="_blank" rel="noopener">Raw metrics ↗</a>
+          <div class="metrics-toolbar">
+            <h3 id="metricsTitle">Live metrics</h3>
+            <div class="metrics-controls">
+              <label><input id="metricsAuto" type="checkbox" checked> Live · 5s</label>
+              <label>Window <select id="metricsWindow"><option value="1">1 minute</option><option value="5">5 minutes</option><option value="15" selected>15 minutes</option></select></label>
+              <button id="metricsClear" class="button" type="button" disabled>Clear history</button>
+              <a href="/admin/metrics" target="_blank" rel="noopener">Raw metrics ↗</a>
+            </div>
           </div>
-          <div class="note">Up to 15 minutes in this tab. Each graph runs from zero to its own peak. Memory, threads and tracing cover the entire process.</div>
-          <div id="metricsStatus" class="note">Waiting for the first sample…</div>
+          <div class="metrics-meta"><span id="metricsStatus">Waiting for the first sample…</span><span>Hover or use arrow keys to inspect · up to 15 minutes in this tab</span></div>
           <div id="metricsGrid"></div>
+          <div class="metrics-footnote">Each chart has its own scale, starting at zero. Memory, threads and tracing cover the whole process. Counters accumulate since node restart.</div>
         </section>
+        <div class="runtime-snapshot-heading"><div><h3>Sessions and activity</h3><p>Snapshot lists update on refresh. Live sampling leaves these controls in place.</p></div></div>
         <div id="runtimeGrid" class="runtime-grid"></div>
       </section>
 
@@ -1256,6 +1255,7 @@
 
     <div id="configHelpPopover" class="config-help-popover" hidden></div>
 
+    <script src="/vendor/studio/js/admin-runtime.js"></script>
     <script>
       (function() {
         var PROFILE_KEYS = ["relation", "isobase", "isotope", "actor"];
@@ -2194,7 +2194,7 @@
             body = "<div class=\"runtime-list\">" + entries.join("") + "</div>";
           }
           return "<div class=\"runtime-panel\">" +
-            "<div class=\"runtime-title\">" + escapeHtml(title) + "</div>" +
+            "<h3 class=\"runtime-title\">" + escapeHtml(title) + " <span class=\"runtime-count\">" + entries.length + "</span></h3>" +
             body +
           "</div>";
         }
@@ -2225,126 +2225,17 @@
 
         // Sample only the aggregate endpoint. Never refresh the operator's
         // session list or replace reclaim controls while they are in use.
-        var metrics = (function() {
-          var fields = [
-            ["process_resident_bytes", "Resident memory", "Process resources"],
-            ["threads", "Prolog threads"],
-            ["requests_total", "Requests since start", "Traffic and sessions"],
-            ["errors_total", "Execution errors since start"],
-            ["active_sessions", "HTTP sessions"],
-            ["active_ws_connections", "WebSockets"],
-            ["active_ws_actors", "WebSocket actors"],
-            ["recent_errors", "Errors in retained log"],
-            ["trace_subscriptions", "Trace subscriptions", "Actor tracing"],
-            ["trace_actor_memberships", "Actor memberships"],
-            ["trace_forwarded", "Forwarding entries"],
-            ["trace_remote_children", "Remote children"]
-          ];
-          var grid = document.getElementById("metricsGrid");
-          var panel = document.getElementById("metricsPanel");
-          var status = document.getElementById("metricsStatus");
-          var automatic = document.getElementById("metricsAuto");
-          var history = [], timer, controller, active = false;
-          var period = 5000, windowMs = 15 * 60000;
+        var metrics = TrinityRuntimeMetrics.create();
 
-          function parse(text) {
-            var values = Object.create(null);
-            text.split(/\r?\n/).forEach(function(line) {
-              var match = /^web_prolog_(\w+)\s+(\S+)$/.exec(line);
-              if (match && Number.isFinite(Number(match[2]))) values[match[1]] = Number(match[2]);
-            });
-            if (values.threads === undefined) throw new Error("Missing metrics");
-            return values;
-          }
-
-          function clock(time) {
-            return new Date(time).toLocaleTimeString();
-          }
-
-          function render() {
-            var first = history[0].time, last = history[history.length - 1];
-            var span = Math.max(last.time - first, period);
-            grid.innerHTML = fields.map(function(field, index) {
-              var key = field[0], peak = 0, path = "", previous, dots = "";
-              function format(value) {
-                if (value === undefined) return "—";
-                return key === "process_resident_bytes" ? (value / 1048576).toFixed(1) + " MiB" : value.toLocaleString();
-              }
-              history.forEach(function(row) { peak = Math.max(peak, row.values[key] || 0); });
-              history.forEach(function(row) {
-                var value = row.values[key];
-                if (value === undefined) { previous = null; return; }
-                var x = (3 + 194 * (row.time - first) / span).toFixed(2);
-                var y = (57 - 49 * value / (peak || 1)).toFixed(2);
-                var gap = !previous || row.time - previous > period * 2;
-                path += (gap ? "M" : "L") + x + " " + y;
-                if (gap || row === last) dots += '<circle cx="' + x + '" cy="' + y + '" r="2.5"/>';
-                previous = row.time;
-              });
-              var value = last.values[key];
-              var heading = field[2] ? (index ? '</div></section>' : '') + '<section class="metric-group"><h4 class="metric-group-title">' + field[2] + '</h4><div class="metric-cards">' : '';
-              return heading + '<div class="metric" data-metric="' + key + '">' +
-                '<div class="metric-label">' + field[1] + '</div><b>' + format(value) + '</b>' +
-                '<div class="metric-scale"><span>0</span><span>' +
-                (value === undefined ? "Unavailable" : "Peak " + format(peak)) + '</span></div>' +
-                '<svg viewBox="0 0 200 64" preserveAspectRatio="none" role="img" aria-label="' +
-                field[1] + ': ' + format(value) + ', retained peak ' + format(peak) + '">' +
-                '<path d="M3 8H197M3 32.5H197M3 57H197" stroke="var(--line)" stroke-dasharray="2 3"/><path d="' + path +
-                '" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/>' +
-                dots + '</svg><div class="metric-time"><span>' + clock(first) + '</span><span>' + clock(last.time) + '</span></div></div>';
-            }).join("") + "</div></section>";
-            status.textContent = "Sampled " + clock(first) + " – " + clock(last.time) +
-              " · " + history.length + (history.length === 1 ? " sample" : " samples");
-          }
-
-          function refresh() {
-            clearTimeout(timer);
-            if (!active || document.hidden || controller) return;
-            var current = controller = new AbortController();
-            var timeout = setTimeout(function() { current.abort(); }, 10000);
-            fetch("/admin/metrics", {cache: "no-store", signal: current.signal}).then(function(response) {
-              if (!response.ok) throw Object.assign(new Error(), {status: response.status});
-              return response.text();
-            }).then(function(text) {
-              if (current !== controller) return;
-              var values = parse(text), time = Date.now(), last = history[history.length - 1];
-              if (last && (time < last.time || values.uptime_seconds < last.values.uptime_seconds)) history = [];
-              history.push({time: time, values: values});
-              while (history.length > 181 || time - history[0].time > windowMs) history.shift();
-              panel.classList.remove("is-stale");
-              render();
-            }).catch(function(error) {
-              if (current !== controller) return;
-              panel.classList.toggle("is-stale", history.length > 0 && error.status !== 401 && error.status !== 403);
-              if (error.status === 401 || error.status === 403) {
-                history = [];
-                grid.replaceChildren();
-                automatic.checked = false;
-                status.textContent = "Admin access required.";
-              } else {
-                status.textContent = "Metrics unavailable." + (history.length ?
-                  " Last sample at " + clock(history[history.length - 1].time) + "." : "");
-              }
-            }).finally(function() {
-              clearTimeout(timeout);
-              if (current !== controller) return;
-              controller = null;
-              if (active && automatic.checked && !document.hidden) timer = setTimeout(refresh, period);
-            });
-          }
-
-          function sync() {
-            clearTimeout(timer);
-            if (active && automatic.checked && !document.hidden) refresh();
-            else if (controller) { controller.abort(); controller = null; }
-          }
-          automatic.addEventListener("change", sync);
-          document.addEventListener("visibilitychange", sync);
-          return {
-            show: function(visible) { active = visible; sync(); },
-            refresh: refresh
-          };
-        })();
+        var themeSelect = document.getElementById("adminTheme");
+        function applyAdminAppearance() {
+          themeSelect.value = adminPreferences.theme();
+          WPClient.preferences.apply(document, adminPreferences.resolvedTheme(), adminPreferences.ui());
+        }
+        themeSelect.addEventListener("change", function() { adminPreferences.setTheme(themeSelect.value); applyAdminAppearance(); });
+        adminPreferences.onSystemChange(applyAdminAppearance);
+        window.addEventListener("storage", applyAdminAppearance);
+        applyAdminAppearance();
 
         function loadRuntime() {
           return requestJson("/admin/runtime", { method: "GET" }).then(function(json) {

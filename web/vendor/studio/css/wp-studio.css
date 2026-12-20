@@ -557,8 +557,7 @@ body.light .wps-menu-dot-up{background:#1f9d55}body.light .wps-menu-dot-down{bac
 .editor-foot>span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .editor-foot .notice{font-weight:600;color:var(--fg)}
 .editor-foot>span.query-program{display:block;flex:0 1 auto;max-width:48%;color:var(--muted)}
-body.light{--muted:#546574}
-body:not(.light){--muted:#a3b2bb}
+/* Shared foreground contrast is defined in studio-theme.css. */
 :is(.topbar,.source-toolbar,.chart-toolbar,.wps-mode-tabs,.toolbar-group,.confirm-actions,.wps-menu) :is(button,a):focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .statusbar{font-size:calc(11px * var(--ui-font-scale,1))}
 :is(.source-toolbar,.chart-toolbar,.topbar) .ui-button:disabled{opacity:.68;color:var(--muted)}

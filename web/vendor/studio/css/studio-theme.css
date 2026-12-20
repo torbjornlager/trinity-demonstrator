@@ -1,0 +1,4 @@
+/* Shared Studio/Admin palette. Loaded after the original Studio styles;
+   their component styles and provenance copies remain unchanged. */
+:root{color-scheme:dark;--bg:#151a1c;--panel:#1c2225;--raised:#252d31;--editor:#192023;--fg:#dce5e3;--muted:#a3b2bb;--line:#303c40;--accent:#88d9b4;--accent-bg:#203f34;--error:#ffaba5;--blue:#98c7e8}
+body.light{color-scheme:light;--bg:#f4f6f8;--panel:#fff;--raised:#f0f3f6;--editor:#fff;--fg:#25333f;--muted:#546574;--line:#e0e6eb;--accent:#147e6c;--accent-bg:#e6f3ee;--error:#ae3730;--blue:#456bc2}

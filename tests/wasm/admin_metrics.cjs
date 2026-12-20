@@ -6,6 +6,111 @@ const {spawn} = require('node:child_process');
 const {createInterface} = require('node:readline');
 const {chromium} = require('playwright');
 
+async function checkHistoryAndTheme(browser, origin) {
+  const page = await browser.newPage({viewport:{width:1440,height:1100}});
+  const faults = [];
+  page.on('pageerror', error => faults.push(error.message));
+  const start = Date.UTC(2026,11,20,12);
+  await page.addInitScript(time => { window.testNow=time; Date.now=()=>window.testNow; }, start);
+  let fixture = {threads:8, uptime:1000, requests:100, memory:32*1048576};
+  let requests = 0;
+  await page.route('**/admin/metrics', route => {
+    requests++;
+    const values = {threads:fixture.threads,uptime_seconds:fixture.uptime,requests_total:fixture.requests,
+      errors_total:2,active_sessions:1,active_ws_connections:2,active_ws_actors:1,recent_errors:0,
+      trace_subscriptions:2,trace_actor_memberships:3,trace_forwarded:1,trace_remote_children:0};
+    if (fixture.memory !== undefined) values.process_resident_bytes=fixture.memory;
+    return route.fulfill({body:Object.entries(values).map(([k,v])=>'web_prolog_'+k+' '+v).join('\n')+'\n'});
+  });
+  await page.goto(origin+'/admin#runtime');
+  const cards=page.locator('#metricsGrid .metric');
+  await cards.first().waitFor();
+  await page.uncheck('#metricsAuto');
+  const sample=async (minutes, values) => {
+    fixture={...fixture,...values};
+    await page.evaluate(time=>window.testNow=time,start+minutes*60000);
+    await page.click('#refreshRuntimeButton');
+    await page.waitForFunction(n=>document.querySelector('[data-metric=threads] b').textContent===String(n),fixture.threads);
+  };
+  await sample(2,{threads:10,requests:160,memory:35*1048576,uptime:1120});
+  await sample(3,{threads:12,requests:190,memory:34*1048576,uptime:1180});
+  assert.match(await page.locator('#metricsStatus').innerText(),/3 samples$/);
+  assert.match(await page.locator('[data-metric=requests_total] .metric-context').innerText(),/\+90 in view/);
+  assert.equal(await page.locator('[data-metric=requests_total] .metric-kind').innerText(),'Counter');
+  const calls=requests;
+  await page.selectOption('#metricsWindow','1');
+  assert.match(await page.locator('#metricsStatus').innerText(),/2 samples$/);
+  assert.match(await page.locator('[data-metric=requests_total] .metric-context').innerText(),/\+30 in view/);
+  assert.equal(requests,calls,'Changing the view must not fetch or refresh operator lists');
+  const chart=page.locator('[data-metric=threads] .metric-chart');
+  await chart.focus();await chart.press('Home');
+  assert.equal(await chart.getAttribute('aria-valuenow'),'0');
+  assert.match(await chart.getAttribute('aria-valuetext'),/: 10$/);
+  await chart.press('ArrowRight');
+  assert.equal(await chart.getAttribute('aria-valuenow'),'1');
+  assert.match(await chart.getAttribute('aria-valuetext'),/: 12$/);
+  const memory=page.locator('[data-metric=process_resident_bytes] .metric-chart');
+  await memory.hover({position:{x:4,y:20}});
+  assert.match(await page.locator('[data-metric=process_resident_bytes] .metric-reading').innerText(),/35\.0 MiB/);
+  await sample(3.1,{threads:14,requests:200,memory:undefined,uptime:1186});
+  assert.equal(await page.locator('[data-metric=process_resident_bytes] b').innerText(),'—');
+  await sample(3.2,{threads:1,requests:0,memory:30*1048576,uptime:1});
+  assert.match(await page.locator('#metricsStatus').innerText(),/Node restarted; history reset.*1 sample$/);
+  await sample(3.1,{threads:2,uptime:2});
+  assert.match(await page.locator('#metricsStatus').innerText(),/Clock changed; history reset.*1 sample$/);
+  await page.click('#metricsClear');
+  assert.equal(await cards.count(),0);
+  assert.equal(await page.locator('#metricsClear').isDisabled(),true);
+  assert.match(await page.locator('#metricsStatus').innerText(),/Paused.*No samples yet/);
+  await page.click('#refreshRuntimeButton');await cards.first().waitFor();
+  assert.match(await page.locator('#metricsStatus').innerText(),/1 sample$/);
+
+  await sample(3.3,{threads:6,requests:25,memory:33*1048576,uptime:7});
+  await sample(3.4,{threads:9,requests:60,memory:31*1048576,uptime:13});
+  assert.equal(await page.locator('[data-metric=threads] svg circle').count(),3,'Isolated samples on each side of a polling gap remain visible');
+
+  // Compare rendered Admin tokens with Studio's actual stylesheet stack.
+  const reference=await browser.newPage();
+  await reference.route(origin+'/theme-reference', route => route.fulfill({contentType:'text/html',body:
+    '<!doctype html><html><head>'+['studio-fonts','studio','chart','sxml-studio','studio-chrome','studio-theme','wp-studio']
+      .map(name=>'<link rel="stylesheet" href="/vendor/studio/css/'+name+'.css">').join('')+'</head><body></body></html>'}));
+  await reference.goto(origin+'/theme-reference');
+  const tokens=()=>{
+    const style=getComputedStyle(document.body);
+    return ['--bg','--panel','--raised','--fg','--muted','--line','--accent'].map(key=>style.getPropertyValue(key).trim());
+  };
+  for(const theme of ['dark','light']) {
+    await page.selectOption('#adminTheme',theme);
+    await reference.evaluate(value=>document.body.classList.toggle('light',value==='light'),theme);
+    assert.deepEqual(await page.evaluate(tokens),await reference.evaluate(tokens),theme+' Studio palette');
+    await page.setViewportSize({width:390,height:844});
+    assert.equal(await cards.evaluateAll(nodes=>nodes.every(node=>node.getBoundingClientRect().right<=innerWidth)),true);
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+    await page.evaluate(()=>scrollTo(0,0));
+    await page.waitForTimeout(150);
+    if(process.env.ADMIN_PREVIEW_DIR) await page.screenshot({path:path.join(process.env.ADMIN_PREVIEW_DIR,'admin-runtime-mobile-'+theme+'.png')});
+    await page.setViewportSize({width:1440,height:1100});
+    await page.evaluate(()=>scrollTo(0,0));
+    await page.waitForTimeout(150);
+    if(process.env.ADMIN_PREVIEW_DIR) {
+      await page.screenshot({path:path.join(process.env.ADMIN_PREVIEW_DIR,'admin-runtime-'+theme+'.png')});
+      await page.locator('#metricsPanel').screenshot({path:path.join(process.env.ADMIN_PREVIEW_DIR,'metrics-'+theme+'.png')});
+    }
+  }
+  await page.selectOption('#adminTheme','dark');
+  await page.reload();await cards.first().waitFor();
+  assert.equal(await page.locator('#adminTheme').inputValue(),'dark');
+  assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
+  await page.selectOption('#adminTheme','system');
+  await page.emulateMedia({colorScheme:'light'});
+  await page.waitForFunction(()=>document.documentElement.dataset.theme==='light');
+  await page.emulateMedia({colorScheme:'dark'});
+  await page.waitForFunction(()=>document.documentElement.dataset.theme==='dark');
+  assert.deepEqual(faults,[]);
+  await reference.close();await page.close();
+  console.log('PASS history windows, counter deltas, sample inspection, missing values, restart, clear and Studio theme parity');
+}
+
 async function main() {
   assert(process.env.ADMIN_TEST_ORIGIN || process.env.SWI_NODE_ROOT);
   const goal = [
@@ -44,6 +149,7 @@ async function main() {
       if (mode === 'partial') return route.fulfill({body:'web_prolog_threads 12\nweb_prolog_uptime_seconds 0\n'});
       return route.fulfill({status:mode, body:''});
     });
+    await page.route('**/admin/runtime', route => route.fulfill({json:{sessions:[{pid:'fixture-session',owner:'fixture',profile:'isotope',ready:true,active_seconds:30}]}}));
     await page.goto(origin+'/admin');
     assert.equal(requests, 0);
     const tab = name => page.click('[data-tab="'+name+'"]');
@@ -75,9 +181,15 @@ async function main() {
     assert.equal(requests,2);
     assert.ok(await page.locator('#metricsGrid path[d*="L"]').count() >= 11);
     assert.deepEqual(await traces.allTextContents(), ['1','1','0','0']);
+    const focusedChart = page.locator('[data-metric=threads] .metric-chart');
+    await focusedChart.focus();await focusedChart.press('Home');
+    await page.evaluate(()=>{window.savedChart=document.activeElement;window.savedSessionButton=document.querySelector('[data-pid=fixture-session]');});
     await page.evaluate(() => window.testSocket.close());
     await page.waitForFunction(()=>document.querySelector('#metricsStatus').textContent.includes('3 samples'));
     assert.deepEqual(await traces.allTextContents(), ['0','0','0','0']);
+    assert.equal(await page.evaluate(()=>document.activeElement===window.savedChart),true,'Sampling must preserve chart focus');
+    assert.equal(await focusedChart.getAttribute('data-sample-index'),'0');
+    assert.equal(await page.evaluate(()=>!!window.savedSessionButton && window.savedSessionButton.isConnected && window.savedSessionButton===document.querySelector('[data-pid=fixture-session]')),true,'Sampling must preserve operator action buttons');
     if (process.env.ADMIN_SCREENSHOT) await page.locator('#metricsPanel').screenshot({path:process.env.ADMIN_SCREENSHOT});
     await page.uncheck('#metricsAuto');
     await page.waitForTimeout(5300);
@@ -113,6 +225,7 @@ async function main() {
     assert.equal(requests,count);
     assert.deepEqual(errors,[]);
     console.log('PASS local admin metrics, charts, refresh, pause, recovery and access denial');
+    await checkHistoryAndTheme(browser,origin);
   } finally {
     if (browser) await browser.close();
     if (child) child.kill();
