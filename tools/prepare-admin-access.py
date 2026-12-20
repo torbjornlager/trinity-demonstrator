@@ -14,8 +14,8 @@ if any(not credentials.get(key) for key in ['owner_login','owner_email','client_
 nodes=a.nodes.split(',')
 if not nodes or set(nodes)-{'n1','n2','n3','n4'}:raise SystemExit('Only approved N1–N4 nodes may be selected')
 registry={n:{'upstream':'http://wp_'+n+':'+str({'n1':3051,'n2':3052,'n3':3053,'n4':3055}[n]),'studio':'https://'+n+'.elfenbenstornet.se/studio'} for n in nodes}
-login=credentials['owner_login'].lower();email=credentials['owner_email']
-config={'origin':'https://n7.elfenbenstornet.se','oauth_url':'http://admin_oauth:4180','nodes':registry,'owners':{login:{'email':email,'principal':email,'nodes':nodes}}}
+login=credentials['owner_login'].lower();email=credentials['owner_email'];principal=credentials.get('owner_principal') or email
+config={'origin':'https://n7.elfenbenstornet.se','oauth_url':'http://admin_oauth:4180','nodes':registry,'owners':{login:{'email':email,'principal':principal,'nodes':nodes}}}
 keys=a.output/'service-secrets.private.json'
 if keys.exists():secret=json.loads(keys.read_text())
 else:
@@ -30,7 +30,7 @@ def substitute(value):
 model=substitute(json.loads((ROOT/'Deployment/compose.admin-access.json').read_text()))
 path=a.output/'compose.private.json';path.write_text(json.dumps(model,indent=2)+'\n');path.chmod(0o600)
 subprocess.run(['docker','compose','-f',str(path),'config','--quiet'],check=True)
-(a.output/'owner-startup.private.json').write_text(json.dumps({node:{'WP_ADMIN_OWNERS':email} for node in nodes},indent=2)+'\n');(a.output/'owner-startup.private.json').chmod(0o600)
+(a.output/'owner-startup.private.json').write_text(json.dumps({node:{'WP_ADMIN_OWNERS':principal} for node in nodes},indent=2)+'\n');(a.output/'owner-startup.private.json').chmod(0o600)
 # Capture and validate a reviewable gateway extension; never reload it here.
 before=subprocess.check_output(['docker','exec','deployment-caddy-1','cat','/etc/caddy/Caddyfile'],text=True)
 (a.output/'caddy-before.private').write_text(before);(a.output/'caddy-before.private').chmod(0o600)

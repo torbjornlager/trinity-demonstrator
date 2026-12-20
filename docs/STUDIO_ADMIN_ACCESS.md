@@ -73,7 +73,10 @@ imports must serve retirement responses before the preparation tool replaces the
 The N7 app credentials are staged privately. The gateway/OAuth stack and N3 owner
 canary are activated on both N7 HTTPS ingress paths. Anonymous access and forged
 identity claims are denied, and the authorization redirect uses the N7 app and
-exact callback. Real GitHub login must be checked before merging/releasing.
+exact callback. Real GitHub login has now been qualified on N3: the owner workspace, Runtime
+charts, Tokens metadata, protected logout and a fresh callback after logout work.
+Wrong-account and wrong-email denials are covered by isolated integration tests.
+Full rollout and Studio navigation publication remain separate release steps.
 
 `Deployment/admin_owners.pl` supplies the explicit owner options to the generic
 launcher and custom N1–N4 launchers. Only N3 has received the canary startup
@@ -88,3 +91,9 @@ required even for a username-only allowlist. Overriding this with
 callback to return 500. The live canary now requests the provider defaults;
 GitHub may ask the owner to approve organization-read access. No repository
 permission is requested. See the [pinned provider implementation](https://github.com/oauth2-proxy/oauth2-proxy/blob/v7.15.6/providers/github.go).
+
+The owner email must match GitHub’s verified **primary** email, which can differ
+from the public profile email. The optional private `owner_principal` field
+preserves an existing native principal while `owner_email` identifies the verified
+GitHub account. Both login and email checks remain mandatory. Authorization
+diagnostics record match booleans only, without cookies, credentials or email values.

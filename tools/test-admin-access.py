@@ -53,6 +53,8 @@ class H(BaseHTTPRequestHandler):
   cookie=self.headers.get('Cookie','')
   if 'test_owner=unavailable' in cookie:self.send_response(503);self.end_headers();return
   if 'test_owner=forbidden' in cookie:self.send_response(403);self.end_headers();return
+  if 'test_owner=wrong-email' in cookie:
+   self.send_response(202);self.send_header('X-Auth-Request-User','owner');self.send_header('X-Auth-Request-Email','other@example.test');self.end_headers();return
   mode='allowed' if 'test_owner=allowed' in cookie else 'other' if 'test_owner=other' in cookie else ''
   self.send_response(202 if mode else 401)
   if mode:self.send_header('X-Auth-Request-User','owner' if mode=='allowed' else 'someone-else');self.send_header('X-Auth-Request-Email','owner@example.test')

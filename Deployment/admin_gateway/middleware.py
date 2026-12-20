@@ -1,4 +1,5 @@
 import httpx
+import logging
 from django.conf import settings
 from django.http import JsonResponse, HttpResponseRedirect
 from django.middleware.csrf import rotate_token
@@ -33,6 +34,7 @@ class OwnerMiddleware:
             email=response.headers.get('X-Auth-Request-Email','')
             owner=settings.CONFIG['owners'].get(login)
             if not owner or email.lower()!=owner['email'].lower():
+                logging.getLogger('admin.audit').warning('admin_auth_denied login_allowed=%s email_present=%s email_matches=%s', bool(owner), bool(email), bool(owner and email.lower()==owner['email'].lower()))
                 request.session.flush();return error('owner_access_denied',403)
             identity=login+'\n'+email.lower()
             if request.session.get('owner')!=identity:

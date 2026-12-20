@@ -25,6 +25,7 @@ class GatewayTests(unittest.TestCase):
    r=c.get('/nodes/n3/admin');self.assertEqual(r.status_code,403);self.assertNotIn('location',r.headers)
  def test_wrong_owner_and_node_denied(self):
   with self.client('other') as c:self.assertEqual(c.get('/session').status_code,403)
+  with self.client('wrong-email') as c:self.assertEqual(c.get('/session').status_code,403)
   with self.client() as c:
    self.session(c)
    self.assertEqual(c.get('/nodes/n4/admin/config').status_code,403)
