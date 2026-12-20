@@ -41,7 +41,7 @@
         "OAUTH2_PROXY_COOKIE_SECRET": "${COOKIE_SECRET}",
         "OAUTH2_PROXY_GITHUB_USERS": "${OWNER_LOGIN}",
         "OAUTH2_PROXY_EMAIL_DOMAINS": "*",
-        "OAUTH2_PROXY_REDIRECT_URL": "https://admin.elfenbenstornet.se/oauth2/callback",
+        "OAUTH2_PROXY_REDIRECT_URL": "https://n7.elfenbenstornet.se/oauth2/callback",
         "OAUTH2_PROXY_CODE_CHALLENGE_METHOD": "S256",
         "OAUTH2_PROXY_SCOPE": "read:user user:email",
         "OAUTH2_PROXY_COOKIE_NAME": "__Host-trinity_admin_oauth",
@@ -55,7 +55,7 @@
         "OAUTH2_PROXY_UPSTREAMS": "static://202",
         "OAUTH2_PROXY_SESSION_STORE_TYPE": "redis",
         "OAUTH2_PROXY_REDIS_CONNECTION_URL": "redis://:${REDIS_PASSWORD}@admin_redis:6379/0",
-        "OAUTH2_PROXY_WHITELIST_DOMAINS": "admin.elfenbenstornet.se",
+        "OAUTH2_PROXY_WHITELIST_DOMAINS": "n7.elfenbenstornet.se",
         "OAUTH2_PROXY_REQUEST_LOGGING": "false",
         "OAUTH2_PROXY_AUTH_LOGGING": "false",
         "OAUTH2_PROXY_BANNER": "Trinity Admin \u2014 owner sign-in"

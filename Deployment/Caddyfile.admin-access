@@ -1,5 +1,5 @@
-# Opt-in only: append to the captured live configuration after qualification.
-admin.elfenbenstornet.se {
+# Opt-in: replaces both retired N7 HTTPS routes; preserves the existing tunnel port.
+https://n7.elfenbenstornet.se, https://n7.elfenbenstornet.se:18444 {
     header {
         Strict-Transport-Security "max-age=31536000"
         X-Content-Type-Options "nosniff"
@@ -48,4 +48,9 @@ admin.elfenbenstornet.se {
             header_up X-Forwarded-Proto https
         }
     }
+}
+
+# N7 is no longer an execution/discovery endpoint.
+http://:8087 {
+    respond "N7 Eclipse runtime retired" 503
 }

@@ -38,11 +38,10 @@ check the explicit destination and rejection of unsafe configuration.
 
 ## Controlled activation
 
-1. Register a dedicated GitHub OAuth app with callback
-   `https://admin.elfenbenstornet.se/oauth2/callback`. Put its client ID and secret in
+1. Reuse the existing **Prolog Trinity N7** GitHub OAuth app with callback
+   `https://n7.elfenbenstornet.se/oauth2/callback`. Put its client ID and secret in
    the private `.trinity/admin-access-stage/credentials.json`, alongside the exact
-   owner login/email. Do not commit credentials. Point Admin DNS to the existing
-   Caddy host, for example a CNAME to `n3.elfenbenstornet.se`.
+   owner login/email. Do not commit credentials. The existing N7 hostname and tunnel ingress are reused; no DNS change is needed.
 2. Render the N3 canary with:
    `python3 tools/prepare-admin-access.py --credentials .trinity/admin-access-stage/credentials.json --output .trinity/admin-access-stage/rendered --nodes n3`.
    This validates a private Compose model and a captured live Caddy candidate; it
@@ -60,7 +59,7 @@ check the explicit destination and rejection of unsafe configuration.
 5. Qualify real GitHub login, wrong-account denial, native owner denial, expiry,
    CSRF, logout, target switching and token secret handling. Check unauthenticated
    public node `/admin*` remains closed. Publish the N3 Studio bundle with
-   `--admin-url https://admin.elfenbenstornet.se/nodes/n3/admin` only after this gate.
+   `--admin-url https://n7.elfenbenstornet.se/nodes/n3/admin` only after this gate.
 6. Extend the explicit registry/owner startup settings and qualified Studio bundles
    to N1, N2 and N4. N5–N7 are outside this rollout.
 
@@ -69,5 +68,7 @@ images and policies. Detach Caddy from the identity network if this rollout adde
 that attachment, and stop the Admin stack. Retain protected session/secret volumes
 for investigation, or invalidate them deliberately before a later retry.
 
-Production activation has not occurred. The dedicated client credentials and DNS
-are outstanding; real GitHub login must be checked before merging/releasing.
+The N7 Eclipse adapter and engine containers are retired. Both old N7 ingress
+imports must serve retirement responses before the preparation tool replaces them.
+The N7 app credentials are staged privately; real GitHub login must be checked
+before merging/releasing.
