@@ -885,6 +885,7 @@
     <link rel="stylesheet" href="/vendor/studio/css/studio-theme.css">
     <link rel="stylesheet" href="/vendor/studio/css/admin-runtime.css">
     <link rel="stylesheet" href="/vendor/studio/css/admin-config.css">
+    <link rel="stylesheet" href="/vendor/studio/css/admin-principals.css">
     <script src="/vendor/wp-client/preferences.js"></script>
   </head>
   <body class="studio-admin">
@@ -1182,17 +1183,31 @@
       </section>
 
       <section id="principals" class="card tab-panel">
-        <div>
-          <h2>Principals</h2>
-          <p>Edit the principal policy as JSON. Each entry should have an <code>id</code> and a capability list.</p>
+        <div class="principals-heading"><h2>Principals</h2><p>Manage the capabilities assigned to authenticated users and services on this node.</p></div>
+        <div class="principals-actionbar">
+          <div><div id="principalsState" class="principals-state" role="status" aria-live="polite">Loading policy…</div><div id="principalsStateDetail" class="principals-state-detail">Fetching this node's principal policy.</div></div>
+          <div class="principals-actions"><button id="refreshPrincipalsButton" class="button" type="button">Reload</button><button id="savePrincipalsButton" class="button accent" type="button" disabled>Save policy</button></div>
         </div>
-        <textarea id="principalsText" spellcheck="false"></textarea>
-        <div class="toolbar">
-          <button id="savePrincipalsButton" class="button accent" type="button">Save Principals</button>
-          <button id="prettyPrincipalsButton" class="button subtle" type="button">Pretty Print</button>
-          <button id="reloadPrincipalsButton" class="button" type="button">Revert</button>
+        <div id="principalsFeedback" class="principals-feedback" role="alert" hidden></div>
+        <p class="principals-lifetime">Saving replaces this node's runtime principal policy. Changes reset when the node restarts. Authentication and the node profile are configured in Config.</p>
+        <div class="principals-workspace">
+          <div class="principals-editor-panel">
+            <div class="principals-editor-heading"><label for="principalsText">Principal policy <span>JSON</span></label><div class="principals-editor-actions"><button id="prettyPrincipalsButton" class="button" type="button" disabled>Format JSON</button><button id="reloadPrincipalsButton" class="button" type="button" disabled>Reset edits</button></div></div>
+            <textarea id="principalsText" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="principalsEditorHint principalsValidation" disabled></textarea>
+            <div class="principals-editor-footer"><span id="principalsCount">Policy not loaded</span><span id="principalsPosition">Line 1, column 1</span></div>
+            <p id="principalsEditorHint" class="principals-editor-hint">Use a JSON array of entries with an id and capabilities. An empty array, [], removes the listed policies.</p>
+            <p id="principalsValidation" class="principals-validation" role="status" aria-live="polite" hidden></p>
+          </div>
+          <aside class="principals-reference" aria-label="Principal policy reference">
+            <section><h3>Policy format</h3><p>Each entry needs a non-empty string <code>id</code> and a <code>capabilities</code> array. IDs identify authenticated principals; this policy does not create login credentials.</p><pre aria-label="Example principal policy">[
+  {
+    "id": "alice",
+    "capabilities": ["execute"]
+  }
+]</pre><p>The node adds <code>public_read</code> and sorts capabilities when saved. Principal-specific profiles are not supported.</p></section>
+            <section><h3>Available capabilities</h3><dl><dt><code>public_read</code></dt><dd>Public read access; included automatically.</dd><dt><code>execute</code></dt><dd>Execution access within the node's profile and sandbox.</dd><dt><code>source_load_server_predicates</code></dt><dd>Permission for server-predicate source loading.</dd><dt><code>source_load_uri</code></dt><dd>Permission for URI source loading.</dd><dt><code>admin</code></dt><dd>Administration access; implies all capabilities.</dd></dl></section>
+          </aside>
         </div>
-        <div class="note">Example: <code>[{"id":"alice","capabilities":["execute"]}]</code></div>
       </section>
 
       <section id="runtime" class="card tab-panel">
@@ -1276,6 +1291,7 @@
 
     <script src="/vendor/studio/js/admin-runtime.js"></script>
     <script src="/vendor/studio/js/admin-config.js"></script>
+    <script src="/vendor/studio/js/admin-principals.js"></script>
     <script>
       (function() {
         var PROFILE_KEYS = ["relation", "isobase", "isotope", "actor"];
@@ -1513,12 +1529,10 @@
 
         var configState = null;
         var configLoadedSignature = "";
-        var principalsLoadedText = "[]";
         var runtimeState = emptyRuntime();
         var busy = {
           loading: false,
           config: false,
-          principals: false,
           runtime: false,
           reclaim: false
         };
@@ -1532,7 +1546,12 @@
         var reloadConfigButtonNode = document.getElementById("reloadConfigButton");
         var familyTableNode = document.getElementById("familyTable");
         var configHelpPopoverNode = document.getElementById("configHelpPopover");
-        var principalsTextNode = document.getElementById("principalsText");
+        var principalEditor = TrinityAdminPrincipals.create({
+          request: function(options) { return requestJson("/admin/principals", options); },
+          pageLoading: function() { return busy.loading; },
+          onBusyChange: updateConfigToolbar,
+          status: setStatus
+        });
         var runtimeGridNode = document.getElementById("runtimeGrid");
 
         populateConfigHelpButtons();
@@ -1964,7 +1983,8 @@
           });
           saveConfigButtonNode.disabled = locked || !configIsDirty() || !validation;
           reloadConfigButtonNode.disabled = configReadBusy || busy.config || busy.loading;
-          document.getElementById("reloadAllButton").disabled = configReadBusy || busy.config || busy.loading;
+          document.getElementById("reloadAllButton").disabled = configReadBusy || busy.config || busy.loading || (principalEditor && principalEditor.isBusy());
+          if (principalEditor) principalEditor.update();
           updateConfigWarning();
         }
 
@@ -2261,11 +2281,7 @@
         }
 
         function loadPrincipals() {
-          return requestJson("/admin/principals", { method: "GET" }).then(function(json) {
-            var principals = json && Array.isArray(json.principals) ? json.principals : [];
-            principalsLoadedText = JSON.stringify(principals, null, 2);
-            principalsTextNode.value = principalsLoadedText;
-          });
+          return principalEditor.load();
         }
 
         // Sample only the aggregate endpoint. Never refresh the operator's
@@ -2348,31 +2364,6 @@
           }).finally(function() {
             busy.config = false;
             updateConfigToolbar();
-          });
-        }
-
-        function savePrincipals() {
-          var principals;
-          try {
-            principals = JSON.parse(principalsTextNode.value || "[]");
-          } catch (error) {
-            setStatus("error", "Principal JSON is not valid: " + error.message);
-            return Promise.resolve();
-          }
-          busy.principals = true;
-          clearStatus();
-          return requestJson("/admin/principals", {
-            method: "POST",
-            jsonBody: { principals: principals }
-          }).then(function(json) {
-            var nextPrincipals = json && Array.isArray(json.principals) ? json.principals : [];
-            principalsLoadedText = JSON.stringify(nextPrincipals, null, 2);
-            principalsTextNode.value = principalsLoadedText;
-            setStatus("success", "Principal policy saved.");
-          }).catch(function(error) {
-            setStatus("error", error && error.message ? error.message : "Failed to save principals.");
-          }).finally(function() {
-            busy.principals = false;
           });
         }
 
@@ -2730,7 +2721,10 @@
         }
 
         document.getElementById("reloadAllButton").addEventListener("click", function() {
-          if (confirmConfigReload()) loadAll();
+          var pending = [];
+          if (configIsDirty()) pending.push("Config");
+          if (principalEditor.hasEdits()) pending.push("Principals");
+          if (!pending.length || window.confirm("Discard pending " + pending.join(" and ") + " edits and reload all admin data?")) loadAll();
         });
 
         document.getElementById("doctorHeroButton").addEventListener("click", function() {
@@ -2773,24 +2767,6 @@
           configState.builtin_families = readBuiltinFamilies();
           updateCapabilityWarnings();
           updateConfigToolbar();
-        });
-
-        document.getElementById("savePrincipalsButton").addEventListener("click", function() {
-          savePrincipals();
-        });
-
-        document.getElementById("prettyPrincipalsButton").addEventListener("click", function() {
-          try {
-            principalsTextNode.value = JSON.stringify(JSON.parse(principalsTextNode.value || "[]"), null, 2);
-            setStatus("success", "Principal JSON reformatted.");
-          } catch (error) {
-            setStatus("error", "Principal JSON is not valid: " + error.message);
-          }
-        });
-
-        document.getElementById("reloadPrincipalsButton").addEventListener("click", function() {
-          principalsTextNode.value = principalsLoadedText || "[]";
-          setStatus("success", "Principal editor reset to the last loaded policy.");
         });
 
         document.getElementById("refreshRuntimeButton").addEventListener("click", function() {

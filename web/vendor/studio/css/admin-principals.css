@@ -1,0 +1,29 @@
+/* Principal policy editor, using Studio's shared surfaces, fonts and controls. */
+.studio-admin #principals{padding:0;border:0;background:transparent;gap:14px}
+.principals-heading p,.principals-lifetime{font-size:12px;color:var(--muted);line-height:1.6}
+.principals-actionbar{position:sticky;top:8px;z-index:10;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 16px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+.principals-state{font-size:13px;font-weight:650;color:var(--fg)}.principals-state.is-dirty{color:var(--accent)}.principals-state.is-invalid{color:var(--error)}
+.principals-state-detail{font-size:11px;color:var(--muted);margin-top:3px}
+.principals-actions,.principals-editor-actions{display:flex;gap:8px;flex:none}.principals-actions .button{min-width:100px}
+.principals-feedback{padding:10px 14px;border:1px solid color-mix(in srgb,var(--error) 35%,var(--line));border-radius:7px;background:color-mix(in srgb,var(--error) 7%,var(--panel));color:var(--error);font-size:12px}
+.principals-workspace{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px;align-items:start}
+.principals-editor-panel{min-width:0;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:var(--panel)}
+.principals-editor-panel.is-dirty{border-color:color-mix(in srgb,var(--accent) 55%,var(--line))}
+.principals-editor-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 14px;background:var(--raised);border-bottom:1px solid var(--line)}
+.principals-editor-heading label{font-size:12px;color:var(--fg);font-weight:600}.principals-editor-heading label span{margin-left:7px;font:10px var(--font-mono);color:var(--muted)}
+.studio-admin .principals-editor-actions .button{min-height:28px;font-size:11px;padding:4px 8px;background:var(--panel)}
+.studio-admin #principalsText{display:block;width:100%;min-height:480px;padding:18px;border:0;border-radius:0;background:var(--editor);color:var(--fg);font:12px/1.7 var(--font-mono);resize:vertical;tab-size:2}
+.studio-admin #principalsText:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.studio-admin #principalsText[aria-invalid=true]{box-shadow:inset 3px 0 var(--error)}
+.studio-admin #principalsText:disabled{opacity:.65}
+.principals-editor-footer{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:8px 14px;background:var(--raised);border-top:1px solid var(--line);color:var(--muted);font:10px var(--font-mono)}
+.principals-editor-hint{margin:0;padding:12px 14px;color:var(--muted);font-size:11px;line-height:1.6}
+.principals-validation{margin:0;padding:0 14px 12px;color:var(--error);font-size:12px;overflow-wrap:anywhere}
+.principals-reference{display:grid;gap:14px;min-width:0}.principals-reference section{padding:16px;border:1px solid var(--line);border-radius:9px;background:var(--panel)}
+.studio-admin .principals-reference h3{margin:0 0 12px;font-size:13px;font-weight:650}.principals-reference p,.principals-reference dd{font-size:11px;line-height:1.65;color:var(--muted);margin:0 0 12px}
+.principals-reference pre{padding:12px;border:1px solid var(--line);border-radius:6px;background:var(--editor);color:var(--fg);font:11px/1.7 var(--font-mono);white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0}
+.principals-reference code{font:10px var(--font-mono);overflow-wrap:anywhere;color:var(--fg)}.principals-reference dt{margin:14px 0 4px}.principals-reference dt:first-child{margin-top:0}.principals-reference dd:last-child,.principals-reference p:last-child,.principals-reference dl{margin-bottom:0}
+#principals [hidden]{display:none!important}
+@media(max-width:1000px){.principals-workspace{grid-template-columns:minmax(0,1fr) 260px;gap:14px}}
+@media(max-width:760px){.principals-workspace{grid-template-columns:minmax(0,1fr)}.principals-reference{grid-template-columns:repeat(2,minmax(0,1fr))}.studio-admin #principalsText{min-height:380px}}
+@media(max-width:480px){.principals-reference{grid-template-columns:minmax(0,1fr)}.principals-actionbar{gap:8px;padding:12px;align-items:flex-start}.principals-actions{gap:6px}.principals-actions .button{min-width:0;padding:6px 8px;font-size:11px}.principals-state-detail{font-size:10px}.principals-editor-heading{padding:10px 12px;gap:10px}.studio-admin #principalsText{padding:14px;font-size:11px}}

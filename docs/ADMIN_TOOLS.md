@@ -201,48 +201,48 @@ marker; custom offerings can still be applied.
 
 ## Principals Section
 
-### JSON Principal Policy Editor
+### JSON principal policy editor
 
-Defines which principals (users/services) can access this node and what they're allowed to do.
+The Principals tab uses Studio's shared light/dark palette, fonts and controls.
+The editor shows the current policy, principal/line counts and caret position,
+with a policy-format example and capability reference alongside it. The actions
+stay visible while scrolling; the reference moves below the editor on mobile.
 
-#### Format
+Each policy entry assigns capabilities to an authenticated principal ID. It
+does not create login credentials. Identity resolution and the node profile
+remain separate settings in Config.
 
 ```json
 [
-  {
-    "id": "alice",
-    "capabilities": ["execute"]
-  },
-  {
-    "id": "bob",
-    "capabilities": ["execute", "introspect"]
-  }
+  {"id": "alice", "capabilities": ["execute"]},
+  {"id": "maintainer", "capabilities": ["admin"]}
 ]
 ```
 
-#### Fields
+Each entry requires a non-empty string `id` and an array of capability names.
+The accepted policy capabilities are `public_read`, `execute`,
+`source_load_server_predicates`, `source_load_uri`, and `admin`. The node
+normalizes capability names to lowercase, removes duplicates, sorts them and
+adds `public_read` automatically. `admin` implies all capabilities. The
+`internal_transport` capability is reserved for node transport, and
+principal-specific `profile` fields are not supported. The older `introspect`
+and `open` examples were not valid policy capabilities.
 
-**id** (required)
-Principal identifier. Matched against the `X-Web-Prolog-User` header in requests.
+**Save policy** replaces the entire runtime principal policy on this node.
+Changes take effect in memory and reset on node restart. An explicit empty
+array, `[]`, clears the listed policies; blank text is invalid JSON and cannot
+be saved. Syntax and policy-shape errors appear below the editor and disable
+Save. Formatting or object key order alone does not require saving.
 
-**capabilities** (array)
-List of permissions:
+**Format JSON** indents valid JSON without submitting it. **Reset edits**
+restores the last loaded/saved policy locally. **Reload** fetches the policy
+from the node. Reset and Reload ask before discarding edits, and Reload All
+uses one confirmation covering pending Config and Principals edits.
 
-- `execute` — Can run goals via `/call`, spawn actors, create sessions
-- `introspect` — Can inspect runtime state (sessions, actors, limit usage)
-- `admin` — Can modify node configuration and principals
-- `open` — Always succeeds (use for open-access principals)
-
-#### Buttons
-
-**Save Principals**
-Persists the edited JSON as the active principal policy.
-
-**Pretty Print**
-Auto-formats the JSON for readability.
-
-**Revert**
-Discards unsaved edits and reloads the last saved policy.
+The editor and its actions are disabled during a policy request. Failed loads
+or saves preserve the draft and show an inline error. An unreadable server
+response is treated as an error rather than an empty policy. The server
+remains authoritative for the active policy and authorization.
 
 ---
 
@@ -253,8 +253,8 @@ Real-time inspection of active sessions, actors, and resource usage. Click **Ref
 ### Rolling metrics
 
 The Runtime page uses Trinity Studio's shared palette, typography and theme
-preferences. The header's **Appearance** selector supports light, dark and
-system modes and shares the existing Studio/demonstrator preference.
+preferences. The header's **System/Light/Dark** icon buttons select the colour
+mode and share the existing Studio/demonstrator preference.
 
 **Live · 5s** samples aggregate metrics while Runtime is visible. The page
 retains up to 15 minutes; the **Window** selector shows the last 1, 5 or 15
