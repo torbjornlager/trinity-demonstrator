@@ -74,7 +74,7 @@ for node,expected in [('n3',200),('noowner',403)]:
   code="import httpx,os;c=httpx.Client(headers={'Host':os.environ['TEST_ADMIN_ORIGIN'].split('://')[1]},cookies={'test_owner':'allowed'});print(c.get('http://127.0.0.1:8080/nodes/%s/admin/config').status_code)"%node
   if run('docker','exec','admin-access-gateway','python','-c',code,text=True).strip()==str(expected):break
   time.sleep(.25)
- else:raise RuntimeError('Native fixture did not become ready: '+node)
+ else:raise RuntimeError('Native fixture did not become ready: '+node+' (expected '+str(expected)+', observed '+run('docker','exec','admin-access-gateway','python','-c',code,text=True).strip()+'). Host-native mode needs a non-loopback Docker-to-host peer; use the Docker-native fixture on Docker Desktop.')
 result=subprocess.run(['docker','exec','admin-access-gateway','python','test_admin_gateway.py'],cwd=ROOT)
 (work/'origin').write_text(origin)
 print('Isolated gateway fixture:',origin)

@@ -334,7 +334,7 @@ async function main() {
     browser: {label: 'SWI-WASM', href: '?node=swi-wasm', active: false},
     discoveryHub: 'https://n0.elfenbenstornet.se/discovery-hub', local: false,
     nodes: ['N1', 'N2', 'N3', 'N4'].map(label => ({label, href: 'https://' + label.toLowerCase() + '.elfenbenstornet.se/studio', active: label === 'N3'})),
-    sharedDb: 'https://n3.elfenbenstornet.se', signIn: '', signOut: '', admin: 'http://localhost:3053/admin'});
+    sharedDb: 'https://n3.elfenbenstornet.se', signIn: '', signOut: '', admin: 'http://localhost:3053/admin', secureAdmin: ''});
   menu = studioNode.links({kind: 'remote', selfUrl: ''}, served, client.nodeInfo, 'http://localhost:3053');
   assert.deepEqual(menu.nodes.map(n => n.href), ['http://localhost:3051/studio', 'http://localhost:3052/studio',
     'http://localhost:3053/studio', 'http://localhost:3055/studio'], 'the local deployment without self_url');
@@ -348,6 +348,17 @@ async function main() {
   assert.deepEqual([menu.signIn, menu.signOut, menu.discoveryHub, menu.nodes.find(n => n.active).label],
     ['https://n2.elfenbenstornet.se/oauth2/sign_in', 'https://n2.elfenbenstornet.se/oauth2/sign_out', 'https://hub.example.org', 'N2']);
   assert.equal(studioNode.links({kind: 'browser'}, signed, client.nodeInfo, 'https://pages.example.org').signIn, '', 'not for the browser node');
+
+  const adminDestination = 'https://admin.example/nodes/n3/admin';
+  const adminHost = hostFor({nodeUrl: 'https://n3.elfenbenstornet.se', adminUrl: adminDestination});
+  assert.equal(studioNode.links({kind: 'remote'}, adminHost, client.nodeInfo, 'https://studio.test').secureAdmin,
+    adminDestination, 'explicit server Admin entry');
+  assert.equal(studioNode.links({kind: 'browser'}, adminHost, client.nodeInfo, 'https://studio.test').secureAdmin,
+    '', 'browser nodes have no secure Admin entry');
+  const localAdminHost = hostFor({localWebHub: 'http://localhost:3060', adminUrl: adminDestination},
+    'http://localhost:3061/studio');
+  assert.equal(studioNode.links({kind: 'remote'}, localAdminHost, client.nodeInfo, 'http://localhost:3061').secureAdmin,
+    '', 'local webs retain their own Admin flow');
 
   // On the home node of a local Prolog Web (docs/LOCAL_WEB_PLAN.md): the browser
   // node by default, and the nodes the local hub lists in place of N1 to N4.
