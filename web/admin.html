@@ -884,6 +884,7 @@
     <link rel="stylesheet" href="/vendor/studio/css/studio-fonts.css">
     <link rel="stylesheet" href="/vendor/studio/css/studio-theme.css">
     <link rel="stylesheet" href="/vendor/studio/css/admin-runtime.css">
+    <link rel="stylesheet" href="/vendor/studio/css/admin-config.css">
     <script src="/vendor/wp-client/preferences.js"></script>
   </head>
   <body class="studio-admin">
@@ -988,176 +989,194 @@
       </section>
 
       <section id="config" class="card tab-panel">
-        <div>
-          <h2>Config</h2>
-          <p>Change the current node runtime configuration and the built-in capability offering for each public profile.</p>
+        <div class="config-heading"><h2>Config</h2><p>Configure this running node and its built-in capability offerings.</p></div>
+        <div class="config-actionbar">
+          <div><div id="configStateBadge" class="config-state" role="status" aria-live="polite">Loading configuration…</div><div id="configStateDetail" class="config-state-detail">Fetching the current node settings.</div></div>
+          <div class="config-actions"><button id="reloadConfigButton" class="button" type="button">Reload</button><button id="saveConfigButton" class="button accent" type="button" disabled>Apply changes</button></div>
         </div>
-        <div id="configRiskWarning" class="config-warning" role="alert" hidden>
-          <strong>High-risk combination:</strong> OPEN auth with NO SANDBOX lets any anonymous client run unrestricted Prolog on this node. Only apply this if the node is not publicly reachable.
-        </div>
-        <div class="config-grid">
-          <div class="field">
+        <div id="configFeedback" class="config-feedback" role="alert" hidden></div>
+        <div class="config-lifetime-note">Changes take effect on this node and reset when it restarts. Startup resource ceilings and log rotation are in <button type="button" id="configOverviewButton">Overview</button>.</div>
+        <div class="config-workspace">
+          <nav class="config-nav" aria-label="Configuration sections"><button type="button" data-config-jump="config-access-section">Node and access</button><button type="button" data-config-jump="config-execution-section">Execution limits</button><button type="button" data-config-jump="config-capacity-section">Concurrent capacity</button><button type="button" data-config-jump="config-cache-section">Continuation cache</button><button type="button" data-config-jump="config-payloads-section">Payload sizes</button><button type="button" data-config-jump="config-rates-section">Rate limits</button><button type="button" data-config-jump="config-capabilities">Capability offerings</button></nav>
+          <div class="config-sections"><fieldset class="config-group wide" id="config-access-section" disabled><legend>Node and access</legend><p class="config-section-description">Set the protocol profile and connection policies.</p><div class="config-grid">          <div class="field config-field">
             <label for="config-profile" class="field-label-row">
-              <span>Profile</span>
+              <span id="config-profile-label">Profile</span>
               <button class="config-help-button" type="button" data-help-id="profile" aria-label="Help for Profile">?</button>
             </label>
-            <select id="config-profile">
+            <select id="config-profile" data-config-key="profile" data-config-kind="select" aria-labelledby="config-profile-label" aria-describedby="config-profile-hint config-profile-error">
               <option value="relation">RELATION</option>
               <option value="actor">ACTOR</option>
               <option value="isotope">ISOTOPE</option>
               <option value="isobase">ISOBASE</option>
             </select>
-          </div>
-          <div class="field">
+            <p id="config-profile-hint" class="config-hint">Which operations this node offers.</p>
+            <p id="config-profile-error" class="config-field-error" hidden></p>
+          </div>          <div class="field config-field">
             <label for="config-auth" class="field-label-row">
-              <span>Auth</span>
+              <span id="config-auth-label">Authentication</span>
               <button class="config-help-button" type="button" data-help-id="auth" aria-label="Help for Auth">?</button>
             </label>
-            <select id="config-auth">
+            <select id="config-auth" data-config-key="auth" data-config-kind="select" aria-labelledby="config-auth-label" aria-describedby="config-auth-hint config-auth-error">
               <option value="open">OPEN</option>
               <option value="dev">DEV</option>
               <option value="private">PRIVATE</option>
             </select>
-          </div>
-          <div class="field">
+            <p id="config-auth-hint" class="config-hint">Who may connect to the node.</p>
+            <p id="config-auth-error" class="config-field-error" hidden></p>
+          </div>          <div class="field config-field">
             <label for="config-sandbox" class="field-label-row">
-              <span>Sandbox</span>
+              <span id="config-sandbox-label">Sandbox</span>
               <button class="config-help-button" type="button" data-help-id="sandbox" aria-label="Help for Sandbox">?</button>
             </label>
-            <select id="config-sandbox">
+            <select id="config-sandbox" data-config-key="sandbox" data-config-kind="select" aria-labelledby="config-sandbox-label" aria-describedby="config-sandbox-hint config-sandbox-error">
               <option value="off">NO SANDBOX</option>
               <option value="whitelist">WHITELIST SANDBOX</option>
               <option value="blacklist">BLACKLIST SANDBOX</option>
             </select>
-          </div>
-          <div class="field">
+            <p id="config-sandbox-hint" class="config-hint">Language safety policy for submitted goals.</p>
+            <p id="config-sandbox-error" class="config-field-error" hidden></p>
+          </div></div><div id="configRiskWarning" class="config-warning" role="alert" hidden><strong>High-risk combination:</strong> OPEN auth with NO SANDBOX lets any anonymous client run unrestricted Prolog on this node. Only apply this if the node is not publicly reachable.</div></fieldset>
+<fieldset class="config-group " id="config-execution-section" disabled><legend>Execution limits</legend><p class="config-section-description">Separate HTTP waiting from session execution and idle lifetimes.</p><div class="config-grid">          <div class="field config-field">
             <label for="config-timeout" class="field-label-row">
-              <span>Request Timeout</span>
+              <span id="config-timeout-label">Request wait</span>
               <button class="config-help-button" type="button" data-help-id="timeout" aria-label="Help for Timeout">?</button>
             </label>
-            <input id="config-timeout" type="number" min="0.001" step="0.001">
-          </div>
-          <div class="field">
+            <div class="config-control"><input id="config-timeout" data-config-key="timeout" data-config-kind="positive" aria-labelledby="config-timeout-label" aria-describedby="config-timeout-hint config-timeout-error" type="number" min="0" step="any"><span class="config-unit" aria-hidden="true">s</span></div>
+            <p id="config-timeout-hint" class="config-hint">Seconds each HTTP request waits for its next response.</p>
+            <p id="config-timeout-error" class="config-field-error" hidden></p>
+          </div>          <div class="field config-field">
             <label for="config-time-limit" class="field-label-row">
-              <span>Time Limit</span>
+              <span id="config-time-limit-label">Execution limit</span>
               <button class="config-help-button" type="button" data-help-id="time_limit" aria-label="Help for Time Limit">?</button>
             </label>
-            <input id="config-time-limit" type="text" inputmode="decimal" placeholder="seconds or infinite">
-          </div>
-          <div class="field">
+            <div class="config-control"><input id="config-time-limit" data-config-key="time_limit" data-config-kind="limit" aria-labelledby="config-time-limit-label" aria-describedby="config-time-limit-hint config-time-limit-error" type="text" placeholder="seconds or infinite"><span class="config-unit" aria-hidden="true">s</span></div>
+            <p id="config-time-limit-hint" class="config-hint">Positive seconds or infinite while a session is working.</p>
+            <p id="config-time-limit-error" class="config-field-error" hidden></p>
+          </div>          <div class="field config-field">
             <label for="config-idle-limit" class="field-label-row">
-              <span>Idle Limit</span>
+              <span id="config-idle-limit-label">Idle limit</span>
               <button class="config-help-button" type="button" data-help-id="idle_limit" aria-label="Help for Idle Limit">?</button>
             </label>
-            <input id="config-idle-limit" type="text" inputmode="decimal" placeholder="seconds or infinite">
-          </div>
-          <div class="field">
-            <label for="config-cache-size" class="field-label-row">
-              <span>Cache Size</span>
-              <button class="config-help-button" type="button" data-help-id="cache_size" aria-label="Help for Cache Size">?</button>
-            </label>
-            <input id="config-cache-size" type="number" min="1" step="1">
-          </div>
-          <div class="field">
-            <label for="config-cache-ttl" class="field-label-row">
-              <span>Cache TTL</span>
-              <button class="config-help-button" type="button" data-help-id="cache_ttl" aria-label="Help for Cache TTL">?</button>
-            </label>
-            <input id="config-cache-ttl" type="number" min="0.001" step="0.001">
-          </div>
-          <div class="field">
+            <div class="config-control"><input id="config-idle-limit" data-config-key="idle_limit" data-config-kind="limit" aria-labelledby="config-idle-limit-label" aria-describedby="config-idle-limit-hint config-idle-limit-error" type="text" placeholder="seconds or infinite"><span class="config-unit" aria-hidden="true">s</span></div>
+            <p id="config-idle-limit-hint" class="config-hint">Positive seconds or infinite while waiting for input or results.</p>
+            <p id="config-idle-limit-error" class="config-field-error" hidden></p>
+          </div></div></fieldset>
+<fieldset class="config-group " id="config-capacity-section" disabled><legend>Concurrent capacity</legend><p class="config-section-description">Bound how many requests and sessions may run at once.</p><div class="config-grid">          <div class="field config-field">
             <label for="config-max-inflight-calls" class="field-label-row">
-              <span>Max /call</span>
+              <span id="config-max-inflight-calls-label">Concurrent /call requests</span>
               <button class="config-help-button" type="button" data-help-id="max_inflight_calls" aria-label="Help for Max /call">?</button>
             </label>
-            <input id="config-max-inflight-calls" type="number" min="1" step="1">
-          </div>
-          <div class="field">
+            <div class="config-control"><input id="config-max-inflight-calls" data-config-key="max_inflight_calls" data-config-kind="integer" aria-labelledby="config-max-inflight-calls-label" aria-describedby="config-max-inflight-calls-hint config-max-inflight-calls-error" type="number" min="1" step="1"><span class="config-unit" aria-hidden="true">requests</span></div>
+            <p id="config-max-inflight-calls-hint" class="config-hint">Maximum simultaneous stateless requests on this node.</p>
+            <p id="config-max-inflight-calls-error" class="config-field-error" hidden></p>
+          </div>          <div class="field config-field">
             <label for="config-max-sessions" class="field-label-row">
-              <span>Max Sessions</span>
+              <span id="config-max-sessions-label">HTTP sessions</span>
               <button class="config-help-button" type="button" data-help-id="max_sessions_per_principal" aria-label="Help for Max Sessions">?</button>
             </label>
-            <input id="config-max-sessions" type="number" min="1" step="1">
-          </div>
-          <div class="field">
+            <div class="config-control"><input id="config-max-sessions" data-config-key="max_sessions_per_principal" data-config-kind="integer" aria-labelledby="config-max-sessions-label" aria-describedby="config-max-sessions-hint config-max-sessions-error" type="number" min="1" step="1"><span class="config-unit" aria-hidden="true">per principal</span></div>
+            <p id="config-max-sessions-hint" class="config-hint">Maximum sessions owned by one principal.</p>
+            <p id="config-max-sessions-error" class="config-field-error" hidden></p>
+          </div>          <div class="field config-field">
             <label for="config-max-ws-actors" class="field-label-row">
-              <span>Max WS Actors</span>
+              <span id="config-max-ws-actors-label">WebSocket actors</span>
               <button class="config-help-button" type="button" data-help-id="max_ws_actors_per_principal" aria-label="Help for Max WS Actors">?</button>
             </label>
-            <input id="config-max-ws-actors" type="number" min="1" step="1">
-          </div>
-          <div class="field">
+            <div class="config-control"><input id="config-max-ws-actors" data-config-key="max_ws_actors_per_principal" data-config-kind="integer" aria-labelledby="config-max-ws-actors-label" aria-describedby="config-max-ws-actors-hint config-max-ws-actors-error" type="number" min="1" step="1"><span class="config-unit" aria-hidden="true">per principal</span></div>
+            <p id="config-max-ws-actors-hint" class="config-hint">Maximum WebSocket actors or toplevel connections per principal.</p>
+            <p id="config-max-ws-actors-error" class="config-field-error" hidden></p>
+          </div></div></fieldset>
+<fieldset class="config-group " id="config-cache-section" disabled><legend>Continuation cache</legend><p class="config-section-description">Control retained stateless results and idle continuations.</p><div class="config-grid">          <div class="field config-field">
+            <label for="config-cache-size" class="field-label-row">
+              <span id="config-cache-size-label">Cache entries</span>
+              <button class="config-help-button" type="button" data-help-id="cache_size" aria-label="Help for Cache Size">?</button>
+            </label>
+            <div class="config-control"><input id="config-cache-size" data-config-key="cache_size" data-config-kind="integer" aria-labelledby="config-cache-size-label" aria-describedby="config-cache-size-hint config-cache-size-error" type="number" min="1" step="1"><span class="config-unit" aria-hidden="true">entries</span></div>
+            <p id="config-cache-size-hint" class="config-hint">Maximum retained /call result slices.</p>
+            <p id="config-cache-size-error" class="config-field-error" hidden></p>
+          </div>          <div class="field config-field">
+            <label for="config-cache-ttl" class="field-label-row">
+              <span id="config-cache-ttl-label">Cache lifetime</span>
+              <button class="config-help-button" type="button" data-help-id="cache_ttl" aria-label="Help for Cache TTL">?</button>
+            </label>
+            <div class="config-control"><input id="config-cache-ttl" data-config-key="cache_ttl" data-config-kind="positive" aria-labelledby="config-cache-ttl-label" aria-describedby="config-cache-ttl-hint config-cache-ttl-error" type="number" min="0" step="any"><span class="config-unit" aria-hidden="true">s</span></div>
+            <p id="config-cache-ttl-hint" class="config-hint">Seconds before an idle cached continuation expires.</p>
+            <p id="config-cache-ttl-error" class="config-field-error" hidden></p>
+          </div></div></fieldset>
+<fieldset class="config-group " id="config-payloads-section" disabled><legend>Payload sizes</legend><p class="config-section-description">Limit the size of individual inputs and messages.</p><div class="config-grid">          <div class="field config-field">
             <label for="config-max-term-bytes" class="field-label-row">
-              <span>Max Term Bytes</span>
+              <span id="config-max-term-bytes-label">Term text</span>
               <button class="config-help-button" type="button" data-help-id="max_term_text_bytes" aria-label="Help for Max Term Bytes">?</button>
             </label>
-            <input id="config-max-term-bytes" type="number" min="1" step="1">
-          </div>
-          <div class="field">
+            <div class="config-control"><input id="config-max-term-bytes" data-config-key="max_term_text_bytes" data-config-kind="integer" aria-labelledby="config-max-term-bytes-label" aria-describedby="config-max-term-bytes-hint config-max-term-bytes-error" type="number" min="1" step="1"><span class="config-unit" aria-hidden="true">bytes</span></div>
+            <p id="config-max-term-bytes-hint" class="config-hint">UTF-8 bytes per goal, template, response or command.</p>
+            <p id="config-max-term-bytes-error" class="config-field-error" hidden></p>
+          </div>          <div class="field config-field">
             <label for="config-max-load-bytes" class="field-label-row">
-              <span>Max src_text Bytes</span>
+              <span id="config-max-load-bytes-label">Source text</span>
               <button class="config-help-button" type="button" data-help-id="max_load_text_bytes" aria-label="Help for Max src_text Bytes">?</button>
             </label>
-            <input id="config-max-load-bytes" type="number" min="1" step="1">
-          </div>
-          <div class="field">
+            <div class="config-control"><input id="config-max-load-bytes" data-config-key="max_load_text_bytes" data-config-kind="integer" aria-labelledby="config-max-load-bytes-label" aria-describedby="config-max-load-bytes-hint config-max-load-bytes-error" type="number" min="1" step="1"><span class="config-unit" aria-hidden="true">bytes</span></div>
+            <p id="config-max-load-bytes-hint" class="config-hint">UTF-8 bytes per src_text source payload.</p>
+            <p id="config-max-load-bytes-error" class="config-field-error" hidden></p>
+          </div>          <div class="field config-field">
             <label for="config-max-frame-bytes" class="field-label-row">
-              <span>Max WS Frame Bytes</span>
+              <span id="config-max-frame-bytes-label">WebSocket frame</span>
               <button class="config-help-button" type="button" data-help-id="max_ws_frame_bytes" aria-label="Help for Max WS Frame Bytes">?</button>
             </label>
-            <input id="config-max-frame-bytes" type="number" min="1" step="1">
-          </div>
-          <div class="field">
+            <div class="config-control"><input id="config-max-frame-bytes" data-config-key="max_ws_frame_bytes" data-config-kind="integer" aria-labelledby="config-max-frame-bytes-label" aria-describedby="config-max-frame-bytes-hint config-max-frame-bytes-error" type="number" min="1" step="1"><span class="config-unit" aria-hidden="true">bytes</span></div>
+            <p id="config-max-frame-bytes-hint" class="config-hint">UTF-8 bytes per inbound text frame.</p>
+            <p id="config-max-frame-bytes-error" class="config-field-error" hidden></p>
+          </div>          <div class="field config-field">
             <label for="config-max-admin-bytes" class="field-label-row">
-              <span>Max Admin JSON Bytes</span>
+              <span id="config-max-admin-bytes-label">Admin JSON</span>
               <button class="config-help-button" type="button" data-help-id="max_admin_json_bytes" aria-label="Help for Max Admin JSON Bytes">?</button>
             </label>
-            <input id="config-max-admin-bytes" type="number" min="1" step="1">
-          </div>
-          <div class="field">
+            <div class="config-control"><input id="config-max-admin-bytes" data-config-key="max_admin_json_bytes" data-config-kind="integer" aria-labelledby="config-max-admin-bytes-label" aria-describedby="config-max-admin-bytes-hint config-max-admin-bytes-error" type="number" min="1" step="1"><span class="config-unit" aria-hidden="true">bytes</span></div>
+            <p id="config-max-admin-bytes-hint" class="config-hint">UTF-8 bytes per admin request body.</p>
+            <p id="config-max-admin-bytes-error" class="config-field-error" hidden></p>
+          </div></div></fieldset>
+<fieldset class="config-group wide" id="config-rates-section" disabled><legend>Rate limits</legend><p class="config-section-description">Bound activity per principal within a shared fixed window.</p><div class="config-grid">          <div class="field config-field">
             <label for="config-rate-window-seconds" class="field-label-row">
-              <span>Rate Window (s)</span>
+              <span id="config-rate-window-seconds-label">Window duration</span>
               <button class="config-help-button" type="button" data-help-id="rate_window_seconds" aria-label="Help for Rate Window">?</button>
             </label>
-            <input id="config-rate-window-seconds" type="number" min="1" step="1">
-          </div>
-          <div class="field">
+            <div class="config-control"><input id="config-rate-window-seconds" data-config-key="rate_window_seconds" data-config-kind="integer" aria-labelledby="config-rate-window-seconds-label" aria-describedby="config-rate-window-seconds-hint config-rate-window-seconds-error" type="number" min="1" step="1"><span class="config-unit" aria-hidden="true">s</span></div>
+            <p id="config-rate-window-seconds-hint" class="config-hint">Shared fixed window for the request limits in this section.</p>
+            <p id="config-rate-window-seconds-error" class="config-field-error" hidden></p>
+          </div>          <div class="field config-field">
             <label for="config-max-call-window" class="field-label-row">
-              <span>Max /call Per Window</span>
+              <span id="config-max-call-window-label">/call requests</span>
               <button class="config-help-button" type="button" data-help-id="max_call_requests_per_window" aria-label="Help for Max /call Per Window">?</button>
             </label>
-            <input id="config-max-call-window" type="number" min="1" step="1">
-          </div>
-          <div class="field">
+            <div class="config-control"><input id="config-max-call-window" data-config-key="max_call_requests_per_window" data-config-kind="integer" aria-labelledby="config-max-call-window-label" aria-describedby="config-max-call-window-hint config-max-call-window-error" type="number" min="1" step="1"><span class="config-unit" aria-hidden="true">per window</span></div>
+            <p id="config-max-call-window-hint" class="config-hint">Requests per principal in each rate window.</p>
+            <p id="config-max-call-window-error" class="config-field-error" hidden></p>
+          </div>          <div class="field config-field">
             <label for="config-max-spawn-window" class="field-label-row">
-              <span>Max Spawns Per Window</span>
+              <span id="config-max-spawn-window-label">Session spawns</span>
               <button class="config-help-button" type="button" data-help-id="max_session_spawns_per_window" aria-label="Help for Max Spawns Per Window">?</button>
             </label>
-            <input id="config-max-spawn-window" type="number" min="1" step="1">
-          </div>
-          <div class="field">
+            <div class="config-control"><input id="config-max-spawn-window" data-config-key="max_session_spawns_per_window" data-config-kind="integer" aria-labelledby="config-max-spawn-window-label" aria-describedby="config-max-spawn-window-hint config-max-spawn-window-error" type="number" min="1" step="1"><span class="config-unit" aria-hidden="true">per window</span></div>
+            <p id="config-max-spawn-window-hint" class="config-hint">Session spawns per principal in each rate window.</p>
+            <p id="config-max-spawn-window-error" class="config-field-error" hidden></p>
+          </div>          <div class="field config-field">
             <label for="config-max-ws-window" class="field-label-row">
-              <span>Max WS Cmds Per Window</span>
+              <span id="config-max-ws-window-label">WebSocket commands</span>
               <button class="config-help-button" type="button" data-help-id="max_ws_commands_per_window" aria-label="Help for Max WS Cmds Per Window">?</button>
             </label>
-            <input id="config-max-ws-window" type="number" min="1" step="1">
-          </div>
-        </div>
+            <div class="config-control"><input id="config-max-ws-window" data-config-key="max_ws_commands_per_window" data-config-kind="integer" aria-labelledby="config-max-ws-window-label" aria-describedby="config-max-ws-window-hint config-max-ws-window-error" type="number" min="1" step="1"><span class="config-unit" aria-hidden="true">per window</span></div>
+            <p id="config-max-ws-window-hint" class="config-hint">Commands per principal in each rate window.</p>
+            <p id="config-max-ws-window-error" class="config-field-error" hidden></p>
+          </div></div></fieldset>
 
-        <div>
-          <div class="runtime-title">Built-in Predicate Capabilities</div>
-          <div class="note">Each checkbox controls whether that capability is offered in the corresponding profile. Red cells and profile labels mean the current offering no longer conforms to that profile.</div>
-          <div class="config-toolbar-panel">
-            <div class="config-toolbar">
-              <div id="configStateBadge" class="config-state">Runtime config applied</div>
-              <div class="toolbar">
-                <button id="saveConfigButton" class="button accent" type="button">Runtime Config Applied</button>
-                <button id="reloadConfigButton" class="button" type="button">Reload Config</button>
-              </div>
-            </div>
-          </div>
-          <div class="family-wrap">
-            <div id="familyTable" class="family-table"></div>
+            <fieldset class="config-group config-capabilities wide" id="config-capabilities" disabled>
+              <legend>Capability offerings</legend>
+              <p class="config-section-description">Choose the built-in predicates offered in each profile. Missing default offerings are marked; custom offerings can still be applied. Scroll the table horizontally on smaller screens.</p>
+              <div class="config-catalog-toolbar"><label for="configCapabilitySearch">Filter capabilities <input id="configCapabilitySearch" type="search" placeholder="Name, description or predicate…" autocomplete="off"></label><span id="configCapabilitySummary" role="status"></span></div>
+              <div class="family-wrap" tabindex="0" aria-label="Capability offerings; scroll horizontally for profiles"><div id="familyTable" class="family-table" role="table" aria-label="Built-in predicate offerings"></div></div>
+              <p id="configCapabilityEmpty" class="config-hint" hidden>No capabilities match this filter. Hidden settings are kept.</p>
+            </fieldset>
           </div>
         </div>
       </section>
@@ -1256,6 +1275,7 @@
     <div id="configHelpPopover" class="config-help-popover" hidden></div>
 
     <script src="/vendor/studio/js/admin-runtime.js"></script>
+    <script src="/vendor/studio/js/admin-config.js"></script>
     <script>
       (function() {
         var PROFILE_KEYS = ["relation", "isobase", "isotope", "actor"];
@@ -1508,7 +1528,6 @@
         statusNode.addEventListener("click", function () { setStatus("", ""); });
         var heroMetaNode = document.getElementById("heroMeta");
         var configSectionNode = document.getElementById("config");
-        var configStateBadgeNode = document.getElementById("configStateBadge");
         var saveConfigButtonNode = document.getElementById("saveConfigButton");
         var reloadConfigButtonNode = document.getElementById("reloadConfigButton");
         var familyTableNode = document.getElementById("familyTable");
@@ -1789,24 +1808,24 @@
             familyTableNode.innerHTML = "<div class=\"empty\">No built-in capability catalog is available for this node.</div>";
             return;
           }
-          var header = "<div class=\"family-head\"><div class=\"family-head-title\">Capability</div>" +
+          var header = "<div class=\"family-head\" role=\"row\"><div class=\"family-head-title\" role=\"columnheader\">Capability</div>" +
             PROFILE_KEYS.map(function(key) {
               var className = "family-head-label" + (builtinProfileNonconformant(families, key) ? " is-nonconformant" : "");
-              return "<div class=\"" + className + "\">" + escapeHtml(profileLabel(key)) + "</div>";
+              return "<div role=\"columnheader\" class=\"" + className + "\">" + escapeHtml(profileLabel(key)) + "</div>";
             }).join("") +
             "</div>";
           var rows = families.map(function(family) {
             var toggles = PROFILE_KEYS.map(function(key) {
               var checked = family.profiles[key] ? " checked" : "";
               var className = "family-toggle" + (builtinCellNonconformant(family, key) ? " is-nonconformant" : "");
-              return "<label class=\"" + className + "\"><input type=\"checkbox\" data-family-id=\"" +
-                escapeHtmlAttr(family.id) + "\" data-profile=\"" + escapeHtmlAttr(key) + "\"" + checked + "></label>";
+              return "<div class=\"family-cell\" role=\"cell\"><label class=\"" + className + "\"><input type=\"checkbox\" data-family-id=\"" +
+                escapeHtmlAttr(family.id) + "\" aria-label=\"" + escapeHtmlAttr(family.label + ": " + profileLabel(key)) + "\" data-profile=\"" + escapeHtmlAttr(key) + "\"" + checked + "></label></div>";
             }).join("");
             var predicates = family.predicates.map(function(predicateName) {
               return renderPredicateIndicator(predicateName);
             }).join("");
-            return "<div class=\"family-row\">" +
-              "<div class=\"family-meta\">" +
+            return "<div class=\"family-row\" role=\"row\">" +
+              "<div class=\"family-meta\" role=\"rowheader\">" +
                 "<div class=\"family-name\">" + escapeHtml(family.label) + "</div>" +
                 "<div class=\"family-description\">" + escapeHtml(family.description) + "</div>" +
                 "<div class=\"family-predicates\">" + predicates + "</div>" +
@@ -1815,6 +1834,21 @@
             "</div>";
           }).join("");
           familyTableNode.innerHTML = header + rows;
+          updateCapabilityWarnings();
+          TrinityAdminConfig.filter();
+        }
+
+        function updateCapabilityWarnings() {
+          familyTableNode.querySelectorAll("input[data-family-id]").forEach(function(input) {
+            var family = configState.builtin_families.find(function(item) { return item.id === input.dataset.familyId; });
+            var missing = builtinCellNonconformant(family, input.dataset.profile);
+            input.parentElement.classList.toggle("is-nonconformant", missing);
+            input.parentElement.title = missing ? "Missing a default offering" : "";
+            input.setAttribute("aria-label", family.label + ": " + profileLabel(input.dataset.profile) + (missing ? ". Missing a default offering." : ""));
+          });
+          familyTableNode.querySelectorAll(".family-head-label").forEach(function(header, index) {
+            header.classList.toggle("is-nonconformant", builtinProfileNonconformant(configState.builtin_families, PROFILE_KEYS[index]));
+          });
         }
 
         function readBuiltinFamilies() {
@@ -1912,23 +1946,25 @@
           return configSignatureFromPayload(collectConfigPayload());
         }
 
+        var configReadBusy = false;
+        var configError = "";
+        function configIsDirty() {
+          return !!configState && currentConfigSignature() !== configLoadedSignature;
+        }
+        function confirmConfigReload() {
+          return !configIsDirty() || window.confirm("Discard pending Config changes and reload the node settings?");
+        }
         function updateConfigToolbar() {
-          var dirty = configState && configLoadedSignature !== "" &&
-            currentConfigSignature() !== configLoadedSignature;
-          configStateBadgeNode.className = "config-state" +
-            (busy.config ? " is-saving" : dirty ? " is-dirty" : "");
-          configStateBadgeNode.textContent = busy.config
-            ? "Applying runtime config"
-            : dirty
-              ? "Pending changes"
-              : "Runtime config applied";
-          saveConfigButtonNode.textContent = busy.config
-            ? "Applying Runtime Config..."
-            : dirty
-              ? "Apply Pending Runtime Config"
-              : "Runtime Config Applied";
-          saveConfigButtonNode.disabled = !!busy.config || !dirty;
-          reloadConfigButtonNode.disabled = !!busy.loading || !!busy.config;
+          var locked = configReadBusy || busy.config || !configState;
+          var baseline = configLoadedSignature ? JSON.parse(configLoadedSignature) : {};
+          var validation = TrinityAdminConfig.update({
+            loaded: !!configState, locked: locked, saving: busy.config,
+            reading: configReadBusy, dirty: configIsDirty(), baseline: baseline,
+            payload: configState ? collectConfigPayload() : {}, error: configError
+          });
+          saveConfigButtonNode.disabled = locked || !configIsDirty() || !validation;
+          reloadConfigButtonNode.disabled = configReadBusy || busy.config || busy.loading;
+          document.getElementById("reloadAllButton").disabled = configReadBusy || busy.config || busy.loading;
           updateConfigWarning();
         }
 
@@ -2208,10 +2244,19 @@
         }
 
         function loadConfig() {
+          configReadBusy = true;
+          configError = "";
+          updateConfigToolbar();
           return requestJson("/admin/config", { method: "GET" }).then(function(json) {
             configState = normalizeConfig(json);
             configLoadedSignature = configSignatureFromPayload(configPayloadFromState(configState));
             renderConfig();
+          }).catch(function(error) {
+            configError = error.message || "Could not reload settings. Your edits have been kept.";
+            throw error;
+          }).finally(function() {
+            configReadBusy = false;
+            updateConfigToolbar();
           });
         }
 
@@ -2273,6 +2318,8 @@
         }
 
         function saveConfig() {
+          if (busy.config || configReadBusy || saveConfigButtonNode.disabled) return Promise.resolve();
+          configError = "";
           if (configComboIsRisky() && !window.confirm(
               "Apply OPEN auth with NO SANDBOX?\n\n" +
               "This lets any anonymous client run unrestricted Prolog on " +
@@ -2291,7 +2338,8 @@
             renderConfig();
             setStatus("success", "Runtime config applied to the current node.");
           }).catch(function(error) {
-            setStatus("error", error && error.message ? error.message : "Failed to update node config.");
+            configError = error && error.message ? error.message : "Failed to update node config. Your edits have been kept.";
+            setStatus("error", configError);
           }).finally(function() {
             busy.config = false;
             updateConfigToolbar();
@@ -2677,18 +2725,20 @@
         }
 
         document.getElementById("reloadAllButton").addEventListener("click", function() {
-          loadAll();
+          if (confirmConfigReload()) loadAll();
         });
 
         document.getElementById("doctorHeroButton").addEventListener("click", function() {
           showTab("doctor");
         });
 
+        document.getElementById("configOverviewButton").addEventListener("click", function() { showTab("overview"); });
         saveConfigButtonNode.addEventListener("click", function() {
           saveConfig();
         });
 
         reloadConfigButtonNode.addEventListener("click", function() {
+          if (!confirmConfigReload()) return;
           loadConfig().then(function() {
             setStatus("success", "Runtime config reloaded.");
           }).catch(function(error) {
@@ -2716,7 +2766,7 @@
             return;
           }
           configState.builtin_families = readBuiltinFamilies();
-          renderBuiltinFamilies(configState.builtin_families);
+          updateCapabilityWarnings();
           updateConfigToolbar();
         });
 

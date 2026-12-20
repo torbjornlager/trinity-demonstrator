@@ -1,0 +1,56 @@
+/* Config workspace: the same shared Studio surfaces and controls as Runtime. */
+.studio-admin #config{padding:0;border:0;background:transparent;gap:14px}
+.config-heading p,.config-lifetime-note{font-size:12px;color:var(--muted)}
+.config-actionbar{position:sticky;top:8px;z-index:10;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 16px;border:1px solid var(--line);border-radius:8px;background:var(--panel);box-shadow:0 2px 8px #152b3b08}
+#config .config-state{padding:0;border:0;background:none;color:var(--fg);font-size:13px;font-weight:650;letter-spacing:0;text-transform:none;border-radius:0}
+#config .config-state.is-dirty{color:var(--accent)}#config .config-state.is-invalid,#config .config-state.is-error{color:var(--error)}#config .config-state.is-saving{color:var(--accent)}
+.config-state-detail{font-size:11px;color:var(--muted);margin-top:3px}.config-actions{display:flex;gap:8px;flex:none}.config-actions .button{min-width:100px}
+.config-lifetime-note{line-height:1.6}.config-lifetime-note button{border:0;background:none;color:var(--accent);padding:0;font:inherit;text-decoration:underline;cursor:pointer}
+.config-feedback{padding:10px 14px;border:1px solid color-mix(in srgb,var(--error) 35%,var(--line));border-radius:7px;background:color-mix(in srgb,var(--error) 7%,var(--panel));color:var(--error);font-size:12px}
+.config-workspace{display:grid;grid-template-columns:170px minmax(0,1fr);gap:20px;align-items:start}
+.config-nav{position:sticky;top:90px;display:grid;gap:3px;padding:5px 0}
+.config-nav button{background:transparent;color:var(--muted);border:0;border-radius:6px;padding:8px 10px;text-align:left;font:inherit;font-size:12px;white-space:normal;cursor:pointer}
+.config-nav button:hover,.config-nav button:focus-visible{background:var(--raised);color:var(--fg)}
+.config-sections{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start;min-width:0}
+.config-group{min-width:0;margin:0;padding:16px;border:1px solid var(--line);border-radius:9px;background:var(--panel);scroll-margin-top:100px}
+.config-group.wide{grid-column:1 / -1}.config-group legend{float:left;width:100%;margin:0 0 5px;padding:0;font-size:13px;font-weight:650;color:var(--fg)}
+.config-group legend+.config-section-description{clear:both}.config-section-description{font-size:11px;line-height:1.6;color:var(--muted);margin-bottom:16px}
+#config .config-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 14px}
+#config #config-access-section .config-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+#config #config-rates-section .config-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+#config .config-field{gap:6px;min-width:0;align-content:start}
+#config .config-field label,#config .field-label-row>span{font-size:11px;font-weight:500;letter-spacing:0;text-transform:none;color:var(--fg)}
+#config .config-help-button{margin-left:4px;width:17px;height:17px;color:var(--muted);background:var(--raised);font-size:10px;border-color:var(--line)}
+#config .config-control{display:flex;align-items:center;border:1px solid var(--line);border-radius:6px;background:var(--editor);min-width:0;min-height:34px}
+#config .config-control input{min-width:0;width:100%;flex:1;background:transparent;border:0;box-shadow:none;padding:7px 8px;color:var(--fg);font:500 12px var(--font-mono)}
+#config select[data-config-key]{min-height:34px;background:var(--editor);font-size:12px}
+#config .config-unit{flex:none;padding-right:8px;color:var(--muted);font-size:10px;white-space:nowrap;pointer-events:none}
+#config .config-hint{margin:0;color:var(--muted);font-size:10px;line-height:1.55}
+#config .config-field-error{margin:0;color:var(--error);font-size:11px;line-height:1.4}
+#config .config-field.is-modified :is(.config-control,select){border-color:color-mix(in srgb,var(--accent) 55%,var(--line))}
+#config .config-field.is-invalid :is(.config-control,select){border-color:var(--error)}
+#config .config-control:focus-within{outline:2px solid var(--accent);outline-offset:2px}#config .config-control input:focus{outline:none}
+#config .config-group:disabled{opacity:.65}#config .config-warning{margin-top:16px;font-size:12px}
+.config-catalog-toolbar{display:flex;align-items:end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.config-catalog-toolbar label{display:grid;gap:5px;font-size:11px;color:var(--muted);flex:0 1 350px;min-width:0}
+#configCapabilitySearch{width:100%;font:inherit;background:var(--editor);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:7px 9px}
+#configCapabilitySummary{font-size:11px;color:var(--muted)}
+#config .family-table{gap:4px;min-width:650px}#config .family-head,#config .family-row{grid-template-columns:minmax(245px,1fr) repeat(4,80px);gap:4px}
+#config .family-head-title,#config .family-head-label{padding:9px 8px;background:var(--raised);border:1px solid var(--line);border-radius:5px;color:var(--muted);font-size:10px;font-weight:600;letter-spacing:0;flex-direction:column;align-items:center;gap:3px}
+#config .family-head-title{align-items:flex-start}#config .family-head-label.is-nonconformant{background:color-mix(in srgb,var(--error) 8%,var(--panel));color:var(--error);border-color:color-mix(in srgb,var(--error) 35%,var(--line))}
+#config .family-profile-state{font-size:9px;font-weight:500;text-transform:none}
+#config .family-meta{padding:10px 12px;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:5px}
+#config .family-name{font-size:12px;font-weight:600}#config .family-description{font-size:11px;line-height:1.5}
+#config .family-predicates{gap:4px}#config .family-predicates code{font-size:10px}#config .family-predicates a.family-predicate-pill{color:var(--accent)}
+#config .family-cell{min-width:0}#config .family-toggle{height:100%;min-height:40px;gap:8px;background:var(--raised);border:1px solid var(--line);border-radius:5px;margin:0;cursor:pointer}
+#config .family-toggle:has(input:checked){background:color-mix(in srgb,var(--accent-bg) 65%,var(--panel))}
+#config .family-toggle.is-nonconformant{background:color-mix(in srgb,var(--error) 8%,var(--panel));border-color:color-mix(in srgb,var(--error) 45%,var(--line));color:var(--error)}
+#config .family-toggle input{width:15px;height:15px;min-height:0;margin:0;accent-color:var(--accent)}#config .family-flag{font-size:12px;font-weight:700}
+#config .family-wrap{border-radius:5px}#config .family-wrap:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+#config .family-row[hidden],#config [hidden]{display:none!important}
+@media(max-width:1150px){.config-workspace{grid-template-columns:145px minmax(0,1fr);gap:14px}#config #config-rates-section .config-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:850px){.config-workspace{grid-template-columns:minmax(0,1fr)}.config-nav{position:static;display:flex;flex-wrap:wrap;gap:4px;padding:0}.config-nav button{padding:6px 9px;background:var(--raised);font-size:11px}.config-sections{gap:12px}}
+@media(max-width:620px){.config-sections{grid-template-columns:minmax(0,1fr)}.config-group.wide{grid-column:auto}#config #config-access-section .config-grid{grid-template-columns:minmax(0,1fr)}.config-actionbar{align-items:flex-start;gap:8px;padding:12px}.config-actions{gap:6px}.config-actions .button{min-width:0;font-size:11px;padding:6px 8px}.config-state-detail{font-size:10px}.config-group{padding:14px}.config-catalog-toolbar label{flex-basis:100%}#config .config-grid{gap:16px 10px}#config .config-unit{font-size:9px;padding-right:6px}}
+@media(max-width:360px){#config .config-grid,#config #config-rates-section .config-grid{grid-template-columns:minmax(0,1fr)}}
+
+#config .family-toggle.is-nonconformant::after{content:"!";font-weight:700;color:var(--error)}

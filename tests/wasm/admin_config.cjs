@@ -1,0 +1,100 @@
+// Run only against an isolated Admin fixture: this test changes runtime settings.
+const assert = require('node:assert/strict');
+const { chromium } = require('playwright');
+(async () => {
+  const origin = process.env.ADMIN_TEST_ORIGIN;
+  assert(origin, 'Set ADMIN_TEST_ORIGIN to an isolated fixture');
+  const browser = await chromium.launch({channel:'chrome', headless:true});
+  try {
+    const page = await browser.newPage({viewport:{width:1440,height:1000}});
+    const errors=[]; page.on('pageerror', e=>errors.push(e.message));
+    await page.route('**/admin/config', route=>route.fulfill({status:403,contentType:'application/json',body:JSON.stringify({error:'Fixture denied'})}));
+    await page.goto(origin+'/admin#config');
+    await page.locator('#configFeedback:not([hidden])').waitFor();
+    assert(await page.locator('#config-timeout').isDisabled());
+    assert(await page.locator('#saveConfigButton').isDisabled());
+    await page.unroute('**/admin/config');
+    await page.locator('#reloadConfigButton').click();
+    await page.getByText('Runtime config applied',{exact:true}).waitFor();
+    const field=page.locator('#config-timeout'), apply=page.locator('#saveConfigButton');
+    const initial=await field.inputValue();
+    const limit=page.locator('#config-time-limit'), initialLimit=await limit.inputValue();
+    await limit.fill(' infinite '); assert(await apply.isEnabled());
+    await limit.fill(initialLimit);
+    const count=page.locator('#config-cache-size'), initialCount=await count.inputValue();
+    await count.fill('2.5'); assert(await apply.isDisabled());
+    await count.fill(initialCount);
+    await field.fill('0');
+    assert(await apply.isDisabled());
+    assert.equal(await field.getAttribute('aria-invalid'),'true');
+    await field.fill('1.125');
+    assert(await apply.isEnabled());
+    page.once('dialog', d=>d.dismiss());
+    await page.locator('#reloadConfigButton').click();
+    assert.equal(await field.inputValue(),'1.125');
+    await page.route('**/admin/config', async route => {
+      if(route.request().method()==='POST') return route.fulfill({status:500,contentType:'application/json',body:JSON.stringify({error:'Fixture failure'})});
+      await route.continue();
+    });
+    await apply.click();
+    await page.locator('#configFeedback:not([hidden])').waitFor();
+    assert.equal(await field.inputValue(),'1.125');
+    assert(await apply.isEnabled());
+    await page.unroute('**/admin/config');
+    let release;
+    await page.route('**/admin/config', async route => {
+      if(route.request().method()==='POST') await new Promise(resolve=>{release=resolve;});
+      await route.continue();
+    });
+    await apply.click();
+    await page.waitForFunction(()=>document.querySelector('#config-timeout').matches(':disabled'));
+    assert(await page.locator('#reloadConfigButton').isDisabled());
+    while(!release) await page.waitForTimeout(10);
+    release();
+    await page.getByText('Runtime config applied',{exact:true}).waitFor();
+    await page.unroute('**/admin/config');
+    await page.locator('#reloadConfigButton').click();
+    await page.getByText('Runtime config applied',{exact:true}).waitFor();
+    assert.equal(await field.inputValue(),'1.125');
+    await field.fill(initial); await apply.click();
+    await page.getByText('Runtime config applied',{exact:true}).waitFor();
+    const checkbox=page.locator('#familyTable input[type=checkbox]').first();
+    await checkbox.focus(); await page.keyboard.press('Space');
+    assert(await checkbox.evaluate(el=>el===document.activeElement));
+    const pending = await checkbox.isChecked();
+    await page.locator('#configCapabilitySearch').fill('zz-no-match-zz');
+    assert.equal(await checkbox.isChecked(),pending);
+    assert(await apply.isEnabled());
+    assert(await page.locator('#configCapabilityEmpty').isVisible());
+    await page.locator('#configCapabilitySearch').fill('');
+    page.once('dialog', d=>d.accept()); await page.locator('#reloadConfigButton').click();
+    await page.getByText('Runtime config applied',{exact:true}).waitFor();
+    await field.fill('2.125');
+    page.once('dialog', d=>d.dismiss()); await page.locator('#reloadAllButton').click();
+    assert.equal(await field.inputValue(),'2.125');
+    await page.route('**/admin/config', route=>route.fulfill({status:403,contentType:'application/json',body:JSON.stringify({error:'Fixture denied'})}));
+    page.once('dialog', d=>d.accept()); await page.locator('#reloadConfigButton').click();
+    await page.locator('#configFeedback:not([hidden])').waitFor();
+    assert.equal(await field.inputValue(),'2.125');
+    await page.unroute('**/admin/config');
+    page.once('dialog', d=>d.accept()); await page.locator('#reloadConfigButton').click();
+    await page.getByText('Runtime config applied',{exact:true}).waitFor();
+    assert.equal(await field.inputValue(),initial);
+    // Capture a fresh page so transient request toasts do not obscure fields.
+    await page.reload(); await page.getByText('Runtime config applied',{exact:true}).waitFor();
+    await page.locator('#status').waitFor({state:'hidden'});
+    const fs=require('node:fs');
+    if(process.env.ADMIN_PREVIEW_DIR)fs.mkdirSync(process.env.ADMIN_PREVIEW_DIR,{recursive:true});
+    for(const theme of ['dark','light']) {
+      await page.locator('#adminTheme').selectOption(theme);
+      await page.evaluate(()=>window.scrollTo(0,0)); await page.waitForTimeout(150);
+      if(process.env.ADMIN_PREVIEW_DIR)await page.screenshot({path:process.env.ADMIN_PREVIEW_DIR+'/config-'+theme+'.png',fullPage:true});
+    }
+    await page.setViewportSize({width:390,height:844});
+    await page.evaluate(()=>window.scrollTo(0,0)); await page.waitForTimeout(150);
+    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    if(process.env.ADMIN_PREVIEW_DIR)await page.screenshot({path:process.env.ADMIN_PREVIEW_DIR+'/config-mobile.png',fullPage:true});
+    assert.deepEqual(errors,[]);
+    console.log('Config load, validation, apply/reload, failure recovery, capability focus/filter, themes and mobile: passed');
+  } finally {await browser.close();}
+})().catch(error=>{console.error(error);process.exitCode=1;});

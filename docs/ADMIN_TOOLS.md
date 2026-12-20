@@ -36,25 +36,17 @@ The authentication boundary:
 
 ## Config Section
 
-### Runtime Settings (Read-Only Display)
+### Runtime settings
 
-These fields show the current node configuration. The values shown here were set at startup via `node/2` options. To change them:
+Config groups the editable settings into Node and access, Execution limits,
+Concurrent capacity, Continuation cache, Payload sizes, Rate limits, and
+Capability offerings. The appearance selector uses Trinity Studio's shared
+light and dark themes. Section shortcuts stay beside the settings on desktop
+and wrap above them on smaller screens.
 
-1. **Stop the node**
-2. **Restart with new options**
-   Or use the "Apply Runtime Config" button below to change in-memory values (temporary until next restart)
-
-#### **Self URL**
-
-The canonical node address (e.g., `http://localhost:8081`). Used for global pid construction (`Pid@Node`).
-
-#### **Profile**
-
-Current node profile (read-only). Change via startup options.
-
-#### **Auth**
-
-Current authentication mode (read-only). Change via startup options.
+The header shows the node's canonical Self URL. The Profile, Authentication,
+and Sandbox controls are editable runtime settings. Startup resource ceilings
+and log rotation remain on Overview.
 
 #### **Sandbox**
 
@@ -187,11 +179,23 @@ Maximum WebSocket commands per principal per rate window.
 
 ### Apply & Reload Buttons
 
-**Apply Runtime Config**
+**Apply changes**
 Updates in-memory configuration values (shown in the Config fields above). Changes take effect immediately but are lost on node restart.
 
 **Reload**
 Refreshes the displayed values from the server (in case another admin changed them).
+Reload and Reload All ask before discarding pending Config changes. A failed
+request keeps the current edits and displays an inline error.
+
+Apply remains visible while scrolling and is enabled when there are valid
+pending changes. Positive durations accept fractions; execution and idle limits
+also accept `infinite`. Counts and byte limits require positive whole numbers.
+Changed fields are marked, and validation messages appear beside invalid fields.
+
+The capability filter matches names, descriptions, and predicates without
+changing hidden settings. Each checkbox names its capability and profile for
+keyboard and screen reader users. Missing default offerings have a visible `!`
+marker; custom offerings can still be applied.
 
 ---
 
@@ -354,7 +358,7 @@ alice:
 ### Adjust Timeout for a Slow Query
 
 1. Increase **Timeout** in Config to 10 seconds
-2. Click **Apply Runtime Config**
+2. Click **Apply changes**
 3. Clients' requests will now wait up to 10 seconds (unless they request less)
 
 ### Prevent a Runaway Principal from Consuming Resources
