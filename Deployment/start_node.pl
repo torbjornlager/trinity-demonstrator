@@ -32,6 +32,7 @@ The equivalent `swipl Deployment/start_node.pl` form remains available.
 :- use_module(library(uri)).
 :- use_module(library(settings)).
 :- use_module(library(apply)).
+:- use_module(admin_owners, [admin_owner_options/2]).
 :- use_module(library(lists)).
 :- use_module(library(yall)).
 
@@ -447,8 +448,7 @@ location_option(Text, _) :-
 % Explicit startup owners apply independently of the public execution profile.
 admin_owner_options(Options) :-
     csv_atoms('WP_ADMIN_OWNERS', Owners),
-    maplist(admin_owner_option, Owners, Options).
-admin_owner_option(Owner, owner(Owner)).
+    admin_owner_options(Owners, Options).
 
 owner_option(private, [owner(Owner)]) :-
     env_atom('WP_OWNER', '', Owner),

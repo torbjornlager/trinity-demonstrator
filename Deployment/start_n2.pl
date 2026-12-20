@@ -1,3 +1,4 @@
+:- use_module(admin_owners, [admin_owner_options/1]).
 :- use_module(public_admission, [public_admission_options/1]).
 :- use_module(library(settings)).
 :- use_module(domain_origins, [demonstrator_domain_origins/1, demonstrator_transport_options/1,
@@ -29,7 +30,8 @@ start_n2 :-
     demonstrator_transport_options(PeerOptions),
     demonstrator_n2_rpc_endpoints(Endpoints),
     public_admission_options(AdmissionOptions),
-    append(AdmissionOptions, PeerOptions, NodeOptions),
+    admin_owner_options(AdminOwnerOptions),
+    append([AdmissionOptions, PeerOptions, AdminOwnerOptions], NodeOptions),
     node(3052, [
         sandbox(blacklist),
         profile(isotope),

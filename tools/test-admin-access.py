@@ -25,7 +25,7 @@ except subprocess.CalledProcessError:pass
 run('docker','build','-f','Deployment/admin_gateway/Dockerfile','-t','trinity-local:admin-gateway','.')
 run('docker','build','-t','trinity-local:admin-access-fixture',str(work))
 # Native fixture exercises the real startup-owner option.
-(work/'Dockerfile.native').write_text('FROM trinity-local:admin-principals-release-35b2a4a\nCOPY Deployment/start_node.pl /app/Deployment/start_node.pl\n')
+(work/'Dockerfile.native').write_text('FROM trinity-local:admin-principals-release-35b2a4a\nCOPY Deployment/start_node.pl Deployment/admin_owners.pl /app/Deployment/\n')
 if not os.environ.get('ADMIN_NATIVE_ROOT'):run('docker','build','-f',str(work/'Dockerfile.native'),'-t','trinity-local:admin-access-native','.')
 host_native=os.environ.get('ADMIN_NATIVE_ROOT')
 if host_native:

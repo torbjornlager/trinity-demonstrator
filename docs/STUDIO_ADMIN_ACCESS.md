@@ -70,5 +70,11 @@ for investigation, or invalidate them deliberately before a later retry.
 
 The N7 Eclipse adapter and engine containers are retired. Both old N7 ingress
 imports must serve retirement responses before the preparation tool replaces them.
-The N7 app credentials are staged privately; real GitHub login must be checked
-before merging/releasing.
+The N7 app credentials are staged privately. The gateway/OAuth stack and N3 owner
+canary are activated on both N7 HTTPS ingress paths. Anonymous access and forged
+identity claims are denied, and the authorization redirect uses the N7 app and
+exact callback. Real GitHub login must be checked before merging/releasing.
+
+`Deployment/admin_owners.pl` supplies the explicit owner options to the generic
+launcher and custom N1–N4 launchers. Only N3 has received the canary startup
+update; its original runtime settings are preserved and its engine is unchanged.

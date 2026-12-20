@@ -1,3 +1,4 @@
+:- use_module(admin_owners, [admin_owner_options/1]).
 :- use_module(public_admission, [public_admission_options/1]).
 :- use_module(library(settings)).
 :- use_module(domain_origins, [demonstrator_domain_origins/1, demonstrator_transport_options/1]).
@@ -42,7 +43,8 @@ start_n3 :-
     demonstrator_domain_origins(DomainOrigins),
     demonstrator_transport_options(PeerOptions),
     public_admission_options(AdmissionOptions),
-    append(AdmissionOptions, PeerOptions, NodeOptions),
+    admin_owner_options(AdminOwnerOptions),
+    append([AdmissionOptions, PeerOptions, AdminOwnerOptions], NodeOptions),
     node(3053, [
         sandbox(blacklist),
         profile(actor),
