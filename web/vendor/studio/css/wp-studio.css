@@ -616,3 +616,16 @@ body.light :is(.source-toolbar,.chart-toolbar,.topbar) .ui-button:disabled{opaci
 #settings h2{font-size:calc(12px * var(--ui-font-scale,1));font-weight:600;margin:12px 0 6px;padding-top:8px;border-top:1px solid var(--line)}
 #settings h2:first-child{margin-top:0;padding-top:0;border:0}
 body.light .wps-menu,body.light #open-example[aria-expanded=true]{--accent:#106f60}
+
+@media(max-width:600px){#studio-admin{width:30px;min-width:30px;padding:6px;gap:0}#studio-admin .ui-button-label{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}}
+/* The secure Admin shortcut remains reachable on narrow Studio headers. */
+@media(max-width:760px){
+ .topbar:has(#studio-admin){height:auto;grid-template-columns:42px minmax(0,1fr);grid-template-rows:auto auto;gap:6px;padding:8px 10px 0}
+ .topbar:has(#studio-admin) .wps-identity{min-width:0;grid-column:1;grid-row:1}
+ .topbar:has(#studio-admin) .brand>span{display:none}
+ .topbar:has(#studio-admin) .top-actions{grid-column:2;grid-row:1;min-width:0}
+ .topbar:has(#studio-admin) #studio-modes{grid-column:1 / -1;grid-row:2;justify-content:center;min-width:0}
+ .topbar:has(#studio-admin) .wps-mode-tabs button{height:36px;padding-inline:8px;font-size:12px}
+ .topbar:has(#studio-admin) #studio-help{width:36px;padding:7px}
+ .topbar:has(#studio-admin) #studio-help .ui-button-label{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
+}

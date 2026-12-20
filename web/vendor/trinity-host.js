@@ -31,6 +31,12 @@
     if (!url.href.startsWith(nodeBase)) throw new Error('Node endpoint escapes the configured service');
     return url.href;
   }
+  var adminUrl = null;
+  if (config.adminUrl) {
+    var admin = new URL(config.adminUrl, location.href);
+    if (admin.protocol !== 'https:' || admin.username || admin.password || admin.search || admin.hash || !/^\/nodes\/[a-z][a-z0-9_-]*\/admin$/.test(admin.pathname)) throw new Error('Admin URL must be an explicit HTTPS node workspace');
+    adminUrl = admin.href;
+  }
   var localWebHub = config.localWebHub ? base(config.localWebHub).replace(/\/$/, '') : null;
   var remoteNodes = (config.remoteNodes || []).map(function(node) {
     if (['swi', 'trealla', 'gprolog', 'eclipse'].indexOf(node.runtime) < 0)
@@ -38,7 +44,7 @@
     return Object.freeze({url:base(node.url), runtime:node.runtime});
   });
   return Object.freeze({
-    isStatic: isStatic, assetBase: assetBase, nodeBase: nodeBase,
+    isStatic: isStatic, adminUrl: adminUrl, assetBase: assetBase, nodeBase: nodeBase,
     credentials: credentials, loginUrl: sessionUrl(config.loginPath), logoutUrl: sessionUrl(config.logoutPath),
     remoteNodes: Object.freeze(remoteNodes),
     discoveryHubUrl: config.discoveryHubUrl ? base(config.discoveryHubUrl).replace(/\/$/, '') : null,

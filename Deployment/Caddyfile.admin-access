@@ -1,0 +1,51 @@
+# Opt-in only: append to the captured live configuration after qualification.
+admin.elfenbenstornet.se {
+    header {
+        Strict-Transport-Security "max-age=31536000"
+        X-Content-Type-Options "nosniff"
+        Referrer-Policy "no-referrer"
+        X-Frame-Options "DENY"
+        Cache-Control "no-store"
+        -Server
+    }
+    log admin_access {
+        format filter {
+            wrap json
+            fields {
+                request>uri query {
+                    delete code
+                    delete state
+                }
+                request>headers>Cookie delete
+                request>headers>Authorization delete
+                resp_headers>Set-Cookie delete
+            }
+        }
+    }
+    @private_oauth path /oauth2/auth /oauth2/userinfo /oauth2/sign_out
+    handle @private_oauth {
+        respond "Use Admin sign out" 405
+    }
+    handle /oauth2/* {
+        reverse_proxy admin_oauth:4180 {
+            header_up -Authorization
+            header_up -X-Auth-Request-User
+            header_up -X-Auth-Request-Email
+            header_up -X-Web-Prolog-User
+            header_up -X-Web-Prolog-Capabilities
+            header_up X-Forwarded-Proto https
+            header_up X-Real-IP {remote_host}
+        }
+    }
+    handle {
+        reverse_proxy admin_gateway:8080 {
+            header_up -Authorization
+            header_up -X-Auth-Request-User
+            header_up -X-Auth-Request-Email
+            header_up -X-Web-Prolog-User
+            header_up -X-Web-Prolog-Capabilities
+            header_up -X-Web-Prolog-Internal-Proxy
+            header_up X-Forwarded-Proto https
+        }
+    }
+}

@@ -366,6 +366,7 @@ resolve_config([port-Port, public_url-PublicURL, options-Options]) :-
     env_atom('WP_LOCATION', '', LocationText),
     location_option(LocationText, LocationOpts),
     owner_option(Auth, OwnerOpts),
+    admin_owner_options(AdminOwnerOpts),
     shared_db_option(SharedOpts),
     append([
         [ sandbox(Sandbox),
@@ -391,6 +392,7 @@ resolve_config([port-Port, public_url-PublicURL, options-Options]) :-
         DiscoveryOpts,
         LocationOpts,
         OwnerOpts,
+        AdminOwnerOpts,
         SharedOpts
     ], Options).
 
@@ -441,6 +443,12 @@ location_option(Text, [location(Lat, Lng, Place)]) :-
 location_option(Text, _) :-
     throw(error(domain_error(wp_location, Text),
                 context(location_option/2, 'WP_LOCATION is "lat,lng,place"'))).
+
+% Explicit startup owners apply independently of the public execution profile.
+admin_owner_options(Options) :-
+    csv_atoms('WP_ADMIN_OWNERS', Owners),
+    maplist(admin_owner_option, Owners, Options).
+admin_owner_option(Owner, owner(Owner)).
 
 owner_option(private, [owner(Owner)]) :-
     env_atom('WP_OWNER', '', Owner),

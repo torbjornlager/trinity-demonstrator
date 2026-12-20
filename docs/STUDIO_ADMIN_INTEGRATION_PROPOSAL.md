@@ -1,7 +1,9 @@
 # Secure Admin access from Studio — proposal
 
-Status: investigation and proposed design, 20 December 2026. No login, public
-Admin route, Studio navigation or deployment configuration has been changed.
+Status: implemented on the Studio Admin feature branch and qualified with isolated
+fixtures. Production activation and real GitHub qualification are pending dedicated
+app credentials and DNS. See [implementation and rollout](STUDIO_ADMIN_ACCESS.md).
+The findings below describe the pre-integration deployment.
 Tokens UI work is complete separately; see [the Tokens guide](ADMIN_TOKENS_STUDIO.md).
 
 ## Findings in the existing project

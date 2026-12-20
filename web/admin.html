@@ -888,6 +888,7 @@
     <link rel="stylesheet" href="/vendor/studio/css/admin-principals.css">
     <link rel="stylesheet" href="/vendor/studio/css/admin-tokens.css">
     <script src="/vendor/wp-client/preferences.js"></script>
+    <script src="/vendor/studio/js/admin-access.js"></script>
   </head>
   <body class="studio-admin">
     <script>
@@ -1598,7 +1599,7 @@
             delete requestOptions.jsonBody;
           }
           requestOptions.headers = headers;
-          return fetch(url, requestOptions).then(function(response) {
+          return TrinityAdminAccess.request(url, requestOptions).then(function(response) {
             return response.text().then(function(text) {
               var parsed = null;
               if (text) {
@@ -1618,6 +1619,7 @@
                 error.json = parsed;
                 throw error;
               }
+              if (TrinityAdminAccess.locked()) { var ended = new Error("Admin access ended"); ended.status = 401; throw ended; }
               return parsed || {};
             });
           });

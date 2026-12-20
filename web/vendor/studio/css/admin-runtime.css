@@ -78,3 +78,5 @@ body.studio-admin.light{--tblr-warning:#8a5a18}
 .studio-admin .mode-switch .ui-icon{width:18px;height:18px;flex:none;vertical-align:middle;pointer-events:none}
 .studio-admin .mode-switch .ui-button-label{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
 @media(max-width:600px){.studio-admin .mode-switch button.icon-only{width:30px;min-width:30px;padding:6px}}
+
+.admin-session{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:11px;color:var(--muted)}

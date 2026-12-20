@@ -1,0 +1,73 @@
+# Studio Admin access
+
+The optional Studio shield opens a dedicated Admin workspace in a separate tab.
+The gateway checks the GitHub identity through OAuth2 Proxy, matches an explicit
+owner and node allowlist, and requires native Admin authorization on every API
+request. Client identity headers, capabilities and upstream URLs are not accepted.
+The existing local Admin page continues to work without the gateway.
+
+## Implementation
+
+`Deployment/admin_gateway` uses Django session and CSRF middleware. An exact Origin
+check additionally protects writes. Sessions and credentials stay on the Admin
+origin; Studio receives only an explicit HTTPS workspace URL. The fixed registry
+qualifies each target's advertised identity before operations. Logout is a protected
+POST; expired or denied sessions clear the workspace without replaying writes.
+Visible workspaces also recheck access on focus and periodically. Audit records omit
+request bodies, OAuth credentials and issued token secrets.
+
+`Deployment/compose.admin-access.json` defines the isolated gateway, OAuth2 Proxy
+and Redis services. Images and Python dependencies are pinned. The opt-in Caddy
+vhost scrubs identity headers and callback/cookie logs. Public native `/admin*`
+routes remain closed. No default Studio build gains an Admin link.
+
+## Qualification
+
+Run `python3 tools/test-admin-access.py` for isolated HTTP integration checks.
+Set `ADMIN_RUN_BROWSER=1` and install Playwright to include the browser workflow.
+The fixture uses a fake provider and real native owner/no-owner nodes; it does not
+qualify GitHub login. The fixture tests forged claims, denied nodes, wrong upstream
+identity, CSRF/Origin rejection, valid write/restore, provider failure, session loss,
+asset boundaries and protected logout. Browser checks cover Config, Runtime,
+Principals, Tokens issuance/revocation, mobile layout and cross-tab logout.
+
+CI uses `ADMIN_NATIVE_ROOT` with the shared pinned native build; the local default
+uses the existing native release image. `tests/wasm/studio_admin_entry.cjs` checks
+the optional Studio entry and browser-only mode exclusion. Static packaging tests
+check the explicit destination and rejection of unsafe configuration.
+
+## Controlled activation
+
+1. Register a dedicated GitHub OAuth app with callback
+   `https://admin.elfenbenstornet.se/oauth2/callback`. Put its client ID and secret in
+   the private `.trinity/admin-access-stage/credentials.json`, alongside the exact
+   owner login/email. Do not commit credentials. Point Admin DNS to the existing
+   Caddy host, for example a CNAME to `n3.elfenbenstornet.se`.
+2. Render the N3 canary with:
+   `python3 tools/prepare-admin-access.py --credentials .trinity/admin-access-stage/credentials.json --output .trinity/admin-access-stage/rendered --nodes n3`.
+   This validates a private Compose model and a captured live Caddy candidate; it
+   does not deploy. Preserve the generated secrets across restarts. Keep private
+   files and backups restricted to the operator.
+3. Capture current native image, environment and runtime principal policies.
+   Build the gateway from the reviewed checkout with its Dockerfile. Build native
+   UI/startup changes over the shared patched engine image. Add `WP_ADMIN_OWNERS`
+   for the selected owner while preserving existing grants. When restoring runtime
+   policies, merge the intended owner grant: restoring an old empty policy would
+   remove startup ownership. Do not change public execution admission.
+4. Start the private Compose stack, verify readiness, then attach Caddy to
+   `trinity_admin_identity`. Validate and reload the captured candidate only after
+   reviewing its diff. Internal service ports must never be published to the host.
+5. Qualify real GitHub login, wrong-account denial, native owner denial, expiry,
+   CSRF, logout, target switching and token secret handling. Check unauthenticated
+   public node `/admin*` remains closed. Publish the N3 Studio bundle with
+   `--admin-url https://admin.elfenbenstornet.se/nodes/n3/admin` only after this gate.
+6. Extend the explicit registry/owner startup settings and qualified Studio bundles
+   to N1, N2 and N4. N5–N7 are outside this rollout.
+
+Rollback restores the captured Caddy configuration and previous Studio/native
+images and policies. Detach Caddy from the identity network if this rollout added
+that attachment, and stop the Admin stack. Retain protected session/secret volumes
+for investigation, or invalidate them deliberately before a later retry.
+
+Production activation has not occurred. The dedicated client credentials and DNS
+are outstanding; real GitHub login must be checked before merging/releasing.

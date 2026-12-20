@@ -257,6 +257,7 @@
       sharedDb: browser ? host.asset('wasm/shared_db.pl') : (normalized === '/' ? String(current).replace(/\/$/, '') : normalized),
       signIn: !browser && host.isStatic && !!host.nodeBase ? host.loginUrl || '' : '',
       signOut: !browser && host.isStatic && !!host.nodeBase ? host.logoutUrl || '' : '',
+      secureAdmin: !browser && !host.localWebHub ? host.adminUrl || '' : '',
       admin: !browser && host.nodeBase ? host.endpoint('/admin') : ''
     };
   }

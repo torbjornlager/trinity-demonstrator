@@ -52,6 +52,17 @@ jobs:
           python3 tools/ci_pinned_swi.py
           --native-root "$GITHUB_WORKSPACE/.trinity/ci-native"
           --output "$RUNNER_TEMP/pinned-swi-results"
+      - name: Qualify isolated Admin gateway and browser
+        env:
+          ADMIN_NATIVE_ROOT: ${{ github.workspace }}/.trinity/ci-native
+          ADMIN_RUN_BROWSER: '1'
+          ADMIN_BROWSER_CHANNEL: chromium
+        run: |
+          npm install --prefix "$RUNNER_TEMP/admin-browser" playwright@1.62.1
+          "$RUNNER_TEMP/admin-browser/node_modules/.bin/playwright" install --with-deps chromium
+          export NODE_PATH="$RUNNER_TEMP/admin-browser/node_modules"
+          export WP_NATIVE_STATE="$RUNNER_TEMP/pinned-swi-results/native-swi.json"
+          python3 tools/test-admin-access.py
       - name: Preserve check results
         if: always()
         uses: actions/upload-artifact@v4

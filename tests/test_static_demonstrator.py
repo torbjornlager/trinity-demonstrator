@@ -53,6 +53,19 @@ class StaticDistribution(unittest.TestCase):
         self.assertEqual(m['host']['credentials'],'include')
         self.assertEqual(m['host']['loginPath'],'/oauth2/sign_in')
         self.assertIn('Sign in to node',(self.output/'index.html').read_text())
+    def test_explicit_admin_workspace_configuration(self):
+        destination='https://admin.example/nodes/n3/admin'
+        manifest=package.build(self.output,'/release/',node='https://node.example',
+                               admin_url=destination,allow_dirty=True)
+        self.assertEqual(manifest['host']['adminUrl'],destination)
+        self.assertIn('"adminUrl":"'+destination+'"',(self.output/'studio.html').read_text())
+    def test_invalid_admin_workspace_configuration(self):
+        for destination in ['http://admin.example/nodes/n3/admin',
+                            'https://admin.example/nodes/n3/admin?token=secret',
+                            'https://user:secret@admin.example/nodes/n3/admin',
+                            'https://admin.example/elsewhere']:
+            with self.subTest(destination=destination),self.assertRaises(ValueError):
+                package.build(self.output,admin_url=destination,allow_dirty=True)
     def test_invalid_session_links_rejected(self):
         for config in [dict(node=None,credentials='include',login_path='/login'),
                        dict(node='https://node.example',credentials='same-origin',login_path='/login'),

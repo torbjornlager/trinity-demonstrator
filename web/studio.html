@@ -117,6 +117,8 @@
         :network="localWeb" :launcher="launcherOn"
         @sign-out="signOut" @reconnect="reconnect" @open="refreshLocalNodes"
         @new-node="newNodeFromMenu" @launch-db="launchDbFromMenu"></wp-node-menu>
+      <a v-if="nodeLinks ? nodeLinks.secureAdmin : false" id="studio-admin" class="ui-button" aria-label="Open secure Admin for this node" :href="nodeLinks.secureAdmin" target="_blank" rel="noopener noreferrer" title="Open secure Admin for this node">
+        <wp-icon name="shield"></wp-icon><span class="ui-button-label">Admin</span></a>
     </template>
   </wp-studio-header>
   <iframe v-if="hubVisited" v-show="hubOpen" id="discovery-hub" title="Public Discovery Hub"

@@ -157,7 +157,7 @@
       if(!active || document.hidden || controller) return;
       var current=controller=new AbortController();
       var timeout=setTimeout(function(){current.abort();},10000);
-      fetch('/admin/metrics',{cache:'no-store',signal:current.signal}).then(function(response){
+      (window.TrinityAdminAccess ? TrinityAdminAccess.request('/admin/metrics',{cache:'no-store',signal:current.signal}) : fetch('/admin/metrics',{cache:'no-store',signal:current.signal})).then(function(response){
         if(!response.ok) throw Object.assign(new Error(),{status:response.status});
         return response.text();
       }).then(function(text){
