@@ -52,8 +52,10 @@ tests create a WebSocket actor. `ADMIN_PREVIEW_DIR` optionally captures images.
 ## Preview
 
 [Local Config preview](http://127.0.0.1:63371/admin#config), while the
-`trinity-admin-config-preview` fixture is running. This feature is on
-`codex/admin-config-studio`; production services have not been changed.
+`trinity-admin-config-preview` fixture is running. The approved feature is
+merged into main and deployed on N1–N4 and the admin service.
+[Live Admin Config](http://127.0.0.1:3054/admin#config) and the
+[release record](ADMIN_CONFIG_RELEASE_2026_12_20.md) describe the current release.
 
 - [Dark theme](verification/admin-config-studio/config-dark.png)
 - [Light theme](verification/admin-config-studio/config-light.png)

@@ -1,0 +1,98 @@
+{
+  "revision": "da181963c7e28e1391e708e6cfdc3d10ba3096a6",
+  "ci": {
+    "url": "https://github.com/torbjornlager/trinity-demonstrator/actions/runs/50663412580",
+    "jobs": {
+      "test": "success",
+      "wasm": "success"
+    }
+  },
+  "deployment": [
+    {
+      "node": "admin",
+      "image": "sha256:e6f4fd147c8f99ebeb5cf0e4e27f17a4fb8e0ece0410dc002780a26818b7fead",
+      "previous_image": "sha256:63f35774e8a37a692633ceb1a7c5f94b16c4a072e04b9b75fe736a3e2eb4c522",
+      "patches_verified": true,
+      "health_verified": true,
+      "html_sha256": "2f1a68a13734ed9cfce2c55887bbf8e168057f2fe9d0221119dc57710c869f7e"
+    },
+    {
+      "node": "n1",
+      "image": "sha256:e6f4fd147c8f99ebeb5cf0e4e27f17a4fb8e0ece0410dc002780a26818b7fead",
+      "previous_image": "sha256:63f35774e8a37a692633ceb1a7c5f94b16c4a072e04b9b75fe736a3e2eb4c522",
+      "patches_verified": true,
+      "health_verified": true,
+      "html_sha256": "2f1a68a13734ed9cfce2c55887bbf8e168057f2fe9d0221119dc57710c869f7e"
+    },
+    {
+      "node": "n2",
+      "image": "sha256:e6f4fd147c8f99ebeb5cf0e4e27f17a4fb8e0ece0410dc002780a26818b7fead",
+      "previous_image": "sha256:63f35774e8a37a692633ceb1a7c5f94b16c4a072e04b9b75fe736a3e2eb4c522",
+      "patches_verified": true,
+      "health_verified": true,
+      "html_sha256": "2f1a68a13734ed9cfce2c55887bbf8e168057f2fe9d0221119dc57710c869f7e"
+    },
+    {
+      "node": "n3",
+      "image": "sha256:e6f4fd147c8f99ebeb5cf0e4e27f17a4fb8e0ece0410dc002780a26818b7fead",
+      "previous_image": "sha256:63f35774e8a37a692633ceb1a7c5f94b16c4a072e04b9b75fe736a3e2eb4c522",
+      "patches_verified": true,
+      "health_verified": true,
+      "html_sha256": "2f1a68a13734ed9cfce2c55887bbf8e168057f2fe9d0221119dc57710c869f7e"
+    },
+    {
+      "node": "n4",
+      "image": "sha256:e6f4fd147c8f99ebeb5cf0e4e27f17a4fb8e0ece0410dc002780a26818b7fead",
+      "previous_image": "sha256:63f35774e8a37a692633ceb1a7c5f94b16c4a072e04b9b75fe736a3e2eb4c522",
+      "patches_verified": true,
+      "health_verified": true,
+      "html_sha256": "2f1a68a13734ed9cfce2c55887bbf8e168057f2fe9d0221119dc57710c869f7e"
+    }
+  ],
+  "assets": {
+    "web/admin.html": "2f1a68a13734ed9cfce2c55887bbf8e168057f2fe9d0221119dc57710c869f7e",
+    "web/vendor/studio/css/admin-runtime.css": "208ebece37122358912315c900d6801bc98f4b29b914a6b06698c85391124c27",
+    "web/vendor/studio/css/admin-config.css": "58fcffca4f9fd0cfc561846f7867ccaf2ca38a13ab1fe8b2137a8f5e935853cf",
+    "web/vendor/studio/js/admin-config.js": "7bea41ce6942c64da550cd1dee4abeae3a6a30b463873f41031d141fe8995af5"
+  },
+  "base_image": "sha256:63f35774e8a37a692633ceb1a7c5f94b16c4a072e04b9b75fe736a3e2eb4c522",
+  "native_revision": "186146c9ef296b720119c36ea558888dd175b898",
+  "engine_patches": [
+    "47959a7dc6d7b2bc2ffc1b4fdad05905e7118a85",
+    "cbac036f6ec8b84564c4cc1f2f519ee74fce5d1f",
+    "b702ff96d75e82cd4a838069e23c0df6bb5aaf96"
+  ],
+  "checks": {
+    "config_browser_release_fixture": "passed",
+    "runtime_browser_release_fixture": "passed",
+    "studio_shell": "passed",
+    "studio_proxy": "passed",
+    "live_studio_header_parity_light_dark": "passed",
+    "live_config_runtime_five_services": "passed",
+    "live_public_studio_four_nodes": "passed",
+    "public_studio_assets_unchanged": "passed",
+    "live_statechart_native_wasm_n3_n4": "passed",
+    "startup_and_runtime_configuration_preserved": "passed",
+    "engine_library_manifests_and_live_mappings": "passed"
+  },
+  "untouched_containers": [
+    "trinity-admin-config-preview",
+    "trinity-admin-studio-preview",
+    "trinity-n7-public-9f621f12e137904ad1bc08767b25a24e",
+    "trinity-n7-public-06e8c329d9af8bc66eacaba6abe2fcce",
+    "goofy_joliot",
+    "web-prolog-hub-n0-1",
+    "trinity-n7-aa1150f3c3a4471e989bf6cb31bc33b3",
+    "deployment-wp_n7-1",
+    "trinity-n6-host-wp_n6-1",
+    "deployment-wp_n5-1",
+    "deployment-n5_admission-1",
+    "trinity-n6-host-n6_admission-1",
+    "deployment-caddy-1",
+    "trinity-n6-host-n6_assets-1",
+    "trinity-n6-local-wp_n6-1",
+    "trinity-n6-local-n6_hub-1",
+    "trinity-n6-local-n6_assets-1"
+  ],
+  "rollback_required": false
+}

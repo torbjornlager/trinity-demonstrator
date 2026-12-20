@@ -37,6 +37,15 @@ admin service; the four public Studio bundles also consume the shared palette.
 contains CI, live acceptance and rollback details. The patched engine and
 node startup configuration were preserved.
 
+Admin Config now uses Studio's grouped panels, field validation, persistent
+Apply/Reload controls and searchable capability matrix. Pending changes are
+protected on reload and retained when requests fail. The shared Admin header
+uses Studio's System/Light/Dark icon buttons and circular logo with the same
+Trinity home link. These changes are merged into main and deployed on all
+five services, preserving runtime/startup configuration and the verified
+engine. The [Config release record](ADMIN_CONFIG_RELEASE_2026_12_20.md)
+contains CI, live acceptance and rollback details.
+
 Private rollout/rollback models remain in `.trinity/engine-release-20261220`.
 Unrelated staged evidence under `tmp/hostup-20261204` remains outside these
 commits. Older runtime and layout handovers describe historical baselines.
