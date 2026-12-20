@@ -1,5 +1,6 @@
 'use strict';
-// Run against a local Studio actor node with Playwright available.
+// Run against a Studio ACTOR node with Playwright available.
+// STUDIO_ORIGIN may select a deployed node; STUDIO_PORT defaults to 3061.
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 
@@ -9,7 +10,7 @@ const { chromium } = require('playwright');
     const page = await browser.newPage({viewport:{width:1500,height:940}});
     page.setDefaultTimeout(9000);
     await page.addInitScript(() => {
-      if (location.protocol === 'http:') localStorage.setItem('wps.welcomeDismissed','1');
+      if (location.protocol === 'http:' || location.protocol === 'https:') localStorage.setItem('wps.welcomeDismissed','1');
     });
     let sent, frames, inspectionRequests;
     page.on('websocket', socket => {
@@ -30,7 +31,7 @@ const { chromium } = require('playwright');
       for (const id of ['08','09']) {
         await page.goto('about:blank');
         sent = []; frames = []; inspectionRequests = [];
-        await page.goto('http://localhost:' + (process.env.STUDIO_PORT || 3061) + '/studio' + mode + '#sxml-' + id);
+        await page.goto((process.env.STUDIO_ORIGIN || 'http://localhost:' + (process.env.STUDIO_PORT || 3061)) + '/studio' + mode + '#sxml-' + id);
         await note.waitFor();
         await run('statechart_spawn');
         if (id === '09') {
@@ -41,7 +42,7 @@ const { chromium } = require('playwright');
           ? ['p(a,b).','p(b,c).','p(c,d).','p(a,c).','p(b,d).','p(a,d).']
           : Array(4).fill('int(5).');
         await page.waitForFunction(fact => document.querySelector('#chart .note-content')?.textContent.includes(fact), expected.at(-1));
-        await page.waitForFunction(() => document.querySelector('#chart-run-banner')?.innerText.match(/final|finished/i));
+        await page.locator('#chart-run-controls').getByRole('button', {name:'Return to editing', exact:true}).waitFor();
         const lines = await note.locator('div').allTextContents();
         assert.deepEqual(lines.map(s=>s.trim()).filter(Boolean),expected);
         assert.doesNotMatch(await page.innerText('#logger'),/datamodel_snapshot/);

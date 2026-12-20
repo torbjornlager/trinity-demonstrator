@@ -1,48 +1,38 @@
 # Project state, 20 December 2026
 
 Studio supports native and browser ACTOR execution, statechart inspection,
-transport-aware example menus, distributed actor views and numbered
-ping-pong examples. Statechart controls are limited to ACTOR transports;
-drafts survive profile changes. The Discovery Hub and Studio assets are
-served through the existing deployment configuration.
+transport-aware examples, distributed actor views and numbered ping-pong
+examples. Statechart controls are limited to ACTOR transports; drafts survive
+profile changes. The Discovery Hub and Studio assets retain their existing
+gateway deployment.
 
-The native dependency is pinned to `186146c9ef296b720119c36ea558888dd175b898`.
-It includes actor resource cleanup, ordered distributed tracing, the shared
-PID/monitor quarantine, and WebSocket reader/relay stack trimming. N3/N4
-currently run `0a6806e`, whose runtime code matches that pin; the later change
-classifies the stack policy in the layering lint. N1/N2 retain `53225f2`.
-A green Studio CI run at `842e6cd` covered the pinned native integration.
-These observations do not establish a long-term process-memory bound.
+The native dependency is `186146c9ef296b720119c36ea558888dd175b898`, including
+resource cleanup, ordered distributed tracing, the shared PID/monitor
+quarantine, and WebSocket reader/relay stack trimming. N1–N4 and the admin
+service now run that revision with SWI-Prolog 11.0.3 plus the upstream
+atom-slot, deep-indexing and generational GC roots cleanup fixes. The
+[shared engine recipe](SWI_ENGINE_BUILD.md) is used by CI and deployment;
+installed manifests identify the patches and actual library bytes.
 
-The native branch has been fast-forwarded into main. The manuscript branch
-has also been fast-forwarded into main at `3aad6bd`. Appendix D already
-covers portable terms, scalar lists, federation and monitor contracts.
-Appendix E now explains the bounded identifier quarantine and the distinction
-between process metrics and individual actor memory. The existing statechart
-timing revision is preserved, and `latexmk -pdf -interaction=nonstopmode
--halt-on-error book.tex` rebuilt the tracked PDF successfully.
+Both native integration and WASM CI passed at engine source commit
+`b715b7d`. The arm64 candidate also passed upstream engine suites, actor and
+PID tests, a 12,000-actor distributed acceptance run and live browser checks.
+The [engine release record](SWI_ENGINE_RELEASE_2026_12_20.md) describes the
+scope, evidence, limitations and rollback procedure. Caddy and N0 were
+unchanged. This evidence does not establish a long-term memory bound.
 
-The Admin Runtime layout now groups process resources, traffic and sessions,
-and actor tracing. Charts show their time range, zero-to-peak scale,
-reference gridlines and accessible numeric summaries. Sampling failures mark
-retained values as stale until recovery. The browser check covers sampling,
-trace cleanup, narrow-screen card bounds, pause, recovery and access denial.
-It can use `ADMIN_TEST_ORIGIN` for an isolated container running the deployed
-engine, or start a local fixture with `SWI_NODE_ROOT`.
+The manuscript source and rebuilt PDF are merged into book main at
+`de2e01a`. Appendix D covers portable terms, scalar lists, federation and
+monitor contracts. Appendix E explains identifier quarantine, process
+metrics, the three engine fixes, shared-build provenance and the measured
+retention evidence. The existing statechart timing revision is preserved.
 
-The release preserves existing runtime revisions and configuration. It uses
-images derived from each deployed base with only `web/admin.html` replaced.
-Retain private Compose snapshots and rollback images under
-`.trinity/admin-release-20261220`; do not commit them. Roll out only when
-sessions and actors are idle, and verify served HTML, health, readiness and
-configuration after replacement. Public admin API routing remains unchanged.
+Admin Runtime groups process resources, traffic and sessions, and actor
+tracing, with responsive cards, visible chart scales and time ranges,
+accessible summaries and stale-data status. It is now deployed and verified
+on N1–N4 and the admin service, completing the earlier partial layout release.
+Further admin work can proceed from this baseline.
 
-Older staged deployment evidence under `tmp/hostup-20261204` is unrelated to
-this release and remains outside its commits. The old runtime handover is a
-historical record, not the current release baseline.
-
-The layout update is deployed and verified on N1/N2. N3/N4 retain their
-previous images while N4 has an active actor; candidates and rollback models
-are prepared. The separate legacy admin service is unchanged. See the
-[layout release record](ADMIN_RUNTIME_LAYOUT_RELEASE_2026_12_20.md) for scope,
-validation and rollback details.
+Private rollout/rollback models remain in `.trinity/engine-release-20261220`.
+Unrelated staged evidence under `tmp/hostup-20261204` remains outside these
+commits. Older runtime and layout handovers describe historical baselines.

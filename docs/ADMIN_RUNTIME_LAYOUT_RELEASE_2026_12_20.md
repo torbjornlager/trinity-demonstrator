@@ -51,3 +51,10 @@ integration and WASM jobs before integration; see
 [run 50640759788](https://github.com/torbjornlager/trinity-demonstrator/actions/runs/50640759788).
 
 Unrelated staged deployment evidence was preserved outside the commits.
+
+## Subsequent engine rollout
+
+The [shared-engine release](SWI_ENGINE_RELEASE_2026_12_20.md) subsequently
+updated N1–N4 and the separate admin service. Its live browser checks passed
+on all five services, completing the deferred layout rollout described above.
+Use that newer release record and its rollback models for the current baseline.

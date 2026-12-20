@@ -1,0 +1,151 @@
+{
+  "source_revision": "b715b7d197018f46ec2996f7d72f34ce2532767a",
+  "native_revision": "186146c9ef296b720119c36ea558888dd175b898",
+  "image": "sha256:6edadcfb88488c4c4a0108f9dbb37e76fd24508d52c3c4a98b581aaac1b96913",
+  "load_seconds": 600,
+  "actors_verified": 12000,
+  "peers": [
+    {
+      "peer": "d0",
+      "batches": 3000,
+      "done": 6000,
+      "errors": 0,
+      "early_sent": 600,
+      "early_drop": 600,
+      "late_sent": 0,
+      "late_drop": 0,
+      "monitors": 0,
+      "reassigned": 0,
+      "ping_drop": 0,
+      "pong_drop": 0,
+      "rss": 50992,
+      "heap": {
+        "arena": 20459520,
+        "fordblks": 2752784,
+        "hblkhd": 22044672,
+        "hblks": 6,
+        "keepcost": 130496,
+        "ordblks": 10158,
+        "uordblks": 17706736
+      },
+      "pid_bytes": 2804800
+    },
+    {
+      "peer": "d1",
+      "batches": 3000,
+      "done": 6000,
+      "errors": 0,
+      "early_sent": 600,
+      "early_drop": 600,
+      "late_sent": 0,
+      "late_drop": 0,
+      "monitors": 0,
+      "reassigned": 0,
+      "ping_drop": 0,
+      "pong_drop": 0,
+      "rss": 52676,
+      "heap": {
+        "arena": 20389888,
+        "fordblks": 3100384,
+        "hblkhd": 24150016,
+        "hblks": 8,
+        "keepcost": 74848,
+        "ordblks": 11455,
+        "uordblks": 17289504
+      },
+      "pid_bytes": 2804800
+    }
+  ],
+  "engine_provenance": {
+    "source": "SWI-Prolog 11.0.3\nsource_sha256 de04ad52e80d89a3eae1ad205ec0af7561d9058bad1148bc0e17929add1a2707\n",
+    "patches": "abef74b94e14e9e200bc82d00c0726d51fd8a504a41f27d7e4cb241b782eb6b3  47959a7dc6d7b2bc2ffc1b4fdad05905e7118a85.patch\n68fd60ba78612bde98150892f85c436c75d7310bae8b6d7524bb303c9d282162  cbac036f6ec8b84564c4cc1f2f519ee74fce5d1f.patch\nd3b7d0da2a8230b413df471c80569182496170235464f511fce10ad753563aec  b702ff96d75e82cd4a838069e23c0df6bb5aaf96.patch\n",
+    "libraries": "9dff65367f9fe00cf5a139686b25545007a5fabadff92cf288af4504ed473d62  lib/swipl/lib/aarch64-linux/libswipl.so.11.0.3\n"
+  },
+  "limitations": [
+    "This ten-minute run does not exercise probes delayed beyond the ten-minute quarantine.",
+    "No claim of a long-term memory plateau follows from this acceptance run."
+  ],
+  "ci": {
+    "url": "https://github.com/torbjornlager/trinity-demonstrator/actions/runs/50648667873",
+    "native": "success",
+    "wasm": "success"
+  },
+  "checks": {
+    "upstream_engine_groups": [
+      "db",
+      "GC",
+      "thread",
+      "thread_wait",
+      "engines"
+    ],
+    "minor_gc_threads": 2000,
+    "actor_tests": 127,
+    "pid_tests": 20,
+    "glibc_arenas": 4,
+    "isolated_admin_browser": "passed",
+    "live_admin_services": [
+      "admin",
+      "n1",
+      "n2",
+      "n3",
+      "n4"
+    ],
+    "live_local_and_cross_node_actors": "passed",
+    "live_statecharts": {
+      "n3": [
+        "native 08",
+        "native 09",
+        "WASM 08",
+        "WASM 09"
+      ],
+      "n4": [
+        "native 08",
+        "native 09",
+        "WASM 08",
+        "WASM 09"
+      ]
+    }
+  },
+  "deployment": [
+    {
+      "node": "admin",
+      "image": "sha256:6edadcfb88488c4c4a0108f9dbb37e76fd24508d52c3c4a98b581aaac1b96913",
+      "previous_image": "sha256:f974f6abb0e34f409d25bb7d05453197bb0df77d0e998ca0a0339d6b77aa28ce",
+      "patches_verified": true,
+      "health_verified": true,
+      "html_sha256": "4b05cd1ba7fafbf24fc5dbffc30396a333d1f19c0d88cff2e164710e91f1e440"
+    },
+    {
+      "node": "n1",
+      "image": "sha256:6edadcfb88488c4c4a0108f9dbb37e76fd24508d52c3c4a98b581aaac1b96913",
+      "previous_image": "sha256:89e8ed880295189c22a36c0b1497d69de005e7559642ec4af2982460c80871da",
+      "patches_verified": true,
+      "health_verified": true,
+      "html_sha256": "4b05cd1ba7fafbf24fc5dbffc30396a333d1f19c0d88cff2e164710e91f1e440"
+    },
+    {
+      "node": "n2",
+      "image": "sha256:6edadcfb88488c4c4a0108f9dbb37e76fd24508d52c3c4a98b581aaac1b96913",
+      "previous_image": "sha256:89e8ed880295189c22a36c0b1497d69de005e7559642ec4af2982460c80871da",
+      "patches_verified": true,
+      "health_verified": true,
+      "html_sha256": "4b05cd1ba7fafbf24fc5dbffc30396a333d1f19c0d88cff2e164710e91f1e440"
+    },
+    {
+      "node": "n3",
+      "image": "sha256:6edadcfb88488c4c4a0108f9dbb37e76fd24508d52c3c4a98b581aaac1b96913",
+      "previous_image": "sha256:aa99812ff197e2de8a636f9089626f6835518929a547466c8c54e79650b175b3",
+      "patches_verified": true,
+      "health_verified": true,
+      "html_sha256": "4b05cd1ba7fafbf24fc5dbffc30396a333d1f19c0d88cff2e164710e91f1e440"
+    },
+    {
+      "node": "n4",
+      "image": "sha256:6edadcfb88488c4c4a0108f9dbb37e76fd24508d52c3c4a98b581aaac1b96913",
+      "previous_image": "sha256:aa99812ff197e2de8a636f9089626f6835518929a547466c8c54e79650b175b3",
+      "patches_verified": true,
+      "health_verified": true,
+      "html_sha256": "4b05cd1ba7fafbf24fc5dbffc30396a333d1f19c0d88cff2e164710e91f1e440"
+    }
+  ]
+}
