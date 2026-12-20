@@ -228,6 +228,7 @@ class DefaultStartup(unittest.TestCase):
     def test_image_layout_uses_external_native_package(self):
         image=self.work/'image'
         for name in ['demonstrator_startup.pl','load.pl','Deployment/start_node.pl',
+                     'Deployment/admin_owners.pl',
                      'dependencies/swi-prolog-node.json','dependencies/swi-wasm-node.json','tools/setup_swi.py',
                      'tools/pinned_browser.py',
                      'tools/pinned_swi.py','tools/package_wasm_prolog.py',
