@@ -78,3 +78,13 @@ exact callback. Real GitHub login must be checked before merging/releasing.
 `Deployment/admin_owners.pl` supplies the explicit owner options to the generic
 launcher and custom N1–N4 launchers. Only N3 has received the canary startup
 update; its original runtime settings are preserved and its engine is unchanged.
+
+## GitHub provider scopes
+
+OAuth2 Proxy 7.15.6 enriches sessions with organization/team membership before
+checking the login allowlist. Its standard `user:email read:org` scopes are
+required even for a username-only allowlist. Overriding this with
+`read:user user:email` caused GitHub to return 403 during enrichment and the
+callback to return 500. The live canary now requests the provider defaults;
+GitHub may ask the owner to approve organization-read access. No repository
+permission is requested. See the [pinned provider implementation](https://github.com/oauth2-proxy/oauth2-proxy/blob/v7.15.6/providers/github.go).
