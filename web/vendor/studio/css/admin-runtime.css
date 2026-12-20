@@ -2,7 +2,7 @@
 body.studio-admin{--ink:var(--fg);--panel-2:var(--raised);--accent-soft:var(--accent-bg);--mono-font:var(--font-mono);--tblr-body-bg:var(--bg);--tblr-body-color:var(--fg);--tblr-bg-surface:var(--panel);--tblr-bg-surface-secondary:var(--raised);--tblr-border-color:var(--line);--tblr-secondary:var(--muted);--tblr-primary:var(--accent);--tblr-font-sans-serif:var(--font-ui);--tblr-success:var(--accent);--tblr-success-lt:var(--accent-bg);--tblr-warning:#bc872a;--tblr-warning-lt:color-mix(in srgb,#bc872a 12%,var(--panel));--tblr-danger:var(--error);--tblr-danger-lt:color-mix(in srgb,var(--error) 10%,var(--panel));--tblr-info:var(--blue);--tblr-info-lt:color-mix(in srgb,var(--blue) 10%,var(--panel));background:var(--bg);color:var(--fg);font:var(--ui-font-weight,500) calc(13px * var(--ui-font-scale,1))/1.5 var(--font-ui)}
 .studio-admin .page{width:min(1480px,100%);max-width:none;padding:0 24px 48px}
 .studio-admin .hero{margin:0 -24px;padding:14px 24px;border:0;border-bottom:1px solid var(--line);border-radius:0;box-shadow:none;background:var(--panel);align-items:center}
-.admin-brand{display:flex;align-items:center;gap:12px}.admin-brand img{width:32px;height:32px}.studio-admin .eyebrow{display:none}
+.admin-brand{display:flex;align-items:center;gap:12px}.admin-brand .brand-mark{color:var(--accent);box-sizing:border-box;display:block;width:42px;height:42px;flex:none;object-fit:contain;padding:3px;background:#fff;border:2px solid var(--accent);border-radius:50%;margin-right:3px}.studio-admin .eyebrow{display:none}
 .studio-admin h1{font:650 calc(17px * var(--ui-font-scale,1))/1.4 var(--font-ui);color:var(--fg);letter-spacing:-.4px;margin:0 0 3px}
 .studio-admin h2{font:650 calc(19px * var(--ui-font-scale,1))/1.4 var(--font-ui);letter-spacing:-.35px;color:var(--fg);margin:0 0 4px}
 .studio-admin h3,.studio-admin h4{font-family:var(--font-ui);color:var(--fg)}
@@ -54,10 +54,10 @@ body.studio-admin{--ink:var(--fg);--panel-2:var(--raised);--accent-soft:var(--ac
 .studio-admin .runtime-title{font-size:12px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--fg);margin:0}
 .studio-admin .runtime-count{font:500 10px var(--font-mono);float:right;color:var(--muted)}
 .studio-admin .runtime-item{background:var(--raised);border-color:var(--line);border-radius:6px}.studio-admin .empty{font-size:12px;text-align:left;padding:8px 0;color:var(--muted)}
-.admin-theme-label{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted)}
+
 @media(max-width:1000px){.metric-group:last-child .metric-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:700px){.studio-admin .page{padding:0 14px 28px}.studio-admin .hero{margin:0 -14px;padding:12px 14px}.studio-admin .hero-actions{width:100%;gap:6px}.studio-admin .hero-actions .button{font-size:11px}.metrics-meta{align-items:flex-start;flex-direction:column;gap:4px}.metric-cards{grid-template-columns:repeat(2,minmax(0,1fr))}.runtime-heading{align-items:flex-start}.studio-admin .runtime-grid{grid-template-columns:1fr}}
-@media(max-width:480px){.metric-cards,.metric-group:first-child .metric-cards,.metric-group:last-child .metric-cards{grid-template-columns:1fr}.metrics-toolbar{padding:12px}.metrics-controls{gap:8px}.metrics-controls label{font-size:11px}#metricsGrid{padding:0 10px 10px}.runtime-heading{flex-direction:column;gap:8px}.metric-group:first-child svg{height:80px}.metrics-footnote{padding:10px 12px}.admin-theme-label span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+@media(max-width:480px){.metric-cards,.metric-group:first-child .metric-cards,.metric-group:last-child .metric-cards{grid-template-columns:1fr}.metrics-toolbar{padding:12px}.metrics-controls{gap:8px}.metrics-controls label{font-size:11px}#metricsGrid{padding:0 10px 10px}.runtime-heading{flex-direction:column;gap:8px}.metric-group:first-child svg{height:80px}.metrics-footnote{padding:10px 12px}}
 
 /* Keep the older admin widgets readable in either shared theme. */
 body.studio-admin{--success-bg:var(--accent-bg);--success-ink:var(--accent);--warn-bg:var(--tblr-warning-lt);--warn-ink:var(--tblr-warning);--error-bg:var(--tblr-danger-lt);--error-ink:var(--error);--info-bg:var(--tblr-info-lt);--info-ink:var(--blue)}
@@ -67,3 +67,14 @@ body.studio-admin{--success-bg:var(--accent-bg);--success-ink:var(--accent);--wa
 .studio-admin h1 span{font-weight:500;color:var(--muted)}
 
 body.studio-admin.light{--tblr-warning:#8a5a18}
+
+/* Match the deployed Studio header's colour-mode controls and brand mark. */
+.studio-admin .mode-switch{box-sizing:border-box;display:inline-flex;flex:none;height:36px;overflow:hidden;border:1px solid var(--line);border-radius:8px;background:var(--raised);color:var(--muted)}
+.studio-admin .mode-switch button.icon-only{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:36px;min-width:36px;height:34px;min-height:0;padding:7px;border:0;border-radius:0;background:transparent;color:var(--muted);cursor:pointer}
+.studio-admin .mode-switch button.icon-only+button{border-left:1px solid var(--line)}
+.studio-admin .mode-switch button[aria-pressed=true]{background:var(--accent-bg);color:var(--accent)}
+.studio-admin .mode-switch button:not([aria-pressed=true]):hover{background:var(--line)}
+.studio-admin .mode-switch button:focus-visible{outline-offset:-3px}
+.studio-admin .mode-switch .ui-icon{width:18px;height:18px;flex:none;vertical-align:middle;pointer-events:none}
+.studio-admin .mode-switch .ui-button-label{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
+@media(max-width:600px){.studio-admin .mode-switch button.icon-only{width:30px;min-width:30px;padding:6px}}

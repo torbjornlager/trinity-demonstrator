@@ -1,7 +1,9 @@
 # Admin Config in the Studio style
 
 Config shares Studio's existing theme tokens, fonts, appearance preference,
-control styling and focus treatment. The nineteen editable settings are grouped
+control styling and focus treatment. The shared Admin header uses Studio's
+System/Light/Dark icon buttons and circular spider logo, linking to the same
+Trinity home page. The nineteen editable settings are grouped
 into Node and access, Execution limits, Concurrent capacity, Continuation cache,
 Payload sizes and Rate limits, followed by the capability matrix.
 

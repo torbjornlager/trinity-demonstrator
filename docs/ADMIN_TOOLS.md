@@ -40,7 +40,7 @@ The authentication boundary:
 
 Config groups the editable settings into Node and access, Execution limits,
 Concurrent capacity, Continuation cache, Payload sizes, Rate limits, and
-Capability offerings. The appearance selector uses Trinity Studio's shared
+Capability offerings. The System/Light/Dark icon buttons use Trinity Studio's shared
 light and dark themes. Section shortcuts stay beside the settings on desktop
 and wrap above them on smaller screens.
 

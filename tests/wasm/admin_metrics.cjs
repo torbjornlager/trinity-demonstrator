@@ -80,7 +80,7 @@ async function checkHistoryAndTheme(browser, origin) {
     return ['--bg','--panel','--raised','--fg','--muted','--line','--accent'].map(key=>style.getPropertyValue(key).trim());
   };
   for(const theme of ['dark','light']) {
-    await page.selectOption('#adminTheme',theme);
+    await page.locator('#adminTheme [data-theme='+theme+']').click();
     await reference.evaluate(value=>document.body.classList.toggle('light',value==='light'),theme);
     assert.deepEqual(await page.evaluate(tokens),await reference.evaluate(tokens),theme+' Studio palette');
     await page.setViewportSize({width:390,height:844});
@@ -97,11 +97,11 @@ async function checkHistoryAndTheme(browser, origin) {
       await page.locator('#metricsPanel').screenshot({path:path.join(process.env.ADMIN_PREVIEW_DIR,'metrics-'+theme+'.png')});
     }
   }
-  await page.selectOption('#adminTheme','dark');
+  await page.locator('#adminTheme [data-theme=dark]').click();
   await page.reload();await cards.first().waitFor();
-  assert.equal(await page.locator('#adminTheme').inputValue(),'dark');
+  assert.equal(await page.locator('#adminTheme [data-theme=dark]').getAttribute('aria-pressed'),'true');
   assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
-  await page.selectOption('#adminTheme','system');
+  await page.locator('#adminTheme [data-theme=system]').click();
   await page.emulateMedia({colorScheme:'light'});
   await page.waitForFunction(()=>document.documentElement.dataset.theme==='light');
   await page.emulateMedia({colorScheme:'dark'});

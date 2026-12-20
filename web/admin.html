@@ -895,7 +895,7 @@
     <div class="page">
       <header class="hero">
         <div class="admin-brand">
-          <img src="/img/spider-agent.png" alt="">
+          <a class="admin-home" href="https://trinity.elfenbenstornet.se/" aria-label="Trinity home"><img class="brand-mark" src="/img/spider-agent.png" width="42" height="42" alt=""></a>
           <div>
           <div class="eyebrow">Owner Console</div>
           <h1>Trinity <span>Admin</span></h1>
@@ -905,7 +905,7 @@
           </div>
         </div>
         <div class="hero-actions">
-          <label class="admin-theme-label"><span>Appearance</span><select id="adminTheme" aria-label="Appearance"><option value="system">System theme</option><option value="light">Light theme</option><option value="dark">Dark theme</option></select></label>
+          <div id="adminTheme" class="mode-switch" role="group" aria-label="Colour mode"><button type="button" class="ui-button icon-only" data-theme="system" aria-label="System mode" aria-pressed="true" title="Use system colour mode"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v12H3z M12 16v4 M8 20h8"></path></svg><span class="ui-button-label">System mode</span></button><button type="button" class="ui-button icon-only" data-theme="light" aria-label="Light mode" aria-pressed="false" title="Light mode"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 12a4 4 0 1 1-8 0a4 4 0 1 1 8 0 M12 2v2 M12 20v2 M2 12h2 M20 12h2 M5 5l1.5 1.5 M17.5 17.5L19 19 M5 19l1.5-1.5 M17.5 6.5L19 5"></path></svg><span class="ui-button-label">Light mode</span></button><button type="button" class="ui-button icon-only" data-theme="dark" aria-label="Dark mode" aria-pressed="false" title="Dark mode"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"></path></svg><span class="ui-button-label">Dark mode</span></button></div>
           <button id="doctorHeroButton" class="button doctor-hero-button" type="button" title="Go to the Doctor diagnostics">Doctor: —</button>
           <a class="button subtle" href="/demonstrator">Open Demonstrator</a>
           <button id="reloadAllButton" class="button accent" type="button">Reload All</button>
@@ -2272,12 +2272,17 @@
         // session list or replace reclaim controls while they are in use.
         var metrics = TrinityRuntimeMetrics.create();
 
-        var themeSelect = document.getElementById("adminTheme");
+        var themeControls = document.getElementById("adminTheme");
         function applyAdminAppearance() {
-          themeSelect.value = adminPreferences.theme();
+          themeControls.querySelectorAll("button[data-theme]").forEach(function(button) {
+            button.setAttribute("aria-pressed", String(button.dataset.theme === adminPreferences.theme()));
+          });
           WPClient.preferences.apply(document, adminPreferences.resolvedTheme(), adminPreferences.ui());
         }
-        themeSelect.addEventListener("change", function() { adminPreferences.setTheme(themeSelect.value); applyAdminAppearance(); });
+        themeControls.addEventListener("click", function(event) {
+          var button = event.target.closest("button[data-theme]");
+          if (button) { adminPreferences.setTheme(button.dataset.theme); applyAdminAppearance(); }
+        });
         adminPreferences.onSystemChange(applyAdminAppearance);
         window.addEventListener("storage", applyAdminAppearance);
         applyAdminAppearance();

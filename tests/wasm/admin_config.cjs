@@ -17,6 +17,13 @@ const { chromium } = require('playwright');
     await page.locator('#reloadConfigButton').click();
     await page.getByText('Runtime config applied',{exact:true}).waitFor();
     const field=page.locator('#config-timeout'), apply=page.locator('#saveConfigButton');
+    assert.equal(await page.getByRole('link',{name:'Trinity home'}).getAttribute('href'),'https://trinity.elfenbenstornet.se/');
+    const modes=page.getByRole('group',{name:'Colour mode'});
+    assert.equal(await modes.getByRole('button').count(),3);
+    await modes.getByRole('button',{name:'Light mode',exact:true}).focus();
+    await page.keyboard.press('Space');
+    assert.equal(await modes.getByRole('button',{name:'Light mode',exact:true}).getAttribute('aria-pressed'),'true');
+    assert.equal(await page.locator('.brand-mark').evaluate(el=>getComputedStyle(el).borderRadius),'50%');
     const initial=await field.inputValue();
     const limit=page.locator('#config-time-limit'), initialLimit=await limit.inputValue();
     await limit.fill(' infinite '); assert(await apply.isEnabled());
@@ -86,7 +93,7 @@ const { chromium } = require('playwright');
     const fs=require('node:fs');
     if(process.env.ADMIN_PREVIEW_DIR)fs.mkdirSync(process.env.ADMIN_PREVIEW_DIR,{recursive:true});
     for(const theme of ['dark','light']) {
-      await page.locator('#adminTheme').selectOption(theme);
+      await page.locator('#adminTheme [data-theme='+theme+']').click();
       await page.evaluate(()=>window.scrollTo(0,0)); await page.waitForTimeout(150);
       if(process.env.ADMIN_PREVIEW_DIR)await page.screenshot({path:process.env.ADMIN_PREVIEW_DIR+'/config-'+theme+'.png',fullPage:true});
     }
