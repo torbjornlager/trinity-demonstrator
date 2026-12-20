@@ -46,6 +46,14 @@ five services, preserving runtime/startup configuration and the verified
 engine. The [Config release record](ADMIN_CONFIG_RELEASE_2026_12_20.md)
 contains CI, live acceptance and rollback details.
 
+Admin Principals now shares Studio's editor surfaces and controls, with a
+policy/capability reference, schema validation, status feedback and draft
+protection for Save, Reset, Reload and Reload All. It is merged into main and
+deployed on all five services. The rollout preserved active principal
+policies, runtime/startup configuration and the verified engine. The
+[Principals release record](ADMIN_PRINCIPALS_RELEASE_2026_12_20.md) contains
+CI, isolated restoration tests, live acceptance and rollback details.
+
 Private rollout/rollback models remain in `.trinity/engine-release-20261220`.
 Unrelated staged evidence under `tmp/hostup-20261204` remains outside these
 commits. Older runtime and layout handovers describe historical baselines.

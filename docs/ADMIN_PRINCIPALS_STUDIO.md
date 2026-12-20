@@ -60,8 +60,10 @@ screenshots. The review images use synthetic `alice` and `maintainer` policies.
 ## Review
 
 [Local Principals preview](http://127.0.0.1:51101/admin#principals), while the
-`trinity-admin-principals-preview` fixture is running. This feature is on
-`codex/admin-principals-studio`; production services have not been changed.
+`trinity-admin-principals-preview` fixture is running. The approved feature
+is merged into main and deployed on N1–N4 and the admin service.
+[Live Admin Principals](http://127.0.0.1:3054/admin#principals) and the
+[release record](ADMIN_PRINCIPALS_RELEASE_2026_12_20.md) describe the current release.
 
 - [Dark theme](verification/admin-principals-studio/principals-dark.png)
 - [Light theme](verification/admin-principals-studio/principals-light.png)
