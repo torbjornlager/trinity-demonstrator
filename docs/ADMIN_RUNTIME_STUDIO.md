@@ -73,5 +73,7 @@ samples to illustrate the UI, not production measurements.
 
 The working preview is available at
 [local Admin Runtime](http://127.0.0.1:57352/admin#runtime) while its fixture
-container is running. This work is on `codex/admin-runtime-studio` for review;
-the live production services retain the previously verified engine release.
+container is running. The approved changes are merged into main and deployed
+on N1–N4 and the admin service. The [live local Admin Runtime](http://127.0.0.1:3054/admin#runtime)
+and [deployment record](ADMIN_RUNTIME_RELEASE_2026_12_20.md) describe the
+current release; the previously verified patched engine is preserved.

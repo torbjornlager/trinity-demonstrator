@@ -1,0 +1,131 @@
+{
+  "revision": "a241a118d0b63ff2b6fe9a1e129737aa4dd74b7c",
+  "ci": {
+    "url": "https://github.com/torbjornlager/trinity-demonstrator/actions/runs/50655642674",
+    "native": "success",
+    "wasm": "success"
+  },
+  "deployment": [
+    {
+      "node": "admin",
+      "image": "sha256:63f35774e8a37a692633ceb1a7c5f94b16c4a072e04b9b75fe736a3e2eb4c522",
+      "previous_image": "sha256:6edadcfb88488c4c4a0108f9dbb37e76fd24508d52c3c4a98b581aaac1b96913",
+      "patches_verified": true,
+      "health_verified": true,
+      "html_sha256": "2f95e6e29ba175155305b9d2f56416e154999eb9b3097c9cd8656549ca0312f8"
+    },
+    {
+      "node": "n1",
+      "image": "sha256:63f35774e8a37a692633ceb1a7c5f94b16c4a072e04b9b75fe736a3e2eb4c522",
+      "previous_image": "sha256:6edadcfb88488c4c4a0108f9dbb37e76fd24508d52c3c4a98b581aaac1b96913",
+      "patches_verified": true,
+      "health_verified": true,
+      "html_sha256": "2f95e6e29ba175155305b9d2f56416e154999eb9b3097c9cd8656549ca0312f8"
+    },
+    {
+      "node": "n2",
+      "image": "sha256:63f35774e8a37a692633ceb1a7c5f94b16c4a072e04b9b75fe736a3e2eb4c522",
+      "previous_image": "sha256:6edadcfb88488c4c4a0108f9dbb37e76fd24508d52c3c4a98b581aaac1b96913",
+      "patches_verified": true,
+      "health_verified": true,
+      "html_sha256": "2f95e6e29ba175155305b9d2f56416e154999eb9b3097c9cd8656549ca0312f8"
+    },
+    {
+      "node": "n3",
+      "image": "sha256:63f35774e8a37a692633ceb1a7c5f94b16c4a072e04b9b75fe736a3e2eb4c522",
+      "previous_image": "sha256:6edadcfb88488c4c4a0108f9dbb37e76fd24508d52c3c4a98b581aaac1b96913",
+      "patches_verified": true,
+      "health_verified": true,
+      "html_sha256": "2f95e6e29ba175155305b9d2f56416e154999eb9b3097c9cd8656549ca0312f8"
+    },
+    {
+      "node": "n4",
+      "image": "sha256:63f35774e8a37a692633ceb1a7c5f94b16c4a072e04b9b75fe736a3e2eb4c522",
+      "previous_image": "sha256:6edadcfb88488c4c4a0108f9dbb37e76fd24508d52c3c4a98b581aaac1b96913",
+      "patches_verified": true,
+      "health_verified": true,
+      "html_sha256": "2f95e6e29ba175155305b9d2f56416e154999eb9b3097c9cd8656549ca0312f8"
+    }
+  ],
+  "assets": {
+    "web/admin.html": "2f95e6e29ba175155305b9d2f56416e154999eb9b3097c9cd8656549ca0312f8",
+    "web/studio.html": "ed83d75c54f7864569ddecfef23fd81d9daffd9a8dce53261bd90993fb9f5037",
+    "web/vendor/studio/css/studio-theme.css": "5cde1894258a9218638d0f61fcfa37102bc9848a745a6b80100dcfdadd208418",
+    "web/vendor/studio/css/admin-runtime.css": "3fab80913508c6bc8c84d2749ac85f607b9938245b737ea1a66fff6b5556ba0d",
+    "web/vendor/studio/css/wp-studio.css": "cc692db3cea96fca8ddadd3c85fcc67f4b6e4ac26a319b4e7a1de966cb5294a5",
+    "web/vendor/studio/js/admin-runtime.js": "af078ecc13e7c790fb5383f31b95ad60ccee53b1958a80f5d49ac53696e8eec1"
+  },
+  "studio_bundles": {
+    "n1": {
+      "parent_manifest_sha256": "e23bb6ed0324060b885017ab0e30a8caeeb83ccbd3cba8537df4651091e52794",
+      "manifest_sha256": "c4f6f1010f8199d9aea86ae1ad6652a45d819b9632de817e294ecfce48fedc92",
+      "changed": [
+        "studio.html",
+        "vendor/studio/css/wp-studio.css"
+      ],
+      "added": [
+        "vendor/studio/css/studio-theme.css"
+      ]
+    },
+    "n2": {
+      "parent_manifest_sha256": "c5ef5f004f1205c71df89da2f1ff1aa62f08c294f553a9c3694582fc520a4174",
+      "manifest_sha256": "1cc8ac819d78b0aabff7e022f186e43c287677e377d54dba71c3299b93a85270",
+      "changed": [
+        "studio.html",
+        "vendor/studio/css/wp-studio.css"
+      ],
+      "added": [
+        "vendor/studio/css/studio-theme.css"
+      ]
+    },
+    "n3": {
+      "parent_manifest_sha256": "d364745fd8b396b5cd4140c4bf674e99ce6f599802aac6fd14bb2fc7e9997ba2",
+      "manifest_sha256": "9a1859cc052b94fa78007e2e3978b2a8a614d37a4d4c7704c6e560927b561f64",
+      "changed": [
+        "studio.html",
+        "vendor/studio/css/wp-studio.css"
+      ],
+      "added": [
+        "vendor/studio/css/studio-theme.css"
+      ]
+    },
+    "n4": {
+      "parent_manifest_sha256": "ba2307995331f19b565f33ef845350c700207baa9e0723275e821d2f55147a57",
+      "manifest_sha256": "b807025cd79c492ca4afc437375e26c91bf5a679178915330e4040983fb658f4",
+      "changed": [
+        "studio.html",
+        "vendor/studio/css/wp-studio.css"
+      ],
+      "added": [
+        "vendor/studio/css/studio-theme.css"
+      ]
+    }
+  },
+  "engine_libraries": "9dff65367f9fe00cf5a139686b25545007a5fabadff92cf288af4504ed473d62  lib/swipl/lib/aarch64-linux/libswipl.so.11.0.3\n",
+  "checks": {
+    "release_image_admin_browser": "passed",
+    "live_admin_services": [
+      "admin",
+      "n1",
+      "n2",
+      "n3",
+      "n4"
+    ],
+    "public_studio_palette_and_transport": [
+      "n1",
+      "n2",
+      "n3",
+      "n4"
+    ],
+    "statecharts_native_and_wasm": [
+      "n3:08",
+      "n3:09",
+      "n4:08",
+      "n4:09"
+    ],
+    "cross_node_actor_monitoring": "passed",
+    "public_admin_metrics_routes": "unchanged; 404",
+    "caddy_and_n0_containers": "unchanged; Caddy config reload only",
+    "staged_studio_files": 848
+  }
+}

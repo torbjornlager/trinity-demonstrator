@@ -27,11 +27,15 @@ monitor contracts. Appendix E explains identifier quarantine, process
 metrics, the three engine fixes, shared-build provenance and the measured
 retention evidence. The existing statechart timing revision is preserved.
 
-Admin Runtime groups process resources, traffic and sessions, and actor
-tracing, with responsive cards, visible chart scales and time ranges,
-accessible summaries and stale-data status. It is now deployed and verified
-on N1–N4 and the admin service, completing the earlier partial layout release.
-Further admin work can proceed from this baseline.
+Admin Runtime now shares Studio's palette, fonts and appearance preference,
+with responsive metric groups, counter/gauge distinctions, 1/5/15-minute
+views, pointer/keyboard sample inspection, clear history and explicit
+pause/stale/restart states. Sampling preserves focused charts and operator
+actions. The approved UI is merged into main and deployed on N1–N4 and the
+admin service; the four public Studio bundles also consume the shared palette.
+[The Admin Runtime release record](ADMIN_RUNTIME_RELEASE_2026_12_20.md)
+contains CI, live acceptance and rollback details. The patched engine and
+node startup configuration were preserved.
 
 Private rollout/rollback models remain in `.trinity/engine-release-20261220`.
 Unrelated staged evidence under `tmp/hostup-20261204` remains outside these
