@@ -1,0 +1,35 @@
+From b702ff96d75e82cd4a838069e23c0df6bb5aaf96 Mon Sep 17 00:00:00 2001
+From: Jan Wielemaker <jan@swi-prolog.org>
+Date: Sun, 20 Dec 2026 16:13:17 +0100
+Subject: [PATCH] FIXED: #1673 memory leak of generational GC root buffer on
+ thread exit
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+freeStacks() freed LD->gc.remembered.addrs but not LD->gc.gen_roots.addrs,
+leaking one buffer for each terminated thread that ran a minor GC.
+Reported by Torbjörn Lager.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ src/pl-setup.c | 6 ++++++
+ 1 file changed, 6 insertions(+)
+
+diff --git a/src/pl-setup.c b/src/pl-setup.c
+index 08fb256eb1..c5478c83aa 100644
+--- a/src/pl-setup.c
++++ b/src/pl-setup.c
+@@ -1760,6 +1760,12 @@ freeStacks(DECL_LD)
+     LD->gc.remembered.size = 0;
+     LD->gc.remembered.count = 0;
+   }
++  if ( LD->gc.gen_roots.addrs )		/* see gen_roots_to_term_refs() */
++  { free(LD->gc.gen_roots.addrs);
++    LD->gc.gen_roots.addrs = NULL;
++    LD->gc.gen_roots.size = 0;
++    LD->gc.gen_roots.count = 0;
++  }
+ }
+ 
+ 

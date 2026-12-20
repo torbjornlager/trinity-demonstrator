@@ -1,5 +1,5 @@
 name: Set up verified SWI-Prolog release
-description: Build official SWI-Prolog 11.0.3 in the disposable runner directory
+description: Build SWI-Prolog 11.0.3 with the pinned upstream fixes and engine checks
 runs:
   using: composite
   steps:
@@ -7,10 +7,10 @@ runs:
       shell: bash
       run: |
         sudo apt-get update
-        sudo apt-get install -y build-essential pkg-config libutf8proc-dev cmake ninja-build curl \
+        sudo apt-get install -y build-essential patch pkg-config libutf8proc-dev cmake ninja-build curl \
           libgmp-dev libpcre2-dev libssl-dev zlib1g-dev libedit-dev \
           libarchive-dev libyaml-dev uuid-dev
-    - name: Build checksum-pinned official release
+    - name: Build checksum-pinned release and upstream fixes
       shell: bash
       run: |
         set -euo pipefail
@@ -18,3 +18,14 @@ runs:
         sh Deployment/build-swi.sh "$prefix"
         echo "$prefix/bin" >> "$GITHUB_PATH"
         echo "SWIPL=$prefix/bin/swipl" >> "$GITHUB_ENV"
+    - name: Exercise minor GC and thread cleanup
+      shell: bash
+      run: |
+        MALLOC_ARENA_MAX=4 "$RUNNER_TEMP/swi-release/install/bin/swipl" \
+          -q -f none -s tests/engine/gc_roots_cleanup.pl \
+          -g gc_roots_cleanup:run -t halt
+    - name: Preserve engine provenance
+      uses: actions/upload-artifact@v4
+      with:
+        name: swi-engine-${{ github.job }}
+        path: ${{ runner.temp }}/swi-release/install/share/trinity-swi

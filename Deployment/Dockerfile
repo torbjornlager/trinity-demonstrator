@@ -4,9 +4,10 @@
 FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e AS base
 FROM base AS swi-build
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    build-essential pkg-config libutf8proc-dev cmake ninja-build curl ca-certificates libgmp-dev libpcre2-dev \
+    build-essential patch pkg-config libutf8proc-dev cmake ninja-build curl ca-certificates libgmp-dev libpcre2-dev \
     libssl-dev zlib1g-dev libedit-dev libarchive-dev libyaml-dev uuid-dev
 COPY Deployment/build-swi.sh /tmp/build-swi.sh
+COPY Deployment/swi-patches /tmp/swi-patches
 RUN sh /tmp/build-swi.sh /opt/swipl
 
 FROM base AS swi-runtime
