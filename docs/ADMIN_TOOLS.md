@@ -353,6 +353,36 @@ alice:
 
 ---
 
+## Tokens Section
+
+Tokens uses Studio's shared themes and controls for issuance and token metadata.
+Enter a principal, select explicit capabilities, and optionally supply a label
+and positive expiry duration in seconds. Blank expiry means no expiry;
+fractional durations are preserved. No scopes are added implicitly. An empty
+selection issues a token with no capabilities. `admin` implies all capabilities;
+execution still follows the node profile and sandbox.
+
+**Issue token** returns a secret once, initially masked. **Reveal**, **Copy token**,
+and **Dismiss secret** control that transient panel. Leaving Tokens, navigating
+away, losing Admin access or revoking the displayed credential clears it. Leaving
+and returning during issuance also discards the eventual secret. The UI never
+stores credentials in local/session storage and uses no-store token requests.
+Clipboard failure offers manual selection. Issuing another token asks before
+clearing an undiscarded secret.
+
+The metadata list shows public IDs, principal, scopes, label, timestamps and
+Active/Expired/Revoked states. Search and status filters retain the complete list.
+Expiry updates preserve row controls. **Revoke** asks for confirmation and is
+irreversible. Existing token scopes are independent of later principal-policy
+edits; revoke a credential to withdraw it.
+
+**Refresh list** preserves the form. Ordinary failures retain the previous list
+with a stale indication; access denial clears metadata and the displayed secret.
+An uncertain or malformed issue response requires a successful refresh before
+another issuance. Actions and fields are disabled during requests. Token
+persistence depends on the configured token store; an in-memory store resets on
+restart.
+
 ## Typical Workflows
 
 ### Adjust Timeout for a Slow Query

@@ -886,6 +886,7 @@
     <link rel="stylesheet" href="/vendor/studio/css/admin-runtime.css">
     <link rel="stylesheet" href="/vendor/studio/css/admin-config.css">
     <link rel="stylesheet" href="/vendor/studio/css/admin-principals.css">
+    <link rel="stylesheet" href="/vendor/studio/css/admin-tokens.css">
     <script src="/vendor/wp-client/preferences.js"></script>
   </head>
   <body class="studio-admin">
@@ -1234,40 +1235,25 @@
       </section>
 
       <section id="tokens" class="card tab-panel">
-        <div>
-          <h2>Tokens</h2>
-          <p>Bearer API tokens for clients that call this node directly (CLI tools, agents, scripts). A token authenticates as a principal with a capability scope; the secret is shown once at issue time and stored only as a hash.</p>
+        <div class="tokens-heading"><h2>Tokens</h2><p>Issue and manage bearer API credentials for clients that call this node directly.</p></div>
+        <div class="tokens-actionbar"><div><div id="tokensState" class="tokens-state" role="status" aria-live="polite">Loading tokens…</div><div id="tokensStateDetail" class="tokens-detail">Fetching token metadata from this node.</div></div><button id="refreshTokensButton" class="button" type="button">Refresh list</button></div>
+        <div id="tokensFeedback" class="tokens-feedback" role="alert" hidden></div>
+        <div class="tokens-workspace">
+          <section class="tokens-panel tokens-issue" aria-labelledby="tokensIssueTitle"><h3 id="tokensIssueTitle">Issue a token</h3><p class="tokens-hint">Choose a principal and an explicit capability scope. The secret is returned once; the list contains metadata only.</p>
+            <fieldset id="tokenFields" disabled><div class="tokens-fields">
+              <div class="field"><label for="token-principal">Principal</label><input id="token-principal" type="text" placeholder="e.g. ci-bot" autocomplete="off" aria-describedby="token-principal-hint token-principal-error"><p id="token-principal-hint" class="tokens-hint">The identity this token authenticates as.</p><p id="token-principal-error" class="tokens-field-error" hidden></p></div>
+              <div class="field"><label for="token-label">Label <span class="tokens-optional">optional</span></label><input id="token-label" type="text" placeholder="e.g. Nightly build" autocomplete="off"></div>
+              <div class="field"><label for="token-expires">Expires in <span class="tokens-optional">seconds</span></label><input id="token-expires" type="number" min="0" step="any" placeholder="No expiry" aria-describedby="token-expires-hint token-expires-error"><p id="token-expires-hint" class="tokens-hint">Leave blank for no expiry, or enter a positive duration.</p><p id="token-expires-error" class="tokens-field-error" hidden></p></div>
+            </div><fieldset class="tokens-capabilities"><legend>Capabilities</legend><label><input type="checkbox" name="token-capability" value="execute" checked><code>execute</code></label><label><input type="checkbox" name="token-capability" value="public_read"><code>public_read</code></label><label><input type="checkbox" name="token-capability" value="source_load_server_predicates"><code>source_load_server_predicates</code></label><label><input type="checkbox" name="token-capability" value="source_load_uri"><code>source_load_uri</code></label><label><input type="checkbox" name="token-capability" value="admin"><code>admin</code></label></fieldset><p class="tokens-hint">Scopes are explicit: select public_read for read access. admin grants all capabilities. Execution still follows the node profile and sandbox.</p></fieldset>
+            <div class="tokens-issue-footer"><span id="tokenScopeCount" class="tokens-hint">1 capability selected</span><button id="issueTokenButton" class="button accent" type="button" disabled>Issue token</button></div>
+          </section>
+          <section class="tokens-panel tokens-reference"><h3>Using API tokens</h3><p>Send the credential in your client's <code>Authorization: Bearer &lt;token&gt;</code> header.</p><p>Token scopes are carried by the credential. Editing a principal policy does not edit existing tokens; revoke a token to withdraw it.</p><p>Revocation blocks future authentication with this token and cannot be undone. Manage existing sessions in Runtime. Expired and revoked credentials remain in the metadata list.</p><p>Token persistence depends on the node's configured token store. Without one, tokens reset on restart.</p></section>
         </div>
-        <div class="config-grid">
-          <div class="field">
-            <label for="token-principal">Principal</label>
-            <input id="token-principal" type="text" placeholder="e.g. ci-bot" autocomplete="off">
-          </div>
-          <div class="field">
-            <label for="token-capabilities">Capabilities</label>
-            <input id="token-capabilities" type="text" value="execute" placeholder="execute, public_read" autocomplete="off">
-          </div>
-          <div class="field">
-            <label for="token-expires">Expires in (seconds)</label>
-            <input id="token-expires" type="number" min="1" step="1" placeholder="blank = never">
-          </div>
-          <div class="field">
-            <label for="token-label">Label</label>
-            <input id="token-label" type="text" placeholder="optional note" autocomplete="off">
-          </div>
-        </div>
-        <div class="toolbar">
-          <button id="issueTokenButton" class="button accent" type="button">Issue Token</button>
-          <button id="refreshTokensButton" class="button" type="button">Refresh</button>
-        </div>
-        <div class="note">Capabilities: <code>execute</code>, <code>public_read</code>, <code>source_load_server_predicates</code>, <code>source_load_uri</code>, <code>admin</code>. A token with only <code>public_read</code> can read but not run goals.</div>
-
-        <div id="tokenSecretPanel" class="config-toolbar-panel" hidden>
-          <div class="runtime-title">New token — copy it now; it is shown only once</div>
-          <code id="tokenSecretValue" class="token-secret"></code>
-        </div>
-
-        <div id="tokensTableWrap"></div>
+        <section id="tokenSecretPanel" class="tokens-panel tokens-secret-panel" aria-labelledby="tokenSecretTitle" hidden>
+          <div class="tokens-secret-heading"><div><h3 id="tokenSecretTitle">New token — copy it now</h3><p class="tokens-hint">Shown once. Leaving Tokens or dismissing this panel clears it.</p></div><button id="dismissTokenSecret" class="button" type="button">Dismiss secret</button></div>
+          <label for="tokenSecretValue" class="tokens-secret-label">Token secret</label><div class="tokens-secret-controls"><input id="tokenSecretValue" type="password" readonly autocomplete="off" spellcheck="false"><button id="revealTokenSecret" class="button" type="button" aria-pressed="false">Reveal</button><button id="copyTokenSecret" class="button accent" type="button">Copy token</button></div><p id="tokenCopyStatus" class="tokens-hint" role="status" aria-live="polite"></p>
+        </section>
+        <section class="tokens-panel tokens-list" aria-labelledby="tokensListTitle"><div class="tokens-list-heading"><div><h3 id="tokensListTitle">Issued tokens</h3><p id="tokensSummary" class="tokens-hint">Token metadata has not loaded.</p></div><div class="tokens-filters"><label for="tokensSearch">Find token<input id="tokensSearch" type="search" placeholder="Principal, label, scope or ID…" autocomplete="off"></label><label for="tokensFilter">Status<select id="tokensFilter"><option value="all">All tokens</option><option value="active">Active</option><option value="expired">Expired</option><option value="revoked">Revoked</option></select></label></div></div><div id="tokensTableWrap" tabindex="0" aria-label="Token metadata; scroll horizontally for details"></div><p id="tokensListEmpty" class="tokens-empty">Loading token metadata…</p></section>
       </section>
 
       <section id="doctor" class="card tab-panel">
@@ -1292,6 +1278,7 @@
     <script src="/vendor/studio/js/admin-runtime.js"></script>
     <script src="/vendor/studio/js/admin-config.js"></script>
     <script src="/vendor/studio/js/admin-principals.js"></script>
+    <script src="/vendor/studio/js/admin-tokens.js"></script>
     <script>
       (function() {
         var PROFILE_KEYS = ["relation", "isobase", "isotope", "actor"];
@@ -2585,103 +2572,10 @@
           });
         }
 
-        function renderTokens(tokens) {
-          var wrap = document.getElementById("tokensTableWrap");
-          if (!wrap) {
-            return;
-          }
-          if (!tokens || !tokens.length) {
-            wrap.innerHTML = '<div class="note">No tokens issued.</div>';
-            return;
-          }
-          var rows = tokens.map(function(token) {
-            var caps = (token.capabilities || []).join(", ");
-            var expires = token.expires_at && token.expires_at > 0 ? formatEpoch(token.expires_at) : "never";
-            var revoked = token.revoked === true;
-            var action = revoked
-              ? '<span class="note">revoked</span>'
-              : '<button class="button subtle" type="button" data-revoke-token="' + escapeHtmlAttr(token.id) + '">Revoke</button>';
-            return '<tr class="' + (revoked ? "is-revoked" : "") + '">' +
-              '<td><code>' + escapeHtml(token.id) + '</code></td>' +
-              '<td>' + escapeHtml(token.principal_id || "") + '</td>' +
-              '<td>' + escapeHtml(caps) + '</td>' +
-              '<td>' + escapeHtml(token.label || "") + '</td>' +
-              '<td>' + escapeHtml(formatEpoch(token.created_at)) + '</td>' +
-              '<td>' + escapeHtml(expires) + '</td>' +
-              '<td>' + escapeHtml(formatEpoch(token.last_used_at)) + '</td>' +
-              '<td>' + action + '</td>' +
-              '</tr>';
-          }).join("");
-          wrap.innerHTML = '<table class="token-table"><thead><tr>' +
-            '<th>ID</th><th>Principal</th><th>Capabilities</th><th>Label</th>' +
-            '<th>Created</th><th>Expires</th><th>Last used</th><th></th>' +
-            '</tr></thead><tbody>' + rows + '</tbody></table>';
-        }
-
-        function loadTokens() {
-          return requestJson("/admin/tokens").then(function(json) {
-            renderTokens((json && json.tokens) || []);
-          }).catch(function(error) {
-            renderTokens([]);
-            if (error && error.status === 403) {
-              return;
-            }
-            throw error;
-          });
-        }
-
-        function issueToken() {
-          if (busy.tokens) {
-            return;
-          }
-          var principal = document.getElementById("token-principal").value.trim();
-          if (!principal) {
-            setStatus("error", "A token needs a principal.");
-            return;
-          }
-          var capsRaw = document.getElementById("token-capabilities").value.trim();
-          var capabilities = capsRaw
-            ? capsRaw.split(",").map(function(s) { return s.trim(); }).filter(Boolean)
-            : [];
-          var body = { principal: principal, capabilities: capabilities };
-          var expiresRaw = document.getElementById("token-expires").value.trim();
-          if (expiresRaw) {
-            body.expires_in = parseInt(expiresRaw, 10);
-          }
-          var label = document.getElementById("token-label").value.trim();
-          if (label) {
-            body.label = label;
-          }
-          busy.tokens = true;
-          clearStatus();
-          requestJson("/admin/tokens", { method: "POST", jsonBody: body }).then(function(json) {
-            document.getElementById("tokenSecretValue").textContent = json.token || "";
-            document.getElementById("tokenSecretPanel").hidden = false;
-            renderTokens((json && json.tokens) || []);
-            document.getElementById("token-label").value = "";
-            setStatus("success", "Token issued. Copy the secret now — it will not be shown again.");
-          }).catch(function(error) {
-            setStatus("error", error && error.message ? error.message : "Failed to issue token.");
-          }).finally(function() {
-            busy.tokens = false;
-          });
-        }
-
-        function revokeToken(id) {
-          if (busy.tokens) {
-            return;
-          }
-          busy.tokens = true;
-          clearStatus();
-          requestJson("/admin/tokens?id=" + encodeURIComponent(id), { method: "DELETE" }).then(function(json) {
-            renderTokens((json && json.tokens) || []);
-            setStatus("success", "Token revoked.");
-          }).catch(function(error) {
-            setStatus("error", error && error.message ? error.message : "Failed to revoke token.");
-          }).finally(function() {
-            busy.tokens = false;
-          });
-        }
+        var tokensPanel = TrinityAdminTokens.create({
+          request: function(path, options) { return requestJson("/admin/tokens" + path, Object.assign({}, options, {cache:"no-store"})); }
+        });
+        function loadTokens() { return tokensPanel.load(); }
 
         function escapeHtml(value) {
           return String(value)
@@ -2789,19 +2683,6 @@
           setMaintenance(!maintenanceEnabled);
         });
 
-        document.getElementById("issueTokenButton").addEventListener("click", issueToken);
-        document.getElementById("refreshTokensButton").addEventListener("click", function() {
-          loadTokens().catch(function(error) {
-            setStatus("error", error && error.message ? error.message : "Failed to load tokens.");
-          });
-        });
-        document.getElementById("tokensTableWrap").addEventListener("click", function(event) {
-          var button = event.target.closest("[data-revoke-token]");
-          if (button) {
-            revokeToken(button.getAttribute("data-revoke-token"));
-          }
-        });
-
         document.getElementById("refreshDoctorButton").addEventListener("click", function() {
           loadDoctor().catch(function(error) {
             setStatus("error", error && error.message ? error.message : "Failed to run diagnostics.");
@@ -2825,6 +2706,7 @@
             links[j].setAttribute("aria-selected", active ? "true" : "false");
           }
           metrics.show(name === "runtime");
+          tokensPanel.show(name === "tokens");
           if (window.history && window.history.replaceState) {
             window.history.replaceState(null, "", "#" + name);
           }
