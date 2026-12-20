@@ -68,19 +68,22 @@ images and policies. Detach Caddy from the identity network if this rollout adde
 that attachment, and stop the Admin stack. Retain protected session/secret volumes
 for investigation, or invalidate them deliberately before a later retry.
 
-The N7 Eclipse adapter and engine containers are retired. Both old N7 ingress
-imports must serve retirement responses before the preparation tool replaces them.
-The N7 app credentials are staged privately. The gateway/OAuth stack and N3 owner
-canary are activated on both N7 HTTPS ingress paths. Anonymous access and forged
-identity claims are denied, and the authorization redirect uses the N7 app and
-exact callback. Real GitHub login has now been qualified on N3: the owner workspace, Runtime
-charts, Tokens metadata, protected logout and a fresh callback after logout work.
-Wrong-account and wrong-email denials are covered by isolated integration tests.
-Full rollout and Studio navigation publication remain separate release steps.
+The N7 Eclipse runtime is retired. Admin is deployed at
+`https://n7.elfenbenstornet.se`, reusing the existing N7 GitHub app and both
+HTTPS ingress paths. Studio on N1–N4 now opens the matching protected workspace.
+The gateway registry and native startup owner grants cover N1–N4. The separate
+local admin service also serves the released UI. N0, N5 and N6 are unchanged.
+
+Real GitHub login, owner access, Runtime charts, Tokens metadata, protected
+logout and a fresh callback after logout have been qualified. Isolated tests
+cover wrong-account/email denial, CSRF, provider failure, token lifecycle and
+cross-tab logout. See [the release record](ADMIN_INTEGRATION_RELEASE_2026_12_20.md).
 
 `Deployment/admin_owners.pl` supplies the explicit owner options to the generic
-launcher and custom N1–N4 launchers. Only N3 has received the canary startup
-update; its original runtime settings are preserved and its engine is unchanged.
+launcher and custom N1–N4 launchers. Existing runtime settings and policies are
+preserved, with the intended owner grants merged into each node's policy.
+For subsequent releases, capture and adapt the current private Compose model;
+the initial preparation tool deliberately refuses to overwrite active N7 routes.
 
 ## GitHub provider scopes
 

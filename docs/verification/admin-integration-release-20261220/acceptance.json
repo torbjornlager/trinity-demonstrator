@@ -1,0 +1,176 @@
+{
+  "source_revision": "9073d34e9c956b04ac8dc3b20001eb887a56ec53",
+  "ci_url": "https://github.com/torbjornlager/trinity-demonstrator/actions/runs/50688006004",
+  "native_image": "sha256:8574a748cdaee366f49921ff1fd24e2d5f130852652e593b33cdec9dfea1100c",
+  "studio": {
+    "n1": {
+      "parent_manifest_sha256": "c4f6f1010f8199d9aea86ae1ad6652a45d819b9632de817e294ecfce48fedc92",
+      "manifest_sha256": "8f244fa0534fef96694669c9550cbac1ff6747edcd5a614cc2a6602581072f79",
+      "admin_url": "https://n7.elfenbenstornet.se/nodes/n1/admin",
+      "changed_files": [
+        "studio.html",
+        "vendor/trinity-host.js",
+        "vendor/studio/js/node.js",
+        "vendor/studio/js/components/icons.js",
+        "vendor/studio/css/wp-studio.css"
+      ]
+    },
+    "n2": {
+      "parent_manifest_sha256": "1cc8ac819d78b0aabff7e022f186e43c287677e377d54dba71c3299b93a85270",
+      "manifest_sha256": "68ee6d0b93ed2edd9c1aa2b3796237470da96de6ec7d5f5f92b1cda3bf6f72af",
+      "admin_url": "https://n7.elfenbenstornet.se/nodes/n2/admin",
+      "changed_files": [
+        "studio.html",
+        "vendor/trinity-host.js",
+        "vendor/studio/js/node.js",
+        "vendor/studio/js/components/icons.js",
+        "vendor/studio/css/wp-studio.css"
+      ]
+    },
+    "n3": {
+      "parent_manifest_sha256": "9a1859cc052b94fa78007e2e3978b2a8a614d37a4d4c7704c6e560927b561f64",
+      "manifest_sha256": "8323433136b72268a4209fb9f0f9576cb1c0004b54f5ffd53bd7732956a21ccf",
+      "admin_url": "https://n7.elfenbenstornet.se/nodes/n3/admin",
+      "changed_files": [
+        "studio.html",
+        "vendor/trinity-host.js",
+        "vendor/studio/js/node.js",
+        "vendor/studio/js/components/icons.js",
+        "vendor/studio/css/wp-studio.css"
+      ]
+    },
+    "n4": {
+      "parent_manifest_sha256": "b807025cd79c492ca4afc437375e26c91bf5a679178915330e4040983fb658f4",
+      "manifest_sha256": "bd9c319428e7102c4235a610b5483f4fa9085021923996bc6754f8aeecb8d121",
+      "admin_url": "https://n7.elfenbenstornet.se/nodes/n4/admin",
+      "changed_files": [
+        "studio.html",
+        "vendor/trinity-host.js",
+        "vendor/studio/js/node.js",
+        "vendor/studio/js/components/icons.js",
+        "vendor/studio/css/wp-studio.css"
+      ]
+    }
+  },
+  "engine_manifests_before": {
+    "admin": "cfd461279f62b766efb6010c41150e3f7a0e8379cb9a592b3ce275d046f78d9b",
+    "n1": "cfd461279f62b766efb6010c41150e3f7a0e8379cb9a592b3ce275d046f78d9b",
+    "n2": "cfd461279f62b766efb6010c41150e3f7a0e8379cb9a592b3ce275d046f78d9b",
+    "n3": "cfd461279f62b766efb6010c41150e3f7a0e8379cb9a592b3ce275d046f78d9b",
+    "n4": "cfd461279f62b766efb6010c41150e3f7a0e8379cb9a592b3ce275d046f78d9b"
+  },
+  "integration_revision": "40ace7d8286fc4f48742c2d86864d343948cfa4c",
+  "startup_patched_tests_passed": 25,
+  "release_image_browser_suites": [
+    "Tokens",
+    "Principals",
+    "Config",
+    "Runtime"
+  ],
+  "staged_studio_checks_passed": [
+    "n1",
+    "n2",
+    "n3",
+    "n4"
+  ],
+  "book_revision": "f81a098",
+  "live_session_over_twenty_minutes_verified": true,
+  "ci_status": "success",
+  "shared_ci_checks_passed": 38,
+  "gateway_http_checks_passed": 9,
+  "gateway": {
+    "nodes": [
+      "n1",
+      "n2",
+      "n3",
+      "n4"
+    ],
+    "native_owners_enforced": true,
+    "target_identities_match": true,
+    "anonymous_session_denied": true,
+    "health_verified": true,
+    "image": "sha256:63771c8355e76c8385e25dc34ef4e6e880a4fa7500cbd9c1f7be09506e7c37f9"
+  },
+  "public": {
+    "n1": {
+      "studio_release_bytes_match": true,
+      "public_native_admin_closed": true,
+      "gateway_requires_login": true
+    },
+    "n2": {
+      "studio_release_bytes_match": true,
+      "public_native_admin_closed": true,
+      "gateway_requires_login": true
+    },
+    "n3": {
+      "studio_release_bytes_match": true,
+      "public_native_admin_closed": true,
+      "gateway_requires_login": true
+    },
+    "n4": {
+      "studio_release_bytes_match": true,
+      "public_native_admin_closed": true,
+      "gateway_requires_login": true
+    },
+    "other_nodes_healthy": true
+  },
+  "native": [
+    {
+      "node": "admin",
+      "image": "sha256:8574a748cdaee366f49921ff1fd24e2d5f130852652e593b33cdec9dfea1100c",
+      "previous_image": "sha256:e35ad5f20e4b11c84b44e6c8dd1b75b57970a85a8c42e802d796104866f374cf",
+      "patches_verified": true,
+      "health_verified": true,
+      "html_sha256": "18da205e52ccd07ae9d0f1483afac066a24ecd47d71bc26fe699b9c146a26e76"
+    },
+    {
+      "node": "n1",
+      "image": "sha256:8574a748cdaee366f49921ff1fd24e2d5f130852652e593b33cdec9dfea1100c",
+      "previous_image": "sha256:e35ad5f20e4b11c84b44e6c8dd1b75b57970a85a8c42e802d796104866f374cf",
+      "patches_verified": true,
+      "health_verified": true,
+      "html_sha256": "18da205e52ccd07ae9d0f1483afac066a24ecd47d71bc26fe699b9c146a26e76"
+    },
+    {
+      "node": "n2",
+      "image": "sha256:8574a748cdaee366f49921ff1fd24e2d5f130852652e593b33cdec9dfea1100c",
+      "previous_image": "sha256:e35ad5f20e4b11c84b44e6c8dd1b75b57970a85a8c42e802d796104866f374cf",
+      "patches_verified": true,
+      "health_verified": true,
+      "html_sha256": "18da205e52ccd07ae9d0f1483afac066a24ecd47d71bc26fe699b9c146a26e76"
+    },
+    {
+      "node": "n3",
+      "image": "sha256:8574a748cdaee366f49921ff1fd24e2d5f130852652e593b33cdec9dfea1100c",
+      "previous_image": "sha256:cab4a690364b6ff52173306f5084ddddb397e1db3076a64c3181f749632880c3",
+      "patches_verified": true,
+      "health_verified": true,
+      "html_sha256": "18da205e52ccd07ae9d0f1483afac066a24ecd47d71bc26fe699b9c146a26e76"
+    },
+    {
+      "node": "n4",
+      "image": "sha256:8574a748cdaee366f49921ff1fd24e2d5f130852652e593b33cdec9dfea1100c",
+      "previous_image": "sha256:e35ad5f20e4b11c84b44e6c8dd1b75b57970a85a8c42e802d796104866f374cf",
+      "patches_verified": true,
+      "health_verified": true,
+      "html_sha256": "18da205e52ccd07ae9d0f1483afac066a24ecd47d71bc26fe699b9c146a26e76"
+    }
+  ],
+  "authenticated_ui_nodes_verified": [
+    "n1",
+    "n2",
+    "n3",
+    "n4"
+  ],
+  "studio_admin_entry_opened_successfully": true,
+  "live_ui_suites_passed": true,
+  "n7_eclipse_runtime_retired": true,
+  "merged_main_revision": "40ace7d8286fc4f48742c2d86864d343948cfa4c",
+  "engine_manifests_after": {
+    "admin": "cfd461279f62b766efb6010c41150e3f7a0e8379cb9a592b3ce275d046f78d9b",
+    "n1": "cfd461279f62b766efb6010c41150e3f7a0e8379cb9a592b3ce275d046f78d9b",
+    "n2": "cfd461279f62b766efb6010c41150e3f7a0e8379cb9a592b3ce275d046f78d9b",
+    "n3": "cfd461279f62b766efb6010c41150e3f7a0e8379cb9a592b3ce275d046f78d9b",
+    "n4": "cfd461279f62b766efb6010c41150e3f7a0e8379cb9a592b3ce275d046f78d9b"
+  }
+}

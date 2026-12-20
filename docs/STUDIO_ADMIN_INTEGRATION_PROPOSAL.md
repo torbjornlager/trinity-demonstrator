@@ -1,9 +1,10 @@
 # Secure Admin access from Studio — proposal
 
-Status: implemented on the Studio Admin feature branch and qualified with isolated
-fixtures. Production activation and real GitHub qualification are pending dedicated
-provider qualification. The existing N7 app and hostname are now selected. See [implementation and rollout](STUDIO_ADMIN_ACCESS.md).
-The findings below describe the pre-integration deployment.
+Status: released on main, 20 December 2026. The implementation uses the existing
+N7 GitHub app and `n7.elfenbenstornet.se`. See the
+[implementation guide](STUDIO_ADMIN_ACCESS.md) and
+[release record](ADMIN_INTEGRATION_RELEASE_2026_12_20.md).
+The findings and proposed hostname below describe the earlier investigation.
 Tokens UI work is complete separately; see [the Tokens guide](ADMIN_TOKENS_STUDIO.md).
 
 ## Findings in the existing project
