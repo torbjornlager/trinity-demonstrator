@@ -1,0 +1,163 @@
+{
+  "checked_at": "2026-12-21T15:02:22.145693+01:00",
+  "source_revision": "40be846e8aece10530244e5fe9b14e5c7259d97a",
+  "merge_revision": "b46ba327d7f17a85d99e960ae42e0106cd8a5671",
+  "pull_request": "https://github.com/torbjornlager/trinity-demonstrator/pull/22",
+  "ci_runs": [
+    50814422416,
+    50814519871
+  ],
+  "shared_checks_passed": 38,
+  "wasm_passed": true,
+  "gateway_integration_checks_passed": 10,
+  "qualified_native_image": "sha256:e0f2fad306e754b03861d726b04205a3754799e0cbe913b90d3bac840ef317dc",
+  "qualified_gateway_image": "sha256:5987008591231eea9baa039cb5008194efc462400830e65eb8d4239f93f6f92d",
+  "native_services": [
+    {
+      "node": "admin",
+      "image": "sha256:e0f2fad306e754b03861d726b04205a3754799e0cbe913b90d3bac840ef317dc",
+      "previous_image": "sha256:faaa74e1a650746f0a1409d79184d5c36d04e0e0a3aeb1c0c72901fa8e2f364c",
+      "patches_verified": true,
+      "health_verified": true,
+      "html_sha256": "cc6b51c2fa1ca34cd164ba4dfdf89547d3e23575253610f7c8cd4b453b6b5dfe"
+    },
+    {
+      "node": "n1",
+      "image": "sha256:e0f2fad306e754b03861d726b04205a3754799e0cbe913b90d3bac840ef317dc",
+      "previous_image": "sha256:faaa74e1a650746f0a1409d79184d5c36d04e0e0a3aeb1c0c72901fa8e2f364c",
+      "patches_verified": true,
+      "health_verified": true,
+      "html_sha256": "cc6b51c2fa1ca34cd164ba4dfdf89547d3e23575253610f7c8cd4b453b6b5dfe"
+    },
+    {
+      "node": "n2",
+      "image": "sha256:e0f2fad306e754b03861d726b04205a3754799e0cbe913b90d3bac840ef317dc",
+      "previous_image": "sha256:faaa74e1a650746f0a1409d79184d5c36d04e0e0a3aeb1c0c72901fa8e2f364c",
+      "patches_verified": true,
+      "health_verified": true,
+      "html_sha256": "cc6b51c2fa1ca34cd164ba4dfdf89547d3e23575253610f7c8cd4b453b6b5dfe"
+    },
+    {
+      "node": "n3",
+      "image": "sha256:e0f2fad306e754b03861d726b04205a3754799e0cbe913b90d3bac840ef317dc",
+      "previous_image": "sha256:faaa74e1a650746f0a1409d79184d5c36d04e0e0a3aeb1c0c72901fa8e2f364c",
+      "patches_verified": true,
+      "health_verified": true,
+      "html_sha256": "cc6b51c2fa1ca34cd164ba4dfdf89547d3e23575253610f7c8cd4b453b6b5dfe"
+    },
+    {
+      "node": "n4",
+      "image": "sha256:e0f2fad306e754b03861d726b04205a3754799e0cbe913b90d3bac840ef317dc",
+      "previous_image": "sha256:faaa74e1a650746f0a1409d79184d5c36d04e0e0a3aeb1c0c72901fa8e2f364c",
+      "patches_verified": true,
+      "health_verified": true,
+      "html_sha256": "cc6b51c2fa1ca34cd164ba4dfdf89547d3e23575253610f7c8cd4b453b6b5dfe"
+    }
+  ],
+  "gateway": {
+    "image": "sha256:5987008591231eea9baa039cb5008194efc462400830e65eb8d4239f93f6f92d",
+    "previous_image": "sha256:87248fea4de64457ab4504335a9a89c9b9fef29e2a6aaf4fc08a8075d97f99f2",
+    "environment_unchanged": true,
+    "mounts_unchanged": true,
+    "anonymous_session_denied": true,
+    "health_verified": true,
+    "served_assets_match": true
+  },
+  "implementation_boundary": {
+    "unchanged_gateway_sources": [
+      "Deployment/admin_gateway/middleware.py",
+      "Deployment/admin_gateway/settings.py",
+      "Deployment/admin_gateway/urls.py",
+      "web/vendor/wp-client/preferences.js"
+    ],
+    "other_gateway_functions_unchanged": true,
+    "login_adapter_change_is_only_studio_link_selector": true,
+    "installed_patched_engine_library_verified": true
+  },
+  "live_browser": {
+    "native": [
+      "admin",
+      "n1",
+      "n2",
+      "n3",
+      "n4"
+    ],
+    "studio": [
+      "n1",
+      "n2",
+      "n3",
+      "n4"
+    ],
+    "recovery": [
+      "n1",
+      "n2",
+      "n3",
+      "n4"
+    ]
+  },
+  "public": {
+    "n1": {
+      "release_bytes_match": true,
+      "public_native_admin_closed": true,
+      "gateway_requires_login": true,
+      "profile_and_capabilities_preserved": true,
+      "manifest_sha256": "ee808bbae34fac361fa02ddf5283768cd315de12ba4d1135c81e0b2825e3d2d0"
+    },
+    "n2": {
+      "release_bytes_match": true,
+      "public_native_admin_closed": true,
+      "gateway_requires_login": true,
+      "profile_and_capabilities_preserved": true,
+      "manifest_sha256": "220b12a3272f86c658cf5a12debcc8652837adcda10b0f967e021af91baa7741"
+    },
+    "n3": {
+      "release_bytes_match": true,
+      "public_native_admin_closed": true,
+      "gateway_requires_login": true,
+      "profile_and_capabilities_preserved": true,
+      "manifest_sha256": "788f7e4d91b3a3ed4da23cf78cf37a342c006c2235b7cb09be98fadbfda0889f"
+    },
+    "n4": {
+      "release_bytes_match": true,
+      "public_native_admin_closed": true,
+      "gateway_requires_login": true,
+      "profile_and_capabilities_preserved": true,
+      "manifest_sha256": "2c62a5c4d000a98ebc7efd0d6e13d9819e664daa95df0d3a5bbdfd6b9632ab03"
+    },
+    "alternate_tls_listener": {
+      "internal_only": true,
+      "health_verified": true,
+      "anonymous_session_denied": true,
+      "certificate_verified": true
+    },
+    "unrelated_containers_preserved": [
+      "/trinity-admin-access-admin_oauth-1",
+      "/trinity-admin-access-admin_redis-1",
+      "/web-prolog-hub-n0-1",
+      "/trinity-n6-host-wp_n6-1",
+      "/deployment-wp_n5-1",
+      "/deployment-n5_admission-1",
+      "/trinity-n6-host-n6_admission-1",
+      "/deployment-caddy-1",
+      "/trinity-n6-host-n6_assets-1",
+      "/trinity-n6-local-wp_n6-1",
+      "/trinity-n6-local-n6_hub-1",
+      "/trinity-n6-local-n6_assets-1"
+    ],
+    "n7_ingress_health_and_anonymous_denial": true
+  },
+  "asset_sha256": {
+    "web/admin.html": "cc6b51c2fa1ca34cd164ba4dfdf89547d3e23575253610f7c8cd4b453b6b5dfe",
+    "web/admin-access-ended.html": "eb785467af9b3de3756abd3a36d0a6292dd3189290b1b4ccb609ea3aefdb904e",
+    "web/vendor/studio/css/admin-shell.css": "2dabd15e5616c4870b2917a161773890a682415df5b388561773ee34a94bd3aa",
+    "web/vendor/studio/css/admin-runtime.css": "d5462324dc34c33a97af4217b87ebec89a0f6ff0a0dc60447459d2aa4cbaf9e5",
+    "web/vendor/studio/css/admin-access-ended.css": "8f0cd84088acd47199e7c76b138078333029a35742aaab267029ef4419a07125",
+    "web/vendor/studio/js/admin-tokens.js": "bc164eed7a8569136fddfbbf94486529ebcb29f5215a1d89c40110f74660eb42",
+    "web/vendor/studio/js/admin-access.js": "cd43c4c8910b2f73c950382c6bf3f0f46761965aa8f9dbf35cad075d2038715e",
+    "Deployment/admin_gateway/views.py": "c67df000607f54a8215aac3bbf3f4fa9a4a271d2cd6dde4d6eb4e2d73225d488"
+  },
+  "runtime_configuration_and_principal_policies_preserved": true,
+  "engine_changed": false,
+  "oauth_provider_and_session_volumes_unchanged": true,
+  "studio_and_caddy_unchanged": true
+}

@@ -100,5 +100,6 @@ is included after Doctor in `tools/test-admin-access.py` when
 `ADMIN_RUN_BROWSER=1`. Runtime writes in this suite are synthetic; real write,
 authorization and logout regressions run only in isolated fixtures.
 
-Production remains on the approved Doctor release. Preview review precedes the
-remaining release checks, merge and deployment.
+The approved finishing pass is now merged and deployed; see the
+[release record](ADMIN_FINISHING_RELEASE_2026_12_21.md). The preview verification
+above used isolated fixtures and did not itself change production.
