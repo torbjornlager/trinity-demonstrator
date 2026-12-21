@@ -786,31 +786,6 @@
       .status.info    { background: var(--tblr-info-lt, #e7f3fb); color: var(--tblr-info, #4299e1); border: 1px solid var(--tblr-info, #4299e1); }
       .token-table th { background: var(--tblr-bg-surface-secondary, #f7f8fa); }
 
-      /* Doctor: green / amber / red */
-      .doctor-table { width: 100%; border-collapse: collapse; font-size: 13px; }
-      .doctor-table th, .doctor-table td {
-        border: 1px solid var(--tblr-border-color, #e6e7e9);
-        padding: 8px 10px; text-align: left; vertical-align: top;
-      }
-      .doctor-table th {
-        background: var(--tblr-bg-surface-secondary, #f7f8fa);
-        font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em;
-        color: var(--tblr-secondary, #667382);
-      }
-      .doctor-status {
-        display: inline-block; min-width: 54px; text-align: center;
-        padding: 2px 8px; border-radius: 999px;
-        font-size: 11px; font-weight: 700; text-transform: uppercase;
-      }
-      .doctor-ok   { background: var(--tblr-success-lt, #e9f7ef); color: var(--tblr-success, #2fb344); }
-      .doctor-warn { background: var(--tblr-warning-lt, #fff5e6); color: var(--tblr-warning, #f59f00); }
-      .doctor-fail { background: var(--tblr-danger-lt, #fde8e8); color: var(--tblr-danger, #d63939); }
-      /* The always-visible Doctor status button in the hero. */
-      .doctor-hero-button { font-weight: 600; }
-      .doctor-hero-button.doctor-ok   { background: var(--tblr-success-lt, #e9f7ef); color: var(--tblr-success, #2fb344); border-color: var(--tblr-success, #2fb344); }
-      .doctor-hero-button.doctor-warn { background: var(--tblr-warning-lt, #fff5e6); color: var(--tblr-warning, #f59f00); border-color: var(--tblr-warning, #f59f00); }
-      .doctor-hero-button.doctor-fail { background: var(--tblr-danger-lt, #fde8e8); color: var(--tblr-danger, #d63939); border-color: var(--tblr-danger, #d63939); }
-
       /* Runtime: each panel is a bordered card; buckets read as nested items */
       .runtime-panel {
         background: var(--tblr-bg-surface, #fff);
@@ -847,6 +822,7 @@
     <link rel="stylesheet" href="/vendor/studio/css/admin-principals.css">
     <link rel="stylesheet" href="/vendor/studio/css/admin-tokens.css">
     <link rel="stylesheet" href="/vendor/studio/css/admin-overview.css">
+    <link rel="stylesheet" href="/vendor/studio/css/admin-doctor.css">
     <script src="/vendor/wp-client/preferences.js"></script>
     <script src="/vendor/studio/js/admin-access.js"></script>
   </head>
@@ -1195,20 +1171,17 @@
         <section class="tokens-panel tokens-list" aria-labelledby="tokensListTitle"><div class="tokens-list-heading"><div><h3 id="tokensListTitle">Issued tokens</h3><p id="tokensSummary" class="tokens-hint">Token metadata has not loaded.</p></div><div class="tokens-filters"><label for="tokensSearch">Find token<input id="tokensSearch" type="search" placeholder="Principal, label, scope or ID…" autocomplete="off"></label><label for="tokensFilter">Status<select id="tokensFilter"><option value="all">All tokens</option><option value="active">Active</option><option value="expired">Expired</option><option value="revoked">Revoked</option></select></label></div></div><div id="tokensTableWrap" tabindex="0" aria-label="Token metadata; scroll horizontally for details"></div><p id="tokensListEmpty" class="tokens-empty">Loading token metadata…</p></section>
       </section>
 
-      <section id="doctor" class="card tab-panel">
-        <div class="runtime-title-row">
-          <h2>Doctor</h2>
-          <button class="config-help-button" type="button" data-help-id="doctor" aria-label="Help for Doctor">?</button>
-        </div>
-        <div class="config-toolbar-panel">
-          <div class="config-toolbar">
-            <div class="note">The overall status is always shown in the header above.</div>
-            <div class="toolbar">
-              <button id="refreshDoctorButton" class="button" type="button">Run checks</button>
-            </div>
-          </div>
-        </div>
-        <div id="doctorChecks"></div>
+      <section id="doctor" class="card tab-panel" aria-labelledby="doctorTitle">
+        <div class="doctor-heading"><div><div class="doctor-title-row"><h2 id="doctorTitle">Doctor</h2><button class="config-help-button" type="button" data-help-id="doctor" aria-label="Help for Doctor">?</button></div><p>Read-only diagnostics for this node’s current settings and request context.</p></div><button id="refreshDoctorButton" class="button" type="button" disabled>Run checks</button></div>
+        <section class="doctor-summary" aria-labelledby="doctorSummaryTitle">
+          <div class="doctor-summary-heading"><div><h3 id="doctorSummaryTitle">Diagnostic report</h3><div id="doctorState" class="doctor-state" role="status" aria-live="polite">Checking…</div></div><span class="doctor-tag">Read-only</span></div>
+          <p id="doctorStateDetail" class="doctor-detail">Waiting for this node’s report.</p>
+          <dl id="doctorCounts" class="doctor-counts" hidden><div><dt>Passed</dt><dd id="doctorOkCount">0</dd></div><div><dt>Warnings</dt><dd id="doctorWarnCount">0</dd></div><div><dt>Failures</dt><dd id="doctorFailCount">0</dd></div></dl>
+        </section>
+        <p id="doctorFeedback" class="doctor-feedback" role="alert" hidden></p>
+        <div class="doctor-results-heading"><h3>Checks</h3><span id="doctorResultsLabel" class="doctor-detail">Waiting for results</span></div>
+        <ul id="doctorChecks" class="doctor-checks" aria-label="Diagnostic checks" hidden></ul>
+        <p id="doctorEmpty" class="doctor-empty">Loading diagnostics…</p>
       </section>
     </div>
 
@@ -1219,6 +1192,7 @@
     <script src="/vendor/studio/js/admin-principals.js"></script>
     <script src="/vendor/studio/js/admin-tokens.js"></script>
     <script src="/vendor/studio/js/admin-overview.js"></script>
+    <script src="/vendor/studio/js/admin-doctor.js"></script>
     <script>
       (function() {
         var PROFILE_KEYS = ["relation", "isobase", "isotope", "actor"];
@@ -2239,9 +2213,9 @@
           }
           busy.loading = true;
           clearStatus();
-          return Promise.all([loadConfig().then(loadPrincipals).then(loadRuntime), overview.load()])
-            .then(function() {
-              setStatus("success", "Admin data loaded.");
+          return Promise.all([loadConfig().then(loadPrincipals).then(loadRuntime), overview.load(), doctor.load()])
+            .then(function(results) {
+              setStatus(results[2] === false ? "warn" : "success", results[2] === false ? "Admin data loaded; Doctor results are unavailable." : "Admin data loaded.");
             })
             .catch(function(error) {
               runtimeState = emptyRuntime();
@@ -2318,52 +2292,8 @@
           }
         }
 
-        function doctorStatusClass(status) {
-          if (status === "ok") { return "doctor-ok"; }
-          if (status === "fail") { return "doctor-fail"; }
-          return "doctor-warn";
-        }
-
-        function renderDoctor(report) {
-          var overall = (report && report.status) || "unknown";
-          var heroButton = document.getElementById("doctorHeroButton");
-          if (heroButton) {
-            var label = overall === "unknown"
-              ? "—"
-              : overall.charAt(0).toUpperCase() + overall.slice(1);
-            heroButton.textContent = "Doctor: " + label;
-            heroButton.className = "button doctor-hero-button " + doctorStatusClass(overall);
-          }
-          var checks = (report && report.checks) || [];
-          var wrap = document.getElementById("doctorChecks");
-          if (!checks.length) {
-            wrap.innerHTML = '<div class="note">No checks reported.</div>';
-            return;
-          }
-          var rows = checks.map(function(check) {
-            return '<tr><td><code>' + escapeHtml(check.id) + '</code></td>' +
-              '<td><span class="doctor-status ' + doctorStatusClass(check.status) + '">' +
-              escapeHtml(check.status) + '</span></td>' +
-              '<td>' + escapeHtml(check.message) + '</td></tr>';
-          }).join("");
-          wrap.innerHTML = '<table class="doctor-table"><thead><tr>' +
-            '<th>Check</th><th>Status</th><th>Detail</th></tr></thead><tbody>' +
-            rows + '</tbody></table>';
-        }
-
-        function loadDoctor() {
-          return requestJson("/admin/doctor").then(function(json) {
-            renderDoctor(json);
-          }).catch(function(error) {
-            renderDoctor({ status: "unknown", checks: [] });
-            if (error && error.status === 403) {
-              return;
-            }
-            throw error;
-          });
-        }
-
         var overview = TrinityAdminOverview.create({request: requestJson});
+        var doctor = TrinityAdminDoctor.create({request: requestJson});
 
         var tokensPanel = TrinityAdminTokens.create({
           request: function(path, options) { return requestJson("/admin/tokens" + path, Object.assign({}, options, {cache:"no-store"})); }
@@ -2472,12 +2402,6 @@
           });
         });
 
-        document.getElementById("refreshDoctorButton").addEventListener("click", function() {
-          loadDoctor().catch(function(error) {
-            setStatus("error", error && error.message ? error.message : "Failed to run diagnostics.");
-          });
-        });
-
         var TAB_NAMES = ["overview", "config", "principals", "runtime", "tokens", "doctor"];
 
         function showTab(name) {
@@ -2532,7 +2456,6 @@
         updateConfigToolbar();
         loadAll();
         loadTokens().catch(function() {});
-        loadDoctor().catch(function() {});
       })();
     </script>
   </body>

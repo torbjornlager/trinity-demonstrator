@@ -29,6 +29,25 @@ protocol, SWI-Prolog and revision values.
 
 ---
 
+## Doctor tab
+
+Doctor presents the node's read-only diagnostic report with an overall status,
+counts of passed checks, warnings and failures, and individual check cards.
+Checks needing attention appear first. The server's messages and identifiers
+are retained; the UI gives the built-in checks readable names. The report
+reflects the settings and request context at the displayed check time.
+
+**Run checks** refreshes Doctor without replacing unsaved Config or Principals
+edits. Requests are deduplicated and the button is disabled while running.
+The header's Doctor button opens this tab and shows the latest report status.
+While checking or after a failed refresh, the header uses a neutral state.
+Previous results may remain visible, clearly labelled with their prior time.
+Access denial clears them. An empty report is **No checks reported**, never
+an all-passed result. Failures to load or validate a report can be retried.
+No setting is changed automatically.
+
+---
+
 ## Configuration Status Bar
 
 At the top of the Admin panel, you'll see the current node's identity and operational mode:

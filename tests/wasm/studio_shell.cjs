@@ -45,7 +45,7 @@ for (const entry of provenance.scripts) {
   assert.ok(html.includes('src="/vendor/studio/js/' + path.basename(entry.file) + '"'), entry.file + ' is loaded');
 }
 const cssFiles = fs.readdirSync(cssDir).filter(name => name.endsWith('.css')).sort();
-assert.deepEqual(cssFiles, [...listed, 'wp-studio.css', 'studio-theme.css', 'admin-runtime.css', 'admin-config.css', 'admin-principals.css', 'admin-tokens.css', 'admin-overview.css'].sort(), 'only provenance copies and owned Studio/Admin styles');
+assert.deepEqual(cssFiles, [...listed, 'wp-studio.css', 'studio-theme.css', 'admin-runtime.css', 'admin-config.css', 'admin-principals.css', 'admin-tokens.css', 'admin-overview.css', 'admin-doctor.css'].sort(), 'only provenance copies and owned Studio/Admin styles');
 assert.ok(html.includes('href="/vendor/studio/css/studio-theme.css"'), 'Studio loads the shared palette');
 assert.ok(fs.readFileSync(path.join(root,'web/admin.html'),'utf8').includes('href="/vendor/studio/css/studio-theme.css"'), 'Admin loads the same palette');
 assert.ok(html.indexOf('wp-studio.css') > Math.max(...listed.map(name => html.indexOf(name))),
