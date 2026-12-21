@@ -1,0 +1,31 @@
+/* Overview uses the shared Studio palette, typography and card surfaces. */
+.studio-admin #overview{padding:0;border:0;background:transparent;gap:14px}
+.overview-heading{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.overview-heading p,.overview-description{font-size:12px;line-height:1.6;color:var(--muted)}
+.overview-heading .button{flex:none}.overview-status{min-height:18px;font-size:11px;color:var(--muted)}
+.overview-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+.overview-card{padding:18px;min-width:0;border:1px solid var(--line);border-radius:9px;background:var(--panel);display:grid;gap:14px}
+.overview-wide{grid-column:1/-1}.overview-card-heading,.overview-subheading{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#overview h3,#overview h4{margin:0;color:var(--fg);font-size:13px;font-weight:650;line-height:1.5;letter-spacing:0;text-transform:none}
+#overview h4{font-size:12px}.overview-tag{padding:2px 7px;border:1px solid var(--line);border-radius:5px;background:var(--raised);font-size:10px;color:var(--muted)}
+#overview .config-help-button{margin:0;flex:none;width:18px;height:18px;background:var(--help-bg,var(--raised));border-color:var(--help-line,var(--line));color:var(--help-ink,var(--muted))}
+#overview .config-help-button:hover{background:var(--help-hover,var(--line));color:var(--help-ink,var(--fg))}
+.overview-subheading{padding-top:16px;border-top:1px solid var(--line)}
+#overview dl{margin:0}#overview dt{font-size:11px;font-weight:500;line-height:1.5;color:var(--muted)}#overview dd{margin:0;overflow-wrap:anywhere;min-width:0}
+.overview-values{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.overview-values>div{padding:12px 14px;border:1px solid var(--line);border-radius:7px;background:var(--raised);min-width:0}
+.overview-values dt{display:flex;align-items:center;gap:6px;margin-bottom:8px}
+.overview-values dd{font:600 19px/1.5 var(--font-mono)}.overview-value-detail{display:block;color:var(--muted);font:400 10px/1.6 var(--font-ui)}
+.overview-log-values{grid-template-columns:repeat(2,minmax(0,1fr))}
+.overview-posture{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px}
+.overview-posture>div{padding:12px 0;border-bottom:1px solid var(--line);min-width:0;display:grid;gap:6px;align-content:start}
+.overview-posture dd{font-size:12px;line-height:1.7}.overview-chip{display:inline-block;max-width:100%;margin:0 4px 3px 0;padding:2px 7px;border:1px solid var(--line);border-radius:5px;background:var(--raised);font:11px/1.6 var(--font-mono);overflow-wrap:anywhere}
+.overview-posture .overview-notice{color:var(--blue)}
+.overview-state{justify-self:start;padding:5px 9px;border:1px solid var(--line);border-radius:6px;background:var(--raised);font-size:12px;font-weight:600}
+.overview-state.is-serving{background:var(--accent-bg);color:var(--accent);border-color:color-mix(in srgb,var(--accent) 35%,var(--line))}
+.overview-state.is-maintenance{color:var(--tblr-warning);border-color:color-mix(in srgb,var(--tblr-warning) 45%,var(--line))}
+#maintenanceToggleButton{justify-self:start}#overview .overview-feedback{padding:9px 12px;border:1px solid color-mix(in srgb,var(--error) 35%,var(--line));border-radius:6px;background:color-mix(in srgb,var(--error) 7%,var(--panel));color:var(--error);font-size:12px;overflow-wrap:anywhere}
+.overview-build{display:grid;gap:10px}.overview-build>div{display:grid;grid-template-columns:110px minmax(0,1fr);gap:10px;align-items:baseline}.overview-build dd{font:12px/1.5 var(--font-mono)}
+#overview [hidden]{display:none!important}
+@media(max-width:700px){.overview-grid{grid-template-columns:minmax(0,1fr)}.overview-wide{grid-column:auto}.overview-values{grid-template-columns:minmax(0,1fr)}.overview-log-values{grid-template-columns:repeat(2,minmax(0,1fr))}.overview-posture{grid-template-columns:minmax(0,1fr)}.overview-card{padding:15px}.overview-heading{align-items:flex-start}.overview-heading .button{font-size:11px;padding:6px 8px}}
+@media(max-width:380px){.overview-heading{flex-wrap:wrap}.overview-log-values{grid-template-columns:minmax(0,1fr)}.overview-build>div{grid-template-columns:90px minmax(0,1fr)}}

@@ -1,0 +1,53 @@
+{
+  "checked_at": "2026-12-21T10:55:23.241206+01:00",
+  "branch": "codex/admin-overview-studio",
+  "base_commit": "b8ba61992725921b32432c4795f41cb716eea50f",
+  "base_engine_image": "sha256:8574a748cdaee366f49921ff1fd24e2d5f130852652e593b33cdec9dfea1100c",
+  "preview_image": "sha256:6656b3d5a669431b8450c1c53554d3490f318365d86d0e2b37021ff7406e5f0c",
+  "preview_origin": "http://127.0.0.1:60918",
+  "served_assets_match_source": {
+    "web/admin.html": "7d6619a0ce3087e4e0f9fcd84d7c989a289c501c25491d878f4e70f32b66f7b6",
+    "web/vendor/studio/css/admin-overview.css": "8212f0f12d23832b7422d99c341c1f7b2d77b726d0264d2e368eb46ab25355e2",
+    "web/vendor/studio/css/admin-runtime.css": "1767fce5c046cf20b8de8573d3ed3346aad692ed868b0f30f1a8f8e741aac6c6",
+    "web/vendor/studio/css/admin-config.css": "0f97c10aa8bab3ad6de6d550654222b13240851ddab77faa2b48762cb51eb0a2",
+    "web/vendor/studio/css/wp-studio.css": "40e777520169703dcc2afc72b1fafbe67141b82251bba4058b7442c157c71b25",
+    "web/vendor/studio/js/admin-overview.js": "b817330ba0572b70b8f5e701a3a4330c95ac29aca2cfe6ae45af151832bc0096",
+    "web/vendor/studio/js/admin-access.js": "4b697f103bbb6f308ce92c103e81e10715740fe6c1174e06a2aa9055e2a3d586",
+    "web/vendor/studio/js/components/header.js": "d892c74ce66fba1ae59b770f7d7ebc0a3d48abf4bdd5b657cdd6549ee68de2ce",
+    "web/vendor/studio/js/components/local-network.js": "610534c325570cd3a4fc18333dbb6817e8bf725beff3e99cab842786a912fc74"
+  },
+  "checks_passed": [
+    "Overview direct-native browser suite",
+    "Overview authenticated gateway browser suite",
+    "Nine gateway integration tests",
+    "Existing gateway browser suite",
+    "Config browser regression",
+    "Principals browser regression",
+    "Tokens browser regression",
+    "Runtime metrics/charts browser regression",
+    "Studio shell and provenance",
+    "Studio proxy serving checks",
+    "Studio Admin entry/header browser check across modes and widths",
+    "Authenticated Admin header layout and dark help-ink checks"
+  ],
+  "production_changed": false,
+  "header_review": {
+    "studio_modes": [
+      "Web Prolog",
+      "Statechart",
+      "Discovery Hub"
+    ],
+    "viewport_widths": [
+      320,
+      360,
+      390,
+      768,
+      1024,
+      1440
+    ],
+    "admin_account_controls": "compact; appearance at the right edge",
+    "help_glyph_dark_ink": "rgb(17, 24, 32)",
+    "studio_admin_entry": "wider padding, 4px icon-label gap, no underline",
+    "network_hub_page_link": "removed"
+  }
+}
