@@ -1,0 +1,35 @@
+{
+  "checked_at": "2026-12-21T12:43:29.290018+01:00",
+  "branch": "codex/admin-doctor-studio",
+  "base_commit": "23a03395ee1fd6090c7fd8b211d465004042f447",
+  "base_engine_image": "sha256:cd0bdfa67e00c2088e46fb8320861d338b8fe325173439f7bf29798d99da34ee",
+  "preview_image": "sha256:3e4a2e38990e49a03d72c60e1bedf1bc60e3753ba0dec8c26bde78517cf5b015",
+  "preview_origin": "http://127.0.0.1:56230",
+  "served_assets_match_source": {
+    "web/admin.html": "5f16218b9653cd046e142ee9cedd5a7ddb43d5d6fe6d4a554fbb96cb76c4e225",
+    "web/vendor/studio/css/admin-doctor.css": "383e6445d354f85693d813a16c3fdb3879dcf44b3731fa6ecc5bdc0a6c912986",
+    "web/vendor/studio/js/admin-doctor.js": "312bec9389da5f0aae31904ba791769433b5bf06621ee5cbbbbec580bb508ae2"
+  },
+  "native_doctor_browser_suite": "passed",
+  "authenticated_doctor_browser_suite": "passed",
+  "gateway_integration_checks_passed": 9,
+  "other_browser_suites_passed": [
+    "gateway access",
+    "Overview",
+    "Config",
+    "Principals",
+    "Tokens",
+    "Runtime metrics/charts"
+  ],
+  "shared_checks_passed": [
+    "Studio shell/provenance",
+    "Studio proxy serving"
+  ],
+  "viewport_widths": [
+    1440,
+    390,
+    320
+  ],
+  "doctor_api_unchanged": true,
+  "production_changed": false
+}
