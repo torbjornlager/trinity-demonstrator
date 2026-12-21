@@ -94,16 +94,16 @@
   <div id="studio-modes"></div>\
   <div class="top-actions">\
     <slot name="node"></slot>\
-    <div class="mode-switch" role="group" aria-label="Colour mode">\
-      <button v-for="mode in modes" :key="mode.theme" type="button" class="ui-button icon-only" :data-theme="mode.theme"\
-        :aria-label="mode.label" :aria-pressed="String(theme === mode.theme)" :title="mode.title"\
-        @click="$emit(\'set-theme\', mode.theme)"><wp-icon :name="mode.icon"></wp-icon><span class="ui-button-label">{{ mode.label }}</span></button>\
-    </div>\
     <button type="button" id="studio-help" class="ui-button" aria-label="Help" aria-haspopup="dialog" aria-keyshortcuts="?"\
       title="Help and guided tours · shortcuts (?)" @click="openHelp(false)"><wp-icon name="help"></wp-icon><span class="ui-button-label">Help</span></button>\
     <button type="button" id="toggle-drawer" class="ui-button icon-only" :aria-pressed="String(drawerOpen)"\
       aria-controls="side-panel" aria-label="Side panel" title="Show or hide the side panel" @click="$emit(\'toggle-drawer\')">\
       <wp-icon name="panel-right"></wp-icon><span class="ui-button-label">Side panel</span></button>\
+    <div class="mode-switch" role="group" aria-label="Colour mode">\
+      <button v-for="mode in modes" :key="mode.theme" type="button" class="ui-button icon-only" :data-theme="mode.theme"\
+        :aria-label="mode.label" :aria-pressed="String(theme === mode.theme)" :title="mode.title"\
+        @click="$emit(\'set-theme\', mode.theme)"><wp-icon :name="mode.icon"></wp-icon><span class="ui-button-label">{{ mode.label }}</span></button>\
+    </div>\
   </div>\
 </header>' + `
 <dialog id="help-dialog" :class="{reading: guide}" aria-labelledby="help-title" ref="help">

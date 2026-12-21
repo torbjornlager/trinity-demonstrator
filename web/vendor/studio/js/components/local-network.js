@@ -153,7 +153,6 @@
         return this.matches.length ? this.matches.length + (this.matches.length === 1 ? ' node matches: ' : ' nodes match: ') +
           this.matches.join(', ') : 'No node matches.';
       },
-      hubPage: function() { return this.hub + '/discovery-hub'; },
       summary: function() {
         if (!this.local) {
           if (!this.answered) return 'Asking N0…';
@@ -507,7 +506,6 @@
     <span class="wps-network-summary" id="network-summary">{{ summary }}</span>\
     <button v-if="localAdmin" type="button" class="primary" id="network-new-node" :disabled="busy" @click="newNode"\
       title="Start a node on this machine with the next free name and port, and the ACTOR profile">New node</button>\
-    <a :href="hubPage" target="_blank" rel="noopener" class="wps-network-hub" title="Open the Discovery Hub">Hub page</a>\
   </div>\
   <ul class="wps-network-nodes" id="network-nodes" aria-label="Nodes">\
     <li v-for="n in nodes" :key="n.key">\

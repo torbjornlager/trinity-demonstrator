@@ -79,4 +79,17 @@ body.studio-admin.light{--tblr-warning:#8a5a18}
 .studio-admin .mode-switch .ui-button-label{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
 @media(max-width:600px){.studio-admin .mode-switch button.icon-only{width:30px;min-width:30px;padding:6px}}
 
-.admin-session{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:11px;color:var(--muted)}
+
+/* Compact signed-in controls; appearance stays on the far right. */
+.studio-admin .hero-actions{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 14px;min-width:0;margin-left:auto}
+.studio-admin .admin-tools{grid-column:1;grid-row:1;display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.studio-admin .hero-actions>.mode-switch{grid-column:2;grid-row:1;justify-self:end}
+.studio-admin .hero-actions:has(.admin-session) .admin-tools{grid-column:1/-1;grid-row:2}
+.studio-admin .admin-session{grid-column:1;grid-row:1;display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0;font-size:11px;color:var(--muted)}
+.studio-admin .admin-account{overflow-wrap:anywhere;line-height:1.5}
+.studio-admin .admin-session select{width:auto;min-width:72px;max-width:100%;margin:0;flex:none}
+.studio-admin .admin-session .button{flex:none;white-space:nowrap}
+body.studio-admin:not(.light){--help-bg:#cbd5dc;--help-ink:#111820;--help-line:#91a2ae;--help-hover:#e2e8ef}
+body.studio-admin:not(.light) .config-help-button{font-weight:800}
+@media(max-width:1100px){.studio-admin .admin-session .admin-account{flex-basis:100%}.studio-admin .hero-actions{gap:8px 10px}}
+@media(max-width:700px){.studio-admin .hero-actions{width:100%;margin-left:0}.studio-admin .admin-tools{gap:6px;justify-content:flex-start}.studio-admin .hero-actions>.mode-switch{align-self:start}}

@@ -323,8 +323,8 @@
         padding: 0;
         border: 1px solid var(--line);
         border-radius: 999px;
-        background: #fff;
-        color: var(--muted);
+        background: var(--help-bg, #fff);
+        color: var(--help-ink, var(--muted));
         display: inline-flex;
         align-items: center;
         justify-content: center;
@@ -338,8 +338,8 @@
 
       .config-help-button:hover,
       .config-help-button:focus-visible {
-        color: var(--ink);
-        border-color: #9fb2c4;
+        color: var(--help-ink, var(--ink));
+        border-color: var(--help-line, #9fb2c4);
       }
 
       .config-help-button:focus-visible {
@@ -361,18 +361,6 @@
       .card .runtime-title-row h2 {
         margin: 0;
       }
-      /* Roomier vertical rhythm for the read-only Overview sections. */
-      .overview-section {
-        display: grid;
-        gap: 14px;
-      }
-      .overview-section .config-grid {
-        row-gap: 18px;
-      }
-      .overview-section .field {
-        gap: 8px;
-      }
-
       .config-help-popover {
         position: fixed;
         max-width: min(320px, calc(100vw - 24px));
@@ -851,35 +839,6 @@
         font-size: 13px;
       }
 
-      /* Read-only security posture (Overview) */
-      .posture-grid {
-        display: grid;
-        grid-template-columns: minmax(180px, max-content) minmax(0, 1fr);
-        gap: 8px 18px;
-        font-size: 13px;
-        align-items: baseline;
-      }
-      .posture-label {
-        color: var(--tblr-secondary, #667382);
-        font-weight: 600;
-      }
-      .posture-value { color: var(--tblr-body-color, #1d273b); overflow-wrap: anywhere; }
-      .posture-value .muted { color: var(--tblr-secondary, #667382); }
-      .posture-chip {
-        display: inline-block;
-        background: var(--tblr-bg-surface-secondary, #f7f8fa);
-        border: 1px solid var(--tblr-border-color, #e6e7e9);
-        border-radius: 999px;
-        padding: 1px 9px;
-        margin: 0 4px 4px 0;
-        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-        font-size: 12px;
-      }
-      .posture-flag-on  { color: var(--tblr-warning, #f59f00); font-weight: 600; }
-      @media (max-width: 560px) {
-        .posture-grid { grid-template-columns: 1fr; gap: 2px 0; }
-        .posture-label { margin-top: 8px; }
-      }
     </style>
     <link rel="stylesheet" href="/vendor/studio/css/studio-fonts.css">
     <link rel="stylesheet" href="/vendor/studio/css/studio-theme.css">
@@ -887,6 +846,7 @@
     <link rel="stylesheet" href="/vendor/studio/css/admin-config.css">
     <link rel="stylesheet" href="/vendor/studio/css/admin-principals.css">
     <link rel="stylesheet" href="/vendor/studio/css/admin-tokens.css">
+    <link rel="stylesheet" href="/vendor/studio/css/admin-overview.css">
     <script src="/vendor/wp-client/preferences.js"></script>
     <script src="/vendor/studio/js/admin-access.js"></script>
   </head>
@@ -908,10 +868,12 @@
           </div>
         </div>
         <div class="hero-actions">
-          <div id="adminTheme" class="mode-switch" role="group" aria-label="Colour mode"><button type="button" class="ui-button icon-only" data-theme="system" aria-label="System mode" aria-pressed="true" title="Use system colour mode"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v12H3z M12 16v4 M8 20h8"></path></svg><span class="ui-button-label">System mode</span></button><button type="button" class="ui-button icon-only" data-theme="light" aria-label="Light mode" aria-pressed="false" title="Light mode"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 12a4 4 0 1 1-8 0a4 4 0 1 1 8 0 M12 2v2 M12 20v2 M2 12h2 M20 12h2 M5 5l1.5 1.5 M17.5 17.5L19 19 M5 19l1.5-1.5 M17.5 6.5L19 5"></path></svg><span class="ui-button-label">Light mode</span></button><button type="button" class="ui-button icon-only" data-theme="dark" aria-label="Dark mode" aria-pressed="false" title="Dark mode"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"></path></svg><span class="ui-button-label">Dark mode</span></button></div>
+          <div class="admin-tools">
           <button id="doctorHeroButton" class="button doctor-hero-button" type="button" title="Go to the Doctor diagnostics">Doctor: —</button>
           <a class="button subtle" href="/demonstrator">Open Demonstrator</a>
           <button id="reloadAllButton" class="button accent" type="button">Reload All</button>
+          </div>
+          <div id="adminTheme" class="mode-switch" role="group" aria-label="Colour mode"><button type="button" class="ui-button icon-only" data-theme="system" aria-label="System mode" aria-pressed="true" title="Use system colour mode"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v12H3z M12 16v4 M8 20h8"></path></svg><span class="ui-button-label">System mode</span></button><button type="button" class="ui-button icon-only" data-theme="light" aria-label="Light mode" aria-pressed="false" title="Light mode"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 12a4 4 0 1 1-8 0a4 4 0 1 1 8 0 M12 2v2 M12 20v2 M2 12h2 M20 12h2 M5 5l1.5 1.5 M17.5 17.5L19 19 M5 19l1.5-1.5 M17.5 6.5L19 5"></path></svg><span class="ui-button-label">Light mode</span></button><button type="button" class="ui-button icon-only" data-theme="dark" aria-label="Dark mode" aria-pressed="false" title="Dark mode"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"></path></svg><span class="ui-button-label">Dark mode</span></button></div>
         </div>
       </header>
 
@@ -926,68 +888,44 @@
         <button class="tab-link" type="button" data-tab="doctor" role="tab" aria-selected="false">Doctor</button>
       </nav>
 
-      <section id="overview" class="card tab-panel">
-        <div>
-          <h2>Overview</h2>
-          <p>Startup configurations at a glance.</p>
-        </div>
-
-        <div class="overview-section">
-          <div class="runtime-title-row">
-            <div class="runtime-title">Resource Ceilings &amp; Log Rotation</div>
-            <button class="config-help-button" type="button" data-help-id="resource_ceilings" aria-label="Help for Resource Ceilings and Log Rotation">?</button>
-          </div>
-          <p>Callers choose result-page sizes with <code>limit(N)</code>. Configured resource limits may stop a computation; they do not silently reduce its page size.</p>
-          <div class="config-grid">
-            <div class="field">
-              <label for="config-max-actors" class="field-label-row"><span>Max Actors</span><button class="config-help-button" type="button" data-help-id="max_actors" aria-label="Help for Max Actors">?</button></label>
-              <input id="config-max-actors" type="number" disabled>
-            </div>
-            <div class="field">
-              <label for="config-max-call-inferences" class="field-label-row"><span>Max /call Inferences</span><button class="config-help-button" type="button" data-help-id="max_call_inferences" aria-label="Help for Max /call Inferences">?</button></label>
-              <input id="config-max-call-inferences" type="number" disabled>
-            </div>
-            <div class="field">
-              <label for="config-max-actor-stack-bytes" class="field-label-row"><span>Max Actor Stack Bytes</span><button class="config-help-button" type="button" data-help-id="max_actor_stack_bytes" aria-label="Help for Max Actor Stack Bytes">?</button></label>
-              <input id="config-max-actor-stack-bytes" type="number" disabled>
-            </div>
-            <div class="field">
-              <label for="config-max-log-bytes" class="field-label-row"><span>Log Rotation Bytes</span><button class="config-help-button" type="button" data-help-id="max_interaction_log_bytes" aria-label="Help for Log Rotation Bytes">?</button></label>
-              <input id="config-max-log-bytes" type="number" disabled>
-            </div>
-            <div class="field">
-              <label for="config-max-log-backups" class="field-label-row"><span>Log Backups Kept</span><button class="config-help-button" type="button" data-help-id="max_interaction_log_backups" aria-label="Help for Log Backups Kept">?</button></label>
-              <input id="config-max-log-backups" type="number" disabled>
-            </div>
-          </div>
-        </div>
-
-        <div class="overview-section">
-          <div class="runtime-title-row">
-            <div class="runtime-title">Security Posture</div>
-            <button class="config-help-button" type="button" data-help-id="security_posture" aria-label="Help for Security Posture">?</button>
-          </div>
-          <div id="postureBody" class="posture-grid"><div class="empty">Loading posture…</div></div>
-        </div>
-
-        <div class="overview-section">
-          <div class="runtime-title-row">
-            <div class="runtime-title">Maintenance mode</div>
-            <button class="config-help-button" type="button" data-help-id="maintenance_mode" aria-label="Help for Maintenance mode">?</button>
-          </div>
-          <div class="config-toolbar-panel">
-            <div class="config-toolbar">
-              <div class="toolbar">
-                <button id="maintenanceToggleButton" class="button" type="button">Enter Maintenance</button>
-              </div>
-              <div id="maintenanceBadge" class="config-state">Maintenance: unknown</div>
-            </div>
-          </div>
-        </div>
-
-        <div>
-          <div class="runtime-title">Build</div>
-          <div id="versionFooter" class="note">Loading build info…</div>
+      <section id="overview" class="card tab-panel" aria-labelledby="overviewTitle">
+        <div class="overview-heading"><div><h2 id="overviewTitle">Overview</h2><p>Startup limits, access policy and the state of this node.</p></div><button id="refreshOverviewButton" class="button" type="button">Refresh overview</button></div>
+        <div id="overviewStatus" class="overview-status" role="status" aria-live="polite">Loading overview…</div>
+        <div class="overview-grid">
+          <section class="overview-card overview-wide" aria-labelledby="overviewLimitsTitle">
+            <div class="overview-card-heading"><h3 id="overviewLimitsTitle">Resource ceilings</h3><span class="overview-tag">Startup only</span><button class="config-help-button" type="button" data-help-id="resource_ceilings" aria-label="Help for resource ceilings">?</button></div>
+            <p class="overview-description">Read-only here. Change these limits in the node’s startup configuration. Result-page sizes follow the caller’s <code>limit(N)</code>.</p>
+            <p id="overviewLimitsError" class="overview-feedback" role="status" hidden></p>
+            <dl id="overviewLimits" class="overview-values">
+              <div><dt>Live actors <button class="config-help-button" type="button" data-help-id="max_actors" aria-label="Help for live actor limit">?</button></dt><dd id="overviewMaxActors">—</dd></div>
+              <div><dt>Inferences per /call <button class="config-help-button" type="button" data-help-id="max_call_inferences" aria-label="Help for inference limit">?</button></dt><dd id="overviewMaxInferences">—</dd></div>
+              <div><dt>Stack per actor <button class="config-help-button" type="button" data-help-id="max_actor_stack_bytes" aria-label="Help for actor stack limit">?</button></dt><dd id="overviewMaxStack">—</dd></div>
+            </dl>
+            <div class="overview-subheading"><h4>Interaction log rotation</h4><span class="overview-tag">Startup only</span></div>
+            <dl id="overviewLog" class="overview-values overview-log-values">
+              <div><dt>Rotate at <button class="config-help-button" type="button" data-help-id="max_interaction_log_bytes" aria-label="Help for log rotation size">?</button></dt><dd id="overviewLogBytes">—</dd></div>
+              <div><dt>Backups kept <button class="config-help-button" type="button" data-help-id="max_interaction_log_backups" aria-label="Help for log backups">?</button></dt><dd id="overviewLogBackups">—</dd></div>
+            </dl>
+          </section>
+          <section class="overview-card overview-wide" aria-labelledby="overviewPostureTitle">
+            <div class="overview-card-heading"><h3 id="overviewPostureTitle">Security posture</h3><span class="overview-tag">Read-only</span><button class="config-help-button" type="button" data-help-id="security_posture" aria-label="Help for security posture">?</button></div>
+            <p class="overview-description">Active access and operations policy. Edit runtime settings in Config and principal grants in Principals.</p>
+            <p id="overviewPostureError" class="overview-feedback" role="status" hidden></p>
+            <dl id="postureBody" class="overview-posture"><div><dt>Policy</dt><dd>Loading…</dd></div></dl>
+          </section>
+          <section class="overview-card" aria-labelledby="overviewMaintenanceTitle">
+            <div class="overview-card-heading"><h3 id="overviewMaintenanceTitle">Maintenance</h3><button class="config-help-button" type="button" data-help-id="maintenance_mode" aria-label="Help for maintenance mode">?</button></div>
+            <div id="maintenanceBadge" class="overview-state" role="status">Checking state…</div>
+            <p id="maintenanceDescription" class="overview-description">Waiting for the node’s maintenance state.</p>
+            <p id="overviewMaintenanceError" class="overview-feedback" role="status" hidden></p>
+            <button id="maintenanceToggleButton" class="button" type="button" disabled>Enter maintenance</button>
+          </section>
+          <section class="overview-card" aria-labelledby="overviewBuildTitle">
+            <div class="overview-card-heading"><h3 id="overviewBuildTitle">Build</h3></div>
+            <p class="overview-description">Versions reported by this running node.</p>
+            <p id="overviewBuildError" class="overview-feedback" role="status" hidden></p>
+            <dl id="versionFooter" class="overview-build"><div><dt>Version</dt><dd>Loading…</dd></div></dl>
+          </section>
         </div>
       </section>
 
@@ -1280,6 +1218,7 @@
     <script src="/vendor/studio/js/admin-config.js"></script>
     <script src="/vendor/studio/js/admin-principals.js"></script>
     <script src="/vendor/studio/js/admin-tokens.js"></script>
+    <script src="/vendor/studio/js/admin-overview.js"></script>
     <script>
       (function() {
         var PROFILE_KEYS = ["relation", "isobase", "isotope", "actor"];
@@ -1801,11 +1740,6 @@
           setFieldValue("config-max-call-window", configState.max_call_requests_per_window);
           setFieldValue("config-max-spawn-window", configState.max_session_spawns_per_window);
           setFieldValue("config-max-ws-window", configState.max_ws_commands_per_window);
-          setFieldValue("config-max-actors", configState.max_actors);
-          setFieldValue("config-max-call-inferences", configState.max_call_inferences);
-          setFieldValue("config-max-actor-stack-bytes", configState.max_actor_stack_bytes);
-          setFieldValue("config-max-log-bytes", configState.max_interaction_log_bytes);
-          setFieldValue("config-max-log-backups", configState.max_interaction_log_backups);
           renderBuiltinFamilies(configState.builtin_families);
           updateHeroMeta();
           updateConfigToolbar();
@@ -2305,10 +2239,7 @@
           }
           busy.loading = true;
           clearStatus();
-          return loadConfig()
-            .then(loadPrincipals)
-            .then(loadRuntime)
-            .then(function() { return loadPosture().catch(function() {}); })
+          return Promise.all([loadConfig().then(loadPrincipals).then(loadRuntime), overview.load()])
             .then(function() {
               setStatus("success", "Admin data loaded.");
             })
@@ -2376,72 +2307,6 @@
           });
         }
 
-        var maintenanceEnabled = null;
-
-        function renderMaintenance() {
-          var badge = document.getElementById("maintenanceBadge");
-          var button = document.getElementById("maintenanceToggleButton");
-          if (!badge || !button) {
-            return;
-          }
-          if (maintenanceEnabled === null) {
-            badge.textContent = "Maintenance: unknown";
-            badge.classList.remove("is-maintenance");
-            button.textContent = "Enter Maintenance";
-            return;
-          }
-          badge.textContent = maintenanceEnabled ? "Maintenance: DRAINING" : "Maintenance: off";
-          badge.classList.toggle("is-maintenance", !!maintenanceEnabled);
-          button.textContent = maintenanceEnabled ? "Exit Maintenance" : "Enter Maintenance";
-        }
-
-        function loadMaintenance() {
-          requestJson("/admin/maintenance").then(function(json) {
-            maintenanceEnabled = !!(json && json.maintenance);
-            renderMaintenance();
-          }).catch(function() {
-            maintenanceEnabled = null;
-            renderMaintenance();
-          });
-        }
-
-        function setMaintenance(enabled) {
-          if (busy.maintenance) {
-            return;
-          }
-          busy.maintenance = true;
-          clearStatus();
-          requestJson("/admin/maintenance", {
-            method: "POST",
-            jsonBody: { enabled: enabled }
-          }).then(function(json) {
-            maintenanceEnabled = !!(json && json.maintenance);
-            renderMaintenance();
-            setStatus(maintenanceEnabled ? "info" : "success", maintenanceEnabled
-              ? "Node draining: /readyz now 503, new work refused."
-              : "Maintenance off; serving normally.");
-          }).catch(function(error) {
-            setStatus("error", error && error.message ? error.message : "Failed to toggle maintenance.");
-          }).finally(function() {
-            busy.maintenance = false;
-          });
-        }
-
-        function loadVersion() {
-          var footer = document.getElementById("versionFooter");
-          if (!footer) {
-            return;
-          }
-          requestJson("/version").then(function(json) {
-            footer.textContent = "web-prolog " + (json.web_prolog || "?") +
-              " · protocol " + (json.protocol == null ? "?" : json.protocol) +
-              " · SWI " + (json.swipl || "?") +
-              (json.git && json.git !== "unknown" ? " · " + String(json.git).slice(0, 10) : "");
-          }).catch(function() {
-            footer.textContent = "";
-          });
-        }
-
         function formatEpoch(seconds) {
           if (!seconds || seconds <= 0) {
             return "—";
@@ -2498,81 +2363,7 @@
           });
         }
 
-        function postureChips(items, emptyLabel) {
-          if (!items || !items.length) {
-            return '<span class="muted">' + escapeHtml(emptyLabel) + '</span>';
-          }
-          return items.map(function(item) {
-            return '<span class="posture-chip">' + escapeHtml(String(item)) + '</span>';
-          }).join("");
-        }
-
-        function postureOrigins(value) {
-          // load_uri_allowed_origins is either the string "unrestricted" (any
-          // origin — permissive) or a list of allowed origins.
-          if (typeof value === "string") {
-            return value === "unrestricted"
-              ? '<span class="posture-flag-on">unrestricted (any origin)</span>'
-              : '<span class="posture-chip">' + escapeHtml(value) + '</span>';
-          }
-          return postureChips(value, "none (no origin allowed)");
-        }
-
-        function postureAutoBan(p) {
-          var threshold = Number(p.auto_ban_threshold) || 0;
-          if (threshold <= 0) {
-            return '<span class="muted">off</span>';
-          }
-          return '<span class="posture-flag-on">on</span> — ' + threshold +
-            ' offenses / ' + formatRuntimeAge(p.auto_ban_window_seconds) +
-            ' → ban ' + formatRuntimeAge(p.auto_ban_seconds);
-        }
-
-        function postureRow(label, valueHtml) {
-          return '<div class="posture-label">' + escapeHtml(label) + '</div>' +
-            '<div class="posture-value">' + valueHtml + '</div>';
-        }
-
-        function renderPosture(p) {
-          var body = document.getElementById("postureBody");
-          if (!body) {
-            return;
-          }
-          if (!p) {
-            body.innerHTML = '<div class="empty">Posture unavailable.</div>';
-            return;
-          }
-          var anonPerIp = p.anon_per_ip === true || p.anon_per_ip === "true";
-          var rows = [
-            postureRow("Registered tier (authenticated default capabilities)",
-              postureChips(p.authenticated_default_capabilities,
-                "off — unlisted authenticated principals are denied")),
-            postureRow("Anonymous identity", anonPerIp
-              ? '<span class="posture-flag-on">per client IP</span>'
-              : '<span class="muted">shared (one bucket for all anonymous traffic)</span>'),
-            postureRow("source_load_uri origins", postureOrigins(p.load_uri_allowed_origins)),
-            postureRow("Advertised RELATION patterns", postureChips(p.relation_patterns, "none")),
-            postureRow("IP allowlist", postureChips(p.ip_allowlist, "none (allow all)")),
-            postureRow("IP blocklist", postureChips(p.ip_blocklist, "none")),
-            postureRow("Auto-ban", postureAutoBan(p)),
-            postureRow("Event log (in-memory)",
-              (Number(p.log_capacity) || 0) + " events · " +
-              formatRuntimeAge(p.log_retention_seconds) + " retention")
-          ];
-          body.innerHTML = rows.join("");
-        }
-
-        function loadPosture() {
-          return requestJson("/admin/posture").then(function(json) {
-            renderPosture(json);
-          }).catch(function(error) {
-            renderPosture(null);
-            if (error && error.status === 403) {
-              return;
-            }
-            throw error;
-          });
-        }
+        var overview = TrinityAdminOverview.create({request: requestJson});
 
         var tokensPanel = TrinityAdminTokens.create({
           request: function(path, options) { return requestJson("/admin/tokens" + path, Object.assign({}, options, {cache:"no-store"})); }
@@ -2681,10 +2472,6 @@
           });
         });
 
-        document.getElementById("maintenanceToggleButton").addEventListener("click", function() {
-          setMaintenance(!maintenanceEnabled);
-        });
-
         document.getElementById("refreshDoctorButton").addEventListener("click", function() {
           loadDoctor().catch(function(error) {
             setStatus("error", error && error.message ? error.message : "Failed to run diagnostics.");
@@ -2742,11 +2529,8 @@
 
         showTab((window.location.hash || "").replace(/^#/, ""));
         renderRuntime();
-        renderMaintenance();
         updateConfigToolbar();
         loadAll();
-        loadMaintenance();
-        loadVersion();
         loadTokens().catch(function() {});
         loadDoctor().catch(function() {});
       })();

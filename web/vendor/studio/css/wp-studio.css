@@ -353,8 +353,8 @@ body.light .wps-network{container:network / inline-size;--up:#1f9d55;--unreach:#
 .wps-network-bar{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--line)}
 .wps-network-summary{flex:1;color:var(--muted);font-size:calc(12px * var(--ui-font-scale,1))}
 .wps-network-bar button{padding:3px 9px}
-.wps-network-hub,.wps-network-link{color:var(--accent);text-decoration:none;font-size:calc(12px * var(--ui-font-scale,1))}
-.wps-network-hub:hover,.wps-network-link:hover{text-decoration:underline}
+.wps-network-link{color:var(--accent);text-decoration:none;font-size:calc(12px * var(--ui-font-scale,1))}
+.wps-network-link:hover{text-decoration:underline}
 .wps-network-stage{position:relative;flex:1 0 300px;min-height:300px}
 .wps-network-nodes{list-style:none;margin:0;padding:6px 8px;display:flex;flex-direction:column;gap:1px;border-bottom:1px solid var(--line)}
 .wps-network-node{display:flex;align-items:center;gap:8px;width:100%;padding:3px 6px;border:1px solid transparent;border-radius:5px;background:none;color:var(--fg);text-align:left;font-size:calc(12px * var(--ui-font-scale,1));cursor:pointer}
@@ -618,14 +618,23 @@ body.light :is(.source-toolbar,.chart-toolbar,.topbar) .ui-button:disabled{opaci
 body.light .wps-menu,body.light #open-example[aria-expanded=true]{--accent:#106f60}
 
 @media(max-width:600px){#studio-admin{width:30px;min-width:30px;padding:6px;gap:0}#studio-admin .ui-button-label{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}}
-/* The secure Admin shortcut remains reachable on narrow Studio headers. */
-@media(max-width:760px){
- .topbar:has(#studio-admin){height:auto;grid-template-columns:42px minmax(0,1fr);grid-template-rows:auto auto;gap:6px;padding:8px 10px 0}
- .topbar:has(#studio-admin) .wps-identity{min-width:0;grid-column:1;grid-row:1}
- .topbar:has(#studio-admin) .brand>span{display:none}
- .topbar:has(#studio-admin) .top-actions{grid-column:2;grid-row:1;min-width:0}
- .topbar:has(#studio-admin) #studio-modes{grid-column:1 / -1;grid-row:2;justify-content:center;min-width:0}
- .topbar:has(#studio-admin) .wps-mode-tabs button{height:36px;padding-inline:8px;font-size:12px}
- .topbar:has(#studio-admin) #studio-help{width:36px;padding:7px}
- .topbar:has(#studio-admin) #studio-help .ui-button-label{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
+/* Shared Studio headers keep actions and mode tabs on separate rows when space is tight. */
+@media(max-width:1150px){
+ .topbar:has(#studio-modes){height:auto;grid-template-columns:minmax(42px,1fr) max-content;grid-template-rows:auto auto;gap:6px;padding:8px 14px 0}
+ .topbar:has(#studio-modes) .wps-identity{min-width:0;grid-column:1;grid-row:1}
+ .topbar:has(#studio-modes) .top-actions{grid-column:2;grid-row:1;min-width:0}
+ .topbar:has(#studio-modes) #studio-modes{grid-column:1 / -1;grid-row:2;justify-content:center;min-width:0}
+ .topbar:has(#studio-modes) .wps-mode-tabs button{height:36px;padding-inline:8px;font-size:12px}
+ .topbar:has(#studio-modes) #studio-help{width:36px;padding:7px}
+ .topbar:has(#studio-modes) #studio-help .ui-button-label{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
 }
+
+/* Keep appearance last in every shared Studio header, including the Hub view. */
+.top-actions>.mode-switch{margin-left:auto}
+.top-actions>#studio-admin{display:inline-flex;flex:none;width:auto;min-width:76px;padding:7px 13px;gap:4px;text-decoration:none;white-space:nowrap}
+.top-actions>#studio-admin:hover,.top-actions>#studio-admin:focus-visible{text-decoration:none;color:var(--fg)}
+.top-actions>#studio-admin .ui-icon{width:17px;height:17px;margin:0}
+@media(max-width:600px){.top-actions>#studio-admin{min-width:36px;width:36px;padding:7px;gap:0}}
+
+@media(max-width:760px){.topbar:has(#studio-modes){grid-template-columns:42px minmax(0,1fr);padding-inline:10px}.topbar:has(#studio-modes) .brand>span{display:none}}
+@media(max-width:380px){.topbar .top-actions{gap:4px}.top-actions>#studio-admin{width:32px;min-width:32px;padding:6px}.topbar:has(#studio-modes) #studio-help,.top-actions>#toggle-drawer{width:30px;min-width:30px;padding:6px!important}.top-actions .wps-node-menu>.wps-header-link{padding-inline:5px;gap:4px}}

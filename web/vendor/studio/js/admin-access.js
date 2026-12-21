@@ -23,7 +23,7 @@
   if(document.readyState==='loading')await new Promise(function(resolve){document.addEventListener('DOMContentLoaded',resolve,{once:true});});
   if(lost)return;
   var actions=document.querySelector('.hero-actions'),bar=document.createElement('div');bar.className='admin-session';
-  var account=document.createElement('span');account.textContent='Signed in as '+session.account;bar.appendChild(account);
+  var account=document.createElement('span');account.className='admin-account';account.textContent='Signed in as '+session.account;bar.appendChild(account);
   var selector=document.createElement('select');selector.setAttribute('aria-label','Admin node');
   session.nodes.forEach(function(node){var option=document.createElement('option');option.value=node.href;option.textContent=node.label;option.selected=node.id===config.node;selector.appendChild(option);});
   selector.addEventListener('change',function(){root.location.assign(selector.value);});bar.appendChild(selector);

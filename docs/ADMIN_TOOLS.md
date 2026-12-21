@@ -6,6 +6,29 @@ The Admin tools panel in the Web Prolog demonstrator provides real-time control 
 
 ---
 
+## Overview tab
+
+Overview uses Studio's shared themes and card layout for resource ceilings,
+interaction-log rotation, security posture, maintenance and build versions.
+Startup limits are read-only summaries, with explicit meanings such as
+**Unlimited**, **SWI default** and **Rotation off** instead of unexplained zeros.
+Byte values include readable units and the exact byte count.
+
+**Refresh overview** reloads these cards without replacing unsaved Config or
+Principals edits. Each card reports its own loading failure and hides unavailable
+values. Missing values are shown as **Not reported**, rather than assumed to be
+zero or permissive defaults.
+
+Maintenance shows whether the node is accepting work or draining. Entering
+maintenance asks for confirmation: new execution work is refused and `/readyz`
+returns HTTP 503. Existing work can drain. Controls are disabled while a change
+is pending. If a change cannot be confirmed, refresh the overview to establish
+the node's current state before retrying. This is a runtime control, separate
+from the startup-only limits. Build lists the running node's Web Prolog,
+protocol, SWI-Prolog and revision values.
+
+---
+
 ## Configuration Status Bar
 
 At the top of the Admin panel, you'll see the current node's identity and operational mode:

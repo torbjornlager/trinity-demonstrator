@@ -25,7 +25,7 @@ except subprocess.CalledProcessError:pass
 run('docker','build','-f','Deployment/admin_gateway/Dockerfile','-t','trinity-local:admin-gateway','.')
 run('docker','build','-t','trinity-local:admin-access-fixture',str(work))
 # Native fixture exercises the real startup-owner option.
-(work/'Dockerfile.native').write_text('FROM trinity-local:admin-principals-release-35b2a4a\nCOPY Deployment/start_node.pl Deployment/admin_owners.pl /app/Deployment/\n')
+(work/'Dockerfile.native').write_text('FROM trinity-local:admin-principals-release-35b2a4a\nCOPY Deployment/start_node.pl Deployment/admin_owners.pl /app/Deployment/\nCOPY web/ /app/web/\n')
 if not os.environ.get('ADMIN_NATIVE_ROOT'):run('docker','build','-f',str(work/'Dockerfile.native'),'-t','trinity-local:admin-access-native','.')
 host_native=os.environ.get('ADMIN_NATIVE_ROOT')
 if host_native:
@@ -83,4 +83,6 @@ print('Isolated gateway fixture:',origin)
 print('OAuth is a local stub; real GitHub qualification is still required.')
 if result.returncode==0 and os.environ.get('ADMIN_RUN_BROWSER')=='1':
  result=subprocess.run(['node','tests/wasm/admin_access.cjs'],cwd=ROOT,env={**os.environ,'ADMIN_GATEWAY_ORIGIN':origin})
+ if result.returncode==0:
+  result=subprocess.run(['node','tests/wasm/admin_overview.cjs'],cwd=ROOT,env={**os.environ,'ADMIN_GATEWAY_ORIGIN':origin})
 sys.exit(result.returncode)
