@@ -15,7 +15,7 @@
 .overview-values{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .overview-values>div{padding:12px 14px;border:1px solid var(--line);border-radius:7px;background:var(--raised);min-width:0}
 .overview-values dt{display:flex;align-items:center;gap:6px;margin-bottom:8px}
-.overview-values dd{font:600 19px/1.5 var(--font-mono)}.overview-value-detail{display:block;color:var(--muted);font:400 10px/1.6 var(--font-ui)}
+.overview-values dd{font:500 16px/1.5 var(--font-ui);font-variant-numeric:tabular-nums}.overview-value-detail{display:block;color:var(--muted);font:400 10px/1.6 var(--font-ui)}
 .overview-log-values{grid-template-columns:repeat(2,minmax(0,1fr))}
 .overview-posture{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px}
 .overview-posture>div{padding:12px 0;border-bottom:1px solid var(--line);min-width:0;display:grid;gap:6px;align-content:start}
