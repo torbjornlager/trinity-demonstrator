@@ -87,4 +87,6 @@ if result.returncode==0 and os.environ.get('ADMIN_RUN_BROWSER')=='1':
   result=subprocess.run(['node','tests/wasm/admin_overview.cjs'],cwd=ROOT,env={**os.environ,'ADMIN_GATEWAY_ORIGIN':origin})
  if result.returncode==0:
   result=subprocess.run(['node','tests/wasm/admin_doctor.cjs'],cwd=ROOT,env={**os.environ,'ADMIN_GATEWAY_ORIGIN':origin})
+ if result.returncode==0:
+  result=subprocess.run(['node','tests/wasm/admin_finishing.cjs'],cwd=ROOT,env={**os.environ,'ADMIN_GATEWAY_ORIGIN':origin})
 sys.exit(result.returncode)

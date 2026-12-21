@@ -1,0 +1,58 @@
+{
+  "checked_at": "2026-12-21T14:45:15.197173+01:00",
+  "branch": "codex/admin-finishing-pass",
+  "base_revision": "57ff722495cf5ccc051b460ffcffc3da0819dd30",
+  "stage": "isolated preview; not committed, merged or deployed",
+  "preview": "http://127.0.0.1:56430/admin#overview",
+  "native_preview_base_image": "sha256:faaa74e1a650746f0a1409d79184d5c36d04e0e0a3aeb1c0c72901fa8e2f364c",
+  "native_preview_image": "sha256:21992dd070b140d664ffc9fe9c9067cbf9bb73309e3e6a22e605e3f4bc7b4c16",
+  "engine_manifest_and_library_verified": true,
+  "current_fixture_source_bytes_verified": true,
+  "source_sha256": {
+    "web/admin.html": "cc6b51c2fa1ca34cd164ba4dfdf89547d3e23575253610f7c8cd4b453b6b5dfe",
+    "web/admin-access-ended.html": "eb785467af9b3de3756abd3a36d0a6292dd3189290b1b4ccb609ea3aefdb904e",
+    "web/vendor/studio/css/admin-shell.css": "2dabd15e5616c4870b2917a161773890a682415df5b388561773ee34a94bd3aa",
+    "web/vendor/studio/css/admin-runtime.css": "d5462324dc34c33a97af4217b87ebec89a0f6ff0a0dc60447459d2aa4cbaf9e5",
+    "web/vendor/studio/css/admin-access-ended.css": "8f0cd84088acd47199e7c76b138078333029a35742aaab267029ef4419a07125",
+    "web/vendor/studio/js/admin-tokens.js": "bc164eed7a8569136fddfbbf94486529ebcb29f5215a1d89c40110f74660eb42",
+    "web/vendor/studio/js/admin-access.js": "cd43c4c8910b2f73c950382c6bf3f0f46761965aa8f9dbf35cad075d2038715e",
+    "Deployment/admin_gateway/views.py": "c67df000607f54a8215aac3bbf3f4fa9a4a271d2cd6dde4d6eb4e2d73225d488"
+  },
+  "checks": {
+    "native_finishing": true,
+    "gateway_finishing": true,
+    "native_existing_tab_suites": 6,
+    "gateway_existing_browser_workflows": [
+      "access",
+      "overview",
+      "doctor"
+    ],
+    "gateway_integration": 10,
+    "access_edge_and_startup_owner": 4,
+    "studio_shell_and_provenance": true,
+    "shared_preferences": true,
+    "studio_admin_entry": true,
+    "light_dark_layout_cases": 96,
+    "css_widths": [
+      1440,
+      768,
+      390,
+      320
+    ],
+    "system_theme_changes": true,
+    "focused_keyboard_and_dom_checks": true,
+    "exactly_one_visible_panel_after_click_keys_hash_and_reload": true,
+    "complete_accessibility_audit": false,
+    "recovery_csp_no_violations": true
+  },
+  "backend_apis_and_gateway_functions_except_signed_out_unchanged": true,
+  "login_adapter_changed_only_studio_link_selector": true,
+  "unchanged_protected_sources": [
+    "Deployment/admin_gateway/middleware.py",
+    "Deployment/admin_gateway/urls.py",
+    "Deployment/admin_gateway/settings.py",
+    "web/vendor/wp-client/preferences.js"
+  ],
+  "native_and_gateway_production_images_unchanged": true,
+  "ci": "not started; preview review precedes release qualification"
+}

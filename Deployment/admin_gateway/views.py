@@ -1,4 +1,5 @@
-import json,mimetypes,re,secrets,logging
+import json,mimetypes,re,secrets,logging,base64
+from html import escape
 from pathlib import Path
 from urllib.parse import urlsplit
 import httpx
@@ -15,7 +16,22 @@ def signed_out(request):
     node=request.GET.get('node','')
     destination='/nodes/'+node+'/admin' if node in settings.CONFIG['nodes'] else '/'
     message='Sign out could not be confirmed. Restore connectivity and retry sign out from Admin.' if request.GET.get('reason')=='logout-unconfirmed' else 'Sign in again or restore your node permissions, then reopen Admin.'
-    return HttpResponse('<!doctype html><meta charset="utf-8"><title>Admin access ended</title><h1>Admin access ended</h1><p>'+message+' No operation was retried.</p><a href="'+destination+'">Open Admin</a>')
+    nonce=secrets.token_urlsafe(24)
+    styles='\n'.join((settings.UI_ROOT/'vendor/studio/css'/name).read_text() for name in ('studio-fonts.css','studio-theme.css','admin-shell.css','admin-access-ended.css'))
+    preferences=(settings.UI_ROOT/'vendor/wp-client/preferences.js').read_text()
+    appearance="""var controls=document.getElementById('adminTheme');
+function apply(){WPClient.preferences.apply(document,adminPreferences.resolvedTheme(),adminPreferences.ui());controls.querySelectorAll('[data-theme]').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.theme===adminPreferences.theme()));});}
+controls.addEventListener('click',function(e){var b=e.target.closest('[data-theme]');if(b){adminPreferences.setTheme(b.dataset.theme);apply();}});
+adminPreferences.onSystemChange(apply);window.addEventListener('storage',apply);apply();"""
+    studio=settings.CONFIG['nodes'][node]['studio'] if node in settings.CONFIG['nodes'] else 'https://trinity.elfenbenstornet.se/'
+    logo=base64.b64encode((settings.UI_ROOT.parent/'img/spider-agent.png').read_bytes()).decode('ascii')
+    values={'NONCE':nonce,'STYLES':styles,'PREFERENCES':preferences,'APPEARANCE':appearance,'LOGO':logo,'MESSAGE':escape(message),'DESTINATION':escape(destination,quote=True),'STUDIO':escape(studio,quote=True),'STUDIO_LABEL':'Open Studio' if node in settings.CONFIG['nodes'] else 'Trinity home'}
+    template=(settings.UI_ROOT/'admin-access-ended.html').read_text()
+    # One substitution pass keeps reflected text from becoming a template marker.
+    html=re.sub(r'__(NONCE|STYLES|PREFERENCES|APPEARANCE|LOGO|MESSAGE|DESTINATION|STUDIO|STUDIO_LABEL)__',lambda match:values[match[1]],template)
+    response=HttpResponse(html)
+    response['Content-Security-Policy']="default-src 'none'; script-src 'nonce-"+nonce+"'; style-src 'nonce-"+nonce+"'; img-src data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+    return response
 
 def owner_node(request,node):
     if node not in settings.CONFIG['nodes'] or node not in request.admin_owner['nodes']:return None

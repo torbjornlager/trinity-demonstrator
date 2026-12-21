@@ -653,106 +653,8 @@
         }
       }
 
-      /* ── Tabler re-skin ── Tabler is loaded first as the base/palette;
-         these rules (last in source) restyle the panel chrome to Tabler's
-         look via its design tokens. Specialised components (family matrix,
-         runtime grid, help popover, status banner) keep their own styles. */
-      body {
-        background: var(--tblr-body-bg, #f6f7f9);
-        color: var(--tblr-body-color, #1d273b);
-        font-family: var(--tblr-font-sans-serif);
-        font-size: 14px;
-      }
-      .page {
-        display: block;
-        max-width: 1140px;
-        margin: 0 auto;
-        padding: 24px 20px 64px;
-      }
-      .hero {
-        display: flex;
-        justify-content: space-between;
-        align-items: flex-start;
-        gap: 16px;
-        flex-wrap: wrap;
-        background: var(--tblr-bg-surface, #fff);
-        border: 1px solid var(--tblr-border-color, #e6e7e9);
-        border-radius: var(--tblr-border-radius, 6px);
-        box-shadow: var(--tblr-box-shadow-card, 0 1px 2px rgba(15,23,42,.06));
-        padding: 16px 20px;
-        margin-bottom: 18px;
-      }
-      .eyebrow { color: var(--tblr-secondary, #667382); }
-      .hero h1 { color: var(--tblr-body-color, #1d273b); margin: 2px 0 4px; }
-      .hero-meta { color: var(--tblr-secondary, #667382); }
-      .card {
-        display: grid;
-        gap: 14px;
-        /* minmax(0,1fr) (not the default auto/min-content) lets wide grid
-           items like .family-wrap shrink and scroll instead of blowing out
-           the card width on narrow viewports. */
-        grid-template-columns: minmax(0, 1fr);
-        background: var(--tblr-bg-surface, #fff);
-        border: 1px solid var(--tblr-border-color, #e6e7e9);
-        border-radius: var(--tblr-border-radius, 6px);
-        box-shadow: var(--tblr-box-shadow-card, 0 1px 2px rgba(15,23,42,.06));
-        padding: 20px;
-      }
-      .card h2 { font-size: 1.15rem; margin: 0 0 4px; }
-      .note { color: var(--tblr-secondary, #667382); }
-      .runtime-title { color: var(--tblr-body-color, #1d273b); }
-      .button {
-        background: var(--tblr-bg-surface, #fff);
-        color: var(--tblr-body-color, #1d273b);
-        border: 1px solid var(--tblr-border-color, #e6e7e9);
-        border-radius: var(--tblr-border-radius, 6px);
-        padding: 7px 12px;
-        font-size: 13px;
-        font-weight: 500;
-      }
-      .button:hover { background: var(--tblr-active-bg, #f1f3f7); }
-      .button.accent {
-        background: var(--tblr-primary, #066fd1);
-        border-color: var(--tblr-primary, #066fd1);
-        color: #fff;
-      }
-      .button.accent:hover { filter: brightness(0.95); }
-      .button.subtle { background: transparent; }
-      input[type="text"], input[type="number"], select, textarea {
-        border: 1px solid var(--tblr-border-color, #e6e7e9);
-        border-radius: var(--tblr-border-radius, 6px);
-        padding: 7px 10px;
-        font-size: 13px;
-        background: var(--tblr-bg-forms, #fff);
-        color: var(--tblr-body-color, #1d273b);
-      }
-      input:focus, select:focus, textarea:focus {
-        outline: none;
-        border-color: var(--tblr-primary, #066fd1);
-        box-shadow: 0 0 0 2px rgba(var(--tblr-primary-rgb, 6,111,209), 0.15);
-      }
-      .section-nav {
-        gap: 2px;
-        border-bottom: 1px solid var(--tblr-border-color, #e6e7e9);
-        margin-bottom: 18px;
-      }
-      .section-nav .tab-link {
-        background: transparent;
-        border: none;
-        border-bottom: 2px solid transparent;
-        color: var(--tblr-secondary, #667382);
-        padding: 9px 14px;
-        font-size: 15px;
-        font-weight: 700;
-        text-transform: none;
-        letter-spacing: 0;
-      }
-      .section-nav .tab-link:hover { color: var(--tblr-body-color, #1d273b); }
-      .section-nav .tab-link.is-active {
-        color: var(--tblr-primary, #066fd1);
-        border-bottom-color: var(--tblr-primary, #066fd1);
-        background: transparent;
-      }
+      /* Legacy widget defaults. Shared Studio chrome is in admin-shell.css;
+         tab-specific styles below override the remaining Tabler widgets. */
       .config-state {
         background: var(--tblr-success-lt, #e9f7ef);
         color: var(--tblr-success, #2fb344);
@@ -817,6 +719,7 @@
     </style>
     <link rel="stylesheet" href="/vendor/studio/css/studio-fonts.css">
     <link rel="stylesheet" href="/vendor/studio/css/studio-theme.css">
+    <link rel="stylesheet" href="/vendor/studio/css/admin-shell.css">
     <link rel="stylesheet" href="/vendor/studio/css/admin-runtime.css">
     <link rel="stylesheet" href="/vendor/studio/css/admin-config.css">
     <link rel="stylesheet" href="/vendor/studio/css/admin-principals.css">
@@ -846,25 +749,25 @@
         <div class="hero-actions">
           <div class="admin-tools">
           <button id="doctorHeroButton" class="button doctor-hero-button" type="button" title="Go to the Doctor diagnostics">Doctor: —</button>
-          <a class="button subtle" href="/demonstrator">Open Demonstrator</a>
+          <a id="openStudioButton" class="button subtle" href="https://n3.elfenbenstornet.se/studio" target="_blank" rel="noopener noreferrer">Open Studio</a>
           <button id="reloadAllButton" class="button accent" type="button">Reload All</button>
           </div>
           <div id="adminTheme" class="mode-switch" role="group" aria-label="Colour mode"><button type="button" class="ui-button icon-only" data-theme="system" aria-label="System mode" aria-pressed="true" title="Use system colour mode"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v12H3z M12 16v4 M8 20h8"></path></svg><span class="ui-button-label">System mode</span></button><button type="button" class="ui-button icon-only" data-theme="light" aria-label="Light mode" aria-pressed="false" title="Light mode"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 12a4 4 0 1 1-8 0a4 4 0 1 1 8 0 M12 2v2 M12 20v2 M2 12h2 M20 12h2 M5 5l1.5 1.5 M17.5 17.5L19 19 M5 19l1.5-1.5 M17.5 6.5L19 5"></path></svg><span class="ui-button-label">Light mode</span></button><button type="button" class="ui-button icon-only" data-theme="dark" aria-label="Dark mode" aria-pressed="false" title="Dark mode"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"></path></svg><span class="ui-button-label">Dark mode</span></button></div>
         </div>
       </header>
 
-      <div id="status" class="status" hidden></div>
+      <aside id="status" class="status" aria-label="Admin notification" hidden><span id="statusMessage" role="status" aria-live="polite" aria-atomic="true"></span><button id="dismissStatus" type="button" aria-label="Dismiss notification">×</button></aside>
 
-      <nav class="section-nav" role="tablist">
-        <button class="tab-link" type="button" data-tab="overview" role="tab" aria-selected="false">Overview</button>
-        <button class="tab-link" type="button" data-tab="config" role="tab" aria-selected="false">Config</button>
-        <button class="tab-link" type="button" data-tab="principals" role="tab" aria-selected="false">Principals</button>
-        <button class="tab-link" type="button" data-tab="runtime" role="tab" aria-selected="false">Runtime</button>
-        <button class="tab-link" type="button" data-tab="tokens" role="tab" aria-selected="false">Tokens</button>
-        <button class="tab-link" type="button" data-tab="doctor" role="tab" aria-selected="false">Doctor</button>
+      <nav class="section-nav" role="tablist" aria-label="Admin sections">
+        <button class="tab-link" type="button" id="tab-overview" data-tab="overview" role="tab" aria-controls="overview" tabindex="-1" aria-selected="false">Overview</button>
+        <button class="tab-link" type="button" id="tab-config" data-tab="config" role="tab" aria-controls="config" tabindex="-1" aria-selected="false">Config</button>
+        <button class="tab-link" type="button" id="tab-principals" data-tab="principals" role="tab" aria-controls="principals" tabindex="-1" aria-selected="false">Principals</button>
+        <button class="tab-link" type="button" id="tab-runtime" data-tab="runtime" role="tab" aria-controls="runtime" tabindex="-1" aria-selected="false">Runtime</button>
+        <button class="tab-link" type="button" id="tab-tokens" data-tab="tokens" role="tab" aria-controls="tokens" tabindex="-1" aria-selected="false">Tokens</button>
+        <button class="tab-link" type="button" id="tab-doctor" data-tab="doctor" role="tab" aria-controls="doctor" tabindex="-1" aria-selected="false">Doctor</button>
       </nav>
 
-      <section id="overview" class="card tab-panel" aria-labelledby="overviewTitle">
+      <section id="overview" class="card tab-panel" role="tabpanel" aria-labelledby="tab-overview" tabindex="0">
         <div class="overview-heading"><div><h2 id="overviewTitle">Overview</h2><p>Startup limits, access policy and the state of this node.</p></div><button id="refreshOverviewButton" class="button" type="button">Refresh overview</button></div>
         <div id="overviewStatus" class="overview-status" role="status" aria-live="polite">Loading overview…</div>
         <div class="overview-grid">
@@ -905,7 +808,7 @@
         </div>
       </section>
 
-      <section id="config" class="card tab-panel">
+      <section id="config" class="card tab-panel" role="tabpanel" aria-labelledby="tab-config" tabindex="0">
         <div class="config-heading"><h2>Config</h2><p>Configure this running node and its built-in capability offerings.</p></div>
         <div class="config-actionbar">
           <div><div id="configStateBadge" class="config-state" role="status" aria-live="polite">Loading configuration…</div><div id="configStateDetail" class="config-state-detail">Fetching the current node settings.</div></div>
@@ -1098,7 +1001,7 @@
         </div>
       </section>
 
-      <section id="principals" class="card tab-panel">
+      <section id="principals" class="card tab-panel" role="tabpanel" aria-labelledby="tab-principals" tabindex="0">
         <div class="principals-heading"><h2>Principals</h2><p>Manage the capabilities assigned to authenticated users and services on this node.</p></div>
         <div class="principals-actionbar">
           <div><div id="principalsState" class="principals-state" role="status" aria-live="polite">Loading policy…</div><div id="principalsStateDetail" class="principals-state-detail">Fetching this node's principal policy.</div></div>
@@ -1126,7 +1029,7 @@
         </div>
       </section>
 
-      <section id="runtime" class="card tab-panel">
+      <section id="runtime" class="card tab-panel" role="tabpanel" aria-labelledby="tab-runtime" tabindex="0">
         <div class="runtime-heading">
           <div><h2>Runtime</h2><p>Process resources, live activity and actor tracing.</p></div>
           <button id="refreshRuntimeButton" class="button" type="button">Refresh snapshot</button>
@@ -1149,7 +1052,7 @@
         <div id="runtimeGrid" class="runtime-grid"></div>
       </section>
 
-      <section id="tokens" class="card tab-panel">
+      <section id="tokens" class="card tab-panel" role="tabpanel" aria-labelledby="tab-tokens" tabindex="0">
         <div class="tokens-heading"><h2>Tokens</h2><p>Issue and manage bearer API credentials for clients that call this node directly.</p></div>
         <div class="tokens-actionbar"><div><div id="tokensState" class="tokens-state" role="status" aria-live="polite">Loading tokens…</div><div id="tokensStateDetail" class="tokens-detail">Fetching token metadata from this node.</div></div><button id="refreshTokensButton" class="button" type="button">Refresh list</button></div>
         <div id="tokensFeedback" class="tokens-feedback" role="alert" hidden></div>
@@ -1171,7 +1074,7 @@
         <section class="tokens-panel tokens-list" aria-labelledby="tokensListTitle"><div class="tokens-list-heading"><div><h3 id="tokensListTitle">Issued tokens</h3><p id="tokensSummary" class="tokens-hint">Token metadata has not loaded.</p></div><div class="tokens-filters"><label for="tokensSearch">Find token<input id="tokensSearch" type="search" placeholder="Principal, label, scope or ID…" autocomplete="off"></label><label for="tokensFilter">Status<select id="tokensFilter"><option value="all">All tokens</option><option value="active">Active</option><option value="expired">Expired</option><option value="revoked">Revoked</option></select></label></div></div><div id="tokensTableWrap" tabindex="0" aria-label="Token metadata; scroll horizontally for details"></div><p id="tokensListEmpty" class="tokens-empty">Loading token metadata…</p></section>
       </section>
 
-      <section id="doctor" class="card tab-panel" aria-labelledby="doctorTitle">
+      <section id="doctor" class="card tab-panel" role="tabpanel" aria-labelledby="tab-doctor" tabindex="0">
         <div class="doctor-heading"><div><div class="doctor-title-row"><h2 id="doctorTitle">Doctor</h2><button class="config-help-button" type="button" data-help-id="doctor" aria-label="Help for Doctor">?</button></div><p>Read-only diagnostics for this node’s current settings and request context.</p></div><button id="refreshDoctorButton" class="button" type="button" disabled>Run checks</button></div>
         <section class="doctor-summary" aria-labelledby="doctorSummaryTitle">
           <div class="doctor-summary-heading"><div><h3 id="doctorSummaryTitle">Diagnostic report</h3><div id="doctorState" class="doctor-state" role="status" aria-live="polite">Checking…</div></div><span class="doctor-tag">Read-only</span></div>
@@ -1291,6 +1194,8 @@
 
         function installClampedHelpPopover(buttonSelector, popoverNode) {
           var activeButton = null;
+          var activeHelpTrigger = null;
+          popoverNode.setAttribute("role", "tooltip");
           var viewportMargin = 12;
           var gap = 8;
 
@@ -1315,6 +1220,8 @@
             popoverNode.hidden = true;
             popoverNode.style.visibility = "hidden";
             popoverNode.textContent = "";
+            if (activeHelpTrigger) activeHelpTrigger.removeAttribute("aria-describedby");
+            activeHelpTrigger = null;
           }
 
           function positionPopover(button) {
@@ -1364,7 +1271,9 @@
           }
 
           function showPopover(button) {
-            activeButton = button;
+            if (activeHelpTrigger && activeHelpTrigger !== button) activeHelpTrigger.removeAttribute("aria-describedby");
+            activeButton = button; activeHelpTrigger = button;
+            button.setAttribute("aria-describedby", popoverNode.id);
             positionPopover(button);
           }
 
@@ -1419,6 +1328,9 @@
             }
           }
 
+          document.addEventListener("keydown", function(event) {
+            if (event.key === "Escape" && activeButton) { hidePopover(); event.preventDefault(); }
+          });
           document.addEventListener("mouseover", handleMouseOver, true);
           document.addEventListener("mouseout", handleMouseOut, true);
           document.addEventListener("focusin", handleFocusIn, true);
@@ -1431,6 +1343,7 @@
         var configState = null;
         var configLoadedSignature = "";
         var runtimeState = emptyRuntime();
+        var runtimeNeedsRefresh = false;
         var busy = {
           loading: false,
           config: false,
@@ -1440,7 +1353,11 @@
 
         var statusNode = document.getElementById("status");
         var statusTimer = null;
-        statusNode.addEventListener("click", function () { setStatus("", ""); });
+        document.getElementById("dismissStatus").addEventListener("click", function () {
+          var panel = document.querySelector(".tab-panel.is-active");
+          setStatus("", "");
+          if (panel) panel.focus({preventScroll:true});
+        });
         var heroMetaNode = document.getElementById("heroMeta");
         var configSectionNode = document.getElementById("config");
         var saveConfigButtonNode = document.getElementById("saveConfigButton");
@@ -1545,10 +1462,13 @@
           }
           statusNode.hidden = !message;
           statusNode.className = "status" + (kind ? " " + kind : "");
-          statusNode.textContent = message || "";
-          // Errors persist until the next action (or a click); success/info
+          var messageNode = document.getElementById("statusMessage");
+          messageNode.setAttribute("role", kind === "error" ? "alert" : "status");
+          messageNode.setAttribute("aria-live", kind === "error" ? "assertive" : "polite");
+          messageNode.textContent = message || "";
+          // Warnings and errors persist until another action or explicit dismissal; success/info
           // messages are transient and auto-dismiss.
-          if (message && kind !== "error") {
+          if (message && (kind === "success" || kind === "info")) {
             statusTimer = setTimeout(function () { setStatus("", ""); }, 3000);
           }
         }
@@ -1678,6 +1598,16 @@
           if (!configState) {
             heroMetaNode.innerHTML = "<div>Loading node summary...</div>";
             return;
+          }
+          // Gateway destinations come from its authorized node registry. Direct
+          // native pages use the node's published Studio, with N3 for local/Admin fixtures.
+          if (!window.TRINITY_ADMIN_ACCESS) {
+            var studioUrl = new URL("https://n3.elfenbenstornet.se/studio");
+            try {
+              var published = new URL(configState.self_url);
+              if (published.protocol === "https:" && /^n[1-4]\.elfenbenstornet\.se$/.test(published.hostname)) studioUrl = new URL("/studio", published);
+            } catch (_) {}
+            document.getElementById("openStudioButton").href = studioUrl.href;
           }
           heroMetaNode.innerHTML = [
             "<div><strong>Node:</strong> " + escapeHtml(configState.self_url || window.location.origin) + "</div>",
@@ -1945,6 +1875,17 @@
           return runtime;
         }
 
+        function updateRuntimeControls() {
+          runtimeGridNode.querySelectorAll("[data-reclaim-action]").forEach(function(button) {
+            button.disabled = busy.reclaim || busy.runtime || runtimeNeedsRefresh;
+            var action = button.dataset.reclaimAction, target = button.dataset.pid || button.dataset.principal;
+            button.setAttribute("aria-label", (action === "terminate_session" ? "Terminate session " : action === "terminate_ws_actor" ? "Terminate WebSocket actor " : "Clear rate limits for ") + target);
+            if (button.dataset.reclaimAction.indexOf("terminate_") === 0) button.classList.add("danger");
+          });
+          document.getElementById("refreshRuntimeButton").disabled = busy.reclaim || busy.runtime;
+          document.getElementById("runtime").setAttribute("aria-busy", String(busy.reclaim || busy.runtime));
+        }
+
         function renderRuntime() {
           runtimeGridNode.innerHTML = [
             runtimePanel("Activity Summary", runtimeSummaryItems(runtimeState.activity_summary), null, "No retained activity data."),
@@ -2051,6 +1992,7 @@
               );
             }, "No retained events.")
           ].join("");
+          updateRuntimeControls();
         }
 
         function runtimeSummaryItems(summary) {
@@ -2203,6 +2145,7 @@
         function loadRuntime() {
           return requestJson("/admin/runtime", { method: "GET" }).then(function(json) {
             runtimeState = normalizeRuntime(json);
+            runtimeNeedsRefresh = false;
             renderRuntime();
           });
         }
@@ -2261,12 +2204,13 @@
           });
         }
 
-        function reclaimRuntime(action, payload, successMessage) {
-          if (busy.reclaim) {
-            return;
-          }
-          busy.reclaim = true;
-          clearStatus();
+        function reclaimRuntime(action, payload, successMessage, trigger) {
+          if (busy.reclaim || busy.runtime || runtimeNeedsRefresh) return;
+          var target = payload.pid || payload.principal;
+          if (action.indexOf("terminate_") === 0 && !window.confirm("Terminate " + (action === "terminate_session" ? "session " : "WebSocket actor ") + target + "? Existing work on this target will stop.")) return;
+          var focusWasHere = document.activeElement === trigger;
+          busy.reclaim = true; updateRuntimeControls(); clearStatus();
+          var originalText = trigger.textContent; trigger.textContent = "Working…";
           requestJson("/admin/reclaim", {
             method: "POST",
             jsonBody: Object.assign({ action: action }, payload || {})
@@ -2275,9 +2219,15 @@
             renderRuntime();
             setStatus("success", successMessage);
           }).catch(function(error) {
-            setStatus("error", error && error.message ? error.message : "Admin reclaim action failed.");
+            runtimeNeedsRefresh = true;
+            if (error && (error.status === 401 || error.status === 403)) { runtimeState = emptyRuntime(); renderRuntime(); }
+            setStatus("error", "Could not confirm the action on " + target + ". Refresh the runtime snapshot before another action. No operation was retried.");
           }).finally(function() {
-            busy.reclaim = false;
+            busy.reclaim = false; trigger.textContent = originalText; updateRuntimeControls();
+            if (focusWasHere && document.getElementById("runtime").classList.contains("is-active") && (document.activeElement === document.body || document.activeElement === trigger)) {
+              var replacement = Array.from(runtimeGridNode.querySelectorAll("[data-reclaim-action]")).find(function(button) {return button.dataset.reclaimAction === action && (button.dataset.pid || button.dataset.principal) === target && !button.disabled;});
+              (replacement || document.getElementById("refreshRuntimeButton")).focus({preventScroll:true});
+            }
           });
         }
 
@@ -2391,6 +2341,7 @@
             return;
           }
           busy.runtime = true;
+          updateRuntimeControls();
           metrics.refresh();
           clearStatus();
           loadRuntime().then(function() {
@@ -2399,10 +2350,20 @@
             setStatus("error", error && error.message ? error.message : "Failed to refresh runtime snapshot.");
           }).finally(function() {
             busy.runtime = false;
+            updateRuntimeControls();
           });
         });
 
         var TAB_NAMES = ["overview", "config", "principals", "runtime", "tokens", "doctor"];
+
+        function revealActiveTab() {
+          var link = document.querySelector(".section-nav .tab-link.is-active");
+          if (!link) return;
+          var nav = link.parentElement, rect = link.getBoundingClientRect(), bounds = nav.getBoundingClientRect();
+          if (rect.left < bounds.left) nav.scrollLeft -= bounds.left - rect.left;
+          else if (rect.right > bounds.right) nav.scrollLeft += rect.right - bounds.right;
+        }
+        window.addEventListener("resize", revealActiveTab);
 
         function showTab(name) {
           if (TAB_NAMES.indexOf(name) < 0) {
@@ -2417,7 +2378,10 @@
             var active = links[j].getAttribute("data-tab") === name;
             links[j].classList.toggle("is-active", active);
             links[j].setAttribute("aria-selected", active ? "true" : "false");
+            links[j].tabIndex = active ? 0 : -1;
+
           }
+          revealActiveTab();
           metrics.show(name === "runtime");
           tokensPanel.show(name === "tokens");
           if (window.history && window.history.replaceState) {
@@ -2427,6 +2391,15 @@
 
         var tabLinks = document.querySelectorAll(".section-nav .tab-link");
         for (var ti = 0; ti < tabLinks.length; ti++) {
+          tabLinks[ti].addEventListener("keydown", function(event) {
+            var index = TAB_NAMES.indexOf(this.getAttribute("data-tab")), next;
+            if (event.key === "ArrowRight") next = (index + 1) % TAB_NAMES.length;
+            else if (event.key === "ArrowLeft") next = (index + TAB_NAMES.length - 1) % TAB_NAMES.length;
+            else if (event.key === "Home") next = 0;
+            else if (event.key === "End") next = TAB_NAMES.length - 1;
+            else return;
+            event.preventDefault(); showTab(TAB_NAMES[next]); tabLinks[next].focus({preventScroll:true});
+          });
           tabLinks[ti].addEventListener("click", function() {
             showTab(this.getAttribute("data-tab"));
           });
@@ -2439,18 +2412,19 @@
           }
           var action = button.getAttribute("data-reclaim-action");
           if (action === "terminate_session") {
-            reclaimRuntime("terminate_session", { pid: button.getAttribute("data-pid") }, "Session terminated.");
+            reclaimRuntime("terminate_session", { pid: button.getAttribute("data-pid") }, "Session terminated.", button);
             return;
           }
           if (action === "terminate_ws_actor") {
-            reclaimRuntime("terminate_ws_actor", { pid: button.getAttribute("data-pid") }, "WebSocket actor terminated.");
+            reclaimRuntime("terminate_ws_actor", { pid: button.getAttribute("data-pid") }, "WebSocket actor terminated.", button);
             return;
           }
           if (action === "clear_principal_rate_limits") {
-            reclaimRuntime("clear_principal_rate_limits", { principal: button.getAttribute("data-principal") }, "Principal rate limits cleared.");
+            reclaimRuntime("clear_principal_rate_limits", { principal: button.getAttribute("data-principal") }, "Principal rate limits cleared.", button);
           }
         });
 
+        window.addEventListener("hashchange", function() { showTab(window.location.hash.slice(1)); });
         showTab((window.location.hash || "").replace(/^#/, ""));
         renderRuntime();
         updateConfigToolbar();

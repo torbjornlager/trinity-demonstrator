@@ -1,0 +1,78 @@
+/* Shared Admin shell, controls and feedback using Studio's palette/fonts. */
+body.studio-admin{--ink:var(--fg);--panel-2:var(--raised);--accent-soft:var(--accent-bg);--mono-font:var(--font-mono);--tblr-body-bg:var(--bg);--tblr-body-color:var(--fg);--tblr-bg-surface:var(--panel);--tblr-bg-surface-secondary:var(--raised);--tblr-border-color:var(--line);--tblr-secondary:var(--muted);--tblr-primary:var(--accent);--tblr-font-sans-serif:var(--font-ui);--tblr-success:var(--accent);--tblr-success-lt:var(--accent-bg);--tblr-warning:#bc872a;--tblr-warning-lt:color-mix(in srgb,#bc872a 12%,var(--panel));--tblr-danger:var(--error);--tblr-danger-lt:color-mix(in srgb,var(--error) 10%,var(--panel));--tblr-info:var(--blue);--tblr-info-lt:color-mix(in srgb,var(--blue) 10%,var(--panel));background:var(--bg);color:var(--fg);font:var(--ui-font-weight,500) calc(13px * var(--ui-font-scale,1))/1.5 var(--font-ui)}
+.studio-admin .page{width:min(1480px,100%);max-width:none;padding:0 24px 48px}
+.studio-admin .hero{margin:0 -24px;padding:14px 24px;border:0;border-bottom:1px solid var(--line);border-radius:0;box-shadow:none;background:var(--panel);align-items:center}
+.admin-brand{display:flex;align-items:center;gap:12px}.admin-brand .brand-mark{color:var(--accent);box-sizing:border-box;display:block;width:42px;height:42px;flex:none;object-fit:contain;padding:3px;background:#fff;border:2px solid var(--accent);border-radius:50%;margin-right:3px}.studio-admin .eyebrow{display:none}
+.studio-admin h1{font:650 calc(17px * var(--ui-font-scale,1))/1.4 var(--font-ui);color:var(--fg);letter-spacing:-.4px;margin:0 0 3px}
+.studio-admin h2{font:650 calc(19px * var(--ui-font-scale,1))/1.4 var(--font-ui);letter-spacing:-.35px;color:var(--fg);margin:0 0 4px}
+.studio-admin h3,.studio-admin h4{font-family:var(--font-ui);color:var(--fg)}
+.studio-admin .hero-meta{font-size:11px;gap:2px}.studio-admin .hero-actions{align-items:center;gap:8px}
+.studio-admin .button,.studio-admin select{font:inherit;font-size:12px;line-height:1.4;text-transform:none;letter-spacing:0;border:1px solid var(--line);border-radius:7px;background:var(--raised);color:var(--fg);min-height:32px;padding:6px 10px;box-shadow:none}
+.studio-admin .button:hover,.studio-admin select:hover{background:var(--line)}
+.studio-admin .button.accent{background:var(--accent-bg);color:var(--accent);border-color:color-mix(in srgb,var(--accent) 35%,var(--line))}
+.studio-admin :is(button,a,select,input,[tabindex]):focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.studio-admin input,.studio-admin textarea{background:var(--editor);color:var(--fg);border-color:var(--line)}
+.studio-admin .section-nav{border-bottom:1px solid var(--line);gap:8px;margin:0 0 20px;padding:0;background:transparent;overflow-x:auto;flex-wrap:nowrap}
+.studio-admin .section-nav .tab-link{font:inherit;font-size:12px;padding:14px 12px;color:var(--muted);white-space:nowrap}
+.studio-admin .section-nav .tab-link.is-active{color:var(--accent);border-color:var(--accent)}
+.studio-admin .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:none;padding:20px;gap:20px}
+/* Keep the older admin widgets readable in either shared theme. */
+body.studio-admin{--success-bg:var(--accent-bg);--success-ink:var(--accent);--warn-bg:var(--tblr-warning-lt);--warn-ink:var(--tblr-warning);--error-bg:var(--tblr-danger-lt);--error-ink:var(--error);--info-bg:var(--tblr-info-lt);--info-ink:var(--blue)}
+.studio-admin .config-help-popover{background:var(--panel);color:var(--fg);border-color:var(--line)}
+.studio-admin code{font-family:var(--font-mono);background:var(--raised);color:var(--fg)}
+
+.studio-admin h1 span{font-weight:500;color:var(--muted)}
+
+body.studio-admin.light{--tblr-warning:#8a5a18}
+
+/* Match the deployed Studio header's colour-mode controls and brand mark. */
+.studio-admin .mode-switch{box-sizing:border-box;display:inline-flex;flex:none;height:36px;overflow:hidden;border:1px solid var(--line);border-radius:8px;background:var(--raised);color:var(--muted)}
+.studio-admin .mode-switch button.icon-only{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:36px;min-width:36px;height:34px;min-height:0;padding:7px;border:0;border-radius:0;background:transparent;color:var(--muted);cursor:pointer}
+.studio-admin .mode-switch button.icon-only+button{border-left:1px solid var(--line)}
+.studio-admin .mode-switch button[aria-pressed=true]{background:var(--accent-bg);color:var(--accent)}
+.studio-admin .mode-switch button:not([aria-pressed=true]):hover{background:var(--line)}
+.studio-admin .mode-switch button:focus-visible{outline-offset:-3px}
+.studio-admin .mode-switch .ui-icon{width:18px;height:18px;flex:none;vertical-align:middle;pointer-events:none}
+.studio-admin .mode-switch .ui-button-label{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
+@media(max-width:600px){.studio-admin .mode-switch button.icon-only{width:30px;min-width:30px;padding:6px}}
+
+
+@media(max-width:700px){.studio-admin .page{padding:0 14px 28px}.studio-admin .hero{margin:0 -14px;padding:12px 14px}.studio-admin .hero-actions{width:100%;gap:6px}.studio-admin .hero-actions .button{font-size:11px}}
+
+/* Compact signed-in controls; appearance stays on the far right. */
+.studio-admin .hero-actions{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 14px;min-width:0;margin-left:auto}
+.studio-admin .admin-tools{grid-column:1;grid-row:1;display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.studio-admin .hero-actions>.mode-switch{grid-column:2;grid-row:1;justify-self:end}
+.studio-admin .hero-actions:has(.admin-session) .admin-tools{grid-column:1/-1;grid-row:2}
+.studio-admin .admin-session{grid-column:1;grid-row:1;display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0;font-size:11px;color:var(--muted)}
+.studio-admin .admin-account{overflow-wrap:anywhere;line-height:1.5}
+.studio-admin .admin-session select{width:auto;min-width:72px;max-width:100%;margin:0;flex:none}
+.studio-admin .admin-session .button{flex:none;white-space:nowrap}
+body.studio-admin:not(.light){--help-bg:#cbd5dc;--help-ink:#111820;--help-line:#91a2ae;--help-hover:#e2e8ef}
+body.studio-admin:not(.light) .config-help-button{font-weight:800}
+@media(max-width:1100px){.studio-admin .admin-session .admin-account{flex-basis:100%}.studio-admin .hero-actions{gap:8px 10px}}
+@media(max-width:700px){.studio-admin .hero-actions{width:100%;margin-left:0}.studio-admin .admin-tools{gap:6px;justify-content:flex-start}.studio-admin .hero-actions>.mode-switch{align-self:start}}
+
+/* Shared navigation and feedback; tab-specific workspaces remain independent. */
+.studio-admin .card{display:grid;grid-template-columns:minmax(0,1fr)}
+/* Inactive panels must outrank the shared card display rule. */
+.studio-admin .tab-panel:not(.is-active){display:none}
+.studio-admin .section-nav .tab-link{border:1px solid transparent;border-bottom:0;border-radius:8px 8px 0 0;padding:12px 14px;min-height:44px}
+.studio-admin .section-nav .tab-link.is-active{background:var(--panel);border-color:var(--line);box-shadow:inset 0 3px var(--accent)}
+.studio-admin .section-nav .tab-link:hover{background:var(--raised);color:var(--fg)}
+.studio-admin .tab-panel:focus-visible{outline-offset:4px}
+.studio-admin .status{position:fixed;bottom:20px;right:20px;z-index:1080;display:flex;align-items:flex-start;gap:12px;max-width:min(400px,calc(100vw - 28px));padding:12px 14px;border:1px solid var(--line);border-radius:8px;background:var(--raised);color:var(--fg);box-shadow:0 6px 24px #0002;cursor:default;font-size:12px;overflow-wrap:anywhere}
+.studio-admin .status[hidden]{display:none}
+.studio-admin .status.success{background:var(--success-bg);color:var(--success-ink);border-color:var(--accent)}
+.studio-admin .status.warn{background:var(--warn-bg);color:var(--warn-ink);border-color:var(--warn-ink)}
+.studio-admin .status.error{background:var(--error-bg);color:var(--error-ink);border-color:var(--error)}
+.studio-admin .status.info{background:var(--info-bg);color:var(--info-ink);border-color:var(--blue)}
+#dismissStatus{border:0;background:transparent;color:inherit;font:inherit;font-size:20px;line-height:1;min-width:24px;min-height:24px;padding:0;cursor:pointer;flex:none}
+.studio-admin [role=status],.studio-admin [role=alert]{overflow-wrap:anywhere}
+@media(max-width:480px){.studio-admin .status{bottom:14px;right:14px}.studio-admin .admin-tools{gap:6px}.studio-admin .hero-actions .button{white-space:nowrap}}
+.studio-admin .page{display:block;margin:0 auto}
+.studio-admin .section-nav .tab-link{text-transform:none;letter-spacing:0;font-weight:600}
+
+/* Slightly stronger help outlines in both themes. */
+body.studio-admin.light{--help-line:#9aa9b5}
+.studio-admin .config-help-button{border-width:2px;border-color:var(--help-line,var(--line))}
