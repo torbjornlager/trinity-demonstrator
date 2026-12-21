@@ -59,7 +59,8 @@ fixture additionally checks in-place denial recovery. `ADMIN_PREVIEW_DIR` saves
 screenshots. The Doctor suite is included in `tools/test-admin-access.py` when
 `ADMIN_RUN_BROWSER=1`, after the gateway and Overview suites.
 
-Production is unchanged. This preview is ready for review before release.
+The preview verification above did not change production. The approved feature is now
+merged and deployed; see the [release record](ADMIN_DOCTOR_RELEASE_2026_12_21.md).
 
 Passed: native Doctor checks on the final preview image, authenticated Doctor
 checks, nine gateway integration checks, existing gateway/Overview browser

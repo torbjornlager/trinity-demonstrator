@@ -1,0 +1,141 @@
+{
+  "checked_at": "2026-12-21T13:01:46.665364+01:00",
+  "source_revision": "e79750be421aa5884f8f145ad9c0cbcb48aea1a9",
+  "merge_revision": "4d4fa097f8647bad8b709539a465fa37418daf82",
+  "pull_request": "https://github.com/torbjornlager/trinity-demonstrator/pull/21",
+  "ci_runs": [
+    50793637551,
+    50793664401
+  ],
+  "shared_checks_passed": 38,
+  "wasm_passed": true,
+  "gateway_integration_checks_passed": 9,
+  "qualified_native_image": "sha256:faaa74e1a650746f0a1409d79184d5c36d04e0e0a3aeb1c0c72901fa8e2f364c",
+  "qualified_gateway_image": "sha256:87248fea4de64457ab4504335a9a89c9b9fef29e2a6aaf4fc08a8075d97f99f2",
+  "native_services": [
+    {
+      "node": "admin",
+      "image": "sha256:faaa74e1a650746f0a1409d79184d5c36d04e0e0a3aeb1c0c72901fa8e2f364c",
+      "previous_image": "sha256:cd0bdfa67e00c2088e46fb8320861d338b8fe325173439f7bf29798d99da34ee",
+      "patches_verified": true,
+      "health_verified": true,
+      "html_sha256": "5f16218b9653cd046e142ee9cedd5a7ddb43d5d6fe6d4a554fbb96cb76c4e225"
+    },
+    {
+      "node": "n1",
+      "image": "sha256:faaa74e1a650746f0a1409d79184d5c36d04e0e0a3aeb1c0c72901fa8e2f364c",
+      "previous_image": "sha256:cd0bdfa67e00c2088e46fb8320861d338b8fe325173439f7bf29798d99da34ee",
+      "patches_verified": true,
+      "health_verified": true,
+      "html_sha256": "5f16218b9653cd046e142ee9cedd5a7ddb43d5d6fe6d4a554fbb96cb76c4e225"
+    },
+    {
+      "node": "n2",
+      "image": "sha256:faaa74e1a650746f0a1409d79184d5c36d04e0e0a3aeb1c0c72901fa8e2f364c",
+      "previous_image": "sha256:cd0bdfa67e00c2088e46fb8320861d338b8fe325173439f7bf29798d99da34ee",
+      "patches_verified": true,
+      "health_verified": true,
+      "html_sha256": "5f16218b9653cd046e142ee9cedd5a7ddb43d5d6fe6d4a554fbb96cb76c4e225"
+    },
+    {
+      "node": "n3",
+      "image": "sha256:faaa74e1a650746f0a1409d79184d5c36d04e0e0a3aeb1c0c72901fa8e2f364c",
+      "previous_image": "sha256:cd0bdfa67e00c2088e46fb8320861d338b8fe325173439f7bf29798d99da34ee",
+      "patches_verified": true,
+      "health_verified": true,
+      "html_sha256": "5f16218b9653cd046e142ee9cedd5a7ddb43d5d6fe6d4a554fbb96cb76c4e225"
+    },
+    {
+      "node": "n4",
+      "image": "sha256:faaa74e1a650746f0a1409d79184d5c36d04e0e0a3aeb1c0c72901fa8e2f364c",
+      "previous_image": "sha256:cd0bdfa67e00c2088e46fb8320861d338b8fe325173439f7bf29798d99da34ee",
+      "patches_verified": true,
+      "health_verified": true,
+      "html_sha256": "5f16218b9653cd046e142ee9cedd5a7ddb43d5d6fe6d4a554fbb96cb76c4e225"
+    }
+  ],
+  "gateway": {
+    "image": "sha256:87248fea4de64457ab4504335a9a89c9b9fef29e2a6aaf4fc08a8075d97f99f2",
+    "previous_image": "sha256:751d6c56bc70656f0ac190b26270617611a4cc6078878d5f8503341084d4a505",
+    "environment_unchanged": true,
+    "mounts_unchanged": true,
+    "anonymous_session_denied": true,
+    "health_verified": true,
+    "served_assets_match": true
+  },
+  "live_browser": {
+    "native": [
+      "admin",
+      "n1",
+      "n2",
+      "n3",
+      "n4"
+    ],
+    "studio": [
+      "n1",
+      "n2",
+      "n3",
+      "n4"
+    ]
+  },
+  "public": {
+    "n1": {
+      "release_bytes_match": true,
+      "public_native_admin_closed": true,
+      "gateway_requires_login": true,
+      "profile_and_capabilities_preserved": true,
+      "manifest_sha256": "ee808bbae34fac361fa02ddf5283768cd315de12ba4d1135c81e0b2825e3d2d0"
+    },
+    "n2": {
+      "release_bytes_match": true,
+      "public_native_admin_closed": true,
+      "gateway_requires_login": true,
+      "profile_and_capabilities_preserved": true,
+      "manifest_sha256": "220b12a3272f86c658cf5a12debcc8652837adcda10b0f967e021af91baa7741"
+    },
+    "n3": {
+      "release_bytes_match": true,
+      "public_native_admin_closed": true,
+      "gateway_requires_login": true,
+      "profile_and_capabilities_preserved": true,
+      "manifest_sha256": "788f7e4d91b3a3ed4da23cf78cf37a342c006c2235b7cb09be98fadbfda0889f"
+    },
+    "n4": {
+      "release_bytes_match": true,
+      "public_native_admin_closed": true,
+      "gateway_requires_login": true,
+      "profile_and_capabilities_preserved": true,
+      "manifest_sha256": "2c62a5c4d000a98ebc7efd0d6e13d9819e664daa95df0d3a5bbdfd6b9632ab03"
+    },
+    "alternate_tls_listener": {
+      "internal_only": true,
+      "health_verified": true,
+      "anonymous_session_denied": true,
+      "certificate_verified": true
+    },
+    "unrelated_containers_preserved": [
+      "/trinity-admin-access-admin_oauth-1",
+      "/trinity-admin-access-admin_redis-1",
+      "/web-prolog-hub-n0-1",
+      "/trinity-n6-host-wp_n6-1",
+      "/deployment-wp_n5-1",
+      "/deployment-n5_admission-1",
+      "/trinity-n6-host-n6_admission-1",
+      "/deployment-caddy-1",
+      "/trinity-n6-host-n6_assets-1",
+      "/trinity-n6-local-wp_n6-1",
+      "/trinity-n6-local-n6_hub-1",
+      "/trinity-n6-local-n6_assets-1"
+    ],
+    "n7_ingress_health_and_anonymous_denial": true
+  },
+  "asset_sha256": {
+    "web/admin.html": "5f16218b9653cd046e142ee9cedd5a7ddb43d5d6fe6d4a554fbb96cb76c4e225",
+    "web/vendor/studio/css/admin-doctor.css": "383e6445d354f85693d813a16c3fdb3879dcf44b3731fa6ecc5bdc0a6c912986",
+    "web/vendor/studio/js/admin-doctor.js": "312bec9389da5f0aae31904ba791769433b5bf06621ee5cbbbbec580bb508ae2"
+  },
+  "runtime_configuration_and_principal_policies_preserved": true,
+  "engine_changed": false,
+  "oauth_provider_and_session_volumes_unchanged": true,
+  "studio_and_caddy_unchanged": true
+}
