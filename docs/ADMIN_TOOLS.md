@@ -425,6 +425,14 @@ another issuance. Actions and fields are disabled during requests. Token
 persistence depends on the configured token store; an in-memory store resets on
 restart.
 
+## Shared navigation and feedback
+
+The [Admin finishing pass](ADMIN_FINISHING_STUDIO.md) adds keyboard tab navigation,
+visible selected tabs on small screens, persistent dismissible warnings/errors,
+and Studio-styled access recovery. Untouched token fields stay neutral until
+interaction. Runtime termination confirms the target, disables duplicate actions
+while pending and requires a snapshot refresh after an unconfirmed result.
+
 ## Typical Workflows
 
 ### Adjust Timeout for a Slow Query
@@ -442,7 +450,7 @@ restart.
 ### Kill a Hung WebSocket Actor
 
 1. Find the actor Pid in "WebSocket Actors"
-2. Click **Terminate** next to it
+2. Click **Terminate** next to it and confirm the target
 3. The client loses the connection; it must reconnect
 
 ### Monitor Active Sessions

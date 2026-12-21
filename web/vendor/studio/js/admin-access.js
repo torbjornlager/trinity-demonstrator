@@ -34,7 +34,7 @@
   }catch(_error){closed('logout-unconfirmed');}});bar.appendChild(logout);actions.prepend(bar);
   var heading=document.querySelector('.hero h1');heading.appendChild(document.createTextNode(' · '+config.node.toUpperCase()));
   document.querySelectorAll('a[href="/admin/metrics"]').forEach(function(a){a.href=endpoint('/admin/metrics');});
-  document.querySelectorAll('a[href="/demonstrator"]').forEach(function(a){a.href=config.studio;a.textContent='Open Studio';a.target='_blank';a.rel='noopener noreferrer';});
+  document.querySelectorAll('#openStudioButton').forEach(function(a){a.href=config.studio;a.textContent='Open Studio';a.target='_blank';a.rel='noopener noreferrer';});
   heartbeat=setInterval(checkAccess,30000);
  });
  // The bootstrap may reject before the controller installs its handlers.

@@ -9,6 +9,7 @@
     var search=document.getElementById('tokensSearch'), filter=document.getElementById('tokensFilter');
     var secretPanel=document.getElementById('tokenSecretPanel'), secret=document.getElementById('tokenSecretValue');
     var tokens=[], loaded=false, stale=false, busy='', failure='', notice='', visible=false, timer=null, issuedId='', needsRefresh=false, secretEpoch=0;
+    var touched = new Set();
     function text(id,value) { var el=document.getElementById(id); if(el.textContent!==value) el.textContent=value; return el; }
     function clearSecret() {
       secretEpoch++;secret.value=''; secret.type='password'; issuedId=''; secretPanel.hidden=true;
@@ -30,8 +31,9 @@
       var raw=expiry.value.trim(), value=Number(raw);
       var expiryError=expiry.validity.badInput || (raw!=='' && (!Number.isFinite(value) || value<=0)) ? 'Enter a positive duration, or leave blank for no expiry.' : '';
       [[principal,principalError],[expiry,expiryError]].forEach(function(pair) {
-        var error=text(pair[0].id+'-error',pair[1]); error.hidden=!pair[1];
-        pair[0].setAttribute('aria-invalid',pair[1]?'true':'false'); pair[0].setCustomValidity(pair[1]);
+        var shown=touched.has(pair[0]) ? pair[1] : '';
+        var error=text(pair[0].id+'-error',shown); error.hidden=!shown;
+        pair[0].setAttribute('aria-invalid',shown?'true':'false'); pair[0].setCustomValidity(pair[1]);
       });
       var caps=Array.from(section.querySelectorAll('[name=token-capability]:checked')).map(function(input){return input.value;});
       text('tokenScopeCount',caps.length+(caps.length===1?' capability selected':' capabilities selected'));
@@ -83,6 +85,7 @@
       return options.request('',{method:'GET'}).then(function(json){tokens=metadata(json);loaded=true;stale=false;needsRefresh=false;renderList();}).catch(function(error){failed(error,'Could not load token metadata');}).finally(function(){busy='';update();});
     }
     function issueToken() {
+      touched.add(principal);touched.add(expiry);
       var form=validate(); if(busy || !loaded || !form.valid)return;
       if(secret.value && !window.confirm('Issuing another token clears the displayed secret. Continue?'))return;
       clearSecret();var requestEpoch=secretEpoch;failure='';notice='';busy='issue';update();
@@ -112,7 +115,9 @@
         tokens=next;loaded=true;stale=false;if(issuedId===id)clearSecret();renderList();notice='Token revoked.';
       }).catch(function(error){failed(error,'Could not confirm token revocation; refresh to check its status');}).finally(function(){busy='';update();});
     }
-    fields.addEventListener('input',update);fields.addEventListener('change',update);
+    function edited(event) {touched.add(event.target);update();}
+    fields.addEventListener('input',edited);fields.addEventListener('change',edited);
+    fields.addEventListener('focusout',function(event){if(event.target===principal || event.target===expiry){touched.add(event.target);update();}});
     search.addEventListener('input',updateRows);filter.addEventListener('change',updateRows);
     issue.addEventListener('click',issueToken);refresh.addEventListener('click',load);
     wrap.addEventListener('click',function(event){var button=event.target.closest('[data-revoke-token]');if(button)revoke(button.dataset.revokeToken);});

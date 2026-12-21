@@ -66,6 +66,19 @@ class GatewayTests(unittest.TestCase):
    self.assertEqual(c.get('/assets/admin/vendor/studio/js/admin-access.js').status_code,200)
    self.assertEqual(c.get('/assets/admin/admin.html').status_code,404)
    self.assertNotIn('access-control-allow-origin',c.get('/session').headers)
+ def test_public_recovery_keeps_assets_and_apis_protected(self):
+  with self.client('') as c:
+   for reason in ('','&reason=logout-unconfirmed'):
+    r=c.get('/signed-out?node=n3'+reason);self.assertEqual(r.status_code,200)
+    self.assertIn('width=device-width',r.text);self.assertIn('Trinity',r.text)
+    self.assertIn('href="/nodes/n3/admin"',r.text);self.assertIn('No operation was retried.',r.text)
+    self.assertIn("script-src 'nonce-",r.headers['content-security-policy'])
+    self.assertNotIn("'unsafe-inline'",r.headers['content-security-policy'])
+    self.assertEqual(r.headers['cache-control'],'no-store')
+   r=c.get('/signed-out?node=%3Cscript%3E');self.assertIn('href="/">Open Admin',r.text)
+   self.assertNotIn('<script>',r.text);self.assertIn('>Trinity home</a>',r.text)
+   self.assertEqual(c.get('/assets/admin/vendor/studio/css/admin-shell.css').status_code,401)
+   self.assertEqual(c.get('/nodes/n3/admin/config').status_code,401)
  def test_logout_requires_csrf_and_flushes_session(self):
   with self.client() as c:
    token=self.session(c)
