@@ -1,0 +1,192 @@
+{
+  "checked_at": "2026-12-21T11:21:36.371892+01:00",
+  "source_revision": "1d829b6d9dd6491ca562940290c3d9846485f399",
+  "merge_revision": "7e2de40006872d4a02da38d2243751b47338533e",
+  "pull_request": "https://github.com/torbjornlager/trinity-demonstrator/pull/20",
+  "ci_runs": [
+    50775000684,
+    50775979127
+  ],
+  "shared_checks_passed": 38,
+  "wasm_passed": true,
+  "gateway_integration_checks_passed": 9,
+  "qualified_native_image": "sha256:cd0bdfa67e00c2088e46fb8320861d338b8fe325173439f7bf29798d99da34ee",
+  "qualified_gateway_image": "sha256:751d6c56bc70656f0ac190b26270617611a4cc6078878d5f8503341084d4a505",
+  "native_services": [
+    {
+      "node": "admin",
+      "image": "sha256:cd0bdfa67e00c2088e46fb8320861d338b8fe325173439f7bf29798d99da34ee",
+      "previous_image": "sha256:8574a748cdaee366f49921ff1fd24e2d5f130852652e593b33cdec9dfea1100c",
+      "patches_verified": true,
+      "health_verified": true,
+      "html_sha256": "7d6619a0ce3087e4e0f9fcd84d7c989a289c501c25491d878f4e70f32b66f7b6"
+    },
+    {
+      "node": "n1",
+      "image": "sha256:cd0bdfa67e00c2088e46fb8320861d338b8fe325173439f7bf29798d99da34ee",
+      "previous_image": "sha256:8574a748cdaee366f49921ff1fd24e2d5f130852652e593b33cdec9dfea1100c",
+      "patches_verified": true,
+      "health_verified": true,
+      "html_sha256": "7d6619a0ce3087e4e0f9fcd84d7c989a289c501c25491d878f4e70f32b66f7b6"
+    },
+    {
+      "node": "n2",
+      "image": "sha256:cd0bdfa67e00c2088e46fb8320861d338b8fe325173439f7bf29798d99da34ee",
+      "previous_image": "sha256:8574a748cdaee366f49921ff1fd24e2d5f130852652e593b33cdec9dfea1100c",
+      "patches_verified": true,
+      "health_verified": true,
+      "html_sha256": "7d6619a0ce3087e4e0f9fcd84d7c989a289c501c25491d878f4e70f32b66f7b6"
+    },
+    {
+      "node": "n3",
+      "image": "sha256:cd0bdfa67e00c2088e46fb8320861d338b8fe325173439f7bf29798d99da34ee",
+      "previous_image": "sha256:8574a748cdaee366f49921ff1fd24e2d5f130852652e593b33cdec9dfea1100c",
+      "patches_verified": true,
+      "health_verified": true,
+      "html_sha256": "7d6619a0ce3087e4e0f9fcd84d7c989a289c501c25491d878f4e70f32b66f7b6"
+    },
+    {
+      "node": "n4",
+      "image": "sha256:cd0bdfa67e00c2088e46fb8320861d338b8fe325173439f7bf29798d99da34ee",
+      "previous_image": "sha256:8574a748cdaee366f49921ff1fd24e2d5f130852652e593b33cdec9dfea1100c",
+      "patches_verified": true,
+      "health_verified": true,
+      "html_sha256": "7d6619a0ce3087e4e0f9fcd84d7c989a289c501c25491d878f4e70f32b66f7b6"
+    }
+  ],
+  "gateway": {
+    "image": "sha256:751d6c56bc70656f0ac190b26270617611a4cc6078878d5f8503341084d4a505",
+    "previous_image": "sha256:63771c8355e76c8385e25dc34ef4e6e880a4fa7500cbd9c1f7be09506e7c37f9",
+    "environment_unchanged": true,
+    "mounts_unchanged": true,
+    "anonymous_session_denied": true,
+    "health_verified": true,
+    "served_assets_match": true
+  },
+  "studio": {
+    "n1": {
+      "parent_manifest_sha256": "8f244fa0534fef96694669c9550cbac1ff6747edcd5a614cc2a6602581072f79",
+      "manifest_sha256": "ee808bbae34fac361fa02ddf5283768cd315de12ba4d1135c81e0b2825e3d2d0",
+      "changed_files": [
+        "vendor/studio/css/wp-studio.css",
+        "vendor/studio/js/components/header.js",
+        "vendor/studio/js/components/local-network.js"
+      ],
+      "admin_url": "https://n7.elfenbenstornet.se/nodes/n1/admin"
+    },
+    "n2": {
+      "parent_manifest_sha256": "68ee6d0b93ed2edd9c1aa2b3796237470da96de6ec7d5f5f92b1cda3bf6f72af",
+      "manifest_sha256": "220b12a3272f86c658cf5a12debcc8652837adcda10b0f967e021af91baa7741",
+      "changed_files": [
+        "vendor/studio/css/wp-studio.css",
+        "vendor/studio/js/components/header.js",
+        "vendor/studio/js/components/local-network.js"
+      ],
+      "admin_url": "https://n7.elfenbenstornet.se/nodes/n2/admin"
+    },
+    "n3": {
+      "parent_manifest_sha256": "8323433136b72268a4209fb9f0f9576cb1c0004b54f5ffd53bd7732956a21ccf",
+      "manifest_sha256": "788f7e4d91b3a3ed4da23cf78cf37a342c006c2235b7cb09be98fadbfda0889f",
+      "changed_files": [
+        "vendor/studio/css/wp-studio.css",
+        "vendor/studio/js/components/header.js",
+        "vendor/studio/js/components/local-network.js"
+      ],
+      "admin_url": "https://n7.elfenbenstornet.se/nodes/n3/admin"
+    },
+    "n4": {
+      "parent_manifest_sha256": "bd9c319428e7102c4235a610b5483f4fa9085021923996bc6754f8aeecb8d121",
+      "manifest_sha256": "2c62a5c4d000a98ebc7efd0d6e13d9819e664daa95df0d3a5bbdfd6b9632ab03",
+      "changed_files": [
+        "vendor/studio/css/wp-studio.css",
+        "vendor/studio/js/components/header.js",
+        "vendor/studio/js/components/local-network.js"
+      ],
+      "admin_url": "https://n7.elfenbenstornet.se/nodes/n4/admin"
+    }
+  },
+  "live_browser": {
+    "native": [
+      "admin",
+      "n1",
+      "n2",
+      "n3",
+      "n4"
+    ],
+    "studio": [
+      "n1",
+      "n2",
+      "n3",
+      "n4"
+    ]
+  },
+  "public": {
+    "n1": {
+      "release_bytes_match": true,
+      "public_native_admin_closed": true,
+      "gateway_requires_login": true,
+      "profile_and_capabilities_preserved": true,
+      "manifest_sha256": "ee808bbae34fac361fa02ddf5283768cd315de12ba4d1135c81e0b2825e3d2d0"
+    },
+    "n2": {
+      "release_bytes_match": true,
+      "public_native_admin_closed": true,
+      "gateway_requires_login": true,
+      "profile_and_capabilities_preserved": true,
+      "manifest_sha256": "220b12a3272f86c658cf5a12debcc8652837adcda10b0f967e021af91baa7741"
+    },
+    "n3": {
+      "release_bytes_match": true,
+      "public_native_admin_closed": true,
+      "gateway_requires_login": true,
+      "profile_and_capabilities_preserved": true,
+      "manifest_sha256": "788f7e4d91b3a3ed4da23cf78cf37a342c006c2235b7cb09be98fadbfda0889f"
+    },
+    "n4": {
+      "release_bytes_match": true,
+      "public_native_admin_closed": true,
+      "gateway_requires_login": true,
+      "profile_and_capabilities_preserved": true,
+      "manifest_sha256": "2c62a5c4d000a98ebc7efd0d6e13d9819e664daa95df0d3a5bbdfd6b9632ab03"
+    },
+    "alternate_tls_listener": {
+      "internal_only": true,
+      "health_verified": true,
+      "anonymous_session_denied": true,
+      "certificate_verified": true
+    },
+    "unrelated_containers_preserved": [
+      "/trinity-admin-access-admin_oauth-1",
+      "/trinity-admin-access-admin_redis-1",
+      "/web-prolog-hub-n0-1",
+      "/trinity-n6-host-wp_n6-1",
+      "/deployment-wp_n5-1",
+      "/deployment-n5_admission-1",
+      "/trinity-n6-host-n6_admission-1",
+      "/deployment-caddy-1",
+      "/trinity-n6-host-n6_assets-1",
+      "/trinity-n6-local-wp_n6-1",
+      "/trinity-n6-local-n6_hub-1",
+      "/trinity-n6-local-n6_assets-1"
+    ],
+    "n7_ingress_health_and_anonymous_denial": true
+  },
+  "asset_sha256": {
+    "web/admin.html": "7d6619a0ce3087e4e0f9fcd84d7c989a289c501c25491d878f4e70f32b66f7b6",
+    "web/vendor/studio/css/admin-overview.css": "8212f0f12d23832b7422d99c341c1f7b2d77b726d0264d2e368eb46ab25355e2",
+    "web/vendor/studio/css/admin-runtime.css": "1767fce5c046cf20b8de8573d3ed3346aad692ed868b0f30f1a8f8e741aac6c6",
+    "web/vendor/studio/css/admin-config.css": "0f97c10aa8bab3ad6de6d550654222b13240851ddab77faa2b48762cb51eb0a2",
+    "web/vendor/studio/css/wp-studio.css": "40e777520169703dcc2afc72b1fafbe67141b82251bba4058b7442c157c71b25",
+    "web/vendor/studio/js/admin-overview.js": "b817330ba0572b70b8f5e701a3a4330c95ac29aca2cfe6ae45af151832bc0096",
+    "web/vendor/studio/js/admin-access.js": "4b697f103bbb6f308ce92c103e81e10715740fe6c1174e06a2aa9055e2a3d586",
+    "web/vendor/studio/js/components/header.js": "d892c74ce66fba1ae59b770f7d7ebc0a3d48abf4bdd5b657cdd6549ee68de2ce",
+    "web/vendor/studio/js/components/local-network.js": "610534c325570cd3a4fc18333dbb6817e8bf725beff3e99cab842786a912fc74"
+  },
+  "runtime_configuration_and_principal_policies_preserved": true,
+  "engine_changed": false,
+  "oauth_provider_and_session_volumes_unchanged": true,
+  "rollout_notes": [
+    "N3 had one transport-only connection and no sessions or WebSocket actors at replacement.",
+    "The gateway rolled back once on a verifier assumption about optional Docker Init metadata; corrected verification and the retry passed."
+  ]
+}

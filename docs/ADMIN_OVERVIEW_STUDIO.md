@@ -65,7 +65,8 @@ the Overview suites, nine gateway integration checks, existing gateway browser
 workflow, Config/Principals/Tokens/Runtime browser regressions, Studio shell and
 provenance checks, and Studio proxy checks. Served preview assets matched the
 working source byte-for-byte. See the [verification record](verification/admin-overview-studio/acceptance.json).
-Production has not been changed.
+The preview verification above did not change production. The approved feature is now
+merged and deployed; see the [release record](ADMIN_OVERVIEW_RELEASE_2026_12_21.md).
 
 ## Header and Studio review adjustments
 
