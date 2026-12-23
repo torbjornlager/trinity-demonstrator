@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Babel · Walk the tower</title>
+    <link rel="icon" href="../tower.svg" />
+    <link rel="stylesheet" href="walk.css" />
+  </head>
+  <body>
+    <canvas id="world" aria-label="Walk through Babel"></canvas>
+    <header>
+      <button id="title" title="Room details">
+        <small id="level">BABEL · C3</small><span id="name">Puppy</span>
+      </button>
+      <nav>
+        <button id="vr" hidden>Enter VR</button><button id="map">Map</button><button id="help">?</button>
+      </nav>
+    </header>
+    <button id="compass" aria-label="Open floor plan">
+      <canvas width="360" height="360" id="mini"></canvas>
+    </button>
+    <button id="move">▶ Walk</button>
+    <div id="hint">Tap to walk · Drag to look</div>
+    <dialog id="sheet">
+      <div class="bar"><small id="heading"></small><button id="close" aria-label="Close">✕</button></div>
+      <div id="copy"></div>
+      <div id="chart" hidden>
+        <canvas id="plan" width="1000" height="800"></canvas>
+        <div class="zoom"><button id="out">−</button><button id="in">+</button></div>
+      </div>
+      <div class="bar">
+        <button id="reset">Start again</button><a id="atlas" href="../atlas/">Noun atlas ↗</a>
+      </div>
+    </dialog>
+    <div id="loading">Opening the tower…</div>
+    <script src="../babylon-9.40.0.js"></script>
+    <script type="module" src="walk.js"></script>
+  </body>
+</html>

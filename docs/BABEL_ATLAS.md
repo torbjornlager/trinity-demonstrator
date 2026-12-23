@@ -29,9 +29,29 @@ is inset 0.8 metres on every side. A shared boundary thus gives a 1.6 metre
 corridor. District labels summarise ancestry at the current scale. Colours
 repeat across branches. The tower section uses schematic widths.
 
-The plan assigns addresses and links. Stair symbols identify primary parents.
-Shaft alignment between floors, navigation meshes and walkable transitions
-are future 3D work. The atlas has no account, live multiplayer or VR session.
+## C3 · Walk the tower
+
+[Start inside Puppy](https://n4.elfenbenstornet.se/babel/walk/) or select
+**Walk from …** in a room's atlas panel. The walk uses the same floor
+rectangles and north-facing entrances as the plan. The perimeter wall
+extends 0.8 metres beyond the outermost cells to complete the outer lane.
+The starting room defines the local origin. The browser builds only nearby
+rooms, using a spatial grid to find walls and doors as you walk.
+
+Follow the paw prints through the arch, turn right, turn left at the first
+junction and go round the back of Pug to enter from the north. M or Map
+shows a larger plan. Tap the room title for its definition. The atlas
+link takes you to the current or most recently visited room.
+
+- Tap to start or stop walking and drag to look. WASD moves, left and right
+  arrows turn. The small red arrow tracks your heading.
+- In Quest VR, walk with the left stick, turn with the right, and use B
+  or Y to toggle the plan. With tracked hands, pinch thumb and index to
+  start or stop, thumb and middle finger to turn, and both index pinches
+  together to toggle the plan.
+- Choose another floor through the atlas. Stair symbols on the atlas
+  indicate logical links. There are no physical inter-floor transitions yet.
+  C3 is a solo walk. Prototype B retains multiplayer and the dog actor.
 
 ## Rebuild and test
 
@@ -52,4 +72,12 @@ With Playwright and Chrome installed, run the browser checks in another shell.
 
 ```sh
 node tests/babel_atlas.cjs http://127.0.0.1:8894/babel/atlas/
+```
+
+Test all room entrances from the checkout with Node 22. The browser test
+also needs playwright-core, Chrome and iwer for Quest emulation.
+
+```sh
+node tests/babel_walk_layout.mjs
+node tests/babel_walk.cjs http://127.0.0.1:8894/babel/walk/
 ```

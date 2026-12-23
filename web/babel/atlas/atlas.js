@@ -172,6 +172,7 @@ function panel() {
             ' steps from Entity by its shortest path. Select a room to inspect its connections.',
     );
     button('●  Locate ' + cap(r.name), () => visit(r), 'row on');
+    button('Walk from ' + cap(r.name) + ' →', () => location.assign('../walk/?room=' + r.id), 'row on');
     node('h3', 'Levels · room count');
     for (const f of floors) {
       const b = button('', () => floor(f.d), 'row level' + (d === f.d ? ' on' : ''));
@@ -193,6 +194,7 @@ function panel() {
   if (r.names.length > 1) node('div', r.names.slice(1).join(' · '));
   const desc = node('p', '…');
   gloss(d).then((g) => (desc.textContent = g[r.i] || 'Definition unavailable'));
+  button('Walk from ' + cap(r.name) + ' →', () => location.assign('../walk/?room=' + r.id), 'row on');
   const links = node('div', '', 'links');
   button('Level ' + pad(d), () => floor(d), '', links);
   button('Tower', tower, '', links);
