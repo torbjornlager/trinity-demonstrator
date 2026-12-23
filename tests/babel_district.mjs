@@ -68,3 +68,39 @@ assert.equal(m.height, 24);
 go(0, 92);
 go(0, 43);
 console.log('Canopy bridge, five garden portals and return to Abstraction passed.');
+import { lands, channel } from '../web/babel/walk/district.js';
+go(0, 92);
+go(canopy.x, 92);
+go(canopy.x, 151);
+for (let i = 0; i <= 30; i++) go(...circle(Math.PI - (i * Math.PI) / 60));
+function sail(start, end) {
+  assert.equal(go(start, 161), 'sail');
+  for (let i = 0; i < 320; i++) {
+    const event = m.move(p, 0, 1, 0.05, true);
+    if (i === 159) {
+      assert(Math.abs(p.x - 64) < 0.001);
+      assert.equal(p.z, channel(64));
+    }
+    if (i === 319) assert.equal(event, 'moored');
+  }
+  assert(!m.riding);
+  assert.equal(p.x, end);
+  assert.equal(m.move(p, 0, 0, 0.03, true), undefined);
+}
+go(30, 161);
+assert.equal(m.link.surface(50, 161, 32), undefined);
+sail(34, 94);
+go(104, 161);
+for (let i = 0; i <= 120; i++) {
+  const a = -Math.PI / 2 + (i * Math.PI) / 60;
+  go(113 + 9 * Math.sin(a), 161 + 9 * Math.cos(a));
+  const g = lands.find((g) => Math.abs(g.a - a) < 0.001);
+  if (g) {
+    const before = { ...p };
+    assert.equal(go(g.x, g.z), g.id);
+    Object.assign(p, before);
+  }
+}
+sail(94, 34);
+go(21, 161);
+console.log('Ferry round trip and five Geography gates passed.');

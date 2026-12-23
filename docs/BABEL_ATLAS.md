@@ -151,10 +151,18 @@ Under the glass dome, walk around the pool beneath the kapok tree to find
 WordNet entrances for Tree, Bird, Orchid, Fern and Butterfly. Retrace the
 bridge and descend the stairs to return to Mind.
 
+### Geography · the river ferry
+
+[Start at the landing](https://n4.elfenbenstornet.se/babel/walk/?atrium=river)
+between Fern and Butterfly in Natural History. Walk to the centre of the boat.
+The crossing takes 16 seconds. Look around freely as the boat follows the bend.
+Walk ashore at Geography and circle the mountain relief to reach Island, River,
+Mountain, Desert and Volcano. Step back onto the boat to return.
+
 ### Proposal for eight interconnected towers
 
-Eight Gates is a trial of the destinations. Abstraction, Mind and Natural History are
-connected. The other five towers are proposals. A domain can have several entrances.
+Eight Gates is a trial of the destinations. Abstraction, Mind, Natural History and Geography are
+connected. The other four towers are proposals. A domain can have several entrances.
 For instance, a violin belongs in a workshop as an artefact and in a
 concert hall as an instrument. Both doors should reach the same noun
 sense. A visitor returning through a door should recognise the way back.
@@ -172,7 +180,7 @@ sense. A visitor returning through a door should recognise the way back.
 
 Try crossing above ground and returning below without opening the map.
 This tests whether the different architecture helps people navigate
-before building five more towers.
+before building four more towers.
 
 Keep the atlas for the hierarchy. The district map can show the towers,
 bridge heights and tunnel entrances. Label crossings with the relationship

@@ -187,7 +187,11 @@ async function start() {
     if (!live) camera.rotation.set(-0.19, 0, 0);
     $('name').textContent = 'Grand Atrium';
     $('level').textContent = 'BABEL  ·  PLAZA';
-    if (crown === 'canopy') {
+    if (crown === 'river') {
+      p.set(23.5, p.y + 32, 161);
+      if (!live) camera.rotation.set(0, Math.PI / 2, 0);
+      hint('Walk onto the boat to sail to Geography');
+    } else if (crown === 'canopy') {
       p.set(canopy.x, p.y + canopy.y, 115);
       if (!live) camera.rotation.set(-0.12, 0, 0);
       hint('Natural History ahead · Mind behind you');
@@ -245,7 +249,7 @@ async function start() {
       $('heading').textContent = 'BABEL   /   GRAND ATRIUM';
       line('Abstraction, Mind & Natural History', 'h2');
       line(
-        'Turn right just inside Mind’s reading room and climb the green staircase. Cross the canopy bridge at 32 metres and follow the path around the tree.',
+        'Turn right just inside Mind’s reading room and climb the green staircase. Cross the canopy bridge at 32 metres and follow the path around the tree. Between Fern and Butterfly, walk onto the ferry to Geography.',
       );
       line(
         'The bridge to Mind leaves the north side of the Skywalk. Follow the runner into the library. Take the lift on the east side at either end to reach the underground passage. Step off towards the west.',
@@ -572,7 +576,17 @@ async function start() {
         }
         p.y += atrium.height - prev;
         const distance = Math.hypot(p.x - x, p.z - z);
-        stepSound(distance, false);
+        if (event === 'sail' || event === 'moored') {
+          stop();
+          waitForNeutral = live;
+          $('move').disabled = atrium.riding;
+          hint(
+            event === 'sail'
+              ? 'Under way · Look around as you sail'
+              : 'Step ashore · Board again to return',
+          );
+        }
+        if (!atrium.link.boat.sailing && event !== 'moored') stepSound(distance, false);
         if (event === 'depart' || event === 'arrived') {
           if (atrium.link.moving || p.z > 48) waitForNeutral = live && !auto;
           stop();
@@ -603,48 +617,61 @@ async function start() {
       view.update();
       const crossing = p.z > 46 && (atrium.height === 24 || atrium.height < 0 || atrium.link.moving);
       const garden = p.z >= 94 && atrium.height > 24;
-      $('name').textContent = garden
-        ? p.z >= 144
-          ? 'Natural History'
-          : p.z >= 112
-            ? 'Canopy bridge'
-            : 'Mind'
-        : crossing
-          ? atrium.link.moving
-            ? 'Passage lift'
-            : atrium.height < 0
-              ? 'Underground passage'
-              : p.z >= 80
-                ? 'Mind'
-                : p.z > 55
-                  ? 'High bridge'
-                  : 'Abstraction'
-          : 'Grand Atrium';
-      $('level').textContent = garden
-        ? p.z >= 144
-          ? 'CONSERVATORY  ·  32 M'
-          : p.z >= 108
-            ? 'CANOPY  ·  32 M'
-            : 'CANOPY STAIRS'
-        : crossing
-          ? atrium.link.moving
-            ? 'BABEL  ·  LIFT'
-            : atrium.height < 0
-              ? 'BABEL  ·  −6 M'
-              : p.z > 89
-                ? 'READING ROOM  ·  24 M'
-                : 'SKYWALK  ·  24 M'
-          : atrium.riding
-            ? 'BABEL  ·  LIFT'
-            : atrium.curve
-              ? 'BABEL  ·  CURVED STAIRS'
-              : atrium.height === 36
-                ? 'BABEL  ·  EIGHT GATES'
-                : atrium.height === 24
-                  ? 'BABEL  ·  SKYWALK'
-                  : ['BABEL  ·  PLAZA', 'BABEL  ·  GALLERY', 'BABEL  ·  CROWN'][
-                      Math.round(atrium.height / 6)
-                    ];
+      const river = garden && p.x >= 26;
+      $('name').textContent = river
+        ? p.x >= 98
+          ? 'Geography'
+          : p.x <= 31
+            ? 'Natural History'
+            : 'River crossing'
+        : garden
+          ? p.z >= 144
+            ? 'Natural History'
+            : p.z >= 112
+              ? 'Canopy bridge'
+              : 'Mind'
+          : crossing
+            ? atrium.link.moving
+              ? 'Passage lift'
+              : atrium.height < 0
+                ? 'Underground passage'
+                : p.z >= 80
+                  ? 'Mind'
+                  : p.z > 55
+                    ? 'High bridge'
+                    : 'Abstraction'
+            : 'Grand Atrium';
+      $('level').textContent = river
+        ? p.x >= 98
+          ? 'RELIEF COURT  ·  32 M'
+          : atrium.link.boat.sailing
+            ? 'RIVER FERRY'
+            : 'FERRY LANDING'
+        : garden
+          ? p.z >= 144
+            ? 'CONSERVATORY  ·  32 M'
+            : p.z >= 108
+              ? 'CANOPY  ·  32 M'
+              : 'CANOPY STAIRS'
+          : crossing
+            ? atrium.link.moving
+              ? 'BABEL  ·  LIFT'
+              : atrium.height < 0
+                ? 'BABEL  ·  −6 M'
+                : p.z > 89
+                  ? 'READING ROOM  ·  24 M'
+                  : 'SKYWALK  ·  24 M'
+            : atrium.riding
+              ? 'BABEL  ·  LIFT'
+              : atrium.curve
+                ? 'BABEL  ·  CURVED STAIRS'
+                : atrium.height === 36
+                  ? 'BABEL  ·  EIGHT GATES'
+                  : atrium.height === 24
+                    ? 'BABEL  ·  SKYWALK'
+                    : ['BABEL  ·  PLAZA', 'BABEL  ·  GALLERY', 'BABEL  ·  CROWN'][
+                        Math.round(atrium.height / 6)
+                      ];
       if (!live && performance.now() - stamp > 60) {
         stamp = performance.now();
         map($('mini'), true);
@@ -689,7 +716,7 @@ async function start() {
   }
   if (params.has('atrium'))
     enter(
-      ['bridge', 'canopy'].includes(params.get('atrium'))
+      ['bridge', 'canopy', 'river'].includes(params.get('atrium'))
         ? params.get('atrium')
         : params.get('atrium') === 'crown',
     );

@@ -1,3 +1,4 @@
+import { river } from './river.js';
 import { conservatory } from './garden.js';
 import { library } from './library.js';
 import { curves, domains, balconies, decks, gates, spans, point } from './atrium.js';
@@ -591,6 +592,9 @@ export function arcade(scene, nouns, motion) {
   const startGarden = meshes.length;
   conservatory({ batch, material, rock, box, random });
   const garden = meshes.slice(startGarden);
+  const firstRiver = meshes.length;
+  const updateBoat = river({ batch, material, rock, box, random }, motion.link.boat);
+  const gorge = meshes.slice(firstRiver);
   world.done();
   windows.done();
   signs.done();
@@ -618,6 +622,8 @@ export function arcade(scene, nouns, motion) {
       }
       const z = scene.activeCamera.position.z;
       for (const m of garden) m.setEnabled(z > 42);
+      for (const m of gorge) m.setEnabled(z > 88);
+      updateBoat();
       updateLibrary();
       liftMeshes.forEach((m, i) => (m.position.y = motion.lifts[i].y));
     },

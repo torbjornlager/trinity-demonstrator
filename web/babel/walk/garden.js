@@ -181,7 +181,7 @@ export function conservatory({ batch, material, rock, box, random }) {
       if (j % 3 === 0) beam(p, shell(next, j), 0.1, gold);
       panes.quad(p, q, shell(next, j + 1), shell(next, j), '#ffffff');
     }
-    if (i !== 16)
+    if (i !== 16 && i !== 8)
       panes.quad(shell(angle, 0), shell(next, 0), polar(next, R, Y), polar(angle, R, Y), '#ffffff');
     for (const y of [37, 42]) beam(polar(angle, R, y), polar(next, R, y), 0.08, gold);
   }
@@ -250,7 +250,7 @@ export function conservatory({ batch, material, rock, box, random }) {
   }
   for (let i = 0; i < 45; i++) {
     const a = (tau * i) / 45;
-    if (Math.abs(a - Math.PI) > 0.23) {
+    if (Math.abs(a - Math.PI) > 0.23 && Math.abs(a - Math.PI / 2) > 0.21) {
       const p = polar(a, 16, 32);
       fern(p, 2.1 + random() * 1.5);
       if (i % 3 === 0) {

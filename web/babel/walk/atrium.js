@@ -89,7 +89,7 @@ const portals = [...gates, ...domains];
 const delta = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 export function atriumMotion(crown = false) {
   const link = district();
-  let height = crown === 'canopy' ? 32 : crown === 'bridge' ? 24 : crown ? 12 : 0,
+  let height = ['canopy', 'river'].includes(crown) ? 32 : crown === 'bridge' ? 24 : crown ? 12 : 0,
     curve = null,
     turn = 0,
     ride = null,
@@ -129,6 +129,7 @@ export function atriumMotion(crown = false) {
   }
   function move(p, dx, dz, dt, controls) {
     turn = 0;
+    if (link.boat.sailing) return link.update(p, height, dt);
     if (link.moving) {
       const car = link.moving,
         event = link.update(p, height, dt);
@@ -256,7 +257,7 @@ export function atriumMotion(crown = false) {
     },
     link,
     get riding() {
-      return !!ride || !!link.moving;
+      return link.boat.sailing || !!ride || !!link.moving;
     },
     move,
     lifts,

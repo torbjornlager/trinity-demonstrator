@@ -18,12 +18,45 @@ export const specimens = [
   const a = ((i - 2) * Math.PI) / 3;
   return { label, id, a, x: canopy.x + 13.2 * Math.sin(a), z: canopy.z + 13.2 * Math.cos(a) };
 });
+export const lands = [
+  ['Island', 109316454],
+  ['River', 109411430],
+  ['Mountain', 109359803],
+  ['Desert', 108505573],
+  ['Volcano', 109472597],
+].map(([label, id], i) => {
+  const a = Math.PI / 2 + ((i - 2) * Math.PI) / 3;
+  return { label, id, a, x: 113 + 12 * Math.sin(a), z: 161 + 12 * Math.cos(a) };
+});
+export const channel = (x) => 161 + 5 * Math.sin((Math.PI * (x - 34)) / 60) ** 2;
 export function district() {
+  const boat = { x: 34, z: 161, heading: 0, sailing: false };
+  let offsetX = 0,
+    offsetZ = 0,
+    elapsed = 0,
+    direction = 1,
+    aboard = false;
   const cars = stations.map((z) => ({ z, y: upper }));
   let ride = null,
     locked = false;
   function surface(x, z, y) {
     const u = x - canopy.x;
+    if (y === 32) {
+      if (x >= 98 && x <= 128 && Math.abs(z - 161) <= 15 && Math.hypot(x - 113, z - 161) > 4) {
+        for (const g of lands)
+          if (
+            Math.hypot(x - g.x, z - g.z) < 2.2 &&
+            Math.abs((x - g.x) * Math.cos(g.a) - (z - g.z) * Math.sin(g.a)) > 1.3
+          )
+            return;
+        return 32;
+      }
+      if (
+        Math.abs(z - 161) < 1.17 &&
+        ((x >= 25 && x <= 31) || (x >= 97 && x <= 99) || Math.abs(x - boat.x) <= 3)
+      )
+        return 32;
+    }
     // Sample the flat floor on the final step down. The collision check
     // limits changes in height between consecutive samples.
     if (z < canopy.foot && y > upper) y = upper;
@@ -64,6 +97,35 @@ export function district() {
   }
   function update(p, height, dt) {
     if (height >= upper && p.z >= canopy.foot && Math.abs(p.x - canopy.x) < 2 && p.z < 144) return;
+    if (boat.sailing) {
+      elapsed = Math.min(16, elapsed + dt);
+      const t = elapsed / 16,
+        x = 34 + (60 * (direction === 1 ? 1 - Math.cos(t * Math.PI) : 1 + Math.cos(t * Math.PI))) / 2;
+      boat.x = x;
+      boat.z = channel(x);
+      boat.heading = -Math.atan((Math.PI / 12) * Math.sin((Math.PI * (x - 34)) / 30));
+      const ease = Math.max(0, 1 - elapsed / 2) ** 2;
+      p.x = x + offsetX * ease;
+      p.z = boat.z + offsetZ * ease;
+      if (t === 1) {
+        boat.sailing = false;
+        direction *= -1;
+        return 'moored';
+      }
+      return;
+    }
+    if (height === 32 && p.x >= 25) {
+      if (Math.abs(p.x - boat.x) > 3.2) aboard = false;
+      if (!aboard && Math.abs(p.x - boat.x) < 0.42 && Math.abs(p.z - 161) < 1.2) {
+        offsetX = p.x - boat.x;
+        offsetZ = p.z - boat.z;
+        elapsed = 0;
+        aboard = true;
+        boat.sailing = true;
+        return 'sail';
+      }
+      return lands.find((g) => Math.hypot(p.x - g.x, p.z - g.z) < 1.05)?.id;
+    }
     if (height === canopy.y) return specimens.find((g) => Math.hypot(p.x - g.x, p.z - g.z) < 1.05)?.id;
     if (ride) {
       const { car, from, to } = ride;
@@ -93,6 +155,7 @@ export function district() {
     surface,
     update,
     cars,
+    boat,
     get moving() {
       return ride?.car;
     },
@@ -124,7 +187,14 @@ export function districtPlan(c, s, height, mini) {
     c.arc(canopy.x * s, -canopy.z * s, 5.6 * s, 0, Math.PI * 2);
     c.fillStyle = '#378894';
     c.fill();
-    for (const g of specimens) {
+    for (let x = 34; x <= 94; x++) area(x, channel(x), 1.2, 9, '#248aab');
+    area(113, 161, 32, 32, '#bc7444');
+    for (const x of [30, 98]) area(x, 161, 10, 3, '#e1ba79');
+    if (!mini) {
+      label('Geography', 113, 181);
+      label('Ferry', 64, 173);
+    }
+    for (const g of [...specimens, ...lands]) {
       area(g.x, g.z, 2, 2, '#ffecb4');
       if (!mini) label(g.label, g.x, g.z + 2);
     }
