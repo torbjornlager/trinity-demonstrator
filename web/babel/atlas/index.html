@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <link rel="icon" href="../tower.svg" />
+    <title>Babel · The noun atlas</title>
+    <link rel="stylesheet" href="atlas.css" />
+  </head>
+  <body>
+    <header>
+      <button id="brand" title="Tower overview">
+        <svg
+          width="34"
+          height="40"
+          viewBox="0 0 34 40"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.5"
+        >
+          <path d="M1 36h32M3 32h28M6 28h22M8 24h18M10 20h14M12 16h10M14 12h6M17 0v9m-4-5h8" /></svg
+        ><span>BABEL<small>NOUN ATLAS</small></span>
+      </button>
+      <nav><button id="tower">Tower</button><button id="plan">Floor plan</button></nav>
+      <div id="finder">
+        <input
+          type="search"
+          placeholder="Search nouns or IDs"
+          aria-label="Search all noun senses"
+          autocomplete="off"
+          id="query"
+        />
+        <div id="results" hidden></div>
+      </div>
+      <button id="home">Puppy</button>
+    </header>
+    <main>
+      <section id="stage">
+        <canvas id="map" aria-label="Interactive architectural map"></canvas>
+        <div id="caption">
+          <div id="kicker"></div>
+          <h1 id="title"></h1>
+        </div>
+        <div id="tip" hidden></div>
+        <div id="tools">
+          <button id="plus" aria-label="Zoom in">+</button
+          ><button id="minus" aria-label="Zoom out">−</button
+          ><button id="fit" title="Fit view">Fit</button
+          ><button id="locate" title="Return to the red marker">◎</button>
+        </div>
+        <div id="guide">Loading the tower…</div>
+      </section>
+      <aside>
+        <div id="actions">
+          <button id="back" aria-label="Previous view">←</button
+          ><button id="forward" aria-label="Next view">→</button><span id="label">PROTOTYPE C</span
+          ><button id="expand" aria-label="Expand details">⌃</button>
+        </div>
+        <div id="detail"></div>
+        <footer>
+          <a href="data/LICENSE.txt">Princeton WordNet 3.0</a><a href="../gallery/">Prototype B ↗</a>
+        </footer>
+      </aside>
+    </main>
+    <script type="module" src="atlas.js"></script>
+  </body>
+</html>
