@@ -1,3 +1,4 @@
+import { recliningView } from './recline.js';
 import { atriumMotion, plan } from './atrium.js';
 import { canopy } from './district.js';
 import { arcade } from './arcade.js';
@@ -136,6 +137,10 @@ async function start() {
     chart = null;
   const keys = new Set();
   let levelText;
+  const recliner = recliningView(B, scene);
+  let reclining = false,
+    entryYaw = 0;
+  const ground = () => atrium?.height ?? building.height;
   const eye = () => (live ? xr.baseExperience.camera : camera);
   const stop = () => {
     keys.clear();
@@ -249,6 +254,10 @@ async function start() {
       e.textContent = text;
       box.append(e);
     }
+    if (mode === 'help' && !$('recline').hidden)
+      line(
+        'Recline enters VR at a standing eye height. Rest your head during the countdown. Press X to level the view again. Flick the right stick up or down to tilt, left or right to turn. Exit VR and choose Enter VR to play upright.',
+      );
     if (atrium) {
       $('heading').textContent = 'BABEL   /   GRAND ATRIUM';
       line('Abstraction, Mind & Natural History', 'h2');
@@ -484,6 +493,7 @@ async function start() {
       trigger = false,
       started = false;
     const manager = xr.baseExperience.sessionManager;
+    if (reclining && recliner.tick(eye(), ground())) return [0, 0];
     const sources = Array.from(manager.session.inputSources);
     for (const [src, hand] of hands)
       if (!sources.includes(src)) {
@@ -512,13 +522,30 @@ async function start() {
         const press = buttons[5]?.pressed,
           prev = latches.get(src) || {};
         if (press && !prev.press) toggleChart();
-        const click = buttons[0]?.pressed || buttons[4]?.pressed;
+        const left = src.handedness === 'left';
+        const center = reclining && left && buttons[4]?.pressed;
+        if (center && !prev.center) {
+          if (chart) toggleChart();
+          stop();
+          waitForNeutral = true;
+          recliner.level(eye(), ground(), heading);
+        }
+        const click = buttons[0]?.pressed || (!(reclining && left) && buttons[4]?.pressed);
         if (click && !prev.click) trigger = true;
         if (src.handedness === 'left') {
           s = Math.abs(x) > 0.16 ? x : 0;
           f = Math.abs(y) > 0.16 ? -y : 0;
-        } else if (!chart && Math.abs(x) > 0.65 && !prev.turned) turn(Math.sign(x));
-        latches.set(src, { click, press, turned: Math.abs(x) > 0.45 });
+        } else if (!chart && !prev.turned) {
+          if (reclining && Math.abs(y) > 0.65 && Math.abs(y) > Math.abs(x))
+            recliner.tilt(eye(), Math.sign(y));
+          else if (Math.abs(x) > 0.65) turn(Math.sign(x));
+        }
+        latches.set(src, {
+          click,
+          press,
+          center,
+          turned: Math.abs(x) > 0.45 || (reclining && Math.abs(y) > 0.45),
+        });
       }
     }
     if (started) {
@@ -769,12 +796,18 @@ async function start() {
     xr.baseExperience.onStateChangedObservable.add((state) => {
       if (state === B.WebXRState.IN_XR) {
         live = true;
+        if (reclining) {
+          recliner.begin(entryYaw);
+          waitForNeutral = true;
+        }
         xr.baseExperience.camera.maxZ = camera.maxZ;
         xr.baseExperience.camera.position.y += atrium?.height ?? building.height;
         stop();
       }
       if (state === B.WebXRState.NOT_IN_XR) {
         live = false;
+        recliner.clear();
+        reclining = false;
         stop();
         if (chart) toggleChart();
         for (const h of hands.values()) h.dispose();
@@ -786,16 +819,23 @@ async function start() {
       }
     });
     $('vr').hidden = false;
-    $('vr').onclick = async () => {
+    $('recline').hidden = false;
+    $('vr').onclick = () => enterVR(false);
+    $('recline').onclick = () => enterVR(true);
+    async function enterVR(useRecline) {
+      reclining = useRecline;
+      entryYaw = camera.rotation.y;
       stop();
       try {
         await xr.baseExperience.enterXRAsync('immersive-vr', 'local-floor', xr.renderTarget, {
           optionalFeatures: ['hand-tracking'],
         });
       } catch (e) {
+        reclining = false;
+        recliner.clear();
         alert('Could not enter VR. ' + e.message);
       }
-    };
+    }
   }
 }
 start().catch((e) => {

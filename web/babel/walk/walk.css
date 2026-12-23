@@ -251,3 +251,11 @@ p {
     margin-left: auto;
   }
 }
+#recline {
+  color: #a4f6e1;
+  border-color: #539c94;
+}
+header:has(#recline:not([hidden])),
+nav {
+  flex-wrap: wrap;
+}

@@ -49,6 +49,11 @@ link takes you to the current or most recently visited room.
   or Y to toggle the plan. With tracked hands, pinch thumb and index to
   start or stop, thumb and middle finger to turn, and both index pinches
   together to toggle the plan.
+- To play lying down, choose **Recline** beside **Enter VR**. Rest your head
+  during the three-second countdown. Babel sets your forward direction
+  and places your eyes 1.58 metres above the current floor. Press X to
+  level the view again. Flick the right stick vertically to adjust pitch
+  in ten-degree increments. Exit VR and choose **Enter VR** for upright play.
 - In Puppy, take the right-hand stairs up to Dog on level 8. Automatic
   walking pauses on each landing. Go straight for Pug or turn left and
   cross Dog to the stairs up to Domestic Animal. From there, turn right
@@ -227,6 +232,7 @@ node tests/babel_walk_layout.mjs
 node tests/babel_routes.mjs
 node tests/babel_atrium.mjs
 node tests/babel_district.mjs
+node tests/babel_recline.cjs http://127.0.0.1:8894/babel/walk/
 node tests/babel_atrium.cjs http://127.0.0.1:8894/babel/walk/
 node tests/babel_routes.cjs http://127.0.0.1:8894/babel/walk/
 node tests/babel_walk.cjs http://127.0.0.1:8894/babel/walk/
