@@ -109,11 +109,51 @@ and four open lifts connect the three decks. The gold lines on the map
 are stairs. Turquoise paths are lifts and bridges. Approach a lift to call
 it, walk onto its turquoise circle and wait for the chime. Start walking
 again to leave. The first lift straight ahead takes you to the bridge
-facing Entity. The high curving stairs above the crown are scenery.
+facing Entity. From the [Crown starting point](https://n4.elfenbenstornet.se/babel/walk/?atrium=crown),
+walk straight under the Skywalk sign. Each of the eight mint staircases
+rises from the Crown (12 m) to the Skywalk (24 m). Follow the dotted
+trail to the violet steps, which lead to Eight Gates (36 m). Walk under
+the descending sign to retrace either flight. Walking follows the bend
+and pauses on each landing. You can stop, turn around and resume. On
+Quest the headset controls the view throughout the walk.
 
-The 18 gates are shortcuts to selected noun senses. The three atrium
-decks are local elevations, independent of atlas depth. The movement
+The 18 lower gates and eight domain gates are shortcuts to selected
+noun senses. The five atrium decks are local elevations, independent of atlas depth. The movement
 and rendering code share the radial layout in `walk/atrium.js`.
+
+### Proposal for eight interconnected towers
+
+Eight Gates is a trial of the destinations. The towers and links below
+are a proposed next experiment. A domain can have several entrances.
+For instance, a violin belongs in a workshop as an artefact and in a
+concert hall as an instrument. Both doors should reach the same noun
+sense. A visitor returning through a door should recognise the way back.
+
+| Domain | Architectural idea | Link to try |
+| --- | --- | --- |
+| Natural History | Sunlit conservatory with a canopy walk | A river crossing to Geography |
+| Civilisation | Civic square with colonnades | A procession route to Events |
+| Technology | Workshops around a freight lift | An instrument makers’ bridge to Arts |
+| Geography | Terraces cut into a relief map | A rail tunnel to Technology |
+| Arts | Rehearsal rooms around a theatre | A backstage passage to Events |
+| Abstraction | The current starry atrium and suspended stairs | A high loggia to Mind |
+| Mind | Quiet reading rooms around pools of light | A memory gallery to Civilisation |
+| Events | A station concourse with changing timetables | A migration route to Natural History |
+
+Start with Abstraction and Mind. Keep the existing atrium as the public
+space in Abstraction. Place Mind across an open gap, visible from the
+Skywalk. Try a bridge from the 24 m landing and an underground passage
+between the foundations. Give each end a recognisable silhouette and
+a view back. Ask someone to cross above ground and return below without
+opening the map. This tests whether the different architecture helps
+people navigate before building six more towers.
+
+Keep the atlas for the hierarchy. The district map can show the towers,
+bridge heights and tunnel entrances. Label crossings with the relationship
+they express so a thematic connection is distinguishable from a WordNet
+parent or child. In a later multiplayer trial, a Trinity actor could
+manage a shared lift serving the bridge and tunnel. Two people calling
+it from different floors would provide a concrete test of coordination.
 
 ## Rebuild and test
 

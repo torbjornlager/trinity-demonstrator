@@ -1,4 +1,4 @@
-import { decks, gates, spans, point } from './atrium.js';
+import { curves, domains, balconies, decks, gates, spans, point } from './atrium.js';
 const B = BABYLON,
   pi = Math.PI,
   tau = 2 * pi;
@@ -207,22 +207,76 @@ export function arcade(scene, nouns, motion) {
       if ((i + j) % 3 === 0) box(world, b, r - 1.5, y + 3.45, 0, 0.15, 1.85, 0.1, gold, 1.5);
     }
   }
-  // Distant suspended flights and lit galleries above the public decks.
-  for (let j = 0; j < 2; j++) {
-    for (let i = 0; i < 8; i++) {
-      const a0 = (i * pi) / 4,
-        sign = j ? -1 : 1;
-      for (let k = 0; k < 40; k++) {
-        const t = k / 40,
-          a = a0 + ((sign * pi) / 4) * t;
-        const r = 46.5 - (j ? 14 : 9) * Math.sin(pi * t),
-          y = 18 + j * 10 + t * 10;
-        const slope = Math.atan2((r * sign * pi) / 4, -(j ? 14 : 9) * pi * Math.cos(pi * t));
-        const [x, z] = point(a, r);
-        const yaw = a + slope;
-        const f = x * Math.sin(yaw) + z * Math.cos(yaw),
-          u = x * Math.cos(yaw) - z * Math.sin(yaw);
-        box(world, yaw, f, y, u, 3.8, 0.46, 1.42, stone, 1.3);
+  for (const y of balconies) {
+    ring(42, 46.6, y, 0.65, stone, 1.15, 192);
+    ring(41.96, 42.15, y + 0.018, 0.2, trim, 1.35, 192);
+    for (const r of [42.55, 45.92]) ring(r, r + 0.055, y + 0.02, 0.03, gold, 1, 192);
+    for (let i = 0; i < 64; i++) {
+      const a = (i * tau) / 64;
+      box(world, a, 44.3, y + 0.013, 0, 0.026, 0.018, 4.27, trim);
+    }
+  }
+  // A dotted arc joins each rising flight to the next across the landing.
+  for (let i = 0; i < 8; i++) {
+    const a = ((i + 0.5) * pi) / 4;
+    for (let k = 0; k <= 16; k++) {
+      const t = k / 16;
+      const angle = a - ((1 - t) * pi) / 15;
+      box(world, angle, 43, 24.052, 0, 0.29, 0.025, 0.13, k < 8 ? '#86ffe0' : '#dfbaff', 1.45);
+    }
+  }
+  for (const { path, stage } of curves) {
+    const glowColor = stage ? '#dfbaff' : '#86ffe0';
+    function edge(p, side, y) {
+      return [p.x + side * Math.cos(p.yaw), y, p.z - side * Math.sin(p.yaw)];
+    }
+    for (let i = 1; i < path.length; i++) {
+      const a = path[i - 1],
+        b = path[i],
+        h = b.y;
+      const strip = (u, v, y, col, k) =>
+        world.quad(edge(a, u, y), edge(a, v, y), edge(b, v, y), edge(b, u, y), col, k);
+      strip(-1.85, 1.85, h, stone, 1.46);
+      strip(-1.85, 1.85, h - 0.4, dark, 1.25);
+      world.quad(
+        edge(a, -1.85, h),
+        edge(a, 1.85, h),
+        edge(a, 1.85, h - 0.4),
+        edge(a, -1.85, h - 0.4),
+        trim,
+        [1.15, 1.15, 0.42, 0.42],
+      );
+      for (const s of [-1, 1]) {
+        const u = s * 1.76;
+        strip(s * 1.28, s * 1.36, h + 0.008, glowColor, 1.23);
+        world.quad(
+          edge(a, s * 1.85, h),
+          edge(b, s * 1.85, h),
+          edge(b, s * 1.85, h - 0.4),
+          edge(a, s * 1.85, h - 0.4),
+          stone,
+          0.8,
+        );
+        world.quad(
+          edge(a, u, a.y + 1),
+          edge(b, u, b.y + 1),
+          edge(b, u, b.y + 0.9),
+          edge(a, u, a.y + 0.9),
+          trim,
+        );
+        world.quad(
+          edge(a, u - 0.055, a.y + 1),
+          edge(b, u - 0.055, b.y + 1),
+          edge(b, u + 0.055, b.y + 1),
+          edge(a, u + 0.055, a.y + 1),
+          gold,
+          1.2,
+        );
+        if (i % 3 === 1 || i === path.length - 1) {
+          const p = i === path.length - 1 ? b : a;
+          const [x, , z] = edge(p, u, 0);
+          box(world, 0, z, p.y + 0.5, x, 0.092, 1, 0.092, trim);
+        }
       }
     }
   }
@@ -342,10 +396,19 @@ export function arcade(scene, nouns, motion) {
       liftMeshes.push(car.done());
     }
   }
-  const label = material('Gates of Babel', 2048, 1024, (c) => {
+  const label = material('Gates of Babel', 2048, 2048, (c) => {
     c.textAlign = 'center';
     c.textBaseline = 'middle';
-    const names = [...gates.map((g) => nouns.get(g.id).name), '↑   LIFT   ↑', '↓   LIFT   ↓'];
+    const names = [
+      ...gates.map((g) => nouns.get(g.id).name),
+      '↑   LIFT   ↑',
+      '↓   LIFT   ↓',
+      ...domains.map((g) => g.label),
+      '↑ Skywalk',
+      '↓ Crown',
+      '↑ Eight Gates',
+      '↓ Skywalk',
+    ];
     names.forEach((name, i) => {
       const x = (i % 4) * 512,
         y = Math.floor(i / 4) * 200;
@@ -363,14 +426,33 @@ export function arcade(scene, nouns, motion) {
   const signs = batch('Inscriptions', label);
   function plaque(a, r, y, i, w, h, side = 1) {
     const u = (i % 4) * 0.25,
-      v = (Math.floor(i / 4) * 200) / 1024,
+      v = (Math.floor(i / 4) * 200) / 2048,
       x = (w / 2) * side;
     signs.quad(P(a, r, y + h, -x), P(a, r, y + h, x), P(a, r, y, x), P(a, r, y, -x), '#ffffff', 1, [
       u,
       v,
       u + 0.25,
-      v + 200 / 1024,
+      v + 200 / 2048,
     ]);
+  }
+  for (const { path, stage } of curves) {
+    for (const end of [0, 1]) {
+      const p = path[end ? path.length - 1 : 0],
+        a = Math.atan2(p.x, p.z),
+        r = Math.hypot(p.x, p.z);
+      for (const side of [-1, 1]) box(world, a, r, p.y + 1.6, side * 1.85, 0.13, 3.2, 0.13, trim);
+      box(world, a, r, p.y + 3, 0, 3.84, 0.66, 0.16, dark);
+      for (const side of [-1, 1])
+        plaque(
+          a,
+          r - side * 0.09,
+          p.y + 2.7,
+          28 + stage * 2 + (side === 1 ? 1 - end : end),
+          3.8,
+          0.61,
+          side,
+        );
+    }
   }
   for (const s of spans)
     if (s.lift) {
@@ -437,7 +519,7 @@ export function arcade(scene, nouns, motion) {
         arch(a, r - 0.2, y + 4.5, 1.2, 0.26, 0.4, trim, 1.4, 8);
       }
     }
-  for (const [i, g] of gates.entries()) {
+  for (const [i, g] of [...gates, ...domains].entries()) {
     const { a, r } = g,
       y = g.d * 6,
       k = 1.48,
@@ -491,7 +573,7 @@ export function arcade(scene, nouns, motion) {
       0.84,
     );
     box(world, a, r, y + 5.59, 0, 3.85, 0.88, 0.36, dark);
-    for (const s of [-1, 1]) plaque(a, r - s * 0.19, y + 5.18, i, 3.8, 0.82, s);
+    for (const s of [-1, 1]) plaque(a, r - s * 0.19, y + 5.18, i >= 18 ? i + 2 : i, 3.8, 0.82, s);
   }
   world.done();
   windows.done();

@@ -40,13 +40,62 @@ export function point(a, r, x = 0) {
 export function local(p, a) {
   return [p.x * Math.sin(a) + p.z * Math.cos(a), p.x * Math.cos(a) - p.z * Math.sin(a)];
 }
-export function atriumMotion() {
-  let height = 0,
+// Shared geometry for the treads, map and guided walk. Resample by arc
+// length so every step has the same depth even at the tightest bend.
+export const domains = [
+  ['Natural History', 105794189],
+  ['Civilisation', 108111783],
+  ['Technology', 100949619],
+  ['Geography', 106122178],
+  ['Arts', 102743547],
+  ['Abstraction', 100002137],
+  ['Mind', 105611302],
+  ['Events', 100029378],
+].map(([label, id], i) => ({ label, id, a: (i * Math.PI) / 4, r: 45.35, d: 6 }));
+export const balconies = [24, 36];
+export const curves = Array.from({ length: 16 }, (_, i) => {
+  const stage = i >> 3,
+    base = (22.5 + (i % 8) * 45) * rad;
+  const y = 12 + stage * 12;
+  const raw = [];
+  let length = 0;
+  for (let j = 0; j <= 256; j++) {
+    const t = j / 256,
+      a = base + 33 * rad * t;
+    const r = 42 - (stage ? 0 : 7 * (1 - t)) - (stage ? 13 : 11) * Math.sin(Math.PI * t);
+    const [x, z] = point(a, r);
+    if (j) length += Math.hypot(x - raw[j - 1].x, z - raw[j - 1].z);
+    raw.push({ x, z, length });
+  }
+  const count = 64;
+  let j = 1;
+  const path = Array.from({ length: count + 1 }, (_, k) => {
+    const d = (k * length) / count;
+    while (j < 256 && raw[j].length < d) j++;
+    const a = raw[j - 1],
+      b = raw[j],
+      t = (d - a.length) / (b.length - a.length);
+    return { x: a.x + t * (b.x - a.x), z: a.z + t * (b.z - a.z), y: y + (12 * k) / count };
+  });
+  for (const [k, p] of path.entries()) {
+    const a = path[Math.max(0, k - 1)],
+      b = path[Math.min(count, k + 1)];
+    p.yaw = Math.atan2(b.x - a.x, b.z - a.z);
+  }
+  return { path, length, stage };
+});
+const portals = [...gates, ...domains];
+const delta = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
+export function atriumMotion(crown = false) {
+  let height = crown ? 12 : 0,
+    curve = null,
+    turn = 0,
     ride = null,
     locked = false;
   const lifts = spans.filter((s) => s.lift).map((s) => ({ ...s, y: 0 }));
   function surface(x, z) {
     const r = Math.hypot(x, z);
+    if (height >= 24) return r >= 42 && r <= 46.45 ? height : undefined;
     for (const [d, [l, h]] of decks.entries()) if (r >= l && r <= h) return d * 6;
     for (const s of spans) {
       const t = r - s.r;
@@ -63,7 +112,7 @@ export function atriumMotion() {
   function advance(p, x, z) {
     const y = surface(x, z);
     if (y === undefined || Math.abs(y - height) > 0.22) return;
-    for (const g of gates) {
+    for (const g of portals) {
       if (g.d * 6 !== y) continue;
       const [r, u] = local({ x, z }, g.a);
       if (Math.abs(r - g.r) < 0.58 && Math.abs(Math.abs(u) - 1.83) < 0.61) return;
@@ -72,7 +121,75 @@ export function atriumMotion() {
     p.z = z;
     height = y;
   }
-  function move(p, dx, dz, dt) {
+  function move(p, dx, dz, dt, controls) {
+    turn = 0;
+    const dist = Math.hypot(dx, dz);
+    if (!curve && height >= 12 && dist) {
+      for (const flight of curves) {
+        const { path } = flight;
+        for (const sign of [1, -1]) {
+          const end = sign === 1 ? path[0] : path.at(-1);
+          if (height !== end.y || Math.hypot(p.x - end.x, p.z - end.z) > 1.65) continue;
+          const forward = Math.sin(end.yaw) * dx + Math.cos(end.yaw) * dz;
+          const radius = Math.hypot(p.x + dx, p.z + dz);
+          if (radius >= (height === 12 ? 35 : 42) || sign * forward < 0.35 * dist) continue;
+          curve = {
+            flight,
+            d: sign === 1 ? 0 : flight.length,
+            sign,
+            offsetX: p.x - end.x,
+            offsetZ: p.z - end.z,
+            initial: sign,
+            last: undefined,
+          };
+          break;
+        }
+        if (curve) break;
+      }
+    }
+    if (curve) {
+      const { path, length } = curve.flight,
+        n = path.length - 1;
+      if (!dist) return;
+      // Face along the path on flat screens. Ease into radial headings
+      // at either end so a half turn lines up with the return journey.
+      function sample(d) {
+        const t = Math.min(1, Math.max(0, d / length));
+        const i = Math.min(n - 1, Math.floor(t * n)),
+          a = path[i],
+          b = path[i + 1],
+          u = t * n - i;
+        const x = a.x + (b.x - a.x) * u,
+          z = a.z + (b.z - a.z) * u;
+        const yaw = a.yaw + delta(b.yaw, a.yaw) * u;
+        const radial = Math.atan2(x, z) + (t < 0.5 ? Math.PI : 0);
+        const weight = Math.max(0, 1 - Math.min(d, length - d) / 5);
+        const scale = 1 + Math.max(0, -d, d - length) / Math.hypot(x, z);
+        return {
+          x: x * scale,
+          z: z * scale,
+          y: a.y + (b.y - a.y) * u,
+          yaw: yaw + weight * delta(radial, yaw),
+        };
+      }
+      const prev = sample(curve.d);
+      const input = Math.atan2(dx, dz);
+      if (!controls) curve.sign = Math.cos(input - prev.yaw) >= 0 ? 1 : -1;
+      else if (curve.last !== undefined && Math.cos(input - curve.last) < -0.5) curve.sign *= -1;
+      curve.last = input;
+      curve.d = Math.max(-1, Math.min(length + 1, curve.d + curve.sign * dist));
+      const here = sample(curve.d);
+      const blend = Math.max(0, 1 - Math.abs(curve.initial === 1 ? curve.d : length - curve.d) / 3);
+      p.x = here.x + blend * curve.offsetX;
+      p.z = here.z + blend * curve.offsetZ;
+      height = here.y;
+      turn = delta(here.yaw, prev.yaw);
+      if (curve.d === -1 || curve.d === length + 1) {
+        curve = null;
+        return 'landing';
+      }
+      return;
+    }
     if (ride) {
       ride.t = Math.min(1, ride.t + dt / 3.6);
       const k = ride.t ** 2 * (3 - 2 * ride.t);
@@ -108,13 +225,19 @@ export function atriumMotion() {
       }
     }
     if (!aboard) locked = false;
-    for (const g of gates) {
+    for (const g of portals) {
       if (height !== g.d * 6) continue;
       const [r, x] = local(p, g.a);
       if (Math.abs(x) < 1.23 && Math.abs(r - g.r) < 0.32) return g.id;
     }
   }
   return {
+    get curve() {
+      return curve;
+    },
+    get turn() {
+      return turn;
+    },
     get height() {
       return height;
     },
@@ -125,7 +248,7 @@ export function atriumMotion() {
     lifts,
   };
 }
-export function plan(canvas, nouns, p, yaw, range, mini) {
+export function plan(canvas, nouns, p, yaw, range, mini, height = 0) {
   const c = canvas.getContext('2d'),
     w = canvas.width,
     h = canvas.height,
@@ -150,7 +273,20 @@ export function plan(canvas, nouns, p, yaw, range, mini) {
     for (let i = 0; i < 10; i += lift ? 5 : 1) c.fillRect(-1.6 * s, -(r + i) * s, 3.2 * s, 1);
     c.restore();
   }
-  for (const g of gates) {
+  c.beginPath();
+  c.arc(0, 0, 44.2 * s, 0, Math.PI * 2);
+  c.strokeStyle = '#38576a';
+  c.lineWidth = 4.4 * s;
+  c.stroke();
+  for (const { path, stage } of curves) {
+    if (height < 12 || height < 12 + stage * 12 || height > 24 + stage * 12) continue;
+    c.beginPath();
+    for (const v of path) c.lineTo(v.x * s, -v.z * s);
+    c.strokeStyle = stage ? '#b9a2ff' : '#8de7cd';
+    c.lineWidth = 2 * s;
+    c.stroke();
+  }
+  for (const g of height > 24 ? domains : gates) {
     const [x, z] = point(g.a, g.r);
     c.fillStyle = '#ffe2a6';
     c.beginPath();
@@ -159,7 +295,7 @@ export function plan(canvas, nouns, p, yaw, range, mini) {
     if (!mini) {
       c.textAlign = 'center';
       c.font = '19px Source';
-      c.fillText(nouns.get(g.id).name, x * s, -z * s - 10);
+      c.fillText(g.label ?? nouns.get(g.id).name, x * s, -z * s - 10);
     }
   }
   c.restore();

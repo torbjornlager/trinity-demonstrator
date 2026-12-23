@@ -51,3 +51,44 @@ for (const g of gates) {
   assert.equal(walk(g.a, g.r), g.id);
 }
 console.log('All 18 portals, 12 stairs and 4 lifts passed.');
+
+import { curves, domains } from '../web/babel/walk/atrium.js';
+for (const [i, domain] of domains.entries()) {
+  assert(ids.has(domain.id));
+  const m = atriumMotion(true),
+    p = { x: 0, z: 0 };
+  function place(a, r) {
+    [p.x, p.z] = point(a, r);
+  }
+  function traverse(a, expected, headset) {
+    let heading = a + Math.PI;
+    for (let j = 0; j < 600; j++) {
+      const x = p.x,
+        z = p.z,
+        y = m.height;
+      const e = m.move(p, ...point(heading, 0.13), 0.04, true);
+      if (!headset) heading += m.turn;
+      assert(Math.hypot(p.x - x, p.z - z) < 0.28 && Math.abs(y - m.height) < 0.13);
+      if (j === 70) m.move(p, 0, 0, 0.03, true);
+      if (e === 'landing') {
+        assert.equal(m.height, expected);
+        return;
+      }
+    }
+    assert.fail('Failed to reach ' + expected);
+  }
+  const a = ((i + 0.5) * Math.PI) / 4,
+    b = a + (33 * Math.PI) / 180;
+  place(a, 38);
+  traverse(a, 24, false);
+  place(a, 43);
+  traverse(a, 36, true);
+  place(domain.a, 44);
+  assert.equal(m.move(p, ...point(domain.a, 1.3), 0.03, true), domain.id);
+  place(b, 43);
+  traverse(b, 24, true);
+  place(b, 43);
+  traverse(b, 12, false);
+}
+assert.equal(curves.length, 16);
+console.log('All 16 curved flights and eight domain gates passed.');

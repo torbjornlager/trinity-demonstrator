@@ -170,7 +170,7 @@ async function start() {
     $('atrium').textContent = open ? 'Return' : 'Atrium';
     $('hint').hidden = true;
   }
-  function enter() {
+  function enter(crown = false) {
     stop();
     if (chart) toggleChart();
     const cam = eye(),
@@ -178,7 +178,7 @@ async function start() {
     saved = { x: p.x, z: p.z, rotation: camera.rotation.clone(), range: mapRange };
     for (const hall of halls) hall.dispose();
     halls = [];
-    atrium = atriumMotion();
+    atrium = atriumMotion(crown);
     view = arcade(scene, nouns, atrium);
     atmosphere(true);
     mapRange = 48;
@@ -186,7 +186,12 @@ async function start() {
     if (!live) camera.rotation.set(-0.19, 0, 0);
     $('name').textContent = 'Grand Atrium';
     $('level').textContent = 'BABEL  ·  PLAZA';
-    hint('Walk onto a lift or through a glowing arch');
+    if (crown) {
+      const a = Math.PI / 8;
+      p.set(-38 * Math.sin(a), p.y + 12, -38 * Math.cos(a));
+      if (!live) camera.rotation.set(-0.12, a, 0);
+      hint('Walk straight ahead to climb the Skywalk');
+    } else hint('Walk onto a lift or through a glowing arch');
   }
   function leave(restore = true) {
     stop();
@@ -212,7 +217,7 @@ async function start() {
   }
   $('atrium').onclick = toggleAtrium;
   function map(canvas, small = false) {
-    if (atrium) plan(canvas, nouns, eye().position, heading, mapRange, small);
+    if (atrium) plan(canvas, nouns, eye().position, heading, mapRange, small, atrium.height);
     else drawMap(canvas, floor, eye().position, heading, small ? 11 : mapRange, small);
   }
   function modal(mode) {
@@ -230,6 +235,9 @@ async function start() {
     if (atrium) {
       $('heading').textContent = 'BABEL   /   GRAND ATRIUM';
       line('Grand Atrium', 'h2');
+      line(
+        'At the Crown, walk inward between the mint rails to the Skywalk. The violet stairs lead to Eight Gates. Keep walking to follow the curve, or stop and turn around to go back.',
+      );
       line(
         'Walk into a glowing arch to enter its WordNet room. Gold paths are stairs. The turquoise lifts come when you approach. Step onto the illuminated circle and wait, then continue across the bridge.',
       );
@@ -433,7 +441,7 @@ async function start() {
     c.font = '38px Source';
     c.textAlign = 'center';
     c.fillText(atrium ? 'Return to room' : 'Enter Grand Atrium', 500, 765);
-    if (atrium) message('Gold stairs   ·   Turquoise lifts   ·   Glowing gates');
+    if (atrium) message('Gold stairs   ·   Turquoise lifts   ·   Mint and violet curves');
     else if (room && !building.flight)
       message('Stairs from ' + room.name + '   ·   Pinch or press trigger');
     else message('Enter a room to choose stairs');
@@ -499,6 +507,7 @@ async function start() {
     if (!tracking) walk(false);
     return [f, s];
   }
+  let waitForNeutral = false;
   function frame() {
     const cam = eye(),
       p = cam.position,
@@ -508,8 +517,13 @@ async function start() {
     if (live) [forward, side] = headset();
     else camera.rotation.y += axis('ArrowRight', 'ArrowLeft') * dt * 1.7;
     heading = live ? cam.rotationQuaternion.toEulerAngles().y : camera.rotation.y;
+    if (waitForNeutral) {
+      if (!live || (!forward && !side)) waitForNeutral = false;
+      else forward = side = 0;
+    }
     if (atrium) {
       const prev = atrium.height,
+        descending = atrium.curve?.sign === -1,
         x = p.x,
         z = p.z;
       if (!busy && !sheet.open && !chart) {
@@ -522,7 +536,22 @@ async function start() {
           (forward * sn + side * cs) * speed,
           (forward * cs - side * sn) * speed,
           dt,
+          true,
         );
+        if (!live) camera.rotation.y += atrium.turn;
+        if (event === 'landing') {
+          waitForNeutral = live && !auto;
+          stop();
+          hint(
+            atrium.height === 36
+              ? 'Eight Gates · Walk through a domain arch'
+              : atrium.height === 24
+                ? descending
+                  ? 'Skywalk · Follow the mint stairs to the Crown'
+                  : 'Skywalk · Follow the violet trail to Eight Gates'
+                : 'Crown · Follow the gold stairs to the gallery',
+          );
+        }
         p.y += atrium.height - prev;
         const distance = Math.hypot(p.x - x, p.z - z);
         stepSound(distance, false);
@@ -545,7 +574,15 @@ async function start() {
       view.update();
       $('level').textContent = atrium.riding
         ? 'BABEL  ·  LIFT'
-        : ['BABEL  ·  PLAZA', 'BABEL  ·  GALLERY', 'BABEL  ·  CROWN'][Math.round(atrium.height / 6)];
+        : atrium.curve
+          ? 'BABEL  ·  CURVED STAIRS'
+          : atrium.height === 36
+            ? 'BABEL  ·  EIGHT GATES'
+            : atrium.height === 24
+              ? 'BABEL  ·  SKYWALK'
+              : ['BABEL  ·  PLAZA', 'BABEL  ·  GALLERY', 'BABEL  ·  CROWN'][
+                  Math.round(atrium.height / 6)
+                ];
       if (!live && performance.now() - stamp > 60) {
         stamp = performance.now();
         map($('mini'), true);
@@ -588,7 +625,7 @@ async function start() {
       drawMap($('mini'), floor, p, heading, 11, true);
     }
   }
-  if (params.has('atrium')) enter();
+  if (params.has('atrium')) enter(params.get('atrium') === 'crown');
   scene.onBeforeRenderObservable.add(frame);
   window.addEventListener('resize', () => engine.resize());
   scene.executeWhenReady(() => ($('loading').hidden = true));
