@@ -103,7 +103,7 @@ async function start() {
       line('A walk through Babel', 'h2');
       if (building.flights)
         line(
-          'In Puppy or Pug, climb the stairs along the east wall to Dog. From the landing, turn west to explore Dog or continue across to descend the other flight.',
+          'In Puppy or Pug, climb the stairs along the east wall to Dog. In Dog, take the opposite wall’s stairs to Domestic Animal. Follow the up arrows across each landing to Entity. Going straight across Dog leads back down.',
         );
       if (floor.route.length)
         line(
@@ -288,11 +288,13 @@ async function start() {
       building.move(p, (forward * sn + side * cs) * step, (forward * cs - side * sn) * step);
       p.y += building.height - previous;
       floor = building.floor;
-      if (auto && floor.d === 8 && building.flights) {
-        const [a, b] = building.flights,
-          mid = (a.top + b.top) / 2;
-        if (Math.abs(p.x - a.x) < 0.91 && ((z < mid && p.z >= mid) || (z > mid && p.z <= mid)))
-          walk(false);
+      if (auto && floor.flights) {
+        for (const f of floor.flights) {
+          const up = f.high === floor;
+          const mid = up ? f.top + f.dir * (floor.d === 8 ? 1.06 : 0.8) : f.foot - f.dir * 0.8;
+          const sign = up ? f.dir : -f.dir;
+          if (Math.abs(p.x - f.x) < 0.91 && (z - mid) * sign < 0 && (p.z - mid) * sign >= 0) walk(false);
+        }
       }
       stepSound(Math.hypot(x - p.x, z - p.z, building.height - previous), !!room && !building.flight);
       if (auto && dt > 0 && Math.hypot(x - p.x, z - p.z) < step * 0.08) walk(false);

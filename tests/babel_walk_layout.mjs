@@ -53,3 +53,42 @@ for (const id of [puppy, dog, pug]) {
   assert.equal(world.floor.origin.id, id);
   assert.equal(world.height, id === dog ? rise : 0);
 }
+
+// Cross each landing on foot, then follow the same route in reverse.
+for (const start of [puppy, 100001740]) {
+  const t = tower(data, start);
+  const path = t.flights.filter((f) => f.child.id !== pug);
+  assert.deepEqual(
+    path.map((f) => f.parent.name),
+    [
+      'Dog',
+      'Domestic animal',
+      'Animal',
+      'Organism',
+      'Living thing',
+      'Whole',
+      'Object',
+      'Physical entity',
+      'Entity',
+    ],
+  );
+  const p =
+    start === puppy
+      ? { x: path[0].x, z: path[0].foot - 0.7 }
+      : { x: path.at(-1).x, z: path.at(-1).top - 0.8 };
+  function walk(x, z) {
+    t.move(p, x - p.x, z - p.z);
+    assert(Math.hypot(p.x - x, p.z - z) < 1e-5, 'Blocked on ' + t.floor.d + ' at ' + JSON.stringify(p));
+  }
+  function traverse(up) {
+    for (const f of up ? path : [...path].reverse()) {
+      const destination = up ? f.parent : f.child;
+      walk(f.x, p.z);
+      walk(f.x, up ? f.top + f.dir * (f.parent.id === dog ? 1.06 : 0.8) : f.foot - f.dir * 0.8);
+      assert.equal(t.floor.inside(p.x, p.z)?.id, destination.id);
+      assert.equal(t.height, up ? f.high.height : f.low.height);
+    }
+  }
+  traverse(start === puppy);
+  traverse(start !== puppy);
+}

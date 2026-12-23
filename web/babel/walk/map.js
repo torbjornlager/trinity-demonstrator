@@ -31,7 +31,7 @@ export function drawMap(canvas, level, p, yaw, range, small = false) {
     }
   }
   for (const f of level.flights || []) {
-    const a = level.d === 9 ? f.foot : f.cut;
+    const a = level === f.low ? f.foot : f.cut;
     const x = w / 2 + (f.x - p.x) * scale,
       y = h / 2 + (p.z - a) * scale,
       end = h / 2 + (p.z - f.top) * scale;
@@ -50,7 +50,7 @@ export function drawMap(canvas, level, p, yaw, range, small = false) {
     if (!small) {
       c.font = '19px Source';
       c.textAlign = 'left';
-      const name = level.d === 9 ? '↑ Dog' : '↓ ' + f.child.name;
+      const name = level === f.low ? '↑ ' + f.parent.name : '↓ ' + f.child.name;
       c.fillStyle = '#0c2029';
       c.fillRect(x + half, (y + end) / 2 - 16, c.measureText(name).width + 14, 29);
       c.fillStyle = '#ffcf80';

@@ -50,10 +50,18 @@ link takes you to the current or most recently visited room.
   start or stop, thumb and middle finger to turn, and both index pinches
   together to toggle the plan.
 - In Puppy, take the right-hand stairs up to Dog on level 8. Automatic
-  walking pauses on the landing. Continue straight down to Pug on level 9.
-  Both flights work in reverse. Use the atlas for other floor changes.
+  walking pauses on each landing. Go straight for Pug or turn left and
+  cross Dog to the stairs up to Domestic Animal. From there, turn right
+  across each landing and double back up the next flight. All nine flights
+  work in reverse.
 
-  C3 is a solo walk. Prototype B retains multiplayer and the dog actor.
+The climb follows the first parent recorded for each noun in the atlas.
+Puppy → Dog → Domestic Animal → Animal → Organism → Living Thing → Whole
+→ Object → Physical Entity → Entity. Each floor retains its own plan.
+The walk offsets the floors horizontally to line up the stair openings.
+Use the atlas for other floor changes.
+
+C3 is a solo walk. Prototype B retains multiplayer and the dog actor.
 
 ## Rebuild and test
 
