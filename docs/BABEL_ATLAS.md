@@ -96,6 +96,25 @@ uses the primary parent, so some other links stay on the same numbered
 floor or skip levels. Each still gets one flight. The browser releases
 the old geometry and reuses the loaded definitions.
 
+### Grand Atrium
+
+[Open the Grand Atrium](https://n4.elfenbenstornet.se/babel/walk/?atrium)
+or select **Atrium** from any C3 room. In VR, open the map, look at
+**Enter Grand Atrium** and pinch or press the trigger. **Return** takes
+you back to the position you left, including any custom staircase.
+Crossing a glowing arch instead begins a new walk in its labelled room.
+
+The plaza, gallery and crown span 82 metres across. Twelve staircases
+and four open lifts connect the three decks. The gold lines on the map
+are stairs. Turquoise paths are lifts and bridges. Approach a lift to call
+it, walk onto its turquoise circle and wait for the chime. Start walking
+again to leave. The first lift straight ahead takes you to the bridge
+facing Entity. The high curving stairs above the crown are scenery.
+
+The 18 gates are shortcuts to selected noun senses. The three atrium
+decks are local elevations, independent of atlas depth. The movement
+and rendering code share the radial layout in `walk/atrium.js`.
+
 ## Rebuild and test
 
 Use the [same WordNet release as Prototype A](BABEL_A.md) with wn_s.pl,
@@ -123,6 +142,8 @@ also needs playwright-core, Chrome and iwer for Quest emulation.
 ```sh
 node tests/babel_walk_layout.mjs
 node tests/babel_routes.mjs
+node tests/babel_atrium.mjs
+node tests/babel_atrium.cjs http://127.0.0.1:8894/babel/walk/
 node tests/babel_routes.cjs http://127.0.0.1:8894/babel/walk/
 node tests/babel_walk.cjs http://127.0.0.1:8894/babel/walk/
 ```

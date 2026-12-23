@@ -15,7 +15,7 @@ export function footsteps() {
     for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
   }
   for (const name of ['pointerdown', 'keydown', 'click']) window.addEventListener(name, enable, true);
-  return (distance, carpet) => {
+  const step = (distance, carpet) => {
     if (!noise || audio.state !== 'running') return;
     stride += distance;
     if (stride < 0.81) return;
@@ -73,4 +73,31 @@ export function footsteps() {
       layer(0.034, 310, 4, 0.34, 0.016, 0.205);
     }
   };
+
+  step.chime = (departing) => {
+    if (!audio || audio.state !== 'running') return;
+    const t = audio.currentTime;
+    for (const [hz, level] of departing
+      ? [
+          [82, 0.035],
+          [123, 0.014],
+        ]
+      : [
+          [659, 0.04],
+          [987, 0.018],
+          [1320, 0.008],
+        ]) {
+      const osc = audio.createOscillator(),
+        gain = audio.createGain();
+      osc.frequency.setValueAtTime(hz, t);
+      gain.gain.setValueAtTime(0, t);
+      gain.gain.linearRampToValueAtTime(level, t + (departing ? 0.23 : 0.012));
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 1.4);
+      osc.connect(gain);
+      gain.connect(audio.destination);
+      osc.start(t);
+      osc.stop(t + 1.5);
+    }
+  };
+  return step;
 }

@@ -1,3 +1,5 @@
+import { atriumMotion, plan } from './atrium.js';
+import { arcade } from './arcade.js';
 import { footsteps } from './steps.js';
 import { choices, listRoutes, routePage } from './choices.js';
 import { tower, directory, generate } from './stairs.js';
@@ -56,6 +58,10 @@ async function start() {
   camera.inputs.clear();
   const mat = galleryMaterial(scene);
   const buildHalls = () => building.levels.map((level) => architecture(scene, level, level.gloss, mat));
+  let atrium,
+    view,
+    saved,
+    originId = id;
   let halls = buildHalls(),
     busy = false,
     notice;
@@ -66,8 +72,12 @@ async function start() {
     try {
       await prepare(next);
       const p = eye().position;
-      if (reset) p.set(0, next.height + 1.58, -Math.min(2.42, next.start.origin.h * 0.36));
-      else p.y += next.height - building.height;
+      if (reset) {
+        const eyeHeight = live ? p.y - (atrium?.height ?? building.height) : 1.58;
+        if (atrium) leave(false);
+        p.set(0, next.height + eyeHeight, -Math.min(2.42, next.start.origin.h * 0.36));
+        originId = next.start.origin.id;
+      } else p.y += next.height - building.height;
       for (const hall of halls) hall.dispose();
       building = next;
       floor = building.floor;
@@ -145,6 +155,66 @@ async function start() {
     $('atlas').href = '../atlas/?room=' + last.id;
   }
   title(last);
+  function hint(text) {
+    $('hint').textContent = text;
+    $('hint').hidden = false;
+  }
+  function atmosphere(open) {
+    scene.fogStart = open ? 14 : 8;
+    scene.fogEnd = open ? 82 : 22;
+    scene.fogColor = open ? new B.Color3(0.16, 0.26, 0.38) : new B.Color3(0.16, 0.18, 0.18);
+    camera.maxZ = open ? 170 : 45;
+    if (xr) xr.baseExperience.camera.maxZ = camera.maxZ;
+    $('move').disabled = false;
+    $('stairs').hidden = open;
+    $('atrium').textContent = open ? 'Return' : 'Atrium';
+    $('hint').hidden = true;
+  }
+  function enter() {
+    stop();
+    if (chart) toggleChart();
+    const cam = eye(),
+      p = cam.position;
+    saved = { x: p.x, z: p.z, rotation: camera.rotation.clone(), range: mapRange };
+    for (const hall of halls) hall.dispose();
+    halls = [];
+    atrium = atriumMotion();
+    view = arcade(scene, nouns, atrium);
+    atmosphere(true);
+    mapRange = 48;
+    p.set(0, p.y - building.height, -5.7);
+    if (!live) camera.rotation.set(-0.19, 0, 0);
+    $('name').textContent = 'Grand Atrium';
+    $('level').textContent = 'BABEL  ·  PLAZA';
+    hint('Walk onto a lift or through a glowing arch');
+  }
+  function leave(restore = true) {
+    stop();
+    if (chart) toggleChart();
+    const p = eye().position;
+    if (restore) {
+      p.set(saved.x, p.y - atrium.height + building.height, saved.z);
+      camera.rotation.copyFrom(saved.rotation);
+      halls = buildHalls();
+      updateHalls(p);
+      title(room);
+    }
+    view.dispose();
+    view = atrium = null;
+    mapRange = saved.range;
+    atmosphere(false);
+  }
+  function toggleAtrium() {
+    if (!busy) {
+      if (atrium) leave();
+      else enter();
+    }
+  }
+  $('atrium').onclick = toggleAtrium;
+  function map(canvas, small = false) {
+    if (atrium) plan(canvas, nouns, eye().position, heading, mapRange, small);
+    else drawMap(canvas, floor, eye().position, heading, small ? 11 : mapRange, small);
+  }
   function modal(mode) {
     stop();
     $('heading').textContent =
@@ -157,7 +227,17 @@ async function start() {
       e.textContent = text;
       box.append(e);
     }
-    if (mode === 'stairs') {
+    if (atrium) {
+      $('heading').textContent = 'BABEL   /   GRAND ATRIUM';
+      line('Grand Atrium', 'h2');
+      line(
+        'Walk into a glowing arch to enter its WordNet room. Gold paths are stairs. The turquoise lifts come when you approach. Step onto the illuminated circle and wait, then continue across the bridge.',
+      );
+      line(
+        'Return takes you back to your previous room. In VR, open the map and select the bottom bar to switch spaces.',
+      );
+      if (mode === 'map') map($('plan'));
+    } else if (mode === 'stairs') {
       const rows = choices(nouns, room.id);
       line('Stairs from ' + room.name, 'h2');
       line(
@@ -171,9 +251,12 @@ async function start() {
         Math.hypot(eye().position.x - floor.route[0][0], eye().position.z - floor.route[0][1]) < 24
       )
         line('The stairs on the east side lead up to Dog. The gold trail stays on level 9.');
-      drawMap($('plan'), floor, eye().position, heading, mapRange);
+      map($('plan'));
     } else if (mode === 'help') {
       line('A walk through Babel', 'h2');
+      line(
+        'Select Atrium for the open galleries. In VR, open the map, look at Enter Grand Atrium and pinch or press the trigger.',
+      );
       line(
         'Choose Stairs (R) in any room to build a two-way staircase. In VR, open the map and pinch once or press the trigger. Look at a choice and pinch or press again. Start again restores the original routes.',
       );
@@ -209,7 +292,7 @@ async function start() {
   $('title').onclick = () => modal('room');
   $('help').onclick = () => modal('help');
   $('reset').onclick = async () => {
-    await replace(tower(data, id), true);
+    await replace(tower(data, originId), true);
     $('hint').hidden = true;
   };
   for (const [name, k] of [
@@ -218,7 +301,7 @@ async function start() {
   ])
     $(name).onclick = () => {
       mapRange = Math.max(6, Math.min(65, mapRange * k));
-      drawMap($('plan'), floor, eye().position, heading, mapRange);
+      map($('plan'));
     };
   let drag = null;
   world.onpointerdown = (e) => {
@@ -238,7 +321,7 @@ async function start() {
   };
   world.onpointerup = (e) => {
     if (drag?.id !== e.pointerId) return;
-    if (drag.d < 7) walk(!auto);
+    if (drag.d < 7 && !atrium?.riding) walk(!auto);
     drag = null;
   };
   world.onpointercancel = () => {
@@ -247,7 +330,7 @@ async function start() {
   };
   window.onkeydown = (e) => {
     if (live || e.repeat || e.target.tagName === 'INPUT') return;
-    if (e.code === 'KeyR' && !sheet.open && !$('stairs').disabled) {
+    if (e.code === 'KeyR' && !atrium && !sheet.open && !$('stairs').disabled) {
       modal('stairs');
       return;
     }
@@ -323,7 +406,7 @@ async function start() {
     const buf = document.createElement('canvas');
     buf.width = 1000;
     buf.height = 800;
-    drawMap(buf, floor, eye().position, heading, mapRange);
+    map(buf);
     tex.getContext().drawImage(buf, 0, 0);
     tex.update();
     chart = B.MeshBuilder.CreatePlane('Atlas', { width: 1.55, height: 1.24 }, scene);
@@ -343,9 +426,21 @@ async function start() {
     marker.renderingGroupId = 3;
     marker.parent = chart;
     marker.setEnabled(false);
-    if (room && !building.flight) message('Stairs from ' + room.name + '   ·   Pinch or press trigger');
+    const c = tex.getContext();
+    c.fillStyle = '#15394b';
+    c.fillRect(0, 700, 1000, 100);
+    c.fillStyle = '#ffda91';
+    c.font = '38px Source';
+    c.textAlign = 'center';
+    c.fillText(atrium ? 'Return to room' : 'Enter Grand Atrium', 500, 765);
+    if (atrium) message('Gold stairs   ·   Turquoise lifts   ·   Glowing gates');
+    else if (room && !building.flight)
+      message('Stairs from ' + room.name + '   ·   Pinch or press trigger');
     else message('Enter a room to choose stairs');
-    panelAction = null;
+    panelAction = (x, y) => {
+      if (y >= 700) toggleAtrium();
+      else if (room && !building.flight && !atrium) showRoutes(choices(nouns, room.id), toggleChart);
+    };
   }
   function headset() {
     let f = 0,
@@ -394,7 +489,7 @@ async function start() {
     }
     if (started) {
       if (pinches === 2) toggleChart();
-      else if (!chart) walk(!auto);
+      else if (!chart && !atrium?.riding) walk(!auto);
     }
     if (chart) {
       const select = trigger || (started && pinches === 1);
@@ -413,6 +508,50 @@ async function start() {
     if (live) [forward, side] = headset();
     else camera.rotation.y += axis('ArrowRight', 'ArrowLeft') * dt * 1.7;
     heading = live ? cam.rotationQuaternion.toEulerAngles().y : camera.rotation.y;
+    if (atrium) {
+      const prev = atrium.height,
+        x = p.x,
+        z = p.z;
+      if (!busy && !sheet.open && !chart) {
+        if (auto) forward = 1;
+        const speed = (3.35 * dt) / Math.max(1, Math.hypot(forward, side)),
+          cs = Math.cos(heading),
+          sn = Math.sin(heading);
+        const event = atrium.move(
+          p,
+          (forward * sn + side * cs) * speed,
+          (forward * cs - side * sn) * speed,
+          dt,
+        );
+        p.y += atrium.height - prev;
+        const distance = Math.hypot(p.x - x, p.z - z);
+        stepSound(distance, false);
+        if (event === 'depart' || event === 'arrived') {
+          stop();
+          $('move').disabled = atrium.riding;
+          stepSound.chime(event === 'depart');
+          hint(event === 'depart' ? 'Lift moving' : 'Walk straight off the lift');
+        }
+        if (auto && distance < 0.05 * speed) walk(false);
+        if (typeof event === 'number') {
+          stop();
+          hint('Opening ' + nouns.get(event).name + '…');
+          replace(tower(data, event), true).catch((e) => {
+            hint(e.message);
+          });
+          return;
+        }
+      }
+      view.update();
+      $('level').textContent = atrium.riding
+        ? 'BABEL  ·  LIFT'
+        : ['BABEL  ·  PLAZA', 'BABEL  ·  GALLERY', 'BABEL  ·  CROWN'][Math.round(atrium.height / 6)];
+      if (!live && performance.now() - stamp > 60) {
+        stamp = performance.now();
+        map($('mini'), true);
+      }
+      return;
+    }
     if (!busy && !sheet.open && !chart) {
       if (auto) forward = 1;
       const step = ((building.flight ? 1.52 : 2.1) * dt) / Math.max(1, Math.hypot(forward, side)),
@@ -449,6 +588,7 @@ async function start() {
       drawMap($('mini'), floor, p, heading, 11, true);
     }
   }
+  if (params.has('atrium')) enter();
   scene.onBeforeRenderObservable.add(frame);
   window.addEventListener('resize', () => engine.resize());
   scene.executeWhenReady(() => ($('loading').hidden = true));
@@ -465,7 +605,8 @@ async function start() {
     xr.baseExperience.onStateChangedObservable.add((state) => {
       if (state === B.WebXRState.IN_XR) {
         live = true;
-        xr.baseExperience.camera.position.y += building.height;
+        xr.baseExperience.camera.maxZ = camera.maxZ;
+        xr.baseExperience.camera.position.y += atrium?.height ?? building.height;
         stop();
       }
       if (state === B.WebXRState.NOT_IN_XR) {
@@ -475,7 +616,7 @@ async function start() {
         for (const h of hands.values()) h.dispose();
         hands.clear();
         latches.clear();
-        camera.position.y = 1.58 + building.height;
+        camera.position.y = 1.58 + (atrium?.height ?? building.height);
         camera.rotationQuaternion = null;
         camera.rotation.set(0, heading, 0);
       }
