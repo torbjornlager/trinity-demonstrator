@@ -89,14 +89,14 @@ const portals = [...gates, ...domains];
 const delta = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 export function atriumMotion(crown = false) {
   const link = district();
-  let height = crown === 'bridge' ? 24 : crown ? 12 : 0,
+  let height = crown === 'canopy' ? 32 : crown === 'bridge' ? 24 : crown ? 12 : 0,
     curve = null,
     turn = 0,
     ride = null,
     locked = false;
   const lifts = spans.filter((s) => s.lift).map((s) => ({ ...s, y: 0 }));
   function surface(x, z) {
-    if (z > 46 && (height === 24 || height === -6)) {
+    if (z > 46 && (height >= 24 || height === -6)) {
       const y = link.surface(x, z, height);
       if (y !== undefined || height < 0) return y;
     }
@@ -219,7 +219,7 @@ export function atriumMotion(crown = false) {
       advance(p, p.x + dx / n, p.z);
       advance(p, p.x, p.z + dz / n);
     }
-    if (p.z > 46 && (height === 24 || height === -6)) return link.update(p, height, dt);
+    if (p.z > 46 && (height >= 24 || height === -6)) return link.update(p, height, dt);
     let aboard = false;
     for (const l of lifts) {
       const [r, x] = local(p, l.a),

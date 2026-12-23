@@ -139,10 +139,22 @@ The bridge, library, lifts and underground passage share one coordinate
 system with the atrium. They are public spaces independent of the noun
 hierarchy. Only the glowing arches start a new WordNet walk.
 
+### Natural History · the canopy bridge
+
+[Start on the canopy bridge](https://n4.elfenbenstornet.se/babel/walk/?atrium=canopy)
+or enter Mind from Abstraction and turn right just inside the reading room.
+Follow the mint dots from the red carpet, turn left and climb the 42 steps.
+The timber suspension bridge crosses at 32 metres, eight metres above the
+first bridge.
+
+Under the glass dome, walk around the pool beneath the kapok tree to find
+WordNet entrances for Tree, Bird, Orchid, Fern and Butterfly. Retrace the
+bridge and descend the stairs to return to Mind.
+
 ### Proposal for eight interconnected towers
 
-Eight Gates is a trial of the destinations. Abstraction and Mind are
-connected. The other six towers are proposals. A domain can have several entrances.
+Eight Gates is a trial of the destinations. Abstraction, Mind and Natural History are
+connected. The other five towers are proposals. A domain can have several entrances.
 For instance, a violin belongs in a workshop as an artefact and in a
 concert hall as an instrument. Both doors should reach the same noun
 sense. A visitor returning through a door should recognise the way back.
@@ -160,7 +172,7 @@ sense. A visitor returning through a door should recognise the way back.
 
 Try crossing above ground and returning below without opening the map.
 This tests whether the different architecture helps people navigate
-before building six more towers.
+before building five more towers.
 
 Keep the atlas for the hierarchy. The district map can show the towers,
 bridge heights and tunnel entrances. Label crossings with the relationship

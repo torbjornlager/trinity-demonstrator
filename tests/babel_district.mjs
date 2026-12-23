@@ -40,3 +40,31 @@ for (const book of books) {
   p.z = 106;
 }
 console.log('Both circuits, bridge railing and all library gates passed.');
+import { canopy, specimens } from '../web/babel/walk/district.js';
+go(0, 106);
+go(0, 92);
+go(canopy.x, 92);
+go(canopy.x, 114);
+assert.equal(m.height, 32);
+m.move(p, 5, 0, 0.03, true);
+assert(p.x < canopy.x + 2);
+go(canopy.x, 114);
+go(canopy.x, 151);
+function circle(a, r = 10) {
+  return [canopy.x + r * Math.sin(a), canopy.z + r * Math.cos(a)];
+}
+for (let i = 0; i <= 120; i++) {
+  const a = -Math.PI + (2 * Math.PI * i) / 120;
+  go(...circle(a));
+  const g = specimens.find((g) => Math.abs(g.a - a) < 0.001);
+  if (g) {
+    assert.equal(go(g.x, g.z), g.id);
+    [p.x, p.z] = circle(a, 11.9);
+    go(...circle(a));
+  }
+}
+go(canopy.x, 92);
+assert.equal(m.height, 24);
+go(0, 92);
+go(0, 43);
+console.log('Canopy bridge, five garden portals and return to Abstraction passed.');

@@ -29,6 +29,7 @@ export function library({ batch, material, rock, box, arch, windows, glow, rando
     'Turn around',
     '←  Lift',
     'Lift  →',
+    'Natural History  →',
   ];
   const lettering = material('Brass lettering', 1024, 1024, (c) => {
     c.textAlign = 'center';
@@ -229,7 +230,12 @@ export function library({ batch, material, rock, box, arch, windows, glow, rando
     for (const r of [0.58, 2.4, 3.16])
       mesh.quad(rose(i, r), rose(i, r + 0.15), rose(i + 1, r + 0.15), rose(i + 1, r), gold);
   }
-  wall(0, 111.42, 24, 30, 22, walnut);
+  // Opening from the east aisle onto the canopy bridge.
+  wall(-2.95, 111.42, 24, 24.1, 22, walnut);
+  wall(13.5, 111.42, 24, 3, 22, walnut);
+  wall(10.55, 111.42, 24, 2.9, 8, walnut);
+  wall(10.55, 111.42, 36, 2.9, 10, walnut);
+  sign(11, 0, 27.15, 93, 3.8);
   for (let j = 0; j < 14; j++) {
     const r = 13 * Math.cos((j * Math.PI) / 28);
     for (let i = 0; i < 48; i++) {
@@ -315,6 +321,7 @@ export function library({ batch, material, rock, box, arch, windows, glow, rando
     const x = i * 4;
     for (let j = 0; j < 4; j++) {
       const y = 30 + j * 4;
+      if (i >= 2 && j < 2) continue;
       shelves.quad(
         [x - 2, y + 4, 111],
         [x + 2, y + 4, 111],
@@ -325,7 +332,7 @@ export function library({ batch, material, rock, box, arch, windows, glow, rando
       );
       block(x, y, 110.85, 4, 0.21, 0.38, wood);
     }
-    block(x - 2, 36, 110.76, 0.22, 14, 0.32, gold);
+    block(x - 2, i === 3 ? 41 : 36, 110.76, 0.22, i === 3 ? 6 : 14, 0.32, gold);
   }
   for (const { x } of books) {
     const z = 109.22;

@@ -7,11 +7,46 @@ export const books = [
   { x: 0, id: 105611302, label: 'Mind' },
   { x: 8, id: 105768806, label: 'Dream' },
 ];
+export const canopy = { x: 10.55, z: 161, r: 17, y: 32, foot: 94, top: 108 };
+export const specimens = [
+  ['Tree', 113104059],
+  ['Bird', 101503061],
+  ['Orchid', 112041446],
+  ['Fern', 111545714],
+  ['Butterfly', 102274259],
+].map(([label, id], i) => {
+  const a = ((i - 2) * Math.PI) / 3;
+  return { label, id, a, x: canopy.x + 13.2 * Math.sin(a), z: canopy.z + 13.2 * Math.cos(a) };
+});
 export function district() {
   const cars = stations.map((z) => ({ z, y: upper }));
   let ride = null,
     locked = false;
   function surface(x, z, y) {
+    const u = x - canopy.x;
+    // Sample the flat floor on the final step down. The collision check
+    // limits changes in height between consecutive samples.
+    if (z < canopy.foot && y > upper) y = upper;
+    if (z >= canopy.foot && y >= upper) {
+      if (z >= canopy.z - canopy.r) {
+        const radius = Math.hypot(u, z - canopy.z);
+        if (radius >= 5.6 && radius <= 15.65) {
+          for (const g of specimens) {
+            const dx = x - g.x,
+              dz = z - g.z,
+              c = Math.cos(g.a),
+              s = Math.sin(g.a);
+            if (Math.abs(dx * s + dz * c) < 0.5 && Math.abs(Math.abs(dx * c - dz * s) - 1.75) < 0.52)
+              return;
+          }
+          return canopy.y;
+        }
+      }
+      if (Math.abs(u) <= (z < 112 ? 1.06 : 1.88) && z <= 146) {
+        return upper + (canopy.y - upper) * Math.min(1, (z - canopy.foot) / (canopy.top - canopy.foot));
+      }
+      if (Math.abs(u) < 1.48 && z <= 111) return;
+    }
     if (y !== upper && y !== lower) return;
     if (z >= 50.6 && z <= 87.4 && Math.abs(x) <= 2.47) return y;
     for (const c of cars)
@@ -28,6 +63,8 @@ export function district() {
     }
   }
   function update(p, height, dt) {
+    if (height >= upper && p.z >= canopy.foot && Math.abs(p.x - canopy.x) < 2 && p.z < 144) return;
+    if (height === canopy.y) return specimens.find((g) => Math.hypot(p.x - g.x, p.z - g.z) < 1.05)?.id;
     if (ride) {
       const { car, from, to } = ride;
       ride.t = Math.min(1, ride.t + dt / 7);
@@ -77,6 +114,21 @@ export function districtPlan(c, s, height, mini) {
   if (!below) {
     area(0, 100, 28, 22, '#864131');
     for (const x of [-7, 7]) area(x, 99, 4, 8, '#428c95');
+    area(canopy.x, 101, 2.7, 14, '#96edba');
+    area(canopy.x, 127, 4, 38, '#5ebf96');
+    c.beginPath();
+    c.arc(canopy.x * s, -canopy.z * s, canopy.r * s, 0, Math.PI * 2);
+    c.fillStyle = '#386247';
+    c.fill();
+    c.beginPath();
+    c.arc(canopy.x * s, -canopy.z * s, 5.6 * s, 0, Math.PI * 2);
+    c.fillStyle = '#378894';
+    c.fill();
+    for (const g of specimens) {
+      area(g.x, g.z, 2, 2, '#ffecb4');
+      if (!mini) label(g.label, g.x, g.z + 2);
+    }
+    if (!mini) label('Natural History', canopy.x, 181);
     for (const b of books) area(b.x, 109, 3, 1.5, '#ffecb4');
   }
   for (const z of stations) {

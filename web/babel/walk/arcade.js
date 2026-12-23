@@ -1,3 +1,4 @@
+import { conservatory } from './garden.js';
 import { library } from './library.js';
 import { curves, domains, balconies, decks, gates, spans, point } from './atrium.js';
 const B = BABYLON,
@@ -587,6 +588,9 @@ export function arcade(scene, nouns, motion) {
     motion.link,
   );
   updateLibrary();
+  const startGarden = meshes.length;
+  conservatory({ batch, material, rock, box, random });
+  const garden = meshes.slice(startGarden);
   world.done();
   windows.done();
   signs.done();
@@ -612,6 +616,8 @@ export function arcade(scene, nouns, motion) {
         underground = motion.height < -3;
         for (const m of exterior) m.setEnabled(!underground);
       }
+      const z = scene.activeCamera.position.z;
+      for (const m of garden) m.setEnabled(z > 42);
       updateLibrary();
       liftMeshes.forEach((m, i) => (m.position.y = motion.lifts[i].y));
     },
