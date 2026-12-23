@@ -1,5 +1,5 @@
 name: Set up verified SWI-Prolog release
-description: Build SWI-Prolog 11.0.3 with the pinned upstream fixes and engine checks
+description: Build SWI-Prolog 11.0.4 with the pinned archive and engine checks
 runs:
   using: composite
   steps:
@@ -10,7 +10,7 @@ runs:
         sudo apt-get install -y build-essential patch pkg-config libutf8proc-dev cmake ninja-build curl \
           libgmp-dev libpcre2-dev libssl-dev zlib1g-dev libedit-dev \
           libarchive-dev libyaml-dev uuid-dev
-    - name: Build checksum-pinned release and upstream fixes
+    - name: Build checksum-pinned release
       shell: bash
       run: |
         set -euo pipefail

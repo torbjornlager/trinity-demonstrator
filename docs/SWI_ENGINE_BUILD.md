@@ -1,20 +1,11 @@
 # Shared SWI engine build
 
 CI and the production Dockerfile call `Deployment/build-swi.sh`. It builds
-SWI-Prolog 11.0.3 from the pinned official source archive with these exact
-upstream changes, applied in order with zero fuzz:
-
-| Issue | Upstream revision | Fix |
-| --- | --- | --- |
-| 1668 | `47959a7dc6d7b2bc2ffc1b4fdad05905e7118a85` | Reuse atom slots after promotion and collection |
-| 1671 | `cbac036f6ec8b84564c4cc1f2f519ee74fce5d1f` | Propagate retractions and clause collection through deep indexes |
-| 1673 | `b702ff96d75e82cd4a838069e23c0df6bb5aaf96` | Release the generational GC root buffer on thread exit |
-
-The complete upstream patches, including their regression tests where
-provided, are vendored under `Deployment/swi-patches`. `series.sha256`
-records their checked byte digests and application order. The build rejects
-modified patches and patch failures. No locally named Docker image or
-experimental builder is an input to this recipe.
+SWI-Prolog 11.0.4 from the checksum-pinned official stable archive.
+The release incorporates the three fixes previously applied to 11.0.3
+(issues 1668, 1671 and 1673). The old patches remain as historical
+references. The installed series.sha256 is empty because no local patch
+is needed. The build rejects a nonempty series pending recipe review.
 
 The build runs the upstream GC, thread, thread_wait, db and engines CTest
 groups. CI also exercises surviving old-to-young references through minor
@@ -34,9 +25,7 @@ cd /opt/swipl
 sha256sum --check --strict share/trinity-swi/libraries.sha256
 ```
 
-Compare the installed `series.sha256` with the repository copy. The SWI
-version string intentionally remains 11.0.3 and is insufficient to identify
-these fixes. CI uploads this provenance for both jobs.
+Compare the installed `series.sha256` with the repository copy. CI uploads this provenance for both jobs.
 
 For deployment, build a candidate from the committed recipe, test the exact
 candidate, retain the previous image and complete Compose configuration,

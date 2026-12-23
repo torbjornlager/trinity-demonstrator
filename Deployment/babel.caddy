@@ -4,9 +4,9 @@
     }
     handle @babel {
         route {
-            reverse_proxy /babel/api/together trinity-babel-together-v17:8080
+            reverse_proxy /babel/api/together trinity-babel-together-v18:8080
             @wordnet path /babel/api/room/* /babel/api/voice/*
-            reverse_proxy @wordnet trinity-babel-voices:8080
+            reverse_proxy @wordnet trinity-babel-voices-1104:8080
             root * /srv/trinity/babel-v1
             @babel_entry path /babel /babel/
             rewrite @babel_entry /babel/index.html
