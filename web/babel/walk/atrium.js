@@ -1,3 +1,4 @@
+import { district, districtPlan } from './district.js';
 // Polar coordinates, measured clockwise from north. Both drawing and
 // collision use the same radial spans. Each crossing rises six metres.
 const rad = Math.PI / 180;
@@ -87,13 +88,18 @@ export const curves = Array.from({ length: 16 }, (_, i) => {
 const portals = [...gates, ...domains];
 const delta = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 export function atriumMotion(crown = false) {
-  let height = crown ? 12 : 0,
+  const link = district();
+  let height = crown === 'bridge' ? 24 : crown ? 12 : 0,
     curve = null,
     turn = 0,
     ride = null,
     locked = false;
   const lifts = spans.filter((s) => s.lift).map((s) => ({ ...s, y: 0 }));
   function surface(x, z) {
+    if (z > 46 && (height === 24 || height === -6)) {
+      const y = link.surface(x, z, height);
+      if (y !== undefined || height < 0) return y;
+    }
     const r = Math.hypot(x, z);
     if (height >= 24) return r >= 42 && r <= 46.45 ? height : undefined;
     for (const [d, [l, h]] of decks.entries()) if (r >= l && r <= h) return d * 6;
@@ -123,6 +129,12 @@ export function atriumMotion(crown = false) {
   }
   function move(p, dx, dz, dt, controls) {
     turn = 0;
+    if (link.moving) {
+      const car = link.moving,
+        event = link.update(p, height, dt);
+      height = car.y;
+      return event;
+    }
     const dist = Math.hypot(dx, dz);
     if (!curve && height >= 12 && dist) {
       for (const flight of curves) {
@@ -207,6 +219,7 @@ export function atriumMotion(crown = false) {
       advance(p, p.x + dx / n, p.z);
       advance(p, p.x, p.z + dz / n);
     }
+    if (p.z > 46 && (height === 24 || height === -6)) return link.update(p, height, dt);
     let aboard = false;
     for (const l of lifts) {
       const [r, x] = local(p, l.a),
@@ -241,8 +254,9 @@ export function atriumMotion(crown = false) {
     get height() {
       return height;
     },
+    link,
     get riding() {
-      return !!ride;
+      return !!ride || !!link.moving;
     },
     move,
     lifts,
@@ -298,6 +312,7 @@ export function plan(canvas, nouns, p, yaw, range, mini, height = 0) {
       c.fillText(g.label ?? nouns.get(g.id).name, x * s, -z * s - 10);
     }
   }
+  districtPlan(c, s, height, mini);
   c.restore();
   c.save();
   c.translate(w / 2, h / 2);

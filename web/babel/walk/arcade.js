@@ -1,3 +1,4 @@
+import { library } from './library.js';
 import { curves, domains, balconies, decks, gates, spans, point } from './atrium.js';
 const B = BABYLON,
   pi = Math.PI,
@@ -177,16 +178,21 @@ export function arcade(scene, nouns, motion) {
         (i + 1) / 64,
         (j + 1) / 32,
       ]);
-  heavens.done();
+  heavens.done().infiniteDistance = true;
   // Cut stone voussoirs, with intrados and projecting archivolts.
-  function arch(a, r, y, w, h, depth, col, k = 1, n = 16) {
+  function arch(a, r, y, w, h, depth, col, k = 1, n = 16, offset = 0, target = world) {
     for (let i = 0; i < n; i++) {
       const p = (j, l, d) =>
-        P(a, r + depth * d, y + (w + l) * Math.sin((pi * j) / n), (w + l) * Math.cos((pi * j) / n));
+        P(
+          a,
+          r + depth * d,
+          y + (w + l) * Math.sin((pi * j) / n),
+          offset + (w + l) * Math.cos((pi * j) / n),
+        );
       for (const s of [0, 1])
-        world.quad(p(i, h, s), p(i + 1, h, s), p(i + 1, 0, s), p(i, 0, s), col, k * (i % 2 ? 0.94 : 1));
-      world.quad(p(i, 0, 0), p(i + 1, 0, 0), p(i + 1, 0, 1), p(i, 0, 1), col, k * 0.56);
-      world.quad(p(i, h, 0), p(i + 1, h, 0), p(i + 1, h, 1), p(i, h, 1), col, k * 0.74);
+        target.quad(p(i, h, s), p(i + 1, h, s), p(i + 1, 0, s), p(i, 0, s), col, k * (i % 2 ? 0.94 : 1));
+      target.quad(p(i, 0, 0), p(i + 1, 0, 0), p(i + 1, 0, 1), p(i, 0, 1), col, k * 0.56);
+      target.quad(p(i, h, 0), p(i + 1, h, 0), p(i + 1, h, 1), p(i, h, 1), col, k * 0.74);
     }
   }
   for (let j = -2; j < 4; j++) {
@@ -500,6 +506,7 @@ export function arcade(scene, nouns, motion) {
       const a = ((i * 2 + (j % 2)) * tau) / 32,
         r = 48 + j * 0.45,
         y = j * 10 - 2;
+      if (j === 2 && i === 0) continue;
       glow.quad(
         P(a, r, y + 9, -5),
         P(a, r, y + 9, 5),
@@ -575,12 +582,37 @@ export function arcade(scene, nouns, motion) {
     box(world, a, r, y + 5.59, 0, 3.85, 0.88, 0.36, dark);
     for (const s of [-1, 1]) plaque(a, r - s * 0.19, y + 5.18, i >= 18 ? i + 2 : i, 3.8, 0.82, s);
   }
+  const updateLibrary = library(
+    { batch, material, rock, box, arch, windows, glow, random },
+    motion.link,
+  );
+  updateLibrary();
   world.done();
   windows.done();
   signs.done();
   glow.done();
+  const exterior = meshes.filter(
+    (m) =>
+      m.name.startsWith('Arcade ') ||
+      [
+        'Celestial galleries',
+        'Firmament',
+        'Reading room',
+        'Mind rotunda',
+        'Book stacks',
+        'Thresholds',
+        'Inscriptions',
+        'Terrace',
+      ].includes(m.name),
+  );
+  let underground = false;
   return {
     update() {
+      if (underground !== motion.height < -3) {
+        underground = motion.height < -3;
+        for (const m of exterior) m.setEnabled(!underground);
+      }
+      updateLibrary();
       liftMeshes.forEach((m, i) => (m.position.y = motion.lifts[i].y));
     },
     dispose() {

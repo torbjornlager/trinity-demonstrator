@@ -121,10 +121,28 @@ The 18 lower gates and eight domain gates are shortcuts to selected
 noun senses. The five atrium decks are local elevations, independent of atlas depth. The movement
 and rendering code share the radial layout in `walk/atrium.js`.
 
+### Two towers · Abstraction and Mind
+
+[Start on the high bridge](https://n4.elfenbenstornet.se/babel/walk/?atrium=bridge)
+facing Mind. The bridge leaves the north side of Abstraction’s Skywalk
+at 24 metres. Cross to the copper dome and follow the red runner into
+Mind’s library. The three glowing arches open the WordNet rooms for
+Memory, Mind and Dream. Stay in the library to continue the circuit.
+
+Walk back towards the bridge. The lift is on your left as you leave
+Mind. Step onto the turquoise circle and wait for the chime. Turn around,
+exit at −6 metres and follow the signs to Abstraction. The other lift
+takes you back to the Skywalk. Both lifts are on the east side of the
+path. They come to your level as you approach. Both routes work in reverse.
+
+The bridge, library, lifts and underground passage share one coordinate
+system with the atrium. They are public spaces independent of the noun
+hierarchy. Only the glowing arches start a new WordNet walk.
+
 ### Proposal for eight interconnected towers
 
-Eight Gates is a trial of the destinations. The towers and links below
-are a proposed next experiment. A domain can have several entrances.
+Eight Gates is a trial of the destinations. Abstraction and Mind are
+connected. The other six towers are proposals. A domain can have several entrances.
 For instance, a violin belongs in a workshop as an artefact and in a
 concert hall as an instrument. Both doors should reach the same noun
 sense. A visitor returning through a door should recognise the way back.
@@ -140,13 +158,9 @@ sense. A visitor returning through a door should recognise the way back.
 | Mind | Quiet reading rooms around pools of light | A memory gallery to Civilisation |
 | Events | A station concourse with changing timetables | A migration route to Natural History |
 
-Start with Abstraction and Mind. Keep the existing atrium as the public
-space in Abstraction. Place Mind across an open gap, visible from the
-Skywalk. Try a bridge from the 24 m landing and an underground passage
-between the foundations. Give each end a recognisable silhouette and
-a view back. Ask someone to cross above ground and return below without
-opening the map. This tests whether the different architecture helps
-people navigate before building six more towers.
+Try crossing above ground and returning below without opening the map.
+This tests whether the different architecture helps people navigate
+before building six more towers.
 
 Keep the atlas for the hierarchy. The district map can show the towers,
 bridge heights and tunnel entrances. Label crossings with the relationship
@@ -183,6 +197,7 @@ also needs playwright-core, Chrome and iwer for Quest emulation.
 node tests/babel_walk_layout.mjs
 node tests/babel_routes.mjs
 node tests/babel_atrium.mjs
+node tests/babel_district.mjs
 node tests/babel_atrium.cjs http://127.0.0.1:8894/babel/walk/
 node tests/babel_routes.cjs http://127.0.0.1:8894/babel/walk/
 node tests/babel_walk.cjs http://127.0.0.1:8894/babel/walk/

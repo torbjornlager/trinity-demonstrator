@@ -1,0 +1,91 @@
+// North is +Z. One shared coordinate system from the Skywalk to the library.
+export const stations = [54, 84],
+  upper = 24,
+  lower = -6;
+export const books = [
+  { x: -8, id: 105651399, label: 'Memory' },
+  { x: 0, id: 105611302, label: 'Mind' },
+  { x: 8, id: 105768806, label: 'Dream' },
+];
+export function district() {
+  const cars = stations.map((z) => ({ z, y: upper }));
+  let ride = null,
+    locked = false;
+  function surface(x, z, y) {
+    if (y !== upper && y !== lower) return;
+    if (z >= 50.6 && z <= 87.4 && Math.abs(x) <= 2.47) return y;
+    for (const c of cars)
+      if (Math.abs(z - c.z) <= 1.83 && x > 2.45 && x <= 7.35) {
+        if (x <= 3 || c.y === y) return y;
+      }
+    if (y === lower) return;
+    if (z >= 46 && z <= 89.5 && Math.abs(x) <= 2.4) return y;
+    if (z >= 89.45 && z <= 110.6 && Math.abs(x) <= 13.35) {
+      if (Math.abs(Math.abs(x) - 12.38) < 0.65 && Math.abs(z - Math.round(z / 5) * 5) < 0.65) return;
+      if (Math.abs(Math.abs(x) - 7) < 2.1 && Math.abs(z - 99) < 4.1) return;
+      if (z > 108.3 && books.some((b) => Math.abs(Math.abs(x - b.x) - 1.75) < 0.55)) return;
+      return y;
+    }
+  }
+  function update(p, height, dt) {
+    if (ride) {
+      const { car, from, to } = ride;
+      ride.t = Math.min(1, ride.t + dt / 7);
+      const t = ride.t;
+      car.y = from + (to - from) * t * t * (3 - 2 * t);
+      if (t === 1) {
+        ride = null;
+        locked = true;
+        return 'arrived';
+      }
+      return;
+    }
+    if (p.x < 2.8) locked = false;
+    for (const car of cars) {
+      if (Math.abs(p.z - car.z) > 14) continue;
+      if (car.y !== height) {
+        car.y += Math.sign(height - car.y) * Math.min(dt * 10, Math.abs(height - car.y));
+      } else if (!locked && p.x >= 5 && Math.abs(p.z - car.z) <= 1.85) {
+        ride = { car, t: 0, from: height, to: height === upper ? lower : upper };
+        return 'depart';
+      }
+    }
+    if (height === upper && p.z >= 108.95) return books.find((b) => Math.abs(b.x - p.x) < 1.22)?.id;
+  }
+  return {
+    surface,
+    update,
+    cars,
+    get moving() {
+      return ride?.car;
+    },
+  };
+}
+export function districtPlan(c, s, height, mini) {
+  const below = height < 0;
+  function area(x, z, w, d, color) {
+    c.fillStyle = color;
+    c.fillRect((x - w / 2) * s, -(z + d / 2) * s, w * s, d * s);
+  }
+  function label(text, x, z) {
+    c.fillStyle = '#ffedbd';
+    c.font = '19px Source';
+    c.textAlign = 'center';
+    c.fillText(text, x * s, -z * s);
+  }
+  area(0, 68, 5, below ? 37 : 44, below ? '#9e7148' : '#c3ab78');
+  if (!below) {
+    area(0, 100, 28, 22, '#864131');
+    for (const x of [-7, 7]) area(x, 99, 4, 8, '#428c95');
+    for (const b of books) area(b.x, 109, 3, 1.5, '#ffecb4');
+  }
+  for (const z of stations) {
+    area(5, z, 5, 4.4, '#70e1e3');
+    if (!mini) label('Lift', 12, z - 0.8);
+  }
+  if (!mini) {
+    label(below ? 'Passage' : 'Bridge', -10, 69);
+    label('Abstraction', -13, 51);
+    label('Mind', 0, below ? 89 : 101);
+  }
+}
