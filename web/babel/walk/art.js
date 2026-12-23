@@ -547,7 +547,11 @@ export function architecture(scene, level, definitions, mat) {
   const perimeter = b.done();
   perimeter.position.y = elevation;
   perimeter.freezeWorldMatrix();
-  if (level.route.length) trail(scene, mat, level.route).freezeWorldMatrix();
+  const tracks = level.route.length ? trail(scene, mat, level.route) : null;
+  if (tracks) {
+    tracks.position.y = elevation;
+    tracks.freezeWorldMatrix();
+  }
   const active = new Map();
   let wasCurrent,
     lastX = Infinity,
@@ -594,6 +598,7 @@ export function architecture(scene, level, definitions, mat) {
         const item = { shell: shell(scene, mat, q, elevation) };
         if (q.id === puppy) {
           item.model = puppyModel(scene, mat, q);
+          for (const part of item.model.parts) if (!part.parent) part.position.y += elevation;
           pet = item.model.dog;
         }
         active.set(q, item);
@@ -617,7 +622,13 @@ export function architecture(scene, level, definitions, mat) {
     mesh.freezeWorldMatrix();
     return mesh;
   }
-  return { update, stroke: (source, tip) => pet?.(source, tip) };
+  function dispose() {
+    update({ x: 0, y: 0, z: 0 }, false, false, false);
+    perimeter.dispose();
+    tracks?.dispose();
+    for (const mesh of stairs) mesh.dispose(false, mesh.material !== mat);
+  }
+  return { dispose, update, stroke: (source, tip) => pet?.(source, tip) };
 }
 
 function buildStairs(scene, mat, flights, elevation) {
@@ -626,7 +637,7 @@ function buildStairs(scene, mat, flights, elevation) {
   const music = flights[0].low.music;
   const child = flights[0].child;
   const titles = [flights[0].parent.name, ...flights.map((f) => f.child.name)];
-  if (flights.length === 1)
+  if (flights.length === 1 && !flights[0].generated)
     titles.push(
       arrival.flight
         ? music
@@ -666,7 +677,7 @@ function buildStairs(scene, mat, flights, elevation) {
         ((i + 1) * 170) / 680,
       ]);
     }
-    if (flights.length === 1) {
+    if (flights.length === 1 && !flights[0].generated) {
       const wallZ = dir === 1 ? arrival.n - 0.065 : arrival.s + 0.065;
       b.box(x, rise + 1.57, wallZ, 1.17, 0.41, 0.07, dark);
       plaque(rise + 1.57, wallZ - dir * 0.04, dir, 0, 2, x, 1.15);

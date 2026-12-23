@@ -68,10 +68,33 @@ It ends at the musical sense of Tango on level 6.
 
 The two wings share Entity. Below it, each wing uses its own copy of the
 atlas coordinates, with only that wing's stairs. Switch wings at Entity
-or start directly in a room on either route from the atlas. Use the atlas
-for other floor changes.
+or start directly in a room on either route from the atlas. Choose Stairs for other routes.
 
 C3 is a solo walk. Prototype B retains multiplayer and the dog actor.
+
+### Choose any WordNet staircase
+
+Open **Stairs** (R) inside a room. Search its direct neighbours by word,
+synonym or room number. The up arrow leads to a broader concept and the
+down arrow to a more specific one. For example, Puppy has two parents.
+Dog is on atlas level 8 and Pup is on level 9, the same level as Puppy.
+
+In Quest, open the map with B, Y or both index pinches. Press the trigger
+or pinch once to see the choices. Look at a row and select it with the
+trigger or another pinch. Large lists open in alphabetical groups. Use
+Back to return to the previous group or close the map to cancel.
+
+Choosing a word builds one reversible flight in the current room. Walk
+to the open end between the rails. Finish crossing before making another
+choice. The next selection replaces the flight. **Start again** restores
+the original layout. This also works for rooms reached along a corridor
+or opened directly from the atlas, including levels 10 through 18.
+
+The browser indexes all 84,427 parent links in both directions. Each
+selection aligns two local floor plans around the staircase. Atlas depth
+uses the primary parent, so some other links stay on the same numbered
+floor or skip levels. Each still gets one flight. The browser releases
+the old geometry and reuses the loaded definitions.
 
 ## Rebuild and test
 
@@ -99,5 +122,7 @@ also needs playwright-core, Chrome and iwer for Quest emulation.
 
 ```sh
 node tests/babel_walk_layout.mjs
+node tests/babel_routes.mjs
+node tests/babel_routes.cjs http://127.0.0.1:8894/babel/walk/
 node tests/babel_walk.cjs http://127.0.0.1:8894/babel/walk/
 ```

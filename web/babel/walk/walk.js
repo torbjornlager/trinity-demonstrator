@@ -1,5 +1,6 @@
 import { footsteps } from './steps.js';
-import { tower } from './stairs.js';
+import { choices, listRoutes, routePage } from './choices.js';
+import { tower, directory, generate } from './stairs.js';
 import { puppy } from './floor.js';
 import { architecture, galleryMaterial } from './art.js';
 import { drawMap } from './map.js';
@@ -16,17 +17,25 @@ async function load(url) {
 }
 async function start() {
   const id = Number(params.get('room')) || puppy;
-  const building = tower(await load('../atlas/data/tower.json'), id);
+  const data = await load('../atlas/data/tower.json'),
+    nouns = directory(data);
+  let building = tower(data, id);
   let floor = building.floor;
   if (floor.d === 0) $('hint').textContent = 'Blue stairs to Tango · Red stairs to Puppy';
   if (id === puppy) $('hint').textContent = 'Stairs to Dog on your right · Paw prints to Pug';
   const glosses = [];
-  await Promise.all(
-    building.levels.map(async (level) => {
-      glosses[level.d] ??= load('../atlas/data/' + level.d + '.json');
-      level.gloss = await glosses[level.d];
-    }),
-  );
+  async function prepare(building) {
+    await Promise.all(
+      building.levels.map(async (level) => {
+        glosses[level.d] ??= load('../atlas/data/' + level.d + '.json').catch((e) => {
+          delete glosses[level.d];
+          throw e;
+        });
+        level.gloss = await glosses[level.d];
+      }),
+    );
+  }
+  await prepare(building);
   await Promise.all(['24px Babel', '24px Source'].map((font) => document.fonts.load(font)));
   const engine = new B.Engine(world, true, { stencil: true });
   const scene = new B.Scene(engine);
@@ -46,13 +55,62 @@ async function start() {
   camera.fov = 1.18;
   camera.inputs.clear();
   const mat = galleryMaterial(scene);
-  const halls = building.levels.map((level) => architecture(scene, level, level.gloss, mat));
+  const buildHalls = () => building.levels.map((level) => architecture(scene, level, level.gloss, mat));
+  let halls = buildHalls(),
+    busy = false,
+    notice;
+  async function replace(next, reset = false) {
+    if (busy) return;
+    busy = true;
+    stop();
+    try {
+      await prepare(next);
+      const p = eye().position;
+      if (reset) p.set(0, next.height + 1.58, -Math.min(2.42, next.start.origin.h * 0.36));
+      else p.y += next.height - building.height;
+      for (const hall of halls) hall.dispose();
+      building = next;
+      floor = building.floor;
+      halls = buildHalls();
+      title(floor.origin);
+      updateHalls(p);
+      if (chart) toggleChart();
+      sheet.close();
+      if (reset) {
+        camera.rotation.setAll(0);
+        camera.rotationQuaternion = null;
+        heading = 0;
+      } else {
+        const f = next.flight || next.flights[0];
+        const destination = f.low === floor ? '↑ ' + f.parent.name : '↓ ' + f.child.name;
+        $('hint').textContent =
+          destination + ' · ' + (f.x > floor.origin.cx ? 'East' : 'West') + ' side of the room';
+        $('hint').hidden = false;
+      }
+    } finally {
+      busy = false;
+    }
+  }
+  async function choose(target) {
+    if (busy || !room || building.flight) return;
+    try {
+      await replace(generate(data, nouns, room, target, eye().position));
+    } catch (e) {
+      if (chart) message(e.message);
+      else notice.textContent = e.message;
+    }
+  }
   const stepSound = footsteps();
   function updateHalls(p) {
     const music = floor.d === 0 ? p.x < floor.origin.cx : floor.music;
     for (const [i, hall] of halls.entries()) {
       const level = building.levels[i];
-      hall.update(p, level === floor, level.d === 0 || level.music === music, floor.d === 0);
+      hall.update(
+        p,
+        level === floor,
+        level.music === undefined || level.d === 0 || level.music === music,
+        floor.d === 0,
+      );
     }
   }
   updateHalls(camera.position);
@@ -99,8 +157,16 @@ async function start() {
       e.textContent = text;
       box.append(e);
     }
-    if (mode === 'map') {
+    if (mode === 'stairs') {
+      const rows = choices(nouns, room.id);
+      line('Stairs from ' + room.name, 'h2');
+      line(
+        'Choose a destination to replace the current stairs. Walk up ↑ to a broader word or down ↓ to a more specific one.',
+      );
+      notice = listRoutes(box, rows, choose);
+    } else if (mode === 'map') {
       if (
+        !building.flights?.[0]?.generated &&
         floor.route.length &&
         Math.hypot(eye().position.x - floor.route[0][0], eye().position.z - floor.route[0][1]) < 24
       )
@@ -108,7 +174,10 @@ async function start() {
       drawMap($('plan'), floor, eye().position, heading, mapRange);
     } else if (mode === 'help') {
       line('A walk through Babel', 'h2');
-      if (building.flights)
+      line(
+        'Choose Stairs (R) in any room to build a two-way staircase. In VR, open the map and pinch once or press the trigger. Look at a choice and pinch or press again. Start again restores the original routes.',
+      );
+      if (building.flights && !building.flights[0].generated)
         line(
           'In Puppy or Pug, climb the stairs along the east wall to Dog. In Dog, take the opposite wall’s stairs to Domestic Animal. Follow the up arrows across each landing to Entity. Going straight across Dog leads back down. At Entity, cross to Abstraction and follow the blue stairs down to Tango.',
         );
@@ -134,19 +203,14 @@ async function start() {
     sheet.showModal();
   }
   $('close').onclick = () => sheet.close();
+  $('stairs').onclick = () => modal('stairs');
   $('move').onclick = () => walk(!auto);
   $('map').onclick = $('compass').onclick = () => modal('map');
   $('title').onclick = () => modal('room');
   $('help').onclick = () => modal('help');
-  $('reset').onclick = () => {
-    sheet.close();
-    building.reset();
-    floor = building.floor;
-    title(floor.origin);
-    camera.position.set(0, building.height + 1.58, -Math.min(2.42, floor.origin.h * 0.36));
-    camera.rotation.setAll(0);
-    camera.rotationQuaternion = null;
-    heading = 0;
+  $('reset').onclick = async () => {
+    await replace(tower(data, id), true);
+    $('hint').hidden = true;
   };
   for (const [name, k] of [
     ['in', 0.67],
@@ -182,7 +246,11 @@ async function start() {
     stop();
   };
   window.onkeydown = (e) => {
-    if (live || e.repeat) return;
+    if (live || e.repeat || e.target.tagName === 'INPUT') return;
+    if (e.code === 'KeyR' && !sheet.open && !$('stairs').disabled) {
+      modal('stairs');
+      return;
+    }
     if (e.code === 'KeyM') {
       sheet.open ? sheet.close() : modal('map');
       return;
@@ -206,9 +274,47 @@ async function start() {
     const q = eye().rotationQuaternion;
     B.Quaternion.RotationYawPitchRoll((dir * Math.PI) / 6, 0, 0).multiplyToRef(q, q);
   }
+  let panelAction, marker;
+  function message(text) {
+    const tex = chart.material.emissiveTexture,
+      c = tex.getContext();
+    c.fillStyle = '#10242c';
+    c.fillRect(0, 0, 1000, 96);
+    c.fillStyle = '#ffd38b';
+    c.textAlign = 'center';
+    c.font = '34px Source';
+    c.fillText(text, 500, 53, 950);
+    tex.update();
+  }
+  function showRoutes(rows, back) {
+    const tex = chart.material.emissiveTexture;
+    panelAction = routePage(tex.getContext(), rows, back, (group) => {
+      if (group.length === 1) choose(group[0].noun.id);
+      else showRoutes(group, () => showRoutes(rows, back));
+    });
+    marker.setEnabled(true);
+    tex.update();
+  }
+  function aim(select) {
+    if (!chart || !panelAction || busy) return;
+    const cam = eye(),
+      inverse = chart.computeWorldMatrix(true).clone().invert();
+    const o = B.Vector3.TransformCoordinates(cam.position, inverse);
+    const v = B.Vector3.TransformNormal(cam.getForwardRay().direction, inverse);
+    const t = -o.z / v.z;
+    const x = o.x + t * v.x,
+      y = o.y + t * v.y;
+    const hit = t > 0 && Math.abs(x) < 0.775 && Math.abs(y) < 0.62;
+    marker.setEnabled(hit);
+    if (!hit) return;
+    marker.position.set(x, y, -0.01);
+    if (select) panelAction(500 + (x * 1000) / 1.55, 400 - (y * 800) / 1.24);
+  }
   function toggleChart() {
     stop();
     if (chart) {
+      marker.dispose(false, true);
+      panelAction = null;
       chart.dispose(false, true);
       chart = null;
       return;
@@ -231,12 +337,22 @@ async function start() {
     const cam = eye();
     chart.position.copyFrom(cam.getForwardRay().direction.scale(1.65).add(cam.position));
     chart.rotationQuaternion = cam.rotationQuaternion.clone();
+    marker = B.MeshBuilder.CreateSphere('Selection', { diameter: 0.023, segments: 6 }, scene);
+    marker.material = new B.StandardMaterial('Gold', scene);
+    marker.material.emissiveColor = new B.Color3(1, 0.68, 0.18);
+    marker.renderingGroupId = 3;
+    marker.parent = chart;
+    marker.setEnabled(false);
+    if (room && !building.flight) message('Stairs from ' + room.name + '   ·   Pinch or press trigger');
+    else message('Enter a room to choose stairs');
+    panelAction = null;
   }
   function headset() {
     let f = 0,
       s = 0,
       tracking = false,
       pinches = 0,
+      trigger = false,
       started = false;
     const manager = xr.baseExperience.sessionManager;
     const sources = Array.from(manager.session.inputSources);
@@ -248,7 +364,13 @@ async function start() {
     for (const src of sources) {
       if (src.hand) {
         if (!hands.has(src)) hands.set(src, trackedHand(scene, src));
-        const state = hands.get(src).update(manager, !!chart, halls[0].stroke);
+        const state = hands
+          .get(src)
+          .update(
+            manager,
+            !!chart,
+            halls.find((h, i) => building.levels[i].d === 9 && building.levels[i] === floor)?.stroke,
+          );
         if (!state) continue;
         tracking = true;
         if (state.pinch) pinches++;
@@ -261,16 +383,23 @@ async function start() {
         const press = buttons[5]?.pressed,
           prev = latches.get(src) || {};
         if (press && !prev.press) toggleChart();
+        const click = buttons[0]?.pressed || buttons[4]?.pressed;
+        if (click && !prev.click) trigger = true;
         if (src.handedness === 'left') {
           s = Math.abs(x) > 0.16 ? x : 0;
           f = Math.abs(y) > 0.16 ? -y : 0;
         } else if (!chart && Math.abs(x) > 0.65 && !prev.turned) turn(Math.sign(x));
-        latches.set(src, { press, turned: Math.abs(x) > 0.45 });
+        latches.set(src, { click, press, turned: Math.abs(x) > 0.45 });
       }
     }
     if (started) {
       if (pinches === 2) toggleChart();
       else if (!chart) walk(!auto);
+    }
+    if (chart) {
+      const select = trigger || (started && pinches === 1);
+      if (panelAction) aim(select);
+      else if (select && room && !building.flight) showRoutes(choices(nouns, room.id), toggleChart);
     }
     if (!tracking) walk(false);
     return [f, s];
@@ -284,7 +413,7 @@ async function start() {
     if (live) [forward, side] = headset();
     else camera.rotation.y += axis('ArrowRight', 'ArrowLeft') * dt * 1.7;
     heading = live ? cam.rotationQuaternion.toEulerAngles().y : camera.rotation.y;
-    if (!sheet.open && !chart) {
+    if (!busy && !sheet.open && !chart) {
       if (auto) forward = 1;
       const step = ((building.flight ? 1.52 : 2.1) * dt) / Math.max(1, Math.hypot(forward, side)),
         cs = Math.cos(heading),
@@ -298,7 +427,9 @@ async function start() {
       if (auto && floor.flights) {
         for (const f of floor.flights) {
           const up = f.high === floor;
-          const mid = up ? f.top + f.dir * (floor.d === 8 ? 1.06 : 0.8) : f.foot - f.dir * 0.8;
+          const mid = up
+            ? f.top + f.dir * (floor.d === 8 && !f.generated ? 1.06 : 0.8)
+            : f.foot - f.dir * 0.8;
           const sign = up ? f.dir : -f.dir;
           if (Math.abs(p.x - f.x) < 0.91 && (z - mid) * sign < 0 && (p.z - mid) * sign >= 0) walk(false);
         }
@@ -308,7 +439,11 @@ async function start() {
     }
     updateHalls(p);
     const next = floor.inside(p.x, p.z);
-    if (next !== room) title(next);
+    if (next !== room) {
+      title(next);
+      $('hint').hidden = true;
+    }
+    $('stairs').disabled = busy || !room || !!building.flight;
     if (!live && performance.now() - stamp > 60) {
       stamp = performance.now();
       drawMap($('mini'), floor, p, heading, 11, true);

@@ -207,3 +207,47 @@ p {
     padding: 5px;
   }
 }
+#stairs {
+  color: #ffd58b;
+}
+#stairs:disabled {
+  opacity: 0.55;
+}
+#find {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #977b50;
+  border-radius: 8px;
+  font: inherit;
+  background: #091921;
+  color: inherit;
+}
+.routes {
+  overflow: auto;
+  max-height: 47dvh;
+  margin: 12px 0;
+}
+.routes button {
+  display: block;
+  text-align: left;
+  width: 100%;
+  margin-bottom: 5px;
+}
+.routes small {
+  letter-spacing: normal;
+  text-transform: none;
+  font-size: 15px;
+}
+@media (max-width: 520px) {
+  header {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  #title {
+    max-width: 100%;
+  }
+  nav {
+    margin-left: auto;
+  }
+}

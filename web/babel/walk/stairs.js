@@ -63,39 +63,32 @@ export function tower(data, id) {
   }
   const levels = route.map((r, i) => place(r, 9 - i));
   const flights = [];
-  function connect(low, high, q, parentId, x, dir, foot, top) {
-    const parent = high.rooms.find((q) => q.id === parentId);
-    if (!q.up.includes(parent.id)) throw Error('Missing WordNet staircase');
-    const run = (top - foot) * dir,
-      cut = foot + dir * run * 0.315;
-    const f = {
-      low,
-      high,
-      parent,
-      x,
-      dir,
-      foot,
-      top,
-      run,
-      cut,
-      child: q,
-      left: x - 0.94,
-      right: x + 0.94,
-      s: Math.min(cut, top),
-      n: Math.max(cut, top),
-    };
-    q.flight = f;
-    (parent.flights ??= []).push(f);
-    low.flights.push(f);
-    high.flights.push(f);
-    flights.push(f);
-  }
   for (const [i, r] of route.slice(0, -1).entries()) {
     const q = levels[i].rooms.find((q) => q.id === r.id);
-    connect(levels[i], levels[i + 1], q, route[i + 1].id, r.x + dx, r.dir, r.foot + dz, r.top + dz);
+    connect(
+      flights,
+      levels[i],
+      levels[i + 1],
+      q,
+      route[i + 1].id,
+      r.x + dx,
+      r.dir,
+      r.foot + dz,
+      r.top + dz,
+    );
     if (!i) {
       const other = levels[0].rooms.find((q) => q.id === pug);
-      connect(levels[0], levels[1], other, dog, other.cx + 3.35, -1, other.cz + 1.52, other.cz - 3.04);
+      connect(
+        flights,
+        levels[0],
+        levels[1],
+        other,
+        dog,
+        other.cx + 3.35,
+        -1,
+        other.cz + 1.52,
+        other.cz - 3.04,
+      );
     }
   }
   let upper = levels.at(-1),
@@ -104,6 +97,7 @@ export function tower(data, id) {
     const level = place(r, r.d);
     levels.push(level);
     connect(
+      flights,
       level,
       upper,
       level.rooms.find((q) => q.id === r.id),
@@ -116,6 +110,37 @@ export function tower(data, id) {
     upper = level;
     parentId = r.id;
   }
+  return navigation(start, levels, flights);
+}
+function connect(flights, low, high, q, parentId, x, dir, foot, top) {
+  const parent = high.rooms.find((q) => q.id === parentId);
+  if (!q.up.includes(parent.id)) throw Error('Missing WordNet staircase');
+  const run = (top - foot) * dir,
+    cut = foot + dir * run * 0.315;
+  const f = {
+    low,
+    high,
+    parent,
+    x,
+    dir,
+    foot,
+    top,
+    run,
+    cut,
+    child: q,
+    left: x - 0.94,
+    right: x + 0.94,
+    s: Math.min(cut, top),
+    n: Math.max(cut, top),
+  };
+  q.flight = f;
+  (parent.flights ??= []).push(f);
+  low.flights.push(f);
+  high.flights.push(f);
+  flights.push(f);
+}
+
+function navigation(start, levels, flights) {
   let deck = start,
     on = null,
     height = start.height;
@@ -179,4 +204,53 @@ export function tower(data, id) {
       }
     },
   };
+}
+
+// Atlas depth follows one parent only. Other parents can even share the
+// child's atlas floor, so use two independent local frames for each edge.
+export function directory(data) {
+  const nouns = new Map();
+  data.forEach(([, , rows], d) =>
+    rows.forEach(([id, names, up, , , w, h], i) => {
+      nouns.set(id, { id, names, name: names[0], up, down: [], w: w / 10 - 1.6, h: h / 10 - 1.6, d, i });
+    }),
+  );
+  for (const q of nouns.values()) for (const parent of q.up) nouns.get(parent).down.push(q.id);
+  return nouns;
+}
+
+export function planFlight(child, parent, up, p) {
+  const here = up ? child : parent;
+  const side = here.id === puppy || p.x <= here.cx ? 1 : -1;
+  const offset = (q) => Math.min(q.w / 2 - 0.97, Math.max(1.2, q.w * 0.31));
+  const x = here.cx + side * offset(here);
+  const dir = (p.z <= here.cz ? 1 : -1) * (up ? 1 : -1);
+  const run = Math.min(4.56, child.h - 2.08, (parent.h - 2.08) / 0.685);
+  const foot = up ? here.cz - dir * (here.h / 2 - 1.65) : here.cz + dir * (here.h / 2 - 1.65 - run);
+  const top = foot + dir * run;
+  const there = up ? parent : child;
+  const cx = x - (there.id === puppy ? 1 : side) * offset(there);
+  const cz = up ? top - dir * (there.h / 2 - 1.65) : foot + dir * (there.h / 2 - 1.65);
+  return { x, dir, foot, top, cx, cz };
+}
+
+export function generate(data, nouns, room, id, p) {
+  const up = room.up.includes(id),
+    target = nouns.get(id);
+  if (!target || (!up && !target.up.includes(room.id)))
+    throw Error('Choose a direct WordNet neighbour.');
+  const { x, dir, foot, top, cx, cz } = planFlight(up ? room : target, up ? target : room, up, p);
+  if (Math.abs(x - p.x) < 1.12 && (p.z - (up ? foot : top)) * dir * (up ? 1 : -1) >= -0.22)
+    throw Error('Move to the centre of the room to leave space for the stairs.');
+  const start = layout(data, room.id, room.cx, room.cz);
+  const end = layout(data, id, cx, cz);
+  const [low, high] = up ? [start, end] : [end, start];
+  low.height = 0;
+  high.height = low.height + rise;
+  low.flights = [];
+  high.flights = [];
+  const flights = [];
+  connect(flights, low, high, low.origin, high.origin.id, x, dir, foot, top);
+  flights[0].generated = true;
+  return navigation(start, [low, high], flights);
 }
