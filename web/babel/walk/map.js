@@ -36,7 +36,7 @@ export function drawMap(canvas, level, p, yaw, range, small = false) {
       y = h / 2 + (p.z - a) * scale,
       end = h / 2 + (p.z - f.top) * scale;
     const half = Math.max(6, scale * 0.92);
-    c.fillStyle = '#775228';
+    c.fillStyle = f.low.music ? '#2869a0' : '#775228';
     c.fillRect(x - half, y, 2 * half, end - y);
     c.strokeStyle = '#ffcf80';
     c.lineWidth = 1;

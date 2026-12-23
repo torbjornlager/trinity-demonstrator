@@ -59,7 +59,17 @@ The climb follows the first parent recorded for each noun in the atlas.
 Puppy → Dog → Domestic Animal → Animal → Organism → Living Thing → Whole
 → Object → Physical Entity → Entity. Each floor retains its own plan.
 The walk offsets the floors horizontally to line up the stair openings.
-Use the atlas for other floor changes.
+At [Entity](https://n4.elfenbenstornet.se/babel/walk/?room=100001740),
+cross the landing to the blue stairs marked Abstraction. Turn right across
+each landing and double back down the next flight. This route follows
+Entity → Abstraction → Communication → Auditory Communication → Music
+→ Dance Music → [Tango](https://n4.elfenbenstornet.se/babel/walk/?room=107057829).
+It ends at the musical sense of Tango on level 6.
+
+The two wings share Entity. Below it, each wing uses its own copy of the
+atlas coordinates, with only that wing's stairs. Switch wings at Entity
+or start directly in a room on either route from the atlas. Use the atlas
+for other floor changes.
 
 C3 is a solo walk. Prototype B retains multiplayer and the dog actor.
 

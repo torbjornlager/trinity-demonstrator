@@ -57,7 +57,7 @@ for (const id of [puppy, dog, pug]) {
 // Cross each landing on foot, then follow the same route in reverse.
 for (const start of [puppy, 100001740]) {
   const t = tower(data, start);
-  const path = t.flights.filter((f) => f.child.id !== pug);
+  const path = t.flights.filter((f) => !f.low.music && f.child.id !== pug);
   assert.deepEqual(
     path.map((f) => f.parent.name),
     [
@@ -91,4 +91,33 @@ for (const start of [puppy, 100001740]) {
   }
   traverse(start === puppy);
   traverse(start !== puppy);
+}
+
+for (const id of [puppy, 100001740, 107057829]) {
+  const t = tower(data, id);
+  const path = t.flights.filter((f) => f.low.music);
+  assert.deepEqual(
+    path.map((f) => f.child.name),
+    ['Abstraction', 'Communication', 'Auditory communication', 'Music', 'Dance music', 'Tango'],
+  );
+  const summit = t.flights.find((f) => f.high.d === 0 && !f.low.music);
+  const p = { x: 0, z: 0 };
+  function walk(x, z) {
+    t.move(p, x - p.x, z - p.z);
+    assert(Math.hypot(p.x - x, p.z - z) < 1e-5, 'Blocked on ' + t.floor.d + ' at ' + JSON.stringify(p));
+  }
+  function cross(f, up) {
+    walk(f.x, p.z);
+    walk(f.x, up ? f.top + f.dir * 0.8 : f.foot - f.dir * 0.8);
+    assert.equal(t.floor.inside(p.x, p.z)?.id, up ? f.parent.id : f.child.id);
+  }
+  if (id === puppy) {
+    const climb = t.flights.filter((f) => !f.low.music && f.child.id !== pug);
+    p.z = climb[0].foot - 0.7;
+    for (const f of climb) cross(f, true);
+  } else if (id === 100001740) p.z = summit.top - 0.8;
+  else p.z = path.at(-1).foot - path.at(-1).dir * 0.8;
+  if (id !== 107057829) for (const f of path) cross(f, false);
+  for (const f of [...path].reverse()) cross(f, true);
+  cross(summit, false);
 }

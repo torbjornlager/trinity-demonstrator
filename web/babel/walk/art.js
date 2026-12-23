@@ -448,6 +448,7 @@ function signs(scene, q, definition, elevation) {
       const u = x + dir * (door + 0.23 + side / 2);
       board(u, 1.65, n + 0.03, Math.min(1.7, side), Math.min(1.14, side * 0.67), -1, 0, desc);
       if (
+        !(q.flight?.low.music && q.flight.dir === -1 && dir === -1) &&
         !q.flights?.some((f) => f.dir === 1 && Math.sign(f.x - x) === dir) &&
         !(dir === 1 && q.flight) &&
         (dir === 1 || q.id !== puppy)
@@ -536,7 +537,7 @@ export function architecture(scene, level, definitions, mat) {
   const holes = level.flights || [];
   const up = holes.filter((f) => f.low === level),
     down = holes.filter((f) => f.high === level);
-  if (up.length) buildStairs(scene, mat, up, elevation);
+  const stairs = up.length ? buildStairs(scene, mat, up, elevation) : [];
   const { l, r, s, n } = level.limit;
   const b = batch(scene, mat, 'Perimeter');
   wall(b, l, s, l, n, 0.68);
@@ -552,10 +553,13 @@ export function architecture(scene, level, definitions, mat) {
     lastX = Infinity,
     lastZ = Infinity,
     pet;
-  function update(p, current) {
+  function update(p, current, visible, summit) {
+    perimeter.setEnabled(visible);
+    for (const m of stairs) m.setEnabled(visible || (summit && level.d === 1));
     const hidden =
-      !current &&
-      (Math.abs(p.y - elevation) > 7 || !holes.some((f) => Math.hypot(p.x - f.x, p.z - f.top) < 19));
+      !visible ||
+      (!current &&
+        (Math.abs(p.y - elevation) > 7 || !holes.some((f) => Math.hypot(p.x - f.x, p.z - f.top) < 19)));
     if (hidden) {
       if (!slab) return;
       slab.dispose();
@@ -619,18 +623,29 @@ export function architecture(scene, level, definitions, mat) {
 function buildStairs(scene, mat, flights, elevation) {
   const b = batch(scene, mat, 'Stairs to ' + flights[0].parent.name);
   const arrival = flights[0].parent;
+  const music = flights[0].low.music;
+  const child = flights[0].child;
   const titles = [flights[0].parent.name, ...flights.map((f) => f.child.name)];
   if (flights.length === 1)
-    titles.push(arrival.flight ? arrival.flight.parent.name + '  →' : 'Entity · Summit');
-  const labels = material(scene, 'Stair destinations', 768, 512, (c) => {
+    titles.push(
+      arrival.flight
+        ? music
+          ? '←  ' + arrival.flight.parent.name
+          : arrival.flight.parent.name + '  →'
+        : music
+          ? '←  Physical entity'
+          : 'Abstraction  →',
+    );
+  if (music) titles.push(child.flights ? child.flights[0].child.name + '  →' : '♪  Tango  ♪');
+  const labels = material(scene, 'Stair destinations', 768, 680, (c) => {
     for (const [i, title] of titles.entries()) {
       const y = i * 170;
-      paint(c, '#143c3c', 0, y, 768, 170);
+      paint(c, music ? '#163760' : '#143c3c', 0, y, 768, 170);
       border(c, brass, 7, y + 6, 754, 158, 6);
       for (const x of [44, 724]) diamond(c, x, y + 85, 23, gold, 3);
       words(
         c,
-        (i === 2 && flights.length === 1 ? '' : i ? '↓  ' : '↑  ') + title,
+        (i >= 2 && flights.length === 1 ? '' : i ? '↓  ' : '↑  ') + title,
         384,
         y + 85,
         110,
@@ -646,15 +661,20 @@ function buildStairs(scene, mat, flights, elevation) {
       const point = (k, h) => [centre + (k * dx * width) / 2, y + h * 0.19, z + (k * dz * width) / 2];
       signs.face(point(-1, 1), point(1, 1), point(1, -1), point(-1, -1), '#ffffff', 1, [
         0,
-        (i * 170) / 512,
+        (i * 170) / 680,
         1,
-        ((i + 1) * 170) / 512,
+        ((i + 1) * 170) / 680,
       ]);
     }
     if (flights.length === 1) {
       const wallZ = dir === 1 ? arrival.n - 0.065 : arrival.s + 0.065;
       b.box(x, rise + 1.57, wallZ, 1.17, 0.41, 0.07, dark);
       plaque(rise + 1.57, wallZ - dir * 0.04, dir, 0, 2, x, 1.15);
+    }
+    if (music) {
+      const wallZ = dir === 1 ? child.s + 0.065 : child.n - 0.065;
+      b.box(x, 1.57, wallZ, 1.12, 0.41, 0.07, dark);
+      plaque(1.57, wallZ + dir * 0.04, -dir, 0, 3, x, 1.1);
     }
     const tread = run / steps,
       step = rise / steps;
@@ -664,8 +684,16 @@ function buildStairs(scene, mat, flights, elevation) {
       b.box(x, y / 2, z, 1.82, y, tread + 0.001, '#673c27');
       b.box(x, y - 0.027, z, 1.85, 0.054, tread + 0.013, '#c38b54');
       b.box(x, y - 0.006, z - dir * tread * 0.47, 1.85, 0.012, 0.023, brass);
-      b.box(x, y - 0.082, z - dir * (tread * 0.5 + 0.004), 1.25, step - 0.04, 0.012, '#814237');
-      b.box(x, y + 0.005, z, 1.25, 0.01, tread - 0.008, '#a04536');
+      b.box(
+        x,
+        y - 0.082,
+        z - dir * (tread * 0.5 + 0.004),
+        1.25,
+        step - 0.04,
+        0.012,
+        music ? '#193967' : '#814237',
+      );
+      b.box(x, y + 0.005, z, 1.25, 0.01, tread - 0.008, music ? '#2869a0' : '#a04536');
       for (const side of [-1, 1]) {
         b.box(x + side * 0.57, y + 0.012, z, 0.028, 0.005, tread, gold);
         if (i % 2 === 0) b.box(x + side * 0.845, y + 0.45, z, 0.05, 0.97, 0.05, brass);
@@ -710,8 +738,10 @@ function buildStairs(scene, mat, flights, elevation) {
     const side = Math.sign(x - f.child.cx);
     plaque(1.05, foot + dir * run * 0.5, 0, -side, 0, x - side * 0.93, 1.44);
   }
-  for (const mesh of [b.done(), signs.done()]) {
+  const meshes = [b.done(), signs.done()];
+  for (const mesh of meshes) {
     mesh.position.y = elevation;
     mesh.freezeWorldMatrix();
   }
+  return meshes;
 }

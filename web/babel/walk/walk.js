@@ -18,11 +18,14 @@ async function start() {
   const id = Number(params.get('room')) || puppy;
   const building = tower(await load('../atlas/data/tower.json'), id);
   let floor = building.floor;
+  if (floor.d === 0) $('hint').textContent = 'Blue stairs to Tango · Red stairs to Puppy';
   if (id === puppy) $('hint').textContent = 'Stairs to Dog on your right · Paw prints to Pug';
+  const glosses = [];
   await Promise.all(
-    building.levels.map(
-      async (level) => (level.gloss = await load('../atlas/data/' + level.d + '.json')),
-    ),
+    building.levels.map(async (level) => {
+      glosses[level.d] ??= load('../atlas/data/' + level.d + '.json');
+      level.gloss = await glosses[level.d];
+    }),
   );
   await Promise.all(['24px Babel', '24px Source'].map((font) => document.fonts.load(font)));
   const engine = new B.Engine(world, true, { stencil: true });
@@ -46,7 +49,11 @@ async function start() {
   const halls = building.levels.map((level) => architecture(scene, level, level.gloss, mat));
   const stepSound = footsteps();
   function updateHalls(p) {
-    for (let i = 0; i < halls.length; i++) halls[i].update(p, building.levels[i] === floor);
+    const music = floor.d === 0 ? p.x < floor.origin.cx : floor.music;
+    for (const [i, hall] of halls.entries()) {
+      const level = building.levels[i];
+      hall.update(p, level === floor, level.d === 0 || level.music === music, floor.d === 0);
+    }
   }
   updateHalls(camera.position);
   let xr,
@@ -103,7 +110,7 @@ async function start() {
       line('A walk through Babel', 'h2');
       if (building.flights)
         line(
-          'In Puppy or Pug, climb the stairs along the east wall to Dog. In Dog, take the opposite wall’s stairs to Domestic Animal. Follow the up arrows across each landing to Entity. Going straight across Dog leads back down.',
+          'In Puppy or Pug, climb the stairs along the east wall to Dog. In Dog, take the opposite wall’s stairs to Domestic Animal. Follow the up arrows across each landing to Entity. Going straight across Dog leads back down. At Entity, cross to Abstraction and follow the blue stairs down to Tango.',
         );
       if (floor.route.length)
         line(

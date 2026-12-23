@@ -1,5 +1,6 @@
 import { layout, puppy } from './floor.js';
-export const dog = 102084071,
+export const tango = 107057829,
+  dog = 102084071,
   pug = 102110958,
   rise = 4.5,
   steps = 24;
@@ -28,21 +29,42 @@ export function tower(data, id) {
     route.push({ id: next, cx, cz, x: cx + side * offset, dir, foot, top });
     next = row[2][0];
   }
-  const base = route[9 - start.d],
-    anchor = start.rooms.find((q) => q.id === base.id);
+  // The atlas places the two branches far apart. Give each its own
+  // floor origins below Entity, with parallel stair openings at the summit.
+  const music = [];
+  next = tango;
+  for (let d = 6; d > 0; d--) {
+    const row = data[d][2].find((r) => r[0] === next);
+    music.unshift({ id: next, d, h: row[6] / 10 - 1.6 });
+    next = row[2][0];
+  }
+  let x = route.at(-1).cx - 1.7,
+    top = route.at(-2).top,
+    dir = -1;
+  for (const r of music) {
+    const foot = top - dir * Math.min(4.56, r.h - 2.15);
+    const cx = x - dir * 1.6,
+      cz = foot + dir * (r.h / 2 - 1.65);
+    Object.assign(r, { x, dir, foot, top, cx, cz });
+    x = cx - dir * 1.6;
+    top = foot;
+    dir = -dir;
+  }
+  const base = music.find((r) => r.id === id) ?? route[9 - start.d];
+  const anchor = start.rooms.find((q) => q.id === base.id);
   const dx = anchor.cx - base.cx,
     dz = anchor.cz - base.cz;
-  const levels = route.map((r, i) => {
-    const level = 9 - i === start.d ? start : layout(data, r.id, r.cx + dx, r.cz + dz);
-    level.height = i * rise;
+  function place(r, d) {
+    const level = r === base ? start : layout(data, r.id, r.cx + dx, r.cz + dz);
+    level.height = (9 - d) * rise;
+    level.music = !!r.d;
     level.flights = [];
     return level;
-  });
+  }
+  const levels = route.map((r, i) => place(r, 9 - i));
   const flights = [];
-  function connect(i, q, x, dir, foot, top) {
-    const low = levels[i],
-      high = levels[i + 1];
-    const parent = high.rooms.find((q) => q.id === route[i + 1].id);
+  function connect(low, high, q, parentId, x, dir, foot, top) {
+    const parent = high.rooms.find((q) => q.id === parentId);
     if (!q.up.includes(parent.id)) throw Error('Missing WordNet staircase');
     const run = (top - foot) * dir,
       cut = foot + dir * run * 0.315;
@@ -70,11 +92,29 @@ export function tower(data, id) {
   }
   for (const [i, r] of route.slice(0, -1).entries()) {
     const q = levels[i].rooms.find((q) => q.id === r.id);
-    connect(i, q, r.x + dx, r.dir, r.foot + dz, r.top + dz);
+    connect(levels[i], levels[i + 1], q, route[i + 1].id, r.x + dx, r.dir, r.foot + dz, r.top + dz);
     if (!i) {
       const other = levels[0].rooms.find((q) => q.id === pug);
-      connect(0, other, other.cx + 3.35, -1, other.cz + 1.52, other.cz - 3.04);
+      connect(levels[0], levels[1], other, dog, other.cx + 3.35, -1, other.cz + 1.52, other.cz - 3.04);
     }
+  }
+  let upper = levels.at(-1),
+    parentId = route.at(-1).id;
+  for (const r of music) {
+    const level = place(r, r.d);
+    levels.push(level);
+    connect(
+      level,
+      upper,
+      level.rooms.find((q) => q.id === r.id),
+      parentId,
+      r.x + dx,
+      r.dir,
+      r.foot + dz,
+      r.top + dz,
+    );
+    upper = level;
+    parentId = r.id;
   }
   let deck = start,
     on = null,
