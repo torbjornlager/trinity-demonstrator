@@ -1,0 +1,18 @@
+sha256:7a912f5263c990b68b16820a8071531b929d794455b81a9714ddb1cd25910edb
+pc 1 local 1848 global 720
+group 1 local 1792 global 704
+socket 1 local 2464 global 3440
+pc 50 local 1848 global 720
+ pc/5 actors:receive_scan/4 actors:run_start_goal/2 system: <meta-call> / 1 actors:start_body/4 system:catch/3 system: $c_call_prolog/0
+group 50 local 1792 global 704
+ group/3 actors:run_start_goal/2 system: <meta-call> / 1 actors:start_body/4 system:catch/3 system: $c_call_prolog/0
+pc 100 local 1848 global 720
+socket 50 local 2464 global 3408
+ exchange/2 actors:receive_scan/4 system:setup_call_cleanup/3 session/1 system:call/2 system:catch/3 websocket:guard_websocket_server/3 system:call/3 system:catch/3 thread_httpd:next_/3
+pc 200 local 1848 global 696
+group 100 local 1792 global 680
+socket 100 local 2464 global 3408
+group 200 local 1792 global 680
+pc 400 local 1848 global 696
+socket 200 local 2464 global 3408
+fb044e4c8ba623e74cf24ba294c647d2a26b5095c840428bf90873005aa362eb

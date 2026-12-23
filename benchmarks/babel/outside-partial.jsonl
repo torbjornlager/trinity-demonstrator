@@ -1,0 +1,2 @@
+{"image":"sha256:68b4a2d3373c303c350477bb40d18c5bc62c2d3ecd5951775a9e1eca99eb1938","node":"v22.23.4","date":"2026-12-22T22:21:36.625Z","idleMiB":9.594,"idleTasks":9}
+{"players":64,"sent":6400,"received":6400,"repliesPerSec":640,"p50":0.562,"p95":0.778,"p99":2.539,"max":31.352,"over100":0,"sendLag99":2.032,"cpuPct":20.009,"MiB":98.707,"swapMiB":0,"anonMiB":92.656,"tasks":154}

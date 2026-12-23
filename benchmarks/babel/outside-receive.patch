@@ -1,0 +1,87 @@
+--- a/prolog/babel/pc.pl
++++ b/prolog/babel/pc.pl
+@@ -22,27 +22,28 @@
+         update(Frame) ->
+             ( character_update(Frame,State,Next,Command) ->
+               publish(Group,Seat,Next,Command),
+-              pc(Group,Seat,Client,Next,Pending)
++              Count = Pending
+             ; Client ! invalid
+             )
+     ;   snapshot(Peers,Trip) ->
+             Client ! reply(Peers,Trip),
+-            pc(Group,Seat,Client,State,Pending)
++            Next = State, Count = Pending
+     ;   speak(Bytes) ->
+             ( State.voice =:= 2 -> Group ! speech(Seat,Bytes) ; true ),
+-            pc(Group,Seat,Client,State,Pending)
++            Next = State, Count = Pending
+     ;   hears(Time,Packet) ->
+             ( State.voice > 0, Pending < 18 ->
+                 Client ! audio(Time,Packet),
+                 Count is Pending+1
+             ; Count = Pending
+             ),
+-            pc(Group,Seat,Client,State,Count)
++            Next = State
+     ;   audio_consumed ->
+             Count is max(0,Pending-1),
+-            pc(Group,Seat,Client,State,Count)
++            Next = State
+     ;   stop -> true
+-    }, [timeout(20)]).
++    }, [timeout(20)]),
++    ( nonvar(Next) -> pc(Group,Seat,Client,Next,Count) ; true ).
+ 
+ publish(Group,Seat,State,Command) :-
+     self(Me),
+--- a/prolog/babel/registry.pl
++++ b/prolog/babel/registry.pl
+@@ -4,16 +4,15 @@
+     receive({
+         join(Key,PC) ->
+             ( admit(Key,PC,Parties,Next,Group,Seat) ->
+-                deliver(PC,joined(Group,Seat)),
+-                registry(Next)
++                deliver(PC,joined(Group,Seat))
+             ; deliver(PC,full),
+-              registry(Parties)
++              Next=Parties
+             )
+     ;   down(Pid,Ref,_) ->
+-            departed(Pid,Ref,Parties,Next),
+-            registry(Next)
++            departed(Pid,Ref,Parties,Next)
+     ;   stop -> true
+-    }).
++    }),
++    ( nonvar(Next) -> registry(Next) ; true ).
+ 
+ admit(Key,PC,Parties,[party(Key,Group,GRef,Members)|Rest],Group,Seat) :-
+     ( selectchk(party(Key,Group,GRef,Used),Parties,Rest) -> true
+--- a/prolog/babel/together.pl
++++ b/prolog/babel/together.pl
+@@ -39,18 +39,18 @@
+             ; Info = []),
+             deliver(Reply,snapshot(Snapshot,Info)),
+             exclude(channel(Seat),Audio,Remaining),
+-            (Mode=0 -> Channels=Remaining ; Channels=[voice(Seat,Mode,Reply)|Remaining]),
+-            group(Current,Next,Channels)
++            (Mode=0 -> Channels=Remaining ; Channels=[voice(Seat,Mode,Reply)|Remaining])
+     ;   speech(Seat,Bytes) ->
+             relay(Players,Audio,Seat,Bytes),
+-            group(Players,Trip,Audio)
++            Current=Players, Next=Trip, Channels=Audio
+     ;   leave(Seat) ->
+             (selectchk(Seat-_,Players,Rest) -> true ; Rest=Players),
+             exclude(channel(Seat),Audio,Remaining),
+             drop_rider(Trip,Seat,After),
+-            group(Rest,After,Remaining)
++            Current=Rest, Next=After, Channels=Remaining
+     ;   stop -> true
+-    }).
++    }),
++    ( nonvar(Current) -> group(Current,Next,Channels) ; true ).
+ 
+ % A new occupant of the seat must not inherit the previous rider's trip.
+ drop_rider(none,_,none).

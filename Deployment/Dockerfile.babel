@@ -1,0 +1,9 @@
+ARG BASE=trinity-babel-runtime:local
+FROM ${BASE}
+USER root
+RUN apt-get update && apt-get install -y --no-install-recommends espeak-ng && rm -rf /var/lib/apt/lists/*
+USER webprolog
+COPY data /data
+COPY rooms.pl /data/rooms.pl
+WORKDIR /data
+ENTRYPOINT ["swipl","-q","-f","none","-s","rooms.pl","-g","serve","-t","halt"]

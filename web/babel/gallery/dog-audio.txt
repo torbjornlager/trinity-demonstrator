@@ -1,0 +1,15 @@
+Dog recordings from Freesound, released under CC0 1.0
+https://creativecommons.org/publicdomain/zero/1.0/
+
+woof.wav
+Single Dog Bark (King Charles Spaniel) by JovianSounds
+https://freesound.org/people/JovianSounds/sounds/502655/
+
+pant.wav and pant2.wav
+Dog_panting_20090425T1417.wav by gurkboll
+https://freesound.org/people/gurkboll/sounds/95934/
+
+Edited for duration, mono playback, level and fades.
+
+sniff.wav
+Original AI-generated dog sniffing effect, edited for mono spatial playback.

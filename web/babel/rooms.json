@@ -1,0 +1,65 @@
+{
+  "canine": {
+    "depth":12,
+    "exits": [ {"relation":"down","target":"dog"} ],
+    "gloss":"any of various fissiped mammals with nonretractile claws and typically long muzzles",
+    "lemmas": ["canine", "canid" ],
+    "name":"Canine",
+    "synset_id":102083346
+  },
+  "corgi": {
+    "depth":9,
+    "exits": [ {"relation":"up","target":"dog"} ],
+    "gloss":"either of two Welsh breeds of long-bodied short-legged dogs with erect ears and a fox-like head",
+    "lemmas": ["corgi", "Welsh corgi" ],
+    "name":"Corgi",
+    "synset_id":102112826
+  },
+  "dog": {
+    "depth":8,
+    "exits": [
+      {"relation":"down","target":"puppy"},
+      {"relation":"up","target":"canine"},
+      {"relation":"up","target":"domestic"},
+      {"relation":"down","target":"corgi"},
+      {"relation":"lift","target":"iron"},
+      {"relation":"lift","target":"frank"}
+    ],
+    "gloss":"a member of the genus Canis (probably descended from the common wolf) that has been domesticated by man since prehistoric times; occurs in many breeds; \"the dog barked all night\"",
+    "lemmas": ["dog", "domestic dog", "Canis familiaris" ],
+    "name":"Dog",
+    "synset_id":102084071
+  },
+  "domestic": {
+    "depth":7,
+    "exits": [ {"relation":"down","target":"dog"} ],
+    "gloss":"any of various animals that have been tamed and made fit for a human environment",
+    "lemmas": ["domestic animal", "domesticated animal" ],
+    "name":"Domestic animal",
+    "synset_id":101317541
+  },
+  "frank": {
+    "depth":7,
+    "exits": [ {"relation":"lift","target":"dog"},  {"relation":"lift","target":"iron"} ],
+    "gloss":"a smooth-textured sausage of minced beef or pork usually smoked; often served on a bread roll",
+    "lemmas": ["frank", "frankfurter", "hotdog", "hot dog", "dog", "wiener", "wienerwurst", "weenie" ],
+    "name":"Hot dog",
+    "synset_id":107676602
+  },
+  "iron": {
+    "depth":8,
+    "exits": [ {"relation":"lift","target":"dog"},  {"relation":"lift","target":"frank"} ],
+    "gloss":"metal supports for logs in a fireplace; \"the andirons were too hot to touch\"",
+    "lemmas": ["andiron", "firedog", "dog", "dog-iron" ],
+    "name":"Andiron",
+    "synset_id":102710044
+  },
+  "puppy": {
+    "depth":9,
+    "exits": [ {"relation":"up","target":"dog"} ],
+    "gloss":"a young dog",
+    "lemmas": ["puppy" ],
+    "name":"Puppy",
+    "synset_id":101322604
+  }
+}

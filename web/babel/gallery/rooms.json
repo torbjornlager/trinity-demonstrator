@@ -1,0 +1,151 @@
+{
+  "abstraction": {
+    "depth":1,
+    "exits": [ {"relation":"up","target":"entity"},  {"relation":"down","target":"communication"} ],
+    "gloss":"a general concept formed by extracting common features from specific examples",
+    "lemmas": ["abstraction", "abstract entity" ],
+    "name":"Abstraction",
+    "synset_id":100002137
+  },
+  "animal": {
+    "depth":6,
+    "exits": [ {"relation":"up","target":"organism"},  {"relation":"down","target":"domestic"} ],
+    "gloss":"a living organism characterized by voluntary movement",
+    "lemmas": ["animal", "animate being", "beast", "brute", "creature", "fauna" ],
+    "name":"Animal",
+    "synset_id":100015388
+  },
+  "communication": {
+    "depth":2,
+    "exits": [ {"relation":"up","target":"abstraction"},  {"relation":"down","target":"style"} ],
+    "gloss":"something that is communicated by or to or between people or groups",
+    "lemmas": ["communication" ],
+    "name":"Communication",
+    "synset_id":100033020
+  },
+  "dog": {
+    "depth":8,
+    "exits": [
+      {"relation":"down","target":"puppy"},
+      {"relation":"up","target":"domestic"},
+      {"relation":"lift","target":"iron"},
+      {"relation":"lift","target":"frank"}
+    ],
+    "gloss":"a member of the genus Canis (probably descended from the common wolf) that has been domesticated by man since prehistoric times; occurs in many breeds; \"the dog barked all night\"",
+    "lemmas": ["dog", "domestic dog", "Canis familiaris" ],
+    "name":"Dog",
+    "synset_id":102084071
+  },
+  "domestic": {
+    "depth":7,
+    "exits": [ {"relation":"down","target":"dog"},  {"relation":"up","target":"animal"} ],
+    "gloss":"any of various animals that have been tamed and made fit for a human environment",
+    "lemmas": ["domestic animal", "domesticated animal" ],
+    "name":"Domestic animal",
+    "synset_id":101317541
+  },
+  "entity": {
+    "depth":0,
+    "exits": [ {"relation":"down","target":"physical"},  {"relation":"down","target":"abstraction"} ],
+    "gloss":"that which is perceived or known or inferred to have its own distinct existence (living or nonliving)",
+    "lemmas": ["entity" ],
+    "name":"Entity",
+    "synset_id":100001740
+  },
+  "frank": {
+    "depth":7,
+    "exits": [ {"relation":"lift","target":"dog"},  {"relation":"lift","target":"iron"} ],
+    "gloss":"a smooth-textured sausage of minced beef or pork usually smoked; often served on a bread roll",
+    "lemmas": ["frank", "frankfurter", "hotdog", "hot dog", "dog", "wiener", "wienerwurst", "weenie" ],
+    "name":"Hot dog",
+    "synset_id":107676602
+  },
+  "genre": {
+    "depth":4,
+    "exits": [ {"relation":"up","target":"style"},  {"relation":"down","target":"popular"} ],
+    "gloss":"an expressive style of music",
+    "lemmas": ["music genre", "musical genre", "genre", "musical style" ],
+    "name":"Music genre",
+    "synset_id":107071942
+  },
+  "iron": {
+    "depth":8,
+    "exits": [ {"relation":"lift","target":"dog"},  {"relation":"lift","target":"frank"} ],
+    "gloss":"metal supports for logs in a fireplace; \"the andirons were too hot to touch\"",
+    "lemmas": ["andiron", "firedog", "dog", "dog-iron" ],
+    "name":"Andiron",
+    "synset_id":102710044
+  },
+  "jazz": {
+    "depth":6,
+    "exits": [ {"relation":"up","target":"popular"} ],
+    "gloss":"a genre of popular music that originated in New Orleans around 1900 and developed through increasingly complex styles",
+    "lemmas": ["jazz" ],
+    "name":"Jazz",
+    "synset_id":107062697
+  },
+  "living": {
+    "depth":4,
+    "exits": [ {"relation":"down","target":"organism"},  {"relation":"up","target":"whole"} ],
+    "gloss":"a living (or once living) entity",
+    "lemmas": ["living thing", "animate thing" ],
+    "name":"Living thing",
+    "synset_id":100004258
+  },
+  "object": {
+    "depth":2,
+    "exits": [ {"relation":"down","target":"whole"},  {"relation":"up","target":"physical"} ],
+    "gloss":"a tangible and visible entity; an entity that can cast a shadow; \"it was full of rackets, balls and other objects\"",
+    "lemmas": ["object", "physical object" ],
+    "name":"Object",
+    "synset_id":100002684
+  },
+  "organism": {
+    "depth":5,
+    "exits": [ {"relation":"down","target":"animal"},  {"relation":"up","target":"living"} ],
+    "gloss":"a living thing that has (or can develop) the ability to act or function independently",
+    "lemmas": ["organism", "being" ],
+    "name":"Organism",
+    "synset_id":100004475
+  },
+  "physical": {
+    "depth":1,
+    "exits": [ {"relation":"down","target":"object"},  {"relation":"up","target":"entity"} ],
+    "gloss":"an entity that has physical existence",
+    "lemmas": ["physical entity" ],
+    "name":"Physical entity",
+    "synset_id":100001930
+  },
+  "popular": {
+    "depth":5,
+    "exits": [ {"relation":"up","target":"genre"},  {"relation":"down","target":"jazz"} ],
+    "gloss":"any genre of music having wide appeal (but usually only for a short time)",
+    "lemmas": ["popular music", "popular music genre" ],
+    "name":"Popular music",
+    "synset_id":107059255
+  },
+  "puppy": {
+    "depth":9,
+    "exits": [ {"relation":"up","target":"dog"} ],
+    "gloss":"a young dog",
+    "lemmas": ["puppy" ],
+    "name":"Puppy",
+    "synset_id":101322604
+  },
+  "style": {
+    "depth":3,
+    "exits": [ {"relation":"up","target":"communication"},  {"relation":"down","target":"genre"} ],
+    "gloss":"a way of expressing something (in language or art or music etc.) that is characteristic of a particular person or group of people or period; \"all the reporters were expected to adopt the style of the newspaper\"",
+    "lemmas": ["expressive style", "style" ],
+    "name":"Expressive style",
+    "synset_id":107066659
+  },
+  "whole": {
+    "depth":3,
+    "exits": [ {"relation":"down","target":"living"},  {"relation":"up","target":"object"} ],
+    "gloss":"an assemblage of parts that is regarded as a single entity; \"how big is that part compared to the whole?\"; \"the team is a unit\"",
+    "lemmas": ["whole", "unit" ],
+    "name":"Whole",
+    "synset_id":100003553
+  }
+}

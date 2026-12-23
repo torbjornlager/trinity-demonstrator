@@ -1,0 +1,9 @@
+{"image":"sha256:653ad2f3b5be870450a186a625d9563b85486ea21dab7fa61880cad3e0507230","node":"v22.23.4","date":"2026-12-22T22:16:06.560Z","idleMiB":9.637,"idleTasks":9}
+{"players":1,"sent":100,"received":100,"repliesPerSec":10,"p50":2.628,"p95":3.496,"p99":3.848,"max":4.186,"over100":0,"sendLag99":1.281,"cpuPct":1.326,"MiB":11.777,"anonMiB":9.574,"tasks":13}
+{"players":4,"sent":400,"received":400,"repliesPerSec":40,"p50":2.619,"p95":3.678,"p99":3.916,"max":6.394,"over100":0,"sendLag99":1.322,"cpuPct":4.927,"MiB":16.336,"anonMiB":13.328,"tasks":19}
+{"players":16,"sent":1600,"received":1600,"repliesPerSec":159.9,"p50":0.894,"p95":1.274,"p99":1.967,"max":8.37,"over100":0,"sendLag99":2.027,"cpuPct":7.895,"MiB":31.219,"anonMiB":27.719,"tasks":46}
+{"players":32,"sent":3200,"received":3200,"repliesPerSec":320,"p50":0.67,"p95":1.126,"p99":2.224,"max":54.469,"over100":0,"sendLag99":1.98,"cpuPct":12.107,"MiB":58.805,"anonMiB":54.703,"tasks":82}
+{"players":48,"sent":4801,"received":4801,"repliesPerSec":479.9,"p50":0.565,"p95":0.768,"p99":1.437,"max":15.518,"over100":0,"sendLag99":1.891,"cpuPct":15.046,"MiB":98.031,"anonMiB":92.891,"tasks":118}
+{"players":64,"sent":6400,"received":6400,"repliesPerSec":640,"p50":0.548,"p95":0.702,"p99":0.978,"max":13.195,"over100":0,"sendLag99":1.876,"cpuPct":19.487,"MiB":148.102,"anonMiB":141.863,"tasks":154}
+{"players":80,"sent":8001,"received":8001,"repliesPerSec":800,"p50":0.511,"p95":0.682,"p99":1.181,"max":10.641,"over100":0,"sendLag99":1.81,"cpuPct":23.99,"MiB":226.582,"anonMiB":219.344,"tasks":190}
+{"players":96,"sent":9600,"received":9600,"repliesPerSec":960,"p50":0.532,"p95":1.091,"p99":3.656,"max":30.798,"over100":0,"sendLag99":1.872,"cpuPct":31.806,"MiB":255.891,"anonMiB":239.004,"tasks":226}

@@ -1,0 +1,6 @@
+ARG BASE=trinity-babel-runtime:local
+FROM ${BASE}
+WORKDIR /party
+COPY actors.pl registry.pl pc.pl together.pl elevator*.pl dog*.pl ./
+USER webprolog
+ENTRYPOINT ["swipl","-q","-f","none","-s","together.pl","-g","serve","-t","halt"]

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#161210" />
+    <title>Babel · The tower of words</title>
+    <link rel="icon" href="/babel/tower.svg" />
+    <link rel="stylesheet" href="/babel/game.css" />
+    <link rel="preload" href="/babel/portraits.png" as="image" />
+    <link rel="preload" href="/babel/cormorant-garamond.woff2" as="font" type="font/woff2" crossorigin />
+  </head>
+  <body>
+    <canvas
+      id="world"
+      tabindex="0"
+      aria-label="Babel. Drag to look. Click or tap a door, or open the room guide for keyboard controls."
+    ></canvas>
+    <div id="shade"></div>
+    <header>
+      <div id="brand"><img src="/babel/tower.svg" alt="" />Babel</div>
+      <button id="room" title="Room guide (G)">
+        <span id="place"></span><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></svg>
+      </button>
+      <div class="tools">
+        <button id="vr" hidden>Enter VR</button>
+        <button id="sound" class="round" aria-label="Turn sound on" title="Turn sound on">
+          <svg viewBox="0 0 24 24">
+            <path d="M3 9h4l5-4v14l-5-4H3Z" />
+            <path id="waves" d="m16 10 5 5m0-5-5 5" />
+          </svg>
+        </button>
+        <button id="again" class="round" title="Restart" aria-label="Restart">
+          <svg viewBox="0 0 24 24"><path d="M4 5v6h6M4 11a8 8 0 1 1 2 7" /></svg>
+        </button>
+        <button id="help" class="round" title="How to play (H)" aria-label="How to play">
+          <svg viewBox="0 0 24 24">
+            <path d="M8 8a4 4 0 1 1 6 3.5q-2 1-2 3M12 18v.5" stroke-width="2.2" />
+          </svg>
+        </button>
+      </div>
+    </header>
+    <footer>
+      <div class="eyebrow" id="chapter">The riddle</div>
+      <div id="quest" aria-live="polite"></div>
+      <div id="hint"></div>
+      <button id="replay" hidden>Play again</button>
+    </footer>
+    <dialog id="panel" aria-labelledby="heading">
+      <button id="close" class="round" aria-label="Close">×</button>
+      <div class="eyebrow" id="caption"></div>
+      <h1 id="heading"></h1>
+      <div id="copy"></div>
+      <div id="options"></div>
+    </dialog>
+    <div id="loading" role="status"><img src="/babel/tower.svg" alt="" /><span>Entering Babel…</span></div>
+    <script src="/babel/babylon-9.40.0.js" defer></script>
+    <script type="module" src="/babel/game.js"></script>
+  </body>
+</html>

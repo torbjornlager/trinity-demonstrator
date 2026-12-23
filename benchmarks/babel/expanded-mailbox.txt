@@ -1,0 +1,6 @@
+0 messages   clauses 3001   local 1664   global 256   cpu 0.037
+20000 messages   clauses 2826   local 1976   global 400   cpu 0.131
+40000 messages   clauses 2714   local 1976   global 400   cpu 0.225
+60000 messages   clauses 2588   local 1976   global 400   cpu 0.313
+80000 messages   clauses 2462   local 1976   global 400   cpu 0.403
+100000 messages   clauses 2646   local 1816   global 216   cpu 0.491

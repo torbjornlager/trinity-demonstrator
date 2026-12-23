@@ -1,0 +1,25 @@
+lco=true
+plain 0 local 2760 global 800
+plain 5000 local 2760 global 776
+plain 10000 local 2760 global 776
+single 0 local 2760 global 792
+single 5000 local 2760 global 792
+single 10000 local 2760 global 792
+timed 0 local 2760 global 768
+timed 5000 local 2760 global 768
+timed 10000 local 2760 global 768
+compound 0 local 2760 global 744
+compound 5000 local 2760 global 744
+compound 10000 local 2760 global 744
+timed_compound 0 local 2760 global 720
+timed_compound 5000 local 2760 global 720
+timed_compound 10000 local 2760 global 720
+helper 0 local 2760 global 696
+helper 5000 local 2760 global 696
+helper 10000 local 2760 global 696
+timed_helper 0 local 2760 global 672
+timed_helper 5000 local 2760 global 672
+timed_helper 10000 local 2760 global 672
+deferred 0 local 2600 global 336
+deferred 5000 local 2600 global 336
+deferred 10000 local 2600 global 336

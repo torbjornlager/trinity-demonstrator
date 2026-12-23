@@ -1,0 +1,25 @@
+lco=true
+plain 0 local 2472 global 600
+plain 5000 local 2472 global 600
+plain 10000 local 2472 global 600
+single 0 local 2472 global 576
+single 5000 local 722472 global 576
+single 10000 local 1442472 global 576
+timed 0 local 2472 global 552
+timed 5000 local 722472 global 552
+timed 10000 local 1442472 global 552
+compound 0 local 2472 global 528
+compound 5000 local 722472 global 528
+compound 10000 local 1442472 global 528
+timed_compound 0 local 2472 global 504
+timed_compound 5000 local 722472 global 504
+timed_compound 10000 local 1442472 global 504
+helper 0 local 2472 global 480
+helper 5000 local 2472 global 480
+helper 10000 local 2472 global 480
+timed_helper 0 local 2472 global 456
+timed_helper 5000 local 2472 global 456
+timed_helper 10000 local 2472 global 456
+deferred 0 local 2312 global 248
+deferred 5000 local 642312 global 248
+deferred 10000 local 1282312 global 248
