@@ -1,6 +1,7 @@
 import { footsteps } from './steps.js';
-import { layout, puppy } from './floor.js';
-import { architecture } from './art.js';
+import { tower } from './stairs.js';
+import { puppy } from './floor.js';
+import { architecture, galleryMaterial } from './art.js';
 import { drawMap } from './map.js';
 import { trackedHand } from '../gallery/hands.js';
 const B = BABYLON,
@@ -15,9 +16,14 @@ async function load(url) {
 }
 async function start() {
   const id = Number(params.get('room')) || puppy;
-  const floor = layout(await load('../atlas/data/tower.json'), id);
-  if (id === puppy) $('hint').textContent = 'Tap to walk · Follow the paw prints to Pug';
-  const gloss = await load('../atlas/data/' + floor.d + '.json');
+  const building = tower(await load('../atlas/data/tower.json'), id);
+  let floor = building.floor;
+  if (id === puppy) $('hint').textContent = 'Stairs to Dog on your right · Paw prints to Pug';
+  await Promise.all(
+    building.levels.map(
+      async (level) => (level.gloss = await load('../atlas/data/' + level.d + '.json')),
+    ),
+  );
   await Promise.all(['24px Babel', '24px Source'].map((font) => document.fonts.load(font)));
   const engine = new B.Engine(world, true, { stencil: true });
   const scene = new B.Scene(engine);
@@ -29,16 +35,20 @@ async function start() {
   scene.skipPointerMovePicking = true;
   const camera = new B.FreeCamera(
     'Visitor',
-    new B.Vector3(0, 1.58, -Math.min(2.42, floor.origin.h * 0.36)),
+    new B.Vector3(0, building.height + 1.58, -Math.min(2.42, floor.origin.h * 0.36)),
     scene,
   );
   camera.minZ = 0.03;
   camera.maxZ = 45;
   camera.fov = 1.18;
   camera.inputs.clear();
-  const hall = architecture(scene, floor, gloss),
-    stepSound = footsteps();
-  hall.update(camera.position);
+  const mat = galleryMaterial(scene);
+  const halls = building.levels.map((level) => architecture(scene, level, level.gloss, mat));
+  const stepSound = footsteps();
+  function updateHalls(p) {
+    for (let i = 0; i < halls.length; i++) halls[i].update(p, building.levels[i] === floor);
+  }
+  updateHalls(camera.position);
   let xr,
     live = false,
     auto = false,
@@ -48,8 +58,8 @@ async function start() {
     heading = 0,
     stamp = 0,
     chart = null;
-  const keys = new Set(),
-    levelText = 'LEVEL ' + String(floor.d).padStart(2, '0');
+  const keys = new Set();
+  let levelText;
   const eye = () => (live ? xr.baseExperience.camera : camera);
   const stop = () => {
     keys.clear();
@@ -62,6 +72,7 @@ async function start() {
     $('move').classList.toggle('on', auto);
   };
   function title(r) {
+    levelText = 'LEVEL ' + String(floor.d).padStart(2, '0');
     room = r;
     if (r) last = r;
     $('name').textContent = r ? r.name : 'Gallery passage';
@@ -86,10 +97,14 @@ async function start() {
         floor.route.length &&
         Math.hypot(eye().position.x - floor.route[0][0], eye().position.z - floor.route[0][1]) < 24
       )
-        line('Follow the gold trail from Puppy to Pug.');
+        line('The stairs on the east side lead up to Dog. The gold trail stays on level 9.');
       drawMap($('plan'), floor, eye().position, heading, mapRange);
     } else if (mode === 'help') {
       line('A walk through Babel', 'h2');
+      if (building.flights)
+        line(
+          'In Puppy or Pug, climb the stairs along the east wall to Dog. From the landing, turn west to explore Dog or continue across to descend the other flight.',
+        );
       if (floor.route.length)
         line(
           'Follow the paw prints from Puppy to Pug. The dashed gold line on the map shows the same route.',
@@ -106,7 +121,7 @@ async function start() {
     } else {
       line(last.name, 'h2');
       if (!room) line('Last room visited');
-      line(gloss[last.i]);
+      line(floor.gloss[last.i]);
       if (last.names.length > 1) line(last.names.join(' · '));
     }
     sheet.showModal();
@@ -118,7 +133,10 @@ async function start() {
   $('help').onclick = () => modal('help');
   $('reset').onclick = () => {
     sheet.close();
-    camera.position.set(0, 1.58, -Math.min(2.42, floor.origin.h * 0.36));
+    building.reset();
+    floor = building.floor;
+    title(floor.origin);
+    camera.position.set(0, building.height + 1.58, -Math.min(2.42, floor.origin.h * 0.36));
     camera.rotation.setAll(0);
     camera.rotationQuaternion = null;
     heading = 0;
@@ -223,7 +241,7 @@ async function start() {
     for (const src of sources) {
       if (src.hand) {
         if (!hands.has(src)) hands.set(src, trackedHand(scene, src));
-        const state = hands.get(src).update(manager, !!chart, hall.stroke);
+        const state = hands.get(src).update(manager, !!chart, halls[0].stroke);
         if (!state) continue;
         tracking = true;
         if (state.pinch) pinches++;
@@ -261,16 +279,25 @@ async function start() {
     heading = live ? cam.rotationQuaternion.toEulerAngles().y : camera.rotation.y;
     if (!sheet.open && !chart) {
       if (auto) forward = 1;
-      const step = (2.1 * dt) / Math.max(1, Math.hypot(forward, side)),
+      const step = ((building.flight ? 1.52 : 2.1) * dt) / Math.max(1, Math.hypot(forward, side)),
         cs = Math.cos(heading),
         sn = Math.sin(heading);
       const x = p.x,
         z = p.z;
-      floor.move(p, (forward * sn + side * cs) * step, (forward * cs - side * sn) * step);
-      stepSound(Math.hypot(x - p.x, z - p.z), !!room);
+      const previous = building.height;
+      building.move(p, (forward * sn + side * cs) * step, (forward * cs - side * sn) * step);
+      p.y += building.height - previous;
+      floor = building.floor;
+      if (auto && floor.d === 8 && building.flights) {
+        const [a, b] = building.flights,
+          mid = (a.top + b.top) / 2;
+        if (Math.abs(p.x - a.x) < 0.91 && ((z < mid && p.z >= mid) || (z > mid && p.z <= mid)))
+          walk(false);
+      }
+      stepSound(Math.hypot(x - p.x, z - p.z, building.height - previous), !!room && !building.flight);
       if (auto && dt > 0 && Math.hypot(x - p.x, z - p.z) < step * 0.08) walk(false);
     }
-    hall.update(p);
+    updateHalls(p);
     const next = floor.inside(p.x, p.z);
     if (next !== room) title(next);
     if (!live && performance.now() - stamp > 60) {
@@ -294,6 +321,7 @@ async function start() {
     xr.baseExperience.onStateChangedObservable.add((state) => {
       if (state === B.WebXRState.IN_XR) {
         live = true;
+        xr.baseExperience.camera.position.y += building.height;
         stop();
       }
       if (state === B.WebXRState.NOT_IN_XR) {
@@ -303,7 +331,7 @@ async function start() {
         for (const h of hands.values()) h.dispose();
         hands.clear();
         latches.clear();
-        camera.position.y = 1.58;
+        camera.position.y = 1.58 + building.height;
         camera.rotationQuaternion = null;
         camera.rotation.set(0, heading, 0);
       }

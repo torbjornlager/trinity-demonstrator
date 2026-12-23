@@ -1,13 +1,13 @@
 // North is +Z in Babylon and -Y on the atlas. Keep the start near the
 // origin for WebXR. All dimensions below are metres.
 export const puppy = 101322604;
-export function layout(data, id) {
+export function layout(data, id, east = 0, north = 0) {
   const d = data.findIndex(([, , rows]) => rows.some((r) => r[0] === id));
   if (d < 0) throw Error('Unknown room number');
   const [w, h, rows] = data[d],
     origin = rows.find((r) => r[0] === id);
-  const ox = (origin[3] + origin[5] / 2) / 10,
-    oz = (origin[4] + origin[6] / 2) / 10;
+  const ox = (origin[3] + origin[5] / 2) / 10 - east,
+    oz = (origin[4] + origin[6] / 2) / 10 + north;
   // Complete the second half of the lane along the exterior boundary.
   const limit = { l: -ox - 0.8, r: w / 10 - ox + 0.8, n: oz + 0.8, s: oz - h / 10 - 0.8 };
   const cells = new Map(),

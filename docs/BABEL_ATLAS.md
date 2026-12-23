@@ -49,8 +49,10 @@ link takes you to the current or most recently visited room.
   or Y to toggle the plan. With tracked hands, pinch thumb and index to
   start or stop, thumb and middle finger to turn, and both index pinches
   together to toggle the plan.
-- Choose another floor through the atlas. Stair symbols on the atlas
-  indicate logical links. There are no physical inter-floor transitions yet.
+- In Puppy, take the right-hand stairs up to Dog on level 8. Automatic
+  walking pauses on the landing. Continue straight down to Pug on level 9.
+  Both flights work in reverse. Use the atlas for other floor changes.
+
   C3 is a solo walk. Prototype B retains multiplayer and the dog actor.
 
 ## Rebuild and test

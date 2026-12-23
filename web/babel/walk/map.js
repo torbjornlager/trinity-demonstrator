@@ -30,6 +30,33 @@ export function drawMap(canvas, level, p, yaw, range, small = false) {
       c.fillText(q.name, x + a / 2, y + b * 0.5, a - 10);
     }
   }
+  for (const f of level.flights || []) {
+    const a = level.d === 9 ? f.foot : f.cut;
+    const x = w / 2 + (f.x - p.x) * scale,
+      y = h / 2 + (p.z - a) * scale,
+      end = h / 2 + (p.z - f.top) * scale;
+    const half = Math.max(6, scale * 0.92);
+    c.fillStyle = '#775228';
+    c.fillRect(x - half, y, 2 * half, end - y);
+    c.strokeStyle = '#ffcf80';
+    c.lineWidth = 1;
+    for (let i = 0; i <= 8; i++) {
+      const t = y + ((end - y) * i) / 8;
+      c.beginPath();
+      c.moveTo(x - half, t);
+      c.lineTo(x + half, t);
+      c.stroke();
+    }
+    if (!small) {
+      c.font = '19px Source';
+      c.textAlign = 'left';
+      const name = level.d === 9 ? '↑ Dog' : '↓ ' + f.child.name;
+      c.fillStyle = '#0c2029';
+      c.fillRect(x + half, (y + end) / 2 - 16, c.measureText(name).width + 14, 29);
+      c.fillStyle = '#ffcf80';
+      c.fillText(name, x + half + 6, (y + end) / 2 + 5);
+    }
+  }
   if (level.route.length) {
     c.beginPath();
     for (const [x, z] of level.route) c.lineTo(w / 2 + (x - p.x) * scale, h / 2 + (p.z - z) * scale);

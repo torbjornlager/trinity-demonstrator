@@ -26,3 +26,30 @@ for (const [x, z] of level.route) {
 }
 assert.equal(level.inside(p.x, p.z).name, 'Pug');
 console.log(checked, 'room centres, start positions and entrances checked. Puppy to Pug is clear.');
+
+import { tower, dog, pug, rise } from '../web/babel/walk/stairs.js';
+for (const id of [puppy, dog, pug]) {
+  const world = tower(data, id);
+  const [a, b] = world.flights;
+  const mid = (a.top + b.top) / 2;
+  const point = { x: a.x, z: id === dog ? mid : id === puppy ? a.foot - 0.5 : b.foot + 0.5 };
+  function visit(z, target, height) {
+    world.move(point, 0, z - point.z);
+    assert(Math.abs(point.z - z) < 1e-6);
+    assert.equal(world.floor.inside(point.x, point.z)?.id, target);
+    assert.equal(world.height, height);
+  }
+  visit(mid, dog, rise);
+  for (const f of [a, b]) {
+    world.move(point, 0, (f.foot + f.top) / 2 - point.z);
+    assert(Math.abs(world.height - rise / 2) < 1e-6);
+    world.move(point, -2, 0);
+    assert(Math.abs(point.x - f.x) <= 0.7);
+    world.move(point, f.x - point.x, 0);
+    visit(f.foot - 0.5 * f.dir, f.child.id, 0);
+    visit(mid, dog, rise);
+  }
+  world.reset();
+  assert.equal(world.floor.origin.id, id);
+  assert.equal(world.height, id === dog ? rise : 0);
+}
