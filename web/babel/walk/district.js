@@ -29,12 +29,28 @@ export const lands = [
   return { label, id, a, x: 113 + 12 * Math.sin(a), z: 161 + 12 * Math.cos(a) };
 });
 export const channel = (x) => 161 + 5 * Math.sin((Math.PI * (x - 34)) / 60) ** 2;
-export function district() {
-  const boat = { x: 34, z: 161, heading: 0, sailing: false };
+export const machines = [
+  ['Tool', 104451818],
+  ['Engine', 103287733],
+  ['Locomotive', 103684823],
+  ['Machine', 103699975],
+  ['Computer', 103082979],
+].map(([label, id], i) => {
+  const a = ((i - 2) * Math.PI) / 3;
+  return { label, id, a, x: 113 + 12 * Math.sin(a), z: 289 + 12 * Math.cos(a) };
+});
+export function district(atStation = false) {
+  const train = { z: 181, running: false, speed: 0, closed: 0 };
+  let time = 0,
+    from = 181,
+    disembark = false,
+    lateral = 0,
+    longitudinal = 0;
+  const boat = { x: atStation ? 94 : 34, z: 161, heading: 0, sailing: false };
   let offsetX = 0,
     offsetZ = 0,
     elapsed = 0,
-    direction = 1,
+    direction = atStation ? -1 : 1,
     aboard = false;
   const cars = stations.map((z) => ({ z, y: upper }));
   let ride = null,
@@ -42,6 +58,21 @@ export function district() {
   function surface(x, z, y) {
     const u = x - canopy.x;
     if (y === 32) {
+      if (
+        z >= 175 &&
+        Math.abs(x - 113) < 1.02 &&
+        (z <= 177 || (z >= 273 && z <= 275) || Math.abs(z - train.z) <= 4)
+      )
+        return 32;
+      if (z >= 274 && z <= 304 && Math.abs(x - 113) <= 15 && Math.hypot(x - 113, z - 289) > 3.6) {
+        for (const g of machines)
+          if (
+            Math.hypot(x - g.x, z - g.z) < 2.4 &&
+            Math.abs((x - g.x) * Math.cos(g.a) - (z - g.z) * Math.sin(g.a)) > 1.3
+          )
+            return;
+        return 32;
+      }
       if (x >= 98 && x <= 128 && Math.abs(z - 161) <= 15 && Math.hypot(x - 113, z - 161) > 4) {
         for (const g of lands)
           if (
@@ -97,6 +128,35 @@ export function district() {
   }
   function update(p, height, dt) {
     if (height >= upper && p.z >= canopy.foot && Math.abs(p.x - canopy.x) < 2 && p.z < 144) return;
+    if (train.running) {
+      time = Math.min(14, time + dt);
+      train.closed = Math.min(1, time, 14 - time);
+      const t = Math.max(0, Math.min(1, (time - 1) / 12));
+      train.z = 225 + (from - 225) * Math.cos(Math.PI * t);
+      train.speed = Math.sin(Math.PI * t);
+      const blend = Math.max(0, 1 - time / 2) ** 2;
+      p.z = train.z + longitudinal * blend;
+      p.x = 113 + lateral * blend;
+      if (time === 14) {
+        train.running = false;
+        train.speed = 0;
+        return 'station';
+      }
+      return;
+    }
+    if (height === 32 && p.x > 95) {
+      if (Math.abs(p.z - train.z) > 4.1) disembark = false;
+      if (!disembark && Math.abs(p.z - train.z) < 0.35 && Math.abs(p.x - 113) < 1.1) {
+        time = 0;
+        from = train.z;
+        lateral = p.x - 113;
+        longitudinal = p.z - from;
+        disembark = true;
+        train.running = true;
+        return 'rail';
+      }
+      if (p.z > 176) return machines.find((g) => Math.hypot(p.x - g.x, p.z - g.z) < 1.05)?.id;
+    }
     if (boat.sailing) {
       elapsed = Math.min(16, elapsed + dt);
       const t = elapsed / 16,
@@ -156,6 +216,7 @@ export function district() {
     update,
     cars,
     boat,
+    train,
     get moving() {
       return ride?.car;
     },
@@ -194,7 +255,14 @@ export function districtPlan(c, s, height, mini) {
       label('Geography', 113, 181);
       label('Ferry', 64, 173);
     }
-    for (const g of [...specimens, ...lands]) {
+    area(113, 225, 4, 98, '#475967');
+    for (const x of [112, 114]) area(x, 225, 0.4, 98, '#ffb647');
+    area(113, 289, 32, 32, '#486674');
+    if (!mini) {
+      label('Technology', 113, 309);
+      label('Railway', 124, 225);
+    }
+    for (const g of [...specimens, ...lands, ...machines]) {
       area(g.x, g.z, 2, 2, '#ffecb4');
       if (!mini) label(g.label, g.x, g.z + 2);
     }

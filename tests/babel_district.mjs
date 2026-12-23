@@ -104,3 +104,44 @@ for (let i = 0; i <= 120; i++) {
 sail(94, 34);
 go(21, 161);
 console.log('Ferry round trip and five Geography gates passed.');
+import { machines } from '../web/babel/walk/district.js';
+function express(start, end) {
+  assert.equal(go(113, start), 'rail');
+  for (let j = 1; j <= 280; j++) {
+    const event = m.move(p, 1, 1, 0.05, true);
+    if (j === 140) {
+      assert.equal(m.link.train.closed, 1);
+      assert(Math.abs(p.z - 225) < 0.001);
+      assert.equal(p.x, 113);
+    }
+    if (j === 280) assert.equal(event, 'station');
+  }
+  assert.equal(m.link.train.closed, 0);
+  assert.equal(p.z, end);
+  assert(!m.riding);
+  assert.equal(m.move(p, 0, 0, 0.03, true), undefined);
+}
+sail(34, 94);
+go(104, 161);
+go(104, 169);
+go(113, 169);
+assert.equal(m.link.surface(113, 221, 32), undefined);
+express(181, 269);
+go(113, 280);
+for (let i = 0; i <= 120; i++) {
+  const a = -Math.PI + (i * Math.PI) / 60;
+  go(113 + 9 * Math.sin(a), 289 + 9 * Math.cos(a));
+  const g = machines.find((g) => Math.abs(g.a - a) < 0.001);
+  if (g) {
+    const before = { ...p };
+    assert.equal(go(g.x, g.z), g.id);
+    Object.assign(p, before);
+  }
+}
+express(269, 181);
+go(113, 169);
+go(104, 169);
+go(104, 161);
+sail(94, 34);
+assert.equal(atriumMotion('train').link.boat.x, 94);
+console.log('Ferry transfer, express round trip and five Technology gates passed.');

@@ -104,7 +104,9 @@ export function river({ batch, material, rock, box, random }, boat) {
         block(113 + s * 13, 36 + j * 4, 161 + t * 13, w + 0.5, 0.4, w + 0.5, amber);
         block(113 + s * 13, 35 + j * 4, 161 + t * 13, w + 0.04, 0.6, w + 0.04, blue);
       }
-      if (j === 0) block(113, 33, 161 + s * 15.65, 24, 2.1, 0.65, rust);
+      if (j === 0)
+        for (const side of [-1, 1]) block(113 + side * 6.8, 33, 161 + s * 15.65, 10.4, 2.1, 0.65, rust);
+      if (j === 0 && s < 0) block(113, 33, 161 + s * 15.65, 3.2, 2.1, 0.65, rust);
       if (j === 0 && s === 1) block(128.65, 33, 161, 0.65, 2.1, 24, rust);
     }
   for (let i = 0; i < 72; i++) {

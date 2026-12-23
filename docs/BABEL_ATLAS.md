@@ -159,10 +159,19 @@ The crossing takes 16 seconds. Look around freely as the boat follows the bend.
 Walk ashore at Geography and circle the mountain relief to reach Island, River,
 Mountain, Desert and Volcano. Step back onto the boat to return.
 
+### Technology · Mountain Express
+
+[Start at Geography station](https://n4.elfenbenstornet.se/babel/walk/?atrium=train)
+between Island and River. Walk to the centre of the carriage. The train
+closes its doors, crosses the mountain and opens them again in 14 seconds.
+Continue straight onto the platform. Circle the rotating generator to find
+Tool, Engine, Locomotive, Machine and Computer. Board again to return to
+Geography, where the ferry waits for the trip back to Natural History.
+
 ### Proposal for eight interconnected towers
 
-Eight Gates is a trial of the destinations. Abstraction, Mind, Natural History and Geography are
-connected. The other four towers are proposals. A domain can have several entrances.
+Eight Gates is a trial of the destinations. Abstraction, Mind, Natural History, Geography and Technology are
+connected. The other three towers are proposals. A domain can have several entrances.
 For instance, a violin belongs in a workshop as an artefact and in a
 concert hall as an instrument. Both doors should reach the same noun
 sense. A visitor returning through a door should recognise the way back.
@@ -171,7 +180,7 @@ sense. A visitor returning through a door should recognise the way back.
 | --- | --- | --- |
 | Natural History | Sunlit conservatory with a canopy walk | A river crossing to Geography |
 | Civilisation | Civic square with colonnades | A procession route to Events |
-| Technology | Workshops around a freight lift | An instrument makers’ bridge to Arts |
+| Technology | Steel engine hall with a rotating generator | An instrument makers’ bridge to Arts |
 | Geography | Terraces cut into a relief map | A rail tunnel to Technology |
 | Arts | Rehearsal rooms around a theatre | A backstage passage to Events |
 | Abstraction | The current starry atrium and suspended stairs | A high loggia to Mind |
@@ -180,7 +189,7 @@ sense. A visitor returning through a door should recognise the way back.
 
 Try crossing above ground and returning below without opening the map.
 This tests whether the different architecture helps people navigate
-before building four more towers.
+before building three more towers.
 
 Keep the atlas for the hierarchy. The district map can show the towers,
 bridge heights and tunnel entrances. Label crossings with the relationship

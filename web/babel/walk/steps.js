@@ -99,5 +99,34 @@ export function footsteps() {
       osc.stop(t + 1.5);
     }
   };
+  let sleeper = -1,
+    lastPulse = 0;
+  step.rail = ({ z, speed }) => {
+    if (!noise || audio.state !== 'running' || speed < 0.025) return;
+    const now = audio.currentTime,
+      joint = Math.floor(z / 3);
+    function burst(t, f, g, d) {
+      const src = audio.createBufferSource(),
+        filter = audio.createBiquadFilter(),
+        gain = audio.createGain();
+      src.buffer = noise;
+      filter.frequency.value = f;
+      gain.gain.setValueAtTime(0.001, t);
+      gain.gain.linearRampToValueAtTime(g, t + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + d);
+      src.connect(filter).connect(gain).connect(audio.destination);
+      src.start(t);
+      src.stop(t + d);
+    }
+    if (now - lastPulse > 0.075) {
+      lastPulse = now;
+      burst(now, 140 + speed * 160, 0.28 * speed, 0.3);
+    }
+    if (joint !== sleeper) {
+      sleeper = joint;
+      burst(now, 810, 0.17 * speed, 0.1);
+      burst(now + 0.087, 550, 0.14 * speed, 0.14);
+    }
+  };
   return step;
 }

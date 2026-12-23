@@ -1,3 +1,4 @@
+import { railway } from './railway.js';
 import { river } from './river.js';
 import { conservatory } from './garden.js';
 import { library } from './library.js';
@@ -595,6 +596,9 @@ export function arcade(scene, nouns, motion) {
   const firstRiver = meshes.length;
   const updateBoat = river({ batch, material, rock, box, random }, motion.link.boat);
   const gorge = meshes.slice(firstRiver);
+  const firstRail = meshes.length;
+  const updateRail = railway({ batch, material, rock, box }, motion.link.train);
+  const railwayMeshes = meshes.slice(firstRail);
   world.done();
   windows.done();
   signs.done();
@@ -623,6 +627,8 @@ export function arcade(scene, nouns, motion) {
       const z = scene.activeCamera.position.z;
       for (const m of garden) m.setEnabled(z > 42);
       for (const m of gorge) m.setEnabled(z > 88);
+      for (const m of railwayMeshes) m.setEnabled(scene.activeCamera.position.x > 42);
+      updateRail();
       updateBoat();
       updateLibrary();
       liftMeshes.forEach((m, i) => (m.position.y = motion.lifts[i].y));
