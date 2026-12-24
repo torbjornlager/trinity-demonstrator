@@ -167,8 +167,10 @@ async function test(b, id) {
           (e) => e.getAttribute("data-state"),
         ),
       ]);
+      // Spawn output can interleave with the four ordered chart replies.
+      const text = res[0].split("Clipboard")[0].replace(/\s/g, "");
       observed +=
-        res[0].split("Clipboard")[0].replace(/\s/g, "") +
+        (chart && n === 14 ? text.replace(/Pid=\d+\./g, "") : text) +
         "," +
         res[1].join(",") +
         ";";
