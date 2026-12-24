@@ -307,11 +307,15 @@
       },
       query: function(goal) {
         var answer = waitForAnswer();
+        // Abort, replacement or disposal may settle this call while the
+        // socket is opening or the node is spawning its first toplevel.
+        var request = pending;
         ensureSession().then(function(current) {
+          if (pending !== request) return;
           send({command: 'toplevel_call', pid: current, goal: goal,
             options: methods.toplevelCallOptionsText({limit: 1})});
         }, function(error) {
-          settle(failed(error));
+          if (pending === request) settle(failed(error));
         });
         return answer;
       },
@@ -330,7 +334,8 @@
         return Promise.resolve({type: 'stop'});
       },
       abort: function() {
-        if (pid !== null) send({command: 'toplevel_abort', pid: pid});
+        if (pid === null) settle({type: 'abort'});
+        else send({command: 'toplevel_abort', pid: pid});
         return Promise.resolve();
       },
       input: function(text) {

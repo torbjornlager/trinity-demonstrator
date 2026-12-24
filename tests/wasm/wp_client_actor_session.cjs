@@ -64,6 +64,28 @@ async function main() {
   assert.deepEqual(await answer, {type: 'success', data: [{X: '1'}], more: true});
   assert.equal(h.session.pid, 'a1@n');
 
+  // Abort before the first spawn reply must not send the cancelled goal.
+  // A second query may already be waiting for the same toplevel.
+  {
+    const slow = make().session;
+    await slow.open('');
+    const cancelled = slow.query('sleep(60)');
+    await tick();
+    const socket = sockets.at(-1);
+    socket.open();
+    await tick();
+    assert.equal(socket.last.command, 'toplevel_spawn');
+    await slow.abort();
+    const next = slow.query('true');
+    socket.reply({type: 'spawned', pid: 'late@n'});
+    await tick();
+    assert.deepEqual(socket.sent.filter(m => m.command === 'toplevel_call').map(m => m.goal), ['true']);
+    assert.deepEqual(await cancelled, {type: 'abort'});
+    socket.reply({type: 'success', pid: 'late@n', data: [{}], more: false});
+    assert.equal((await next).type, 'success');
+    slow.dispose();
+  }
+
   // The next answer, then Stop, which does not wait for the node.
   answer = h.session.next();
   assert.deepEqual(ws.last, {command: 'toplevel_next', pid: 'a1@n'});
