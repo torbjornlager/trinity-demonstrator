@@ -1,0 +1,147 @@
+# Trinity 1.0 release checklist
+
+**24 December 2026 · SWI-only · RC1 on hold**
+
+One confirmed blocker affects the committed Studio build. The native fix is available.
+The next step is to update the Studio pin on a clean branch and verify the assembled
+candidate. No release tag or deployment is recorded here.
+
+## Scope and decision rule
+
+The proposed support target is local development, teaching and managed deployments
+of Trinity Studio, the native Web Prolog node and the SWI-WASM browser node on
+SWI-Prolog 11.0.4. Include actor behaviours, distribution, RPC, sessions, statecharts,
+Discovery Hub, administration and shipped examples. Use Babel as an application test.
+Exclude experimental server and supervisor inspection, other Prolog engines and new
+language features. General public hosting of untrusted code needs a separate review
+before making that support claim.
+
+Use **blocked** for a reproduced failure in scope, **open** for missing evidence,
+and **pass** only for the build and conditions actually tested. A check stays open
+if a prerequisite prevents it from running. A known limitation can be documented
+only if it leaves the supported workflows intact.
+
+- **RC1** requires R1–R5 below, no unresolved blocker in scope and a recorded candidate manifest.
+- **1.0** requires the same candidate to pass F1–F5 as well. If a binary, pin or
+  configuration changes, identify and rerun affected checks. Record the decision
+  and supporting evidence before tagging or publishing.
+
+## Confirmed blocker
+
+| ID | Reproduction and impact | Closure evidence required |
+| --- | --- | --- |
+| B1 · Native dependency · Studio maintainer | [Studio's native pin](../dependencies/swi-prolog-node.json) selects `f3360d8`. A remotely spawned actor fails before replying because the expanded goal calls private `receive_dispatch/2`. Reproduced on a clean archive. | Pin [991332c](https://github.com/torbjornlager/swi-prolog-node/commit/991332c990d353aa5f4d4c4356da731f23ca3c06) or a verified successor. Rebuild through normal setup. Pass remote ping, guarded selection and timeout on the assembled candidate and confirm the running revision. Record the Studio commit and logs. |
+
+The old pin is the blocker. The fixed native checkout already passes the regression.
+Uncommitted inspection work can stay in its own workspace. Exclude it by building
+from committed sources. Historical timing differences, unfinished ports and optional
+inspection features do not block this scope.
+
+## RC1 acceptance
+
+- [ ] **R1 · Release maintainer · Reproducible inputs** — Close B1. Record Studio,
+  native and WASM commits, both engine versions, package versions, manifest digest,
+  target OS and build command. From clean trees, setup succeeds without local
+  overrides. The resulting package contains no experimental inspection additions.
+- [ ] **R2 · Native maintainer · Actor and protocol tests** — Run the native
+  and integration tiers below. Require successful exit, no unexpected skips or
+  failures, and a passing historical-peer test. On separate processes, verify
+  remote spawn, guarded receive, timeout, reply, monitor notification and cleanup.
+- [ ] **R3 · Browser maintainer · Browser package** — Build the pinned package
+  from source. Verify the manifest, aliases and shared schema. Run the
+  [package tests](https://github.com/torbjornlager/swi-wasm-node/blob/7fcfb38/README.md)
+  and WASM tier. Confirm worker and main-thread sessions return version 110004,
+  exchange messages with the native node and release actors on session close.
+- [ ] **R4 · Studio maintainer · User workflows** — Record supported browser
+  versions and results. In each, open Studio from a fresh profile, run and page
+  a query, switch nodes, stop a running query, reconnect and run another query.
+  Discover a managed node, open it and execute a query. Run all examples labelled
+  for SWI 1.0, including distributed actors and statecharts. Require expected
+  answers and no unexpected errors. In Babel, two clients join, share a door
+  action and observe the same dog response, then disconnect cleanly.
+- [ ] **R5 · Operator · Install and identify** — Install from the documented
+  candidate artifacts on a clean target without developer directories. Start,
+  restart and stop the managed service. Match the native `/version` response,
+  browser engine query and package digests to R1. Confirm a fresh Studio session
+  works after restart. Archive the manifest, instructions and smoke-test results.
+
+## Final 1.0 acceptance
+
+- [ ] **F1 · Operator · Deployment boundary** — Document supported profiles,
+  operator and user roles, peer trust, resource limits and network assumptions.
+  Reconcile the [native security report](https://github.com/torbjornlager/swi-prolog-node/blob/991332c/docs/SECURITY_REPORT.md)
+  with the [deployment manual](ADMIN-DEPLOYMENT-MANUAL.public.md). Record reviewer
+  sign-off for each supported profile. Require passing origin, session ownership,
+  access-policy and quota regression suites under the documented settings.
+  Resolve or explicitly document any test timeout changes with repeatable evidence.
+- [ ] **F2 · Runtime maintainer · Endurance** — Repeat the eight-hour workload
+  from Appendix E on the candidate. Two nodes each start ten actors per second
+  on the peer. Each actor answers five pings and exits. Require 576,000 completions,
+  2,880,000 exchanges, no lost replies, crashes or leftover test actors or monitors.
+  Sample RSS every 15 seconds. Before the run record the target's memory budget
+  and acceptable post-warm-up drift. Compare hours 2 and 8 against that limit.
+  Attach the raw series, graph and cleanup counts. A reduced or interrupted run
+  remains partial evidence.
+- [ ] **F3 · Runtime maintainer · Performance** — Repeat the Appendix E lifecycle,
+  chain and 1/4/8-pair benchmarks on the same host as a reference build. Record
+  samples and medians. Agree latency and throughput budgets before testing. Require
+  results within budget and explain material deviations. The Mac measurements
+  below are reference values, not universal thresholds.
+- [ ] **F4 · Operator · Recovery** — In staging, install the candidate over the
+  previous supported build, check application data and configuration, restore
+  the previous artifacts and configuration, and repeat the R5 smoke test. Record
+  elapsed recovery time, expected session loss and any manual steps. Verify that
+  operators can identify the running build and find service errors in logs.
+- [ ] **F5 · Release maintainer · Publication** — Align version metadata, engine
+  requirements, [manual](../web/manual.html), installation guide, licence notices,
+  migration notes, supported platforms and known limitations with the tested
+  artifacts. Record the mapping from Trinity 1.0 to independently versioned
+  packages. Verify downloadable artifacts against recorded checksums. Record
+  approval, then tag and publish the reviewed revisions and verify published hashes.
+
+## Evidence register
+
+The following observations were recorded on 24 December 2026. They apply to the
+listed inputs. No assembled RC1 has yet been qualified.
+
+| Evidence | Result and applicability |
+| --- | --- |
+| E1 · Studio | [836e25e](https://github.com/torbjornlager/trinity-demonstrator/commit/836e25e47022c10e431ffb85901d07f660f1c3a6) pins native `f3360d830e67fe1ef4f35ed12c6c38a764148674` and [browser 0.2.3](../dependencies/swi-wasm-node.json). **Blocked** by B1. |
+| E2 · Native A/B | On SWI-Prolog 11.0.4 for macOS, the same cross-node round trip exited 1 on `f3360d8` with `Unknown procedure: receive_dispatch/2` and 0 on `991332c990d353aa5f4d4c4356da731f23ca3c06`. Fresh Git archives, no startup file. Command below. |
+| E3 · Native suites | [Fresh native test record](verification/trinity-1.0/native-2026-12-24.json). T0 passed all 139 numbered tests and T4 native passed all 1,225, including the guarded and timeout cases. Both processes exited 0 on the proposed native archive. T4 used the local Studio asset tree. An earlier separate-process guarded ping passed in development. R2 still needs the assembled build. |
+| E4 · Browser | The installed package at `7fcfb38e2c68b5fbcfb4b3d9b5fb76ec62f56599` passed `tools.pinned_browser.check` against the proposed native schema. Manifest SHA-256 `bde9cf19b679b017d312db84c8621ae908be6c55875ae74bb6d690499b327102`. [Engine release notes](STUDIO_RELEASE_2026_12_24.md). This checks package identity and compatibility only. |
+| E5 · Timings | [Appendix E data and drivers](https://github.com/torbjornlager/boken/tree/0863bb3b1727f1791fcb261e29678c796abf9e7a/author/companions/benchmarks-2026-12-24). On the M3 iMac, 100 lifecycles fell from 65.683 to 46.026 ms and eight pairs from 249.699 to 68.786 ms. The latter is 1,000 round trips per pair. |
+| E6 · Memory | [Earlier eight-hour run](https://github.com/torbjornlager/boken/tree/0863bb3b1727f1791fcb261e29678c796abf9e7a/author/companions/benchmarks-2026-12-24/overnight) completed all exchanges. It predates the mailbox and routing changes. F2 remains open. |
+| E7 · HTTP | Origin tests passed in development. The HTTP visitor suite exceeded its default five-second client timeout and passed with an extended timeout. Recheck the standard runner on the release target and record both timeout and elapsed time. |
+| E8 · Versioning | The [native pack](https://github.com/torbjornlager/swi-prolog-node/blob/991332c/pack.pl) declares 0.2.0 and its README cites 11.0.0 as verified. Record the intended support range and package mapping under F5. |
+
+## Reproduction and sign-off
+
+For E2, run this in each clean native revision. The test starts its own local nodes.
+
+```sh
+swipl -q -f none -s tests/tiers/t4_node.pl \
+  -g 'run_tests(cross_node_lifecycle:cross_node_send_round_trip)' -t halt
+```
+
+For R1–R4, use clean sibling checkouts at the candidate pins and the
+[setup prerequisites](../README.md). Run from the Studio repository.
+Keep each command's exit status and log separately. Also run the native
+repository's own test runner for standalone checks including HTTP and origins.
+
+```sh
+python3 tools/setup_swi.py --native-root ../swi-prolog-node --browser-root ../swi-wasm-node
+./tools/test.sh LINT TEXT T0 T1_NATIVE T2 T3_NATIVE T4_NATIVE T5
+./tools/test.sh T1_INTEGRATION T3_INTEGRATION T4_INTEGRATION
+./tools/test.sh DEMONSTRATOR DISCOVERY WASM
+```
+
+For each check, append the candidate ID, date, tester, environment, exact command
+or manual steps, expected and actual result, exit status, duration and a durable
+link to a redacted report. Link any failure to an issue with an owner and retest.
+Keep earlier results when superseding them.
+
+| Decision | Candidate manifest | Evidence and open issues | Reviewer and date |
+| --- | --- | --- | --- |
+| RC1 · on hold | Pending | B1 and R1–R5 | Pending |
+| 1.0 · pending | Pending | F1–F5 | Pending |

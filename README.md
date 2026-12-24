@@ -35,6 +35,8 @@ CDN publication and installable/offline behaviour remain later steps.
 
 ## Documentation
 
+See the [Trinity 1.0 release checklist](docs/TRINITY_1_0_RELEASE.md) for the SWI-only scope, acceptance criteria, evidence and open blockers.
+
 For the current multi-engine deployment, repository map, test procedures, rollback instructions and investigation evidence, read the [project and operations handover](HANDOVER.md), updated 20 November 2026. It distinguishes the current public N5/N7 deployment from older deployment examples below.
 
 The [Web Prolog language manual](web/manual.html) is the single shared API

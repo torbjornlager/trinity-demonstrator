@@ -1,0 +1,33 @@
+{
+  "date": "2026-12-24",
+  "system": "macOS 27.3.1 arm64",
+  "swipl": "11.0.4",
+  "scope": "Native component only. Fresh git archives of prolog, load.pl, tests and tools. WP_ASSET_ROOT for T4 pointed to the local Studio working tree.",
+  "studio_base": "836e25e47022c10e431ffb85901d07f660f1c3a6",
+  "before": "f3360d830e67fe1ef4f35ed12c6c38a764148674",
+  "proposed": "991332c990d353aa5f4d4c4356da731f23ca3c06",
+  "round_trip": {
+    "command": "swipl -q -f none -s tests/tiers/t4_node.pl -g 'run_tests(cross_node_lifecycle:cross_node_send_round_trip)' -t halt",
+    "before_exit": 1,
+    "before_error": "remote_spawn_failed(\"Unknown procedure: receive_dispatch/2\")",
+    "proposed_exit": 0
+  },
+  "proposed_checks": [
+    {
+      "suite": "t0",
+      "command": "./tools/test.sh T0",
+      "exit_code": 0,
+      "numbered_tests": 139,
+      "cases_including_parameterizations": 188,
+      "local_log_sha256": "97471dfdf1359b40b859d091918b31325be342bfd87181b99a5a36590d1e31b3"
+    },
+    {
+      "suite": "t4",
+      "command": "swipl -q -f none -s tests/tiers/t4_node.pl -g \"thread_self(TestThread),thread_statistics(TestThread,errors,0),run_native\" -t halt",
+      "exit_code": 0,
+      "numbered_tests": 1225,
+      "cases_including_parameterizations": 1891,
+      "local_log_sha256": "fea3c63daa94f628f376091a790f9a21790642ebdc5993502d60fa0a562a98a8"
+    }
+  ]
+}
