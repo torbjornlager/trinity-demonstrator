@@ -1,4 +1,4 @@
-"""Build two deterministic archives from the validated Trinity R1 inputs."""
+"""Build two deterministic archives from the validated Trinity R4 inputs."""
 import gzip
 import hashlib
 import json
@@ -12,9 +12,9 @@ tools = Path(__file__).resolve().parent
 studio, output = (Path(arg).resolve() for arg in sys.argv[1:])
 native = studio.parent / 'swi-prolog-node'
 browser = studio.parent / 'swi-wasm-node'
-pins = {'trinity-demonstrator':'51a1d3647ee549247f428cbc0023f8ed77da53f9',
+pins = {'trinity-demonstrator':'15e2e8a26daa8d54405af7fa8639a32d74d5fd02',
         'swi-prolog-node':'991332c990d353aa5f4d4c4356da731f23ca3c06',
-        'swi-wasm-node':'7fcfb38e2c68b5fbcfb4b3d9b5fb76ec62f56599'}
+        'swi-wasm-node':'b3ea4f30c04e8c9c089093bd465ce1597c428620'}
 
 
 def run(root, *args):
@@ -49,7 +49,7 @@ def archive(root):
 for repo in (studio, native, browser):
     if (run(repo,'git','rev-parse','HEAD') != pins[repo.name] or
             run(repo,'git','status','--porcelain','--untracked-files=all')):
-        sys.exit(f'Expected a clean R1 checkout at {repo}')
+        sys.exit(f'Expected a clean R4 checkout at {repo}')
 state = json.loads(run(studio,sys.executable,'tools/setup_swi.py','--validate'))
 if Path(state['native_root']).resolve() != native:
     sys.exit('Set up the sibling native checkout first')

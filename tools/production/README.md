@@ -1,16 +1,16 @@
 # Production packaging
 
-Use the [R1 inputs](../../docs/verification/trinity-1.0/r1-2026-12-24.json)
-in clean sibling checkouts named trinity-demonstrator, swi-prolog-node and
-swi-wasm-node. The Studio pin is on the local R1 branch. Keep this tooling
-outside those trees. Set R1 to their absolute parent directory and OUT to
-an unused absolute directory outside the checkouts. Run from here.
+Use clean sibling checkouts of trinity-demonstrator at `15e2e8a`,
+swi-prolog-node at `991332c` and swi-wasm-node at `b3ea4f3`.
+The build checks all three full revisions. Run from this tooling directory
+outside those trees. Set SRC to their absolute parent directory and OUT
+to an unused absolute directory outside the checkouts.
 
 ~~~sh
 npm ci --ignore-scripts
-(cd "$R1/trinity-demonstrator" && python3 tools/setup_swi.py --native-root ../swi-prolog-node --browser-root ../swi-wasm-node)
-python3 build.py "$R1/trinity-demonstrator" "$OUT"
-python3 build.py "$R1/trinity-demonstrator" "$OUT-repeat"
+(cd "$SRC/trinity-demonstrator" && python3 tools/setup_swi.py --native-root ../swi-prolog-node --browser-root ../swi-wasm-node)
+python3 build.py "$SRC/trinity-demonstrator" "$OUT"
+python3 build.py "$SRC/trinity-demonstrator" "$OUT-repeat"
 (cd "$OUT-repeat" && shasum -a 256 -c "$OUT/SHA256SUMS")
 mkdir "$OUT-check"
 cd "$OUT-check"
@@ -18,7 +18,7 @@ tar xzf "$OUT/trinity-1.0.tar.gz"
 tar xzf "$OUT/babel-1.0.tar.gz"
 (cd trinity && WP_CHECK=1 swipl -q -f none -s Deployment/start_node.pl)
 swipl -q -f none -s babel/prolog/babel/together.pl -t halt
-node "$R1/swi-wasm-node/tests/wasm/engine-version.cjs" trinity/web/swipl-bundle.js
+node "$SRC/swi-wasm-node/tests/wasm/engine-version.cjs" trinity/web/swipl-bundle.js
 ~~~
 
 Follow trinity/START.md in the extracted tree. For the demo smoke test run
