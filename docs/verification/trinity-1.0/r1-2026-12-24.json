@@ -1,0 +1,98 @@
+{
+  "candidate": "Trinity 1.0 R1",
+  "date": "2026-12-24",
+  "stage": "R1 passed, RC1 pending R2\u2013R5",
+  "base": "e5df83cc8c8f35ac5429b16addf1a26e055f55ee",
+  "studio": {
+    "dirty": false,
+    "revision": "51a1d3647ee549247f428cbc0023f8ed77da53f9"
+  },
+  "studio_tree": "74edeb31d2fe40974b7bb920c528b6d82921f477",
+  "change": "Only dependencies/swi-prolog-node.json changed from the base. The pin commit is local and included in the rebuild kit.",
+  "native": {
+    "mode": "required for startup, tests and container builds",
+    "pack": "web_prolog",
+    "repository": "https://github.com/torbjornlager/swi-prolog-node.git",
+    "revision": "991332c990d353aa5f4d4c4356da731f23ca3c06"
+  },
+  "native_pack": "0.2.0",
+  "browser": {
+    "manifest_sha256": "bde9cf19b679b017d312db84c8621ae908be6c55875ae74bb6d690499b327102",
+    "repository": "https://github.com/torbjornlager/swi-wasm-node.git",
+    "revision": "7fcfb38e2c68b5fbcfb4b3d9b5fb76ec62f56599",
+    "version": "0.2.3"
+  },
+  "engine_versions": {
+    "native": "11.0.4",
+    "wasm": "11.0.4"
+  },
+  "platform": "macOS 27.3.1 arm64",
+  "tools": {
+    "git": "2.54.0 Apple Git-157",
+    "python": "3.9.6",
+    "node": "22.23.4",
+    "zlib": "1.2.12"
+  },
+  "commands": [
+    "bash assemble.sh <clean-sibling-checkouts-parent>",
+    "bash check.sh <same-parent>",
+    "python3 package.py <same-parent>",
+    "bash rebuild.sh <fresh-output> <local-Git-parent>"
+  ],
+  "site_payload_files": 227,
+  "site_manifest_sha256": "f9c14ff03432f883bd9281b45c915ba6e897d6ea49c9900f6304fc343614d270",
+  "source_and_site_sha256": {
+    "site.tar.gz": "8330a08620e3911d5b84426c5ace2f973b5aade457d2c920bb63c1a1fcc821ea",
+    "swi-prolog-node.tar.gz": "69271388889ee20ca2c76143ae8845935a35cae2c34ffab44096d1fc02dc9497",
+    "swi-wasm-node.tar.gz": "bc1e1637dc0c6e047e35fc49900c74b5deca1127b8620dec3bfa7986303410de",
+    "trinity-demonstrator.tar.gz": "3353507c600f5d9d83d88c65358b469bba9258204c2f83867e57ec7a7ca51a15"
+  },
+  "builds": [
+    {
+      "build": "a",
+      "version_endpoint": {
+        "git": "991332c990d353aa5f4d4c4356da731f23ca3c06",
+        "protocol": 1,
+        "swipl": "11.0.4",
+        "web_prolog": "0.2.0"
+      },
+      "checks": [
+        "% [1/2] cross_node_lifecy..ode_send_round_trip ...... passed (0.036 sec)",
+        "% [2-1/2] cross_node_lifecy..te_compiled_receive .... passed (0.007 sec)",
+        "% [2-2/2] cross_node_lifecy..te_compiled_receive .... passed (0.007 sec)"
+      ],
+      "exit_code": 0
+    },
+    {
+      "build": "b",
+      "version_endpoint": {
+        "git": "991332c990d353aa5f4d4c4356da731f23ca3c06",
+        "protocol": 1,
+        "swipl": "11.0.4",
+        "web_prolog": "0.2.0"
+      },
+      "checks": [
+        "% [1/2] cross_node_lifecy..ode_send_round_trip ...... passed (0.033 sec)",
+        "% [2-1/2] cross_node_lifecy..te_compiled_receive .... passed (0.007 sec)",
+        "% [2-2/2] cross_node_lifecy..te_compiled_receive .... passed (0.007 sec)"
+      ],
+      "exit_code": 0
+    },
+    {
+      "build": "rebuilt",
+      "version_endpoint": {
+        "git": "991332c990d353aa5f4d4c4356da731f23ca3c06",
+        "protocol": 1,
+        "swipl": "11.0.4",
+        "web_prolog": "0.2.0"
+      },
+      "checks": [
+        "% [1/2] cross_node_lifecy..ode_send_round_trip ...... passed (0.037 sec)",
+        "% [2-1/2] cross_node_lifecy..te_compiled_receive .... passed (0.007 sec)",
+        "% [2-2/2] cross_node_lifecy..te_compiled_receive .... passed (0.007 sec)"
+      ],
+      "exit_code": 0
+    }
+  ],
+  "scope": "Two clean assemblies and one local Git bundle replay. Exact checksums matched for all four archives. No uncommitted inspection files, no deployment, tag or container build. WASM query executed under Node.js. Browser UI and separate-process distribution remain R2\u2013R4."
+}

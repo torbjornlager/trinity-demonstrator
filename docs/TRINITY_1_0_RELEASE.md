@@ -2,9 +2,10 @@
 
 **24 December 2026 · SWI-only · RC1 on hold**
 
-One confirmed blocker affects the committed Studio build. The native fix is available.
-The next step is to update the Studio pin on a clean branch and verify the assembled
-candidate. No release tag or deployment is recorded here.
+**R1 passed on the isolated candidate.** The [build record](verification/trinity-1.0/r1-2026-12-24.json)
+identifies the three commits, checksums and test results. B1 is closed for that
+candidate only. This branch still selects the earlier native pin. R2–R5 remain
+open. No release tag or deployment has been made.
 
 ## Scope and decision rule
 
@@ -26,20 +27,25 @@ only if it leaves the supported workflows intact.
   configuration changes, identify and rerun affected checks. Record the decision
   and supporting evidence before tagging or publishing.
 
-## Confirmed blocker
+## Blocker history
 
 | ID | Reproduction and impact | Closure evidence required |
 | --- | --- | --- |
 | B1 · Native dependency · Studio maintainer | [Studio's native pin](../dependencies/swi-prolog-node.json) selects `f3360d8`. A remotely spawned actor fails before replying because the expanded goal calls private `receive_dispatch/2`. Reproduced on a clean archive. | Pin [991332c](https://github.com/torbjornlager/swi-prolog-node/commit/991332c990d353aa5f4d4c4356da731f23ca3c06) or a verified successor. Rebuild through normal setup. Pass remote ping, guarded selection and timeout on the assembled candidate and confirm the running revision. Record the Studio commit and logs. |
 
-The old pin is the blocker. The fixed native checkout already passes the regression.
+**B1 closed for R1 on 24 December.** Local Studio commit `51a1d36` changes
+only the native pin relative to [the checklist base](https://github.com/torbjornlager/trinity-demonstrator/commit/e5df83cc8c8f35ac5429b16addf1a26e055f55ee).
+Each of three clean assemblies passed all three round-trip cases and reported
+the expected native revision over HTTP. The source and site archives matched
+byte for byte. The candidate commit and rebuild bundle are held locally.
+The previous Studio revision remains affected.
 Uncommitted inspection work can stay in its own workspace. Exclude it by building
 from committed sources. Historical timing differences, unfinished ports and optional
 inspection features do not block this scope.
 
 ## RC1 acceptance
 
-- [ ] **R1 · Release maintainer · Reproducible inputs** — Close B1. Record Studio,
+- [x] **R1 · Release maintainer · Reproducible inputs** — Close B1. Record Studio,
   native and WASM commits, both engine versions, package versions, manifest digest,
   target OS and build command. From clean trees, setup succeeds without local
   overrides. The resulting package contains no experimental inspection additions.
@@ -102,7 +108,7 @@ inspection features do not block this scope.
 ## Evidence register
 
 The following observations were recorded on 24 December 2026. They apply to the
-listed inputs. No assembled RC1 has yet been qualified.
+listed inputs. The R1 assembly has not yet passed the full RC1 gates.
 
 | Evidence | Result and applicability |
 | --- | --- |
@@ -143,5 +149,5 @@ Keep earlier results when superseding them.
 
 | Decision | Candidate manifest | Evidence and open issues | Reviewer and date |
 | --- | --- | --- | --- |
-| RC1 · on hold | Pending | B1 and R1–R5 | Pending |
+| RC1 · on hold | [R1 manifest](verification/trinity-1.0/r1-2026-12-24.json) | B1 closed for R1. R2–R5 open. | Pending |
 | 1.0 · pending | Pending | F1–F5 | Pending |
