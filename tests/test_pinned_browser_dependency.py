@@ -32,6 +32,12 @@ class BrowserDependency(unittest.TestCase):
         p=self.package/'manifest.json';m=json.loads(p.read_text());change(m)
         p.write_text(json.dumps(m));self.pin['manifest_sha256']=hashlib.sha256(p.read_bytes()).hexdigest()
         self.pinpath.write_text(json.dumps(self.pin))
+    def test_same_swi_release_for_native_and_browser(self):
+        recipe=(ROOT/'Deployment/build-swi.sh').read_text().splitlines()
+        engine=json.loads((self.package/'dependencies/swi-wasm.json').read_text())
+        self.assertIn('version='+engine['engine_version'],recipe)
+        self.assertIn('sha256='+engine['inputs']['source.tar.gz']['sha256'],recipe)
+
     def test_selected_package_and_runtime_aliases(self):
         self.assertEqual(browser.check()[0],self.package)
     def test_schema_provenance_must_match_native_pin(self):

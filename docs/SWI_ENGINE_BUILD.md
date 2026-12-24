@@ -32,3 +32,11 @@ candidate, retain the previous image and complete Compose configuration,
 and roll the SWI services individually. Verify readiness, health, the actual
 library checksums, patch manifest and application behavior after replacement.
 The public gateway configuration and non-SWI runtimes need no change.
+
+## Browser engine
+
+Studio uses the bundle supplied by the pinned swi-wasm-node package.
+Its build script compiles the stable archive with Emscripten. Check the
+engine version and archive SHA-256 against the native recipe when updating
+either dependency. The browser runtime tests query the compiled engine,
+and the consumer test compares the two source pins.

@@ -3,7 +3,8 @@
 Stages 1 and 2 established an in-repository runtime boundary and an independent
 host. Stage 3 moves that runtime into its own repository and pins its package
 from this consumer. Live deployments are not changed.
-The SWI-WASM engine remains `swipl-wasm@8.2.5` / SWI-Prolog 10.1.19.
+The extracted package originally embedded SWI-Prolog 10.1.19. Starting
+with browser runtime 0.2.3, both builds use SWI-Prolog 11.0.4.
 
 ## Ownership inventory
 

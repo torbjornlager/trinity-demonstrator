@@ -77,8 +77,10 @@ The official 11.0.0 stable release includes the receive adapter's protected-wait
 fix. Startup rejects older or unthreaded engines
 before loading the runtime. Use `SWIPL=/path/to/swipl` to select it for tests
 (invoke that executable directly for `load.pl` or `Deployment/start_node.pl`).
-CI and container builds use the same checksum-pinned 11.0.3 stable source archive. The browser WASM
-engine remains separately pinned to 10.1.19. Setup also needs Python 3 and Git.
+The native and browser builds use the same checksum-pinned SWI-Prolog
+11.0.4 stable source archive. The browser package ships a compiled WebAssembly
+bundle. See [the build notes](docs/SWI_ENGINE_BUILD.md).
+Setup also needs Python 3 and Git.
 Nothing is downloaded or installed by the setup and startup commands below.
 
 Each local test tier has a 360-second process-group watchdog, including the
