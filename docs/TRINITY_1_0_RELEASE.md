@@ -2,10 +2,10 @@
 
 **24 December 2026 · SWI-only · RC1 on hold**
 
-**R1, [P1](verification/trinity-1.0/packaging.md), [R2](verification/trinity-1.0/r2/README.md) and [R3](verification/trinity-1.0/r3/README.md) passed on the isolated candidate.** The [build record](verification/trinity-1.0/r1-2026-12-24.json)
-identifies the three commits, checksums and test results. B1 is closed for that
-candidate only. This branch still selects the earlier native pin. [R4](verification/trinity-1.0/r4/README.md) is blocked on B2 and B3. R5 remains
-open. No release tag or deployment has been made.
+**R1–R4 and P1 passed.** The [rebuilt candidate](verification/trinity-1.0/r4/verified-release.json)
+pins Studio `7899eb4`, native `991332c` and browser `e6f7186`.
+The [R4 report](verification/trinity-1.0/r4/README.md) closes B2 and B3.
+R5 remains open. No release tag or deployment has been made.
 
 ## Scope and decision rule
 
@@ -34,6 +34,8 @@ only if it leaves the supported workflows intact.
 | B1 · Native dependency · Studio maintainer | [Studio's native pin](../dependencies/swi-prolog-node.json) selects `f3360d8`. A remotely spawned actor fails before replying because the expanded goal calls private `receive_dispatch/2`. Reproduced on a clean archive. | Pin [991332c](https://github.com/torbjornlager/swi-prolog-node/commit/991332c990d353aa5f4d4c4356da731f23ca3c06) or a verified successor. Rebuild through normal setup. Pass remote ping, guarded selection and timeout on the assembled candidate and confirm the running revision. Record the Studio commit and logs. |
 | B2 · Browser source portability | Browser example 26 ships a private WASM receive dispatcher to a native node, which rejects the clause. Both browsers reproduced this with the pinned package. | Pin the corrected browser package, rebuild and pass the two-browser distributed test with five rounds and cleanup. |
 | B3 · Studio example 12 | Studio disables the spawn command in Box Shop 2 because its datamodel is inside a state. | Ship the corrected XML in the rebuilt candidate. Verify red and small reach Respond in both browsers. |
+
+**B2 and B3 closed on the rebuilt candidate.** See [R4 verification](verification/trinity-1.0/r4/README.md).
 
 **B1 closed for R1 on 24 December.** Local Studio commit `51a1d36` changes
 only the native pin relative to [the checklist base](https://github.com/torbjornlager/trinity-demonstrator/commit/e5df83cc8c8f35ac5429b16addf1a26e055f55ee).
@@ -66,15 +68,15 @@ inspection features do not block this scope.
   [package tests](https://github.com/torbjornlager/swi-wasm-node/blob/7fcfb38/README.md)
   and WASM tier. Confirm worker and main-thread sessions return version 110004,
   exchange messages with the native node and release actors on session close.
-- [ ] **R4 · Studio maintainer · User workflows** — Record supported browser
+- [x] **R4 · Studio maintainer · User workflows** — Record supported browser
   versions and results. In each, open Studio from a fresh profile, run and page
   a query, switch nodes, stop a running query, reconnect and run another query.
   Discover a managed node, open it and execute a query. Run all examples labelled
   for SWI 1.0, including distributed actors and statecharts. Require expected
   answers and no unexpected errors. In the separate Babel demo, two clients join, share a door
   action and observe the same dog response, then disconnect cleanly.
-  [R4 evidence](verification/trinity-1.0/r4/README.md) records the original
-  blockers and the successful local repairs. Recheck the new pinned build.
+  [R4 evidence](verification/trinity-1.0/r4/README.md) records both the original
+  blockers and their resolution in the pinned production archives.
 - [ ] **R5 · Operator · Install and identify** — Install from the documented
   candidate artifacts on a clean target without developer directories. Start,
   restart and stop the managed service. Match the native `/version` response,
@@ -132,6 +134,7 @@ listed inputs. The R1 assembly has not yet passed the full RC1 gates.
 | E8 · Versioning | The [native pack](https://github.com/torbjornlager/swi-prolog-node/blob/991332c/pack.pl) declares 0.2.0 and its README cites 11.0.0 as verified. Record the intended support range and package mapping under F5. |
 | E9 · R2 | [Native and protocol report](verification/trinity-1.0/r2/README.md). All 1,958 numbered native and integration tests passed, including the historical peer. Three process pairs verified remote cleanup. Linux passed the default standalone runner. The additional macOS HTTP visitor timeout remains open under F1. |
 | E10 · R3 | [Browser and WASM report](verification/trinity-1.0/r3/README.md). Both minified execution modes returned 110004, exchanged messages with the native node and released the actor on disposal. |
+| E11 · R4 | [Rebuilt candidate and workflow results](verification/trinity-1.0/r4/verified-release.json). Reproducible archives, clean browser build, WASM tier, eight production browser suites and both R4 browser runs passed. |
 
 ## Reproduction and sign-off
 
@@ -161,5 +164,5 @@ Keep earlier results when superseding them.
 
 | Decision | Candidate manifest | Evidence and open issues | Reviewer and date |
 | --- | --- | --- | --- |
-| RC1 · on hold | [R1 manifest](verification/trinity-1.0/r1-2026-12-24.json) | B1 closed for R1. [P1 passed](verification/trinity-1.0/packaging.md). [R4 blocked](verification/trinity-1.0/r4/README.md) on B2 and B3. R5 open. | Pending |
+| RC1 · on hold | [R4 manifest](verification/trinity-1.0/r4/verified-release.json) | B1–B3 closed. R5 open. | Pending |
 | 1.0 · pending | Pending | F1–F5 | Pending |

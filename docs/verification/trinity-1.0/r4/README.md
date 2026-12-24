@@ -1,5 +1,36 @@
 # R4 · Studio user workflows
 
+**Passed on 24 December 2026.** Both browsers passed all 35 examples, the Studio workflow and the separate Babel test.
+
+## R4 sign-off on the rebuilt candidate
+
+See the [verified release record](verified-release.json) for the full input
+revisions, two archive digests, extracted manifests, browser versions,
+catalogue results and test exits. Use the [production recipe](../../../../tools/production/README.md)
+at commit `c34e2aa` or later with Studio `7899eb4`, native `991332c`
+and WASM `e6f7186` (0.2.4). The native sources did not change from R2.
+
+The original P1 findings below remain historical. The pinned rebuild ships
+the portable receive selectors and the corrected Box Shop 2. A further
+R4 run exposed an Abort race during lazy ACTOR startup. A delayed spawn
+test showed that the cancelled sleep could run after the replacement goal.
+Studio now settles the pending call and checks that the original request
+is still current before sending it. The regression test failed before
+`47ddb32` and passed afterwards. The actor-session changes are independent
+of the experimental observer work.
+
+Two test corrections affected verification. The asynchronous RPC option
+test waits for its request at the coordinator before checking its fields.
+The chart 14 check allows the printed spawn PID between ordered answers.
+Neither change drops an expected answer or option check.
+
+The final build was extracted into a fresh directory. R3 checks included
+the standalone browser package, the Studio WASM tier (900-second outer
+watchdog), the eight minified browser suites and the live actor checks.
+The R4 results cover the workflows and browser engines listed below.
+
+## Earlier candidate and local diagnosis
+
 **24 December 2026 · Blocked on the [P1 candidate](../packaging.md).**
 Chrome 159.0.8154.113 and Playwright WebKit 27.2 on macOS reproduced both
 failures. The repairs passed locally in both engines. WebKit here is a desktop

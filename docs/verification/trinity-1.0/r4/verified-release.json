@@ -1,0 +1,182 @@
+{
+  "inputs": {
+    "swi-prolog-node": "991332c990d353aa5f4d4c4356da731f23ca3c06",
+    "swi-wasm-node": "e6f718681be485d837ec40bfde07bd700249e716",
+    "trinity-demonstrator": "7899eb479d02b05ff0655c129e2c7b9712c5e7f7"
+  },
+  "browser": {
+    "repository": "https://github.com/torbjornlager/swi-wasm-node.git",
+    "revision": "e6f718681be485d837ec40bfde07bd700249e716",
+    "version": "0.2.4",
+    "manifest_sha256": "b68fe0b5acd268cf1ec49a6bd5eec2448e8d1dfa75023e8660758849efba7058"
+  },
+  "artifacts": {
+    "trinity-1.0.tar.gz": {
+      "sha256": "c31c1fa6fa3ccc2f4ec421296a398c0f2bb23074904e79d41e79a4a124a7a221",
+      "bytes": 7650481
+    },
+    "babel-1.0.tar.gz": {
+      "sha256": "93132aad62c0554990cdf720042162f11c49c7b6286f4e6207c2852daa722d72",
+      "bytes": 13491687
+    }
+  },
+  "installed_files": {
+    "trinity": {
+      "count": 320,
+      "manifest_sha256": "581afc5e812b03c251ac17e9638145a57c49e1b9dead561d5658956d7421eb87"
+    },
+    "babel": {
+      "count": 97,
+      "manifest_sha256": "4b5217a155f5afe47525e8aecd19f7eec027bc82efbad973714c84581cc33b4e"
+    }
+  },
+  "workflows": {
+    "chrome 159.0.8154.113": {
+      "studio": "pass",
+      "catalogue": [
+        "01 PASS",
+        "02 PASS",
+        "03 PASS",
+        "04 PASS",
+        "05 PASS",
+        "06 PASS",
+        "07 PASS",
+        "08 PASS",
+        "09 PASS",
+        "10 PASS",
+        "11 PASS",
+        "12 PASS",
+        "13 PASS",
+        "14 PASS",
+        "15 PASS",
+        "16 PASS",
+        "17 PASS",
+        "18 PASS",
+        "19 PASS",
+        "20 PASS",
+        "sxml-01 PASS",
+        "sxml-02 PASS",
+        "sxml-03 PASS",
+        "sxml-04 PASS",
+        "sxml-05 PASS",
+        "sxml-06 PASS",
+        "sxml-07 PASS",
+        "sxml-08 PASS",
+        "sxml-09 PASS",
+        "sxml-10 PASS",
+        "sxml-11 PASS",
+        "sxml-12 PASS",
+        "sxml-13 PASS",
+        "sxml-14 PASS"
+      ],
+      "distributed": [
+        "PASS four concurrent Studio sessions, two origins, remote spawn and bidirectional arrows",
+        "PASS cross-session delivery with no trace on either end, exit and monitor down",
+        "PASS return spawn, isolated raw frames and rendered diagrams",
+        "PASS example 26 from the query menu in both directions",
+        "PASS explicit self URL, both spawns, four rounds, finished and two down events",
+        "PASS two concurrent SWI-WASM tabs playing five rounds",
+        "PASS browser cross-tab delivery without trace disclosure",
+        "PASS browser toplevel replacement with fresh credentials",
+        "PASS session replacement and zero trace rows on both nodes after disconnect"
+      ],
+      "shipment": [
+        "worker",
+        "main"
+      ],
+      "babel": [
+        "shared door",
+        "dog off pedestal",
+        "peer left and sockets closed"
+      ]
+    },
+    "webkit 27.2": {
+      "studio": "pass",
+      "catalogue": [
+        "01 PASS",
+        "02 PASS",
+        "03 PASS",
+        "04 PASS",
+        "05 PASS",
+        "06 PASS",
+        "07 PASS",
+        "08 PASS",
+        "09 PASS",
+        "10 PASS",
+        "11 PASS",
+        "12 PASS",
+        "13 PASS",
+        "14 PASS",
+        "15 PASS",
+        "16 PASS",
+        "17 PASS",
+        "18 PASS",
+        "19 PASS",
+        "20 PASS",
+        "sxml-01 PASS",
+        "sxml-02 PASS",
+        "sxml-03 PASS",
+        "sxml-04 PASS",
+        "sxml-05 PASS",
+        "sxml-06 PASS",
+        "sxml-07 PASS",
+        "sxml-08 PASS",
+        "sxml-09 PASS",
+        "sxml-10 PASS",
+        "sxml-11 PASS",
+        "sxml-12 PASS",
+        "sxml-13 PASS",
+        "sxml-14 PASS"
+      ],
+      "distributed": [
+        "PASS four concurrent Studio sessions, two origins, remote spawn and bidirectional arrows",
+        "PASS cross-session delivery with no trace on either end, exit and monitor down",
+        "PASS return spawn, isolated raw frames and rendered diagrams",
+        "PASS example 26 from the query menu in both directions",
+        "PASS explicit self URL, both spawns, four rounds, finished and two down events",
+        "PASS two concurrent SWI-WASM tabs playing five rounds",
+        "PASS browser cross-tab delivery without trace disclosure",
+        "PASS browser toplevel replacement with fresh credentials",
+        "PASS session replacement and zero trace rows on both nodes after disconnect"
+      ],
+      "shipment": [
+        "worker",
+        "main"
+      ],
+      "babel": [
+        "shared door",
+        "dog off pedestal",
+        "peer left and sockets closed"
+      ]
+    }
+  },
+  "browser_package": {
+    "statechart-unit": 0,
+    "statechart-inspection": 0,
+    "schema-equivalence": 0,
+    "engine-version": 0,
+    "worker-mailbox": 0,
+    "standalone": 0,
+    "actor-events": 0,
+    "semantic-contracts": 0,
+    "standard-library-browser": 0,
+    "session-api-browser": 0,
+    "statechart-examples-browser": 0,
+    "chart-halt-browser": 0,
+    "selective-receive-browser": 0,
+    "receive-controls-browser": 0,
+    "node-settings-browser": 0,
+    "context-closure-browser": 0
+  },
+  "studio_wasm_tier": "passed",
+  "minified_suites": [
+    "library pass",
+    "receive pass",
+    "receive_controls pass",
+    "node_settings pass",
+    "context_closure pass",
+    "sessions pass",
+    "statechart_examples pass",
+    "chart_halt pass"
+  ]
+}
