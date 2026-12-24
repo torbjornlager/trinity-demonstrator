@@ -2,9 +2,9 @@
 
 **24 December 2026 · SWI-only · RC1 on hold**
 
-**R1, [P1](verification/trinity-1.0/packaging.md) and [R2](verification/trinity-1.0/r2/README.md) passed on the isolated candidate.** The [build record](verification/trinity-1.0/r1-2026-12-24.json)
+**R1, [P1](verification/trinity-1.0/packaging.md), [R2](verification/trinity-1.0/r2/README.md) and [R3](verification/trinity-1.0/r3/README.md) passed on the isolated candidate.** The [build record](verification/trinity-1.0/r1-2026-12-24.json)
 identifies the three commits, checksums and test results. B1 is closed for that
-candidate only. This branch still selects the earlier native pin. R3–R5 remain
+candidate only. This branch still selects the earlier native pin. R4–R5 remain
 open. No release tag or deployment has been made.
 
 ## Scope and decision rule
@@ -59,7 +59,7 @@ inspection features do not block this scope.
   licences and record compressed sizes. Verify both inventories after extraction,
   load Admin and Discovery Hub, run a Studio query and load Babel separately.
   See the [packaging record](verification/trinity-1.0/packaging.md).
-- [ ] **R3 · Browser maintainer · Browser package** — Build the pinned package
+- [x] **R3 · Browser maintainer · Browser package** — Build the pinned package
   from source. Verify the manifest, aliases and shared schema. Run the
   [package tests](https://github.com/torbjornlager/swi-wasm-node/blob/7fcfb38/README.md)
   and WASM tier. Confirm worker and main-thread sessions return version 110004,
@@ -127,6 +127,7 @@ listed inputs. The R1 assembly has not yet passed the full RC1 gates.
 | E7 · HTTP | Origin tests passed in development. The HTTP visitor suite exceeded its default five-second client timeout and passed with an extended timeout. See [F1-HTTP](verification/trinity-1.0/r2/README.md#f1-http) for the candidate results and required retest. |
 | E8 · Versioning | The [native pack](https://github.com/torbjornlager/swi-prolog-node/blob/991332c/pack.pl) declares 0.2.0 and its README cites 11.0.0 as verified. Record the intended support range and package mapping under F5. |
 | E9 · R2 | [Native and protocol report](verification/trinity-1.0/r2/README.md). All 1,958 numbered native and integration tests passed, including the historical peer. Three process pairs verified remote cleanup. Linux passed the default standalone runner. The additional macOS HTTP visitor timeout remains open under F1. |
+| E10 · R3 | [Browser and WASM report](verification/trinity-1.0/r3/README.md). Both minified execution modes returned 110004, exchanged messages with the native node and released the actor on disposal. |
 
 ## Reproduction and sign-off
 
@@ -156,5 +157,5 @@ Keep earlier results when superseding them.
 
 | Decision | Candidate manifest | Evidence and open issues | Reviewer and date |
 | --- | --- | --- | --- |
-| RC1 · on hold | [R1 manifest](verification/trinity-1.0/r1-2026-12-24.json) | B1 closed for R1. [P1 passed](verification/trinity-1.0/packaging.md). R3–R5 open. | Pending |
+| RC1 · on hold | [R1 manifest](verification/trinity-1.0/r1-2026-12-24.json) | B1 closed for R1. [P1 passed](verification/trinity-1.0/packaging.md). R4–R5 open. | Pending |
 | 1.0 · pending | Pending | F1–F5 | Pending |

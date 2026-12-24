@@ -1,0 +1,58 @@
+{
+  "archive_sha256": "70fd6cbc3a0131edcde49b3951d03f9181f1217be6921dafa1a321d5bbd6933f",
+  "package_exit_codes": {
+    "schema-equivalence": 0,
+    "engine-version": 0,
+    "worker-mailbox": 0,
+    "standalone": 0,
+    "actor-events": 0,
+    "semantic-contracts": 0,
+    "standard-library-browser": 0,
+    "session-api-browser": 0,
+    "statechart-examples-browser": 0,
+    "chart-halt-browser": 0,
+    "selective-receive-browser": 0,
+    "receive-controls-browser": 0,
+    "node-settings-browser": 0,
+    "context-closure-browser": 0
+  },
+  "studio_wasm_exit_code": 0,
+  "production_browser_exit_codes": {
+    "library": 0,
+    "receive": 0,
+    "receive_controls": 0,
+    "node_settings": 0,
+    "context_closure": 0,
+    "sessions": 0,
+    "statechart_examples": 0,
+    "chart_halt": 0
+  },
+  "production_hashes": {
+    "web/vendor/swi-wasm-node.js": "80085f5f2bf8a30702a9011b18d451766bdf1c7dc090fd3f5eded1c854e35a4e",
+    "web/swi_wasm_actor_worker.js": "7273620f298b04ccc616e53191cae1ffe269a528bce6742472f1bc2833d2e0f4",
+    "web/swipl-bundle.js": "4ebd0b90efb974fef7e43d9c71f95fe90e938eb4ddcf7824e3a3db35f3365661",
+    "wasm/sxml_schema.pl": "968c0cc1dd4358e59d0d7ae6bc660299ef234e8b97616aeead154bdd697ff592"
+  },
+  "counts": {
+    "selective-receive-0.2": {
+      "pass": 58,
+      "fail": 0
+    },
+    "browser-node-settings-0.1": {
+      "pass": 36,
+      "fail": 0
+    },
+    "standard-library-0.1": {
+      "pass": 226,
+      "fail": 0
+    },
+    "browser-context-closure-0.1": {
+      "pass": 16,
+      "fail": 0
+    },
+    "receive-control-0.1": {
+      "pass": 16,
+      "fail": 0
+    }
+  }
+}
