@@ -8,13 +8,13 @@ a question to see its timeout.
 -->
 
 <statechart version="0.2" initial="form">
+    <datamodel>
+        :- dynamic
+            welcome/0,
+            color/1,
+            size/1.
+    </datamodel>
     <state id="form" initial="selectFormItem">
-        <datamodel>
-            :- dynamic 
-                welcome/0,
-                color/1,
-                size/1.
-        </datamodel>
         <state id="selectFormItem">
             <go to="Welcome" if="\+ welcome"/>
             <go to="Color"   if="\+ color(_)"/>

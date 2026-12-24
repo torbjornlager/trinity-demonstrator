@@ -4,7 +4,7 @@
 
 **R1, [P1](verification/trinity-1.0/packaging.md), [R2](verification/trinity-1.0/r2/README.md) and [R3](verification/trinity-1.0/r3/README.md) passed on the isolated candidate.** The [build record](verification/trinity-1.0/r1-2026-12-24.json)
 identifies the three commits, checksums and test results. B1 is closed for that
-candidate only. This branch still selects the earlier native pin. R4–R5 remain
+candidate only. This branch still selects the earlier native pin. [R4](verification/trinity-1.0/r4/README.md) is blocked on B2 and B3. R5 remains
 open. No release tag or deployment has been made.
 
 ## Scope and decision rule
@@ -32,6 +32,8 @@ only if it leaves the supported workflows intact.
 | ID | Reproduction and impact | Closure evidence required |
 | --- | --- | --- |
 | B1 · Native dependency · Studio maintainer | [Studio's native pin](../dependencies/swi-prolog-node.json) selects `f3360d8`. A remotely spawned actor fails before replying because the expanded goal calls private `receive_dispatch/2`. Reproduced on a clean archive. | Pin [991332c](https://github.com/torbjornlager/swi-prolog-node/commit/991332c990d353aa5f4d4c4356da731f23ca3c06) or a verified successor. Rebuild through normal setup. Pass remote ping, guarded selection and timeout on the assembled candidate and confirm the running revision. Record the Studio commit and logs. |
+| B2 · Browser source portability | Browser example 26 ships a private WASM receive dispatcher to a native node, which rejects the clause. Both browsers reproduced this with the pinned package. | Pin the corrected browser package, rebuild and pass the two-browser distributed test with five rounds and cleanup. |
+| B3 · Studio example 12 | Studio disables the spawn command in Box Shop 2 because its datamodel is inside a state. | Ship the corrected XML in the rebuilt candidate. Verify red and small reach Respond in both browsers. |
 
 **B1 closed for R1 on 24 December.** Local Studio commit `51a1d36` changes
 only the native pin relative to [the checklist base](https://github.com/torbjornlager/trinity-demonstrator/commit/e5df83cc8c8f35ac5429b16addf1a26e055f55ee).
@@ -71,6 +73,8 @@ inspection features do not block this scope.
   for SWI 1.0, including distributed actors and statecharts. Require expected
   answers and no unexpected errors. In the separate Babel demo, two clients join, share a door
   action and observe the same dog response, then disconnect cleanly.
+  [R4 evidence](verification/trinity-1.0/r4/README.md) records the original
+  blockers and the successful local repairs. Recheck the new pinned build.
 - [ ] **R5 · Operator · Install and identify** — Install from the documented
   candidate artifacts on a clean target without developer directories. Start,
   restart and stop the managed service. Match the native `/version` response,
@@ -157,5 +161,5 @@ Keep earlier results when superseding them.
 
 | Decision | Candidate manifest | Evidence and open issues | Reviewer and date |
 | --- | --- | --- | --- |
-| RC1 · on hold | [R1 manifest](verification/trinity-1.0/r1-2026-12-24.json) | B1 closed for R1. [P1 passed](verification/trinity-1.0/packaging.md). R4–R5 open. | Pending |
+| RC1 · on hold | [R1 manifest](verification/trinity-1.0/r1-2026-12-24.json) | B1 closed for R1. [P1 passed](verification/trinity-1.0/packaging.md). [R4 blocked](verification/trinity-1.0/r4/README.md) on B2 and B3. R5 open. | Pending |
 | 1.0 · pending | Pending | F1–F5 | Pending |

@@ -1,0 +1,147 @@
+{
+  "candidate": "70fd6cbc3a0131edcde49b3951d03f9181f1217be6921dafa1a321d5bbd6933f",
+  "babel": "16b6522cad9a321eca4917b9941e20360cfe35b79482ddafd84fee82e505759a",
+  "local_replacements": {
+    "examples/statecharts/12 boxshop-2.xml": "06774bfad976c6fe0ff19fe0bae22e7b78254f42d5da65107c122143b7fdd097",
+    "web/swi_wasm_actor_worker.js": "271fccdb3f7a91ecb7e2646348a64db4cf7c547b33d2e48d53d8f65342c80a63",
+    "web/vendor/swi-wasm-node.js": "795cfdc388f428ce2ee6a86e7831557d6c016d6841da9fbdeaab0c1a1a70d03a"
+  },
+  "browsers": {
+    "chrome 159.0.8154.113": {
+      "flow": "pass",
+      "verified_examples": [
+        "01",
+        "02",
+        "03",
+        "04",
+        "05",
+        "06",
+        "07",
+        "08",
+        "09",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "16",
+        "17",
+        "18",
+        "19",
+        "20",
+        "sxml-01",
+        "sxml-02",
+        "sxml-03",
+        "sxml-04",
+        "sxml-05",
+        "sxml-06",
+        "sxml-07",
+        "sxml-08",
+        "sxml-09",
+        "sxml-10",
+        "sxml-11",
+        "sxml-12",
+        "sxml-13",
+        "sxml-14"
+      ],
+      "distributed_example_26": [
+        "four concurrent Studio sessions, two origins, remote spawn and bidirectional arrows",
+        "cross-session delivery with no trace on either end, exit and monitor down",
+        "return spawn, isolated raw frames and rendered diagrams",
+        "example 26 from the query menu in both directions",
+        "explicit self URL, both spawns, four rounds, finished and two down events",
+        "two concurrent SWI-WASM tabs playing five rounds",
+        "browser cross-tab delivery without trace disclosure",
+        "browser toplevel replacement with fresh credentials",
+        "session replacement and zero trace rows on both nodes after disconnect"
+      ],
+      "shipment_modes": [
+        "worker",
+        "main"
+      ],
+      "babel": [
+        "shared door",
+        "dog off pedestal",
+        "peer left and sockets closed"
+      ]
+    },
+    "webkit 27.2": {
+      "flow": "pass",
+      "verified_examples": [
+        "01",
+        "02",
+        "03",
+        "04",
+        "05",
+        "06",
+        "07",
+        "08",
+        "09",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "16",
+        "17",
+        "18",
+        "19",
+        "20",
+        "sxml-01",
+        "sxml-02",
+        "sxml-03",
+        "sxml-04",
+        "sxml-05",
+        "sxml-06",
+        "sxml-07",
+        "sxml-08",
+        "sxml-09",
+        "sxml-10",
+        "sxml-11",
+        "sxml-12",
+        "sxml-13",
+        "sxml-14"
+      ],
+      "distributed_example_26": [
+        "four concurrent Studio sessions, two origins, remote spawn and bidirectional arrows",
+        "cross-session delivery with no trace on either end, exit and monitor down",
+        "return spawn, isolated raw frames and rendered diagrams",
+        "example 26 from the query menu in both directions",
+        "explicit self URL, both spawns, four rounds, finished and two down events",
+        "two concurrent SWI-WASM tabs playing five rounds",
+        "browser cross-tab delivery without trace disclosure",
+        "browser toplevel replacement with fresh credentials",
+        "session replacement and zero trace rows on both nodes after disconnect"
+      ],
+      "shipment_modes": [
+        "worker",
+        "main"
+      ],
+      "babel": [
+        "shared door",
+        "dog off pedestal",
+        "peer left and sockets closed"
+      ]
+    }
+  },
+  "local_browser_package_exit_codes": {
+    "statechart-unit": 0,
+    "statechart-inspection": 0,
+    "schema-equivalence": 0,
+    "engine-version": 0,
+    "worker-mailbox": 0,
+    "standalone": 0,
+    "actor-events": 0,
+    "semantic-contracts": 0,
+    "standard-library-browser": 0,
+    "session-api-browser": 0,
+    "statechart-examples-browser": 0,
+    "chart-halt-browser": 0,
+    "selective-receive-browser": 0,
+    "receive-controls-browser": 0,
+    "node-settings-browser": 0,
+    "context-closure-browser": 0
+  }
+}
