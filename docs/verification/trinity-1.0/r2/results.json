@@ -1,0 +1,140 @@
+{
+  "date": "2026-12-24",
+  "candidate": "51a1d3647ee549247f428cbc0023f8ed77da53f9",
+  "native": "991332c990d353aa5f4d4c4356da731f23ca3c06",
+  "browser": "7fcfb38e2c68b5fbcfb4b3d9b5fb76ec62f56599",
+  "swipl": "11.0.4",
+  "platform": "macOS 27.3.1 arm64",
+  "linux": "Debian 12 aarch64, Docker --network none (SWI 11.0.4), native Git archive and Studio examples mounted via tar stream",
+  "image": "sha256:0924ae698016e78da684f91f5846081aaa13ed0238deb11f8e8aa49c2576f00e",
+  "runs": {
+    "origins": {
+      "exit_code": 0,
+      "elapsed_seconds": 1,
+      "log_sha256": "93887f8bd56dab31f6f07121557b39e6733b98fa84c05574b6ffed20dfe60798"
+    },
+    "visitors": {
+      "exit_code": 1,
+      "elapsed_seconds": 5,
+      "log_sha256": "25ce41ae38a8e8dd3b3f2c33fa6bedf18126c2f9b8cf29cdfd31ba90f934577a"
+    },
+    "linux-bind": {
+      "exit_code": 125,
+      "elapsed_seconds": 0,
+      "log_sha256": "5c648ae4650cedbef339127199a9e4326d3d3ec03ecdbee33ca276d4e8914539"
+    },
+    "address": {
+      "exit_code": 0,
+      "elapsed_seconds": 2,
+      "log_sha256": "76d25b86cfb54f52e1ea1de2b5f3befadffc6435615f2864bc06a26fdf9f2bb6"
+    },
+    "linux": {
+      "exit_code": 0,
+      "elapsed_seconds": 108,
+      "log_sha256": "3aef95b2aaaf1466425a827e1a960fd3f9ad8662f0fa9096bc2456afcad5218b",
+      "LINT": "Layering lint OK (673 edges checked)",
+      "TEXT": {
+        "numbered": 33,
+        "cases": 57
+      },
+      "T0": {
+        "numbered": 139,
+        "cases": 188
+      },
+      "T2": {
+        "numbered": 102,
+        "cases": 146
+      },
+      "T5": {
+        "numbered": 23,
+        "cases": 23
+      },
+      "T1_NATIVE": {
+        "numbered": 76,
+        "cases": 125
+      },
+      "T3_NATIVE": {
+        "numbered": 326,
+        "cases": 490
+      },
+      "T4_NATIVE": {
+        "numbered": 1225,
+        "cases": 1891
+      }
+    },
+    "native": {
+      "exit_code": 0,
+      "elapsed_seconds": 182,
+      "log_sha256": "24bfbf1fc159cb340d12d0ad57736d84a08c9fe9c37bf27b604bf9e2e6cb6522",
+      "LINT": "Layering lint OK (673 edges checked)",
+      "TEXT": {
+        "numbered": 33,
+        "cases": 57
+      },
+      "T0": {
+        "numbered": 139,
+        "cases": 188
+      },
+      "T2": {
+        "numbered": 102,
+        "cases": 146
+      },
+      "T5": {
+        "numbered": 23,
+        "cases": 23
+      },
+      "T1_NATIVE": {
+        "numbered": 76,
+        "cases": 125
+      },
+      "T3_NATIVE": {
+        "numbered": 326,
+        "cases": 490
+      },
+      "T4_NATIVE": {
+        "numbered": 1225,
+        "cases": 1891
+      }
+    },
+    "integration": {
+      "exit_code": 0,
+      "elapsed_seconds": 42,
+      "log_sha256": "99bce6e7c4bb51a10c194174459c9e101c71fd2e5b593d5597d6f3743aa73370",
+      "T1_INTEGRATION": {
+        "numbered": 1,
+        "cases": 1
+      },
+      "T3_INTEGRATION": {
+        "numbered": 14,
+        "cases": 14
+      },
+      "T4_INTEGRATION": {
+        "numbered": 19,
+        "cases": 19
+      }
+    }
+  },
+  "probe_runs": [
+    [
+      "Separate SWI processes 9661 9665 initial ws/pid/owner counts (0, 1, 0)",
+      "guard live (1, 2, 1)",
+      "guard reply, down/3, sender monitor and route cleanup OK, receiver counts (0, 1, 0)",
+      "timeout live (1, 2, 1)",
+      "timeout reply, down/3, sender monitor and route cleanup OK, receiver counts (0, 1, 0)"
+    ],
+    [
+      "Separate SWI processes 9674 9680 initial ws/pid/owner counts (0, 1, 0)",
+      "guard live (1, 2, 1)",
+      "guard reply, down/3, sender monitor and route cleanup OK, receiver counts (0, 1, 0)",
+      "timeout live (1, 2, 1)",
+      "timeout reply, down/3, sender monitor and route cleanup OK, receiver counts (0, 1, 0)"
+    ],
+    [
+      "Separate SWI processes 9687 9695 initial ws/pid/owner counts (0, 1, 0)",
+      "guard live (1, 2, 1)",
+      "guard reply, down/3, sender monitor and route cleanup OK, receiver counts (0, 1, 0)",
+      "timeout live (1, 2, 1)",
+      "timeout reply, down/3, sender monitor and route cleanup OK, receiver counts (0, 1, 0)"
+    ]
+  ]
+}

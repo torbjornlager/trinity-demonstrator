@@ -2,9 +2,9 @@
 
 **24 December 2026 · SWI-only · RC1 on hold**
 
-**R1 passed on the isolated candidate.** The [build record](verification/trinity-1.0/r1-2026-12-24.json)
+**R1, [P1](verification/trinity-1.0/packaging.md) and [R2](verification/trinity-1.0/r2/README.md) passed on the isolated candidate.** The [build record](verification/trinity-1.0/r1-2026-12-24.json)
 identifies the three commits, checksums and test results. B1 is closed for that
-candidate only. This branch still selects the earlier native pin. R2–R5 remain
+candidate only. This branch still selects the earlier native pin. R3–R5 remain
 open. No release tag or deployment has been made.
 
 ## Scope and decision rule
@@ -22,7 +22,7 @@ and **pass** only for the build and conditions actually tested. A check stays op
 if a prerequisite prevents it from running. A known limitation can be documented
 only if it leaves the supported workflows intact.
 
-- **RC1** requires R1–R5 below, no unresolved blocker in scope and a recorded candidate manifest.
+- **RC1** requires R1–R5 and P1 below, no unresolved blocker in scope and a recorded candidate manifest.
 - **1.0** requires the same candidate to pass F1–F5 as well. If a binary, pin or
   configuration changes, identify and rerun affected checks. Record the decision
   and supporting evidence before tagging or publishing.
@@ -49,10 +49,16 @@ inspection features do not block this scope.
   native and WASM commits, both engine versions, package versions, manifest digest,
   target OS and build command. From clean trees, setup succeeds without local
   overrides. The resulting package contains no experimental inspection additions.
-- [ ] **R2 · Native maintainer · Actor and protocol tests** — Run the native
+- [x] **R2 · Native maintainer · Actor and protocol tests** — Run the native
   and integration tiers below. Require successful exit, no unexpected skips or
   failures, and a passing historical-peer test. On separate processes, verify
   remote spawn, guarded receive, timeout, reply, monitor notification and cleanup.
+- [x] **P1 · Release maintainer · Production packaging** — Build twice from R1
+  and compare SHA-256 digests. Ship Babel separately and exclude historical
+  development material from both archives. Minify authored JavaScript, retain
+  licences and record compressed sizes. Verify both inventories after extraction,
+  load Admin and Discovery Hub, run a Studio query and load Babel separately.
+  See the [packaging record](verification/trinity-1.0/packaging.md).
 - [ ] **R3 · Browser maintainer · Browser package** — Build the pinned package
   from source. Verify the manifest, aliases and shared schema. Run the
   [package tests](https://github.com/torbjornlager/swi-wasm-node/blob/7fcfb38/README.md)
@@ -63,7 +69,7 @@ inspection features do not block this scope.
   a query, switch nodes, stop a running query, reconnect and run another query.
   Discover a managed node, open it and execute a query. Run all examples labelled
   for SWI 1.0, including distributed actors and statecharts. Require expected
-  answers and no unexpected errors. In Babel, two clients join, share a door
+  answers and no unexpected errors. In the separate Babel demo, two clients join, share a door
   action and observe the same dog response, then disconnect cleanly.
 - [ ] **R5 · Operator · Install and identify** — Install from the documented
   candidate artifacts on a clean target without developer directories. Start,
@@ -114,12 +120,13 @@ listed inputs. The R1 assembly has not yet passed the full RC1 gates.
 | --- | --- |
 | E1 · Studio | [836e25e](https://github.com/torbjornlager/trinity-demonstrator/commit/836e25e47022c10e431ffb85901d07f660f1c3a6) pins native `f3360d830e67fe1ef4f35ed12c6c38a764148674` and [browser 0.2.3](../dependencies/swi-wasm-node.json). **Blocked** by B1. |
 | E2 · Native A/B | On SWI-Prolog 11.0.4 for macOS, the same cross-node round trip exited 1 on `f3360d8` with `Unknown procedure: receive_dispatch/2` and 0 on `991332c990d353aa5f4d4c4356da731f23ca3c06`. Fresh Git archives, no startup file. Command below. |
-| E3 · Native suites | [Fresh native test record](verification/trinity-1.0/native-2026-12-24.json). T0 passed all 139 numbered tests and T4 native passed all 1,225, including the guarded and timeout cases. Both processes exited 0 on the proposed native archive. T4 used the local Studio asset tree. An earlier separate-process guarded ping passed in development. R2 still needs the assembled build. |
+| E3 · Native suites | [Fresh native test record](verification/trinity-1.0/native-2026-12-24.json). T0 passed all 139 numbered tests and T4 native passed all 1,225, including the guarded and timeout cases. Both processes exited 0 on the proposed native archive. T4 used the local Studio asset tree. An earlier separate-process guarded ping passed in development. See E9 for the assembled build. |
 | E4 · Browser | The installed package at `7fcfb38e2c68b5fbcfb4b3d9b5fb76ec62f56599` passed `tools.pinned_browser.check` against the proposed native schema. Manifest SHA-256 `bde9cf19b679b017d312db84c8621ae908be6c55875ae74bb6d690499b327102`. [Engine release notes](STUDIO_RELEASE_2026_12_24.md). This checks package identity and compatibility only. |
 | E5 · Timings | [Appendix E data and drivers](https://github.com/torbjornlager/boken/tree/0863bb3b1727f1791fcb261e29678c796abf9e7a/author/companions/benchmarks-2026-12-24). On the M3 iMac, 100 lifecycles fell from 65.683 to 46.026 ms and eight pairs from 249.699 to 68.786 ms. The latter is 1,000 round trips per pair. |
 | E6 · Memory | [Earlier eight-hour run](https://github.com/torbjornlager/boken/tree/0863bb3b1727f1791fcb261e29678c796abf9e7a/author/companions/benchmarks-2026-12-24/overnight) completed all exchanges. It predates the mailbox and routing changes. F2 remains open. |
-| E7 · HTTP | Origin tests passed in development. The HTTP visitor suite exceeded its default five-second client timeout and passed with an extended timeout. Recheck the standard runner on the release target and record both timeout and elapsed time. |
+| E7 · HTTP | Origin tests passed in development. The HTTP visitor suite exceeded its default five-second client timeout and passed with an extended timeout. See [F1-HTTP](verification/trinity-1.0/r2/README.md#f1-http) for the candidate results and required retest. |
 | E8 · Versioning | The [native pack](https://github.com/torbjornlager/swi-prolog-node/blob/991332c/pack.pl) declares 0.2.0 and its README cites 11.0.0 as verified. Record the intended support range and package mapping under F5. |
+| E9 · R2 | [Native and protocol report](verification/trinity-1.0/r2/README.md). All 1,958 numbered native and integration tests passed, including the historical peer. Three process pairs verified remote cleanup. Linux passed the default standalone runner. The additional macOS HTTP visitor timeout remains open under F1. |
 
 ## Reproduction and sign-off
 
@@ -149,5 +156,5 @@ Keep earlier results when superseding them.
 
 | Decision | Candidate manifest | Evidence and open issues | Reviewer and date |
 | --- | --- | --- | --- |
-| RC1 · on hold | [R1 manifest](verification/trinity-1.0/r1-2026-12-24.json) | B1 closed for R1. R2–R5 open. | Pending |
+| RC1 · on hold | [R1 manifest](verification/trinity-1.0/r1-2026-12-24.json) | B1 closed for R1. [P1 passed](verification/trinity-1.0/packaging.md). R3–R5 open. | Pending |
 | 1.0 · pending | Pending | F1–F5 | Pending |

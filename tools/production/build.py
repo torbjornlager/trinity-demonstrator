@@ -1,0 +1,97 @@
+"""Build two deterministic archives from the validated Trinity R1 inputs."""
+import gzip
+import hashlib
+import json
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tarfile
+
+tools = Path(__file__).resolve().parent
+studio, output = (Path(arg).resolve() for arg in sys.argv[1:])
+native = studio.parent / 'swi-prolog-node'
+browser = studio.parent / 'swi-wasm-node'
+pins = {'trinity-demonstrator':'51a1d3647ee549247f428cbc0023f8ed77da53f9',
+        'swi-prolog-node':'991332c990d353aa5f4d4c4356da731f23ca3c06',
+        'swi-wasm-node':'7fcfb38e2c68b5fbcfb4b3d9b5fb76ec62f56599'}
+
+
+def run(root, *args):
+    return subprocess.check_output(args, cwd=root, text=True).strip()
+
+
+def copy(src, dest):
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(src, dest)
+
+
+def digest(file):
+    return hashlib.sha256(file.read_bytes()).hexdigest()
+
+
+def files(root):
+    return sorted(f for f in root.rglob('*') if f.is_file())
+
+
+def archive(root):
+    target = output / (root.name + '-1.0.tar.gz')
+    with target.open('wb') as raw, gzip.GzipFile('', 'wb', fileobj=raw, mtime=0) as compressed:
+        with tarfile.open(fileobj=compressed, mode='w|') as tar:
+            for file in files(root):
+                info = tarfile.TarInfo(str(file.relative_to(output)))
+                info.size = file.stat().st_size
+                with file.open('rb') as data:
+                    tar.addfile(info, data)
+    return target
+
+
+for repo in (studio, native, browser):
+    if (run(repo,'git','rev-parse','HEAD') != pins[repo.name] or
+            run(repo,'git','status','--porcelain','--untracked-files=all')):
+        sys.exit(f'Expected a clean R1 checkout at {repo}')
+state = json.loads(run(studio,sys.executable,'tools/setup_swi.py','--validate'))
+if Path(state['native_root']).resolve() != native:
+    sys.exit('Set up the sibling native checkout first')
+output.mkdir(parents=True)
+core, babel = output/'trinity', output/'babel'
+launchers = {'admin_owners.pl','start_node.pl','start_local_web.pl','local_web_traffic.pl',
+             'local_web_studio.pl','discovery-seed.local.pl'}
+for name in run(studio,'git','ls-files','-z').strip('\0').split('\0'):
+    path = Path(name)
+    if name == 'examples/services/linda_service_trealla.pl':
+        continue
+    if name.startswith(('web/babel/','prolog/babel/','tools/babel_')) or name == 'Deployment/babel.caddy':
+        copy(studio/name,babel/name)
+    elif (name in ('LICENSE','tools/pinned_swi_bootstrap.pl') or
+          (path.parent == Path('Deployment') and path.name in launchers) or
+          (name.startswith(('examples/','img/','web/')) and (path.suffix != '.md' or 'LICENSE' in path.name))):
+        copy(studio/name,core/name)
+for name in run(native,'git','ls-files','-z','prolog','LICENSE','pack.pl').strip('\0').split('\0'):
+    if not name.endswith('.md'):
+        copy(native/name,core/'native'/name)
+for file in Path(state['wasm_root']).glob('*.pl'):
+    copy(file,core/'wasm'/file.name)
+for name in ['LICENSE','third_party/LICENSE.txt','third_party/zlib-LICENSE','third_party/PCRE2-LICENSE.md']:
+    copy(browser/name,core/'licenses/swi-wasm-node'/name)
+copy(tools/'demonstrator_startup.pl',core/'demonstrator_startup.pl')
+copy(tools/'START.md',core/'START.md')
+for root in (core,babel):
+    copy(studio/'ATTRIBUTION.md',root/'ATTRIBUTION.md')
+    copy(native/'ATTRIBUTION.md',root/'licenses/native/ATTRIBUTION.md')
+copy(studio/'LICENSE',babel/'LICENSE')
+copy(native/'LICENSE',babel/'native-LICENSE')
+copy(native/'prolog/web_prolog/actors.pl',babel/'prolog/babel/actors.pl')
+checks = []
+for root in (core,babel):
+    before = archive(root).stat().st_size
+    stats = json.loads(run(tools,'node','minify.cjs',str(root)))
+    stats['archiveBefore'] = before
+    stats['archiveAfter'] = archive(root).stat().st_size
+    inventory = {str(f.relative_to(root)):digest(f) for f in files(root)}
+    manifest = dict(inputs=pins,engine='11.0.4',files=inventory)
+    (root/'manifest.json').write_text(json.dumps(manifest,indent=2,sort_keys=True)+'\n')
+    artifact = archive(root)
+    checks.append(digest(artifact)+'  '+artifact.name+'\n')
+    print(root.name,stats,artifact.stat().st_size,flush=True)
+(output/'SHA256SUMS').write_text(''.join(checks))
