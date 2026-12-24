@@ -1,11 +1,11 @@
 # Trinity 1.0 release checklist
 
-**24 December 2026 · SWI-only · RC1 on hold**
+**24 December 2026 · SWI-only · RC1 ready for review**
 
-**R1–R4 and P1 passed.** The [rebuilt candidate](verification/trinity-1.0/r4/verified-release.json)
+**R1–R5 and P1 passed.** The [rebuilt candidate](verification/trinity-1.0/r4/verified-release.json)
 pins Studio `7899eb4`, native `991332c` and browser `e6f7186`.
 The [R4 report](verification/trinity-1.0/r4/README.md) closes B2 and B3.
-R5 remains open. No release tag or deployment has been made.
+[R5](verification/trinity-1.0/r5/README.md) passed on a clean Debian 12 arm64 target. No release tag or deployment has been made.
 
 ## Scope and decision rule
 
@@ -77,7 +77,7 @@ inspection features do not block this scope.
   action and observe the same dog response, then disconnect cleanly.
   [R4 evidence](verification/trinity-1.0/r4/README.md) records both the original
   blockers and their resolution in the pinned production archives.
-- [ ] **R5 · Operator · Install and identify** — Install from the documented
+- [x] **R5 · Operator · Install and identify** — Install from the documented
   candidate artifacts on a clean target without developer directories. Start,
   restart and stop the managed service. Match the native `/version` response,
   browser engine query and package digests to R1. Confirm a fresh Studio session
@@ -164,5 +164,5 @@ Keep earlier results when superseding them.
 
 | Decision | Candidate manifest | Evidence and open issues | Reviewer and date |
 | --- | --- | --- | --- |
-| RC1 · on hold | [R4 manifest](verification/trinity-1.0/r4/verified-release.json) | B1–B3 closed. R5 open. | Pending |
+| RC1 · ready for review | [R4 manifest](verification/trinity-1.0/r4/verified-release.json) | B1–B3 closed. [R5 passed](verification/trinity-1.0/r5/README.md). | Pending |
 | 1.0 · pending | Pending | F1–F5 | Pending |

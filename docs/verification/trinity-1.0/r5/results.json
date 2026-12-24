@@ -1,0 +1,26 @@
+{
+  "before": {
+    "version": {
+      "git": "unknown",
+      "protocol": 1,
+      "swipl": "11.0.4",
+      "web_prolog": "0.2.0"
+    },
+    "chrome": "159.0.8154.113",
+    "node": "SWI-WASM",
+    "query": "current_prolog_flag(version,V), X is 6*7.",
+    "output": "?- current_prolog_flag(version,V), X is 6*7.\n% Spawned new session and loaded 06 ping-pong.pl\nX = 42,\nV = 110004."
+  },
+  "after": {
+    "version": {
+      "git": "unknown",
+      "protocol": 1,
+      "swipl": "11.0.4",
+      "web_prolog": "0.2.0"
+    },
+    "chrome": "159.0.8154.113",
+    "node": "SWI-WASM",
+    "query": "current_prolog_flag(version,V), X is 6*9.",
+    "output": "?- current_prolog_flag(version,V), X is 6*9.\n% Spawned new session and loaded 06 ping-pong.pl\nX = 54,\nV = 110004."
+  }
+}
