@@ -50,140 +50,147 @@
     <style>
         :root {
             color-scheme: light;
-            --manual-bg: #ffffff;
-            --manual-ink: #111111;
-            --manual-heading: darkgreen;
-            --manual-link: darkgreen;
-            --manual-surface: #f8f8f8;
-            --manual-border: #d8d8d8;
+            --manual-bg: #fff;
+            --manual-ink: #202c29;
+            --manual-heading: #104c3c;
+            --manual-link: #08684d;
+            --manual-muted: #526861;
+            --manual-surface: #f3f7f5;
+            --manual-border: #d3e1da;
+            --manual-accent: #388267;
         }
 
         :root[data-theme="dark"] {
             color-scheme: dark;
-            --manual-bg: #0f141a;
-            --manual-ink: #e5edf5;
-            --manual-heading: #8fd782;
-            --manual-link: #9cc8ff;
-            --manual-surface: #161d24;
-            --manual-border: #34414e;
+            --manual-bg: #10181c;
+            --manual-ink: #e2ebe9;
+            --manual-heading: #a6e6c6;
+            --manual-link: #94dcc4;
+            --manual-muted: #afc5be;
+            --manual-surface: #1a282b;
+            --manual-border: #364c4b;
+            --manual-accent: #66ba98;
         }
 
         body {
             margin: 0;
             background: var(--manual-bg);
             color: var(--manual-ink);
+            font: 1rem/1.65 "Inter", system-ui, sans-serif;
         }
 
         #manual {
-            max-width: 76ch;
-            margin: 0 auto;
+            max-width: 46rem;
+            margin: auto;
+            padding: clamp(1.5rem, 5vw, 3.5rem) clamp(1rem, 4vw, 2rem) 5rem;
             overflow-wrap: anywhere;
-            padding: 16px;
-            display: block;
         }
 
-        h1,
-        h2,
-        h3 {
-            font-family: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, "Noto Sans";
+        [id] { scroll-margin-top: 1.25rem; }
+        h1, h2, h3 {
+            color: var(--manual-heading);
+            line-height: 1.25;
+            letter-spacing: -.025em;
+            text-wrap: balance;
         }
 
-        h1 { font-size: 32px; color: var(--manual-heading); margin: 0 0 24px 0; }
-        h2 { font-size: 20px; margin-top: 46px; color: var(--manual-heading); }
-        h3 { font-size: 16px; margin-top: 30px; color: var(--manual-heading); }
-
-        p,
-        li {
-            line-height: 1.5;
-            font-family: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, "Noto Sans";
-            font-size: 15px;
+        h1 { font-size: clamp(2rem, 5vw, 2.5rem); margin: 0 0 1.25rem; }
+        h2 {
+            margin: 3.5rem 0 1.25rem;
+            padding-top: 1.5rem;
+            border-top: 2px solid var(--manual-accent);
+            font-size: clamp(1.45rem, 3.5vw, 1.75rem);
         }
+        h3 { margin: 2.25rem 0 .875rem; font-size: 1.25rem; }
 
-        pre,
-        code {
-            font-size: 14px;
+        p, ul, ol, dl, pre, table { margin: 1rem 0; }
+        ul, ol { padding-left: 1.5rem; }
+        li + li { margin-top: .5rem; }
+        li::marker { color: var(--manual-accent); }
+        dt { margin-top: 1.75rem; font-weight: 650; }
+        dd { margin: .5rem 0 0; }
+        a {
+            color: var(--manual-link);
+            text-underline-offset: .18em;
+            text-decoration-thickness: 1px;
         }
+        a:hover { text-decoration-thickness: 2px; }
+        .contents ul { list-style: decimal-leading-zero; padding-left: 2rem; }
+        .contents li { padding-left: .4rem; }
+        .contents li::marker { font: 500 .875rem ui-monospace, monospace; }
+        .contents a { text-decoration: none; }
+        .contents a:hover { text-decoration: underline; }
 
+        code, pre, .predicate-indicator {
+            font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+        }
+        code { font-size: .94em; }
         pre {
             background: var(--manual-surface);
-            border: 1px solid var(--manual-border);
-            padding: 10px 12px;
+            border-radius: .35rem;
+            padding: .875rem 1rem;
             overflow-x: auto;
+            font-size: .9375rem;
+            line-height: 1.55;
         }
+        pre code { font-size: inherit; }
+
+        .predicate-entry {
+            margin-top: 2.25rem;
+            padding-top: 1.5rem;
+            border-top: 1px solid var(--manual-border);
+        }
+        .predicate-head {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: .375rem 1rem;
+            line-height: 1.4;
+        }
+        .predicate-label { font-size: 1.125rem; }
+        .predicate-label strong { font-weight: 600; }
+        .predicate-indicator {
+            font-size: 1.125rem;
+            font-weight: 700;
+            color: var(--manual-heading);
+        }
+        .predicate-family {
+            color: var(--manual-muted);
+            font-size: .875rem;
+            font-weight: 600;
+            letter-spacing: .06em;
+            text-transform: uppercase;
+        }
+        .predicate-head + pre {
+            white-space: pre-wrap;
+            margin-top: .875rem;
+            border-left: 3px solid var(--manual-accent);
+            border-radius: 0 .35rem .35rem 0;
+        }
+        .note-label { font-weight: bold; color: var(--manual-heading); }
 
         table {
             width: 100%;
             border-collapse: collapse;
-            font-size: 15px;
+            text-align: left;
+            font-size: .9375rem;
+            line-height: 1.5;
         }
-
-        th,
-        td {
+        th, td {
             border: 1px solid var(--manual-border);
-            padding: 6px 8px;
+            padding: .625rem .75rem;
             vertical-align: top;
         }
+        th { background: var(--manual-surface); color: var(--manual-heading); }
+        .footnotes { margin-top: 3rem; font-size: .9375rem; }
+        hr { border: 0; border-top: 1px solid var(--manual-border); }
 
-        a {
-            color: var(--manual-link);
-        }
-
-        @media (max-width: 600px) {
-            #manual { padding: 12px; }
-        }
-
-        ul {
-            margin-top: 8px;
-        }
-
-        .predicate-entry {
-            margin-top: 28px;
-        }
-
-        .predicate-head {
-            display: flex;
-            align-items: baseline;
-            justify-content: space-between;
-            gap: 16px;
-            flex-wrap: wrap;
-        }
-
-        .predicate-label {
-            font-family: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, "Noto Sans";
-            font-size: 12px;
-        }
-
-        .predicate-indicator {
-            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
-        }
-
-        .predicate-family {
-            font-family: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, "Noto Sans";
-            font-size: 12px;
-            font-variant: small-caps;
-            letter-spacing: 0.08em;
-        }
-
-        .note-label {
-            font-weight: bold;
-        }
-
-        .contents a,
-        .predicate-entry a {
-            color: var(--manual-link);
-            text-decoration: none;
-        }
-
-        .contents a:hover,
-        .predicate-entry a:hover {
-            text-decoration: underline;
-        }
-        #manual .mode-table { font-family: system-ui, sans-serif; text-align: left; }
-        #manual .mode-table th, #manual .mode-table td { vertical-align: top; }
         @media (max-width: 520px) {
-            #manual .mode-table { font-size: 13px; table-layout: fixed; }
-            #manual .mode-table code { font-size: 12px; }
-            #manual .mode-table th, #manual .mode-table td { padding: 5px; }
+            table { table-layout: fixed; font-size: .875rem; }
+            th, td { padding: .375rem; }
+            pre { padding: .75rem; }
+            .predicate-label { flex-basis: 100%; }
         }
     </style>
 </head>
