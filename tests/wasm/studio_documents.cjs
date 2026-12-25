@@ -88,13 +88,13 @@ async function main() {
 
   // The editor component's actions, run against a fake CodeMirror.
   const storage = new Map();
-  const context = {console, JSON, Promise, Error,
+  const context = {console, JSON, Promise, Error, XMLSerializer: class {},
     localStorage: {getItem: k => storage.has(k) ? storage.get(k) : null, setItem: (k, v) => storage.set(k, String(v))},
     setTimeout: fn => 0, clearTimeout() {}, confirm: () => answer, Vue: {markRaw: x => x}};
   let answer = false;
   context.window = context;
   vm.createContext(context);
-  for (const file of ['js/documents.js', 'js/document-actions.js', 'js/components/editor.js', 'js/components/shared-db.js']) {
+  for (const file of ['js/sxml-model.js', 'js/documents.js', 'js/document-actions.js', 'js/components/editor.js', 'js/components/shared-db.js']) {
     vm.runInContext(fs.readFileSync(path.join(root, 'web/vendor/studio', file), 'utf8'), context);
   }
   context.WPStudio.confirmAction = () => answer;
@@ -134,7 +134,16 @@ async function main() {
   // document, each with its own CodeMirror document and recovery record.
   class Doc { constructor(text) { this.text = text; } getValue() { return this.text; } }
   context.WPClient = {webPrologOverlay: {overlay: {}}};
-  context.SXML = {blank: () => '<statechart version="0.2" initial="s0"/>\n'};
+  const starter = context.SXML.blank();
+  assert.ok(starter.startsWith('<!-- Documentation\n\n-->'));
+  assert.ok(starter.includes('<statechart version="0.2" initial="s0">'));
+  assert.ok(starter.includes('<state id="s0">\n        <go to="s1" on="e0"/>'));
+  assert.ok(starter.includes('<state id="s1"/>'));
+  assert.deepEqual(starter.match(/^[?]-[^.]+[.]/gm).map(q => q.replace(/\s+/g, ' ')), [
+    '?- statechart_spawn(Pid, [ src_text(<editor>) ]).',
+    '?- $Pid ! e0.',
+    '?- statechart_halt($Pid, Reply, 1).'
+  ]);
   const cm = {doc: new Doc('p.\n'), setOption() {}, removeLineClass() {}, refresh() {},
     getValue() { return this.doc.getValue(); }, setValue(v) { this.doc.text = v; }, clearHistory() {}, focus() {},
     swapDoc(doc) { const old = this.doc; this.doc = doc; return old; }, removeOverlay() {}, addOverlay() {}};
@@ -173,9 +182,9 @@ async function main() {
   assert.equal(modes.documentOptions.recoveryKey, d.SXML_RECOVERY_KEY);
   answer = true;
   await modes.newDocument();
-  assert.deepEqual([modes.name, cm.getValue()], ['untitled.xml', '<statechart version="0.2" initial="s0"/>\n'], 'a new chart');
+  assert.deepEqual([modes.name, cm.getValue()], ['untitled.xml', starter], 'a new chart');
   assert.equal(JSON.parse(storage.get(d.SXML_RECOVERY_KEY)).name, 'untitled.xml');
-  assert.deepEqual(emitted.pop(), ['chart-text', '<statechart version="0.2" initial="s0"/>\n']);
+  assert.deepEqual(emitted.pop(), ['chart-text', starter]);
   modes.$refs = {renameInput: input, renameDialog: {close() {}}};
   modes.renameValue = 'turnstile';
   modes.finishRename();
