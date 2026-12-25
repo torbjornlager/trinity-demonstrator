@@ -32,8 +32,35 @@
       placeholder: 'Write Web Prolog here.'},
     statechart: {recoveryKey: docs && docs.SXML_RECOVERY_KEY, defaultName: docs && docs.SXML_DEFAULT_NAME, extension: '.xml',
       placeholder: 'Write an SXML statechart here.',
-      newText: function() { return root.SXML ? root.SXML.blank() : ''; }}
+      newText: newStatechart}
   };
+
+  function newStatechart() {
+    return `<!-- Documentation
+
+-->
+
+<statechart version="0.2" initial="s0">
+    <state id="s0">
+        <go to="s1" on="e0"/>
+    </state>
+    <state id="s1"/>
+</statechart>
+
+
+<!-- <examples>
+
+?- statechart_spawn(Pid, [
+       src_text(<editor>)
+   ]).
+
+?- $Pid ! e0.
+
+?- statechart_halt($Pid, Reply, 1).
+
+-->
+`;
+  }
 
   function otherMode(mode) { return mode === 'statechart' ? 'prolog' : 'statechart'; }
 

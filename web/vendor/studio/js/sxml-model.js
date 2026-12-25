@@ -813,30 +813,7 @@
   }
 
   function blank() {
-    return `<!-- Documentation
-
--->
-
-<statechart version="0.2" initial="s0">
-    <state id="s0">
-        <go to="s1" on="e0"/>
-    </state>
-    <state id="s1"/>
-</statechart>
-
-
-<!-- <examples>
-
-?- statechart_spawn(Pid, [
-       src_text(<editor>)
-   ]).
-
-?- $Pid ! e0.
-
-?- statechart_halt($Pid, Reply, 1).
-
--->
-`;
+    return '<statechart version="0.2" initial="s0">\n    <state id="s0"/>\n</statechart>\n\n<!-- <example events>\n\n-->\n';
   }
 
   global.SXML = {
