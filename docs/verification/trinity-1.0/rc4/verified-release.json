@@ -1,0 +1,70 @@
+{
+  "engine": "11.0.4",
+  "inputs": {
+    "swi-prolog-node": "7d41c019f07157960b2ca51524639a6bd334954b",
+    "swi-wasm-node": "40fde19e44bbdf02e461c9a8ad43ecad52fe81f3",
+    "trinity-demonstrator": "056d41d82afa2a3aef7c1e811572f40398d05c8e"
+  },
+  "tooling": {
+    "base": "056d41d82afa2a3aef7c1e811572f40398d05c8e",
+    "files": {
+      "START.md": "e50629d25ea11bd222139b8b94d77fb202aa1a4a5467bd0bdf58473584f6162a",
+      "build.py": "e39ac01e1d24f9750983d936fbfe9348244a42961b36f0ec5dcab05690050428",
+      "README.md": "58fa51f86647bbad303a6acaeee2d435e5b57b706b1e0b3f9e8ef1c667c08237"
+    }
+  },
+  "artifacts": {
+    "trinity-1.0.tar.gz": {
+      "sha256": "c165bd542971c1ae345ad3bb2fead3ce10d7628a41a49b6c36e8679025e749ba",
+      "bytes": 7693213,
+      "files": 345
+    },
+    "babel-1.0.tar.gz": {
+      "sha256": "e1441c22609de61435373dfcebf2e2e1fa01c0c6163973c73af1914ca3bdfbae",
+      "bytes": 13492016,
+      "files": 98
+    }
+  },
+  "companion": {
+    "name": "trinity-wasm-11.0.4-source.tar.gz",
+    "sha256": "4b6b6e2470c913274ad9bf0ca855dfe8915300c00c9f7d99845b171472dcdbe3",
+    "bytes": 24387408
+  },
+  "smoke": [
+    {
+      "version": {
+        "git": "unknown",
+        "protocol": 1,
+        "swipl": "11.0.4",
+        "web_prolog": "0.2.0"
+      },
+      "chrome": "159.0.8154.113",
+      "node": "SWI-WASM",
+      "query": "current_prolog_flag(version,V), X is 6*7.",
+      "output": "?- current_prolog_flag(version,V), X is 6*7.\n% Spawned new session and loaded 06 ping-pong.p\nl\nV = 110004,\nX = 42."
+    },
+    {
+      "version": {
+        "git": "unknown",
+        "protocol": 1,
+        "swipl": "11.0.4",
+        "web_prolog": "0.2.0"
+      },
+      "chrome": "159.0.8154.113",
+      "node": "SWI-WASM",
+      "query": "current_prolog_flag(version,V), X is 6*9.",
+      "output": "?- current_prolog_flag(version,V), X is 6*9.\n% Spawned new session and loaded 06 ping-pong.p\nl\nV = 110004,\nX = 54."
+    }
+  ],
+  "changed_payloads": {
+    "trinity": [
+      "START.md",
+      "web/manual.html",
+      "web/swi_wasm_actor_worker.js",
+      "web/vendor/studio/css/wp-studio.css",
+      "web/vendor/studio/js/components/header.js",
+      "web/vendor/swi-wasm-node.js"
+    ],
+    "babel": []
+  }
+}

@@ -1,0 +1,174 @@
+{
+  "start": "2026-12-25T20:03:54.871565+00:00",
+  "tag": "836e25e47022c10e431ffb85901d07f660f1c3a6",
+  "images": {
+    "old": "sha256:0924ae698016e78da684f91f5846081aaa13ed0238deb11f8e8aa49c2576f00e",
+    "rc": "sha256:034d9c7590f048b5d819424e417f3a65d93d0b8ff7458cb493f5bf411fb6d98c"
+  },
+  "inputs": {
+    "swi-prolog-node": "7d41c019f07157960b2ca51524639a6bd334954b",
+    "swi-wasm-node": "40fde19e44bbdf02e461c9a8ad43ecad52fe81f3",
+    "trinity-demonstrator": "056d41d82afa2a3aef7c1e811572f40398d05c8e"
+  },
+  "previous_native": "f3360d830e67fe1ef4f35ed12c6c38a764148674",
+  "previous_browser": "7fcfb38e2c68b5fbcfb4b3d9b5fb76ec62f56599",
+  "previous_archive": "085aa295f734ec5fa1a7120019d41d5a5b28d1156758cbf4523e5a943ead2355",
+  "candidate_archive": "c165bd542971c1ae345ad3bb2fead3ce10d7628a41a49b6c36e8679025e749ba",
+  "assets": {
+    "old": {
+      "web/vendor/studio/js/components/diagram.js": "a30f11c1771ef3232a897510f1d6edd65402e2bbb0993456fe64a64f81a7ed32",
+      "web/vendor/swi-wasm-node.js": "39e5a0e16481974c291ed8cd33805c4693341805f812195ab2c5b3b3b8f961b6"
+    },
+    "rc": {
+      "web/vendor/studio/js/components/diagram.js": "6b0a3e153313b1145645428fb6a49270a2ef01fe29cb791666892c2307bdb426",
+      "web/vendor/swi-wasm-node.js": "17e14d96f9370995cf78d7b651247c20186e62318bdef27a9543f8e15db8d1b5"
+    }
+  },
+  "stages": [
+    {
+      "phase": "baseline",
+      "started": "2026-12-25T20:03:59.193568+00:00",
+      "version": {
+        "git": "f3360d830e67fe1ef4f35ed12c6c38a764148674",
+        "protocol": 1,
+        "swipl": "11.0.4",
+        "web_prolog": "0.2.0"
+      },
+      "max_inflight": 3,
+      "records.pl": "3311ecdda3d6975db411a3d8fda6e58741cb7b2c3b1e5ac6f7dca6e599807874",
+      "web-prolog.conf": "ec1bac12467052051009b237222dff91980cd07e1723be26353b64147bc6acdd",
+      "identity_and_data_verified": true,
+      "smoke": {
+        "version": {
+          "git": "f3360d830e67fe1ef4f35ed12c6c38a764148674",
+          "protocol": 1,
+          "swipl": "11.0.4",
+          "web_prolog": "0.2.0"
+        },
+        "chrome": "159.0.8154.113",
+        "node": "SWI-WASM",
+        "query": "current_prolog_flag(version,V), X is 6*7.",
+        "output": "?- current_prolog_flag(version,V), X is 6*7.\n% Spawned new session and loaded 06 ping-pong.pl\nX = 42,\nV = 110004."
+      },
+      "seconds": 7.411
+    },
+    {
+      "phase": "upgrade",
+      "started": "2026-12-25T20:04:11.956739+00:00",
+      "version": {
+        "git": "unknown",
+        "protocol": 1,
+        "swipl": "11.0.4",
+        "web_prolog": "0.2.0"
+      },
+      "max_inflight": 4,
+      "records.pl": "3311ecdda3d6975db411a3d8fda6e58741cb7b2c3b1e5ac6f7dca6e599807874",
+      "web-prolog.conf": "8270a0429d2f0af33598462283fa71dbca93133c22c422dd13d4269a01a3a14c",
+      "identity_and_data_verified": true,
+      "smoke": {
+        "version": {
+          "git": "unknown",
+          "protocol": 1,
+          "swipl": "11.0.4",
+          "web_prolog": "0.2.0"
+        },
+        "chrome": "159.0.8154.113",
+        "node": "SWI-WASM",
+        "query": "current_prolog_flag(version,V), X is 6*7.",
+        "output": "?- current_prolog_flag(version,V), X is 6*7.\n% Spawned new session and loaded 06 ping-pong.p\nl\nV = 110004,\nX = 42."
+      },
+      "seconds": 10.4
+    },
+    {
+      "phase": "candidate restart",
+      "started": "2026-12-25T20:04:24.566197+00:00",
+      "version": {
+        "git": "unknown",
+        "protocol": 1,
+        "swipl": "11.0.4",
+        "web_prolog": "0.2.0"
+      },
+      "max_inflight": 4,
+      "records.pl": "3311ecdda3d6975db411a3d8fda6e58741cb7b2c3b1e5ac6f7dca6e599807874",
+      "web-prolog.conf": "8270a0429d2f0af33598462283fa71dbca93133c22c422dd13d4269a01a3a14c",
+      "identity_and_data_verified": true,
+      "smoke": {
+        "version": {
+          "git": "unknown",
+          "protocol": 1,
+          "swipl": "11.0.4",
+          "web_prolog": "0.2.0"
+        },
+        "chrome": "159.0.8154.113",
+        "node": "SWI-WASM",
+        "query": "current_prolog_flag(version,V), X is 6*9.",
+        "output": "?- current_prolog_flag(version,V), X is 6*9.\n% Spawned new session and loaded 06 ping-pong.p\nl\nV = 110004,\nX = 54."
+      },
+      "seconds": 7.214
+    },
+    {
+      "phase": "rollback",
+      "started": "2026-12-25T20:04:39.869219+00:00",
+      "version": {
+        "git": "f3360d830e67fe1ef4f35ed12c6c38a764148674",
+        "protocol": 1,
+        "swipl": "11.0.4",
+        "web_prolog": "0.2.0"
+      },
+      "max_inflight": 3,
+      "records.pl": "3311ecdda3d6975db411a3d8fda6e58741cb7b2c3b1e5ac6f7dca6e599807874",
+      "web-prolog.conf": "ec1bac12467052051009b237222dff91980cd07e1723be26353b64147bc6acdd",
+      "identity_and_data_verified": true,
+      "smoke": {
+        "version": {
+          "git": "f3360d830e67fe1ef4f35ed12c6c38a764148674",
+          "protocol": 1,
+          "swipl": "11.0.4",
+          "web_prolog": "0.2.0"
+        },
+        "chrome": "159.0.8154.113",
+        "node": "SWI-WASM",
+        "query": "current_prolog_flag(version,V), X is 6*7.",
+        "output": "?- current_prolog_flag(version,V), X is 6*7.\n% Spawned new session and loaded 06 ping-pong.pl\nX = 42,\nV = 110004."
+      },
+      "seconds": 10.887
+    },
+    {
+      "phase": "rollback restart",
+      "started": "2026-12-25T20:04:53.245618+00:00",
+      "version": {
+        "git": "f3360d830e67fe1ef4f35ed12c6c38a764148674",
+        "protocol": 1,
+        "swipl": "11.0.4",
+        "web_prolog": "0.2.0"
+      },
+      "max_inflight": 3,
+      "records.pl": "3311ecdda3d6975db411a3d8fda6e58741cb7b2c3b1e5ac6f7dca6e599807874",
+      "web-prolog.conf": "ec1bac12467052051009b237222dff91980cd07e1723be26353b64147bc6acdd",
+      "identity_and_data_verified": true,
+      "smoke": {
+        "version": {
+          "git": "f3360d830e67fe1ef4f35ed12c6c38a764148674",
+          "protocol": 1,
+          "swipl": "11.0.4",
+          "web_prolog": "0.2.0"
+        },
+        "chrome": "159.0.8154.113",
+        "node": "SWI-WASM",
+        "query": "current_prolog_flag(version,V), X is 6*9.",
+        "output": "?- current_prolog_flag(version,V), X is 6*9.\n% Spawned new session and loaded 06 ping-pong.pl\nX = 54,\nV = 110004."
+      },
+      "seconds": 6.242
+    }
+  ],
+  "upgrade_seconds": 15.752,
+  "fault_exit": "2",
+  "fault_log": [
+    "  WP_PROFILE=invalid_f4_profile is not valid; expected one of [relation,isobase,isotope,actor]."
+  ],
+  "fault_detected_seconds": 6.406,
+  "restore_seconds": 12.4,
+  "outage_to_verified_query_seconds": 18.936,
+  "through_restart_seconds": 27.708,
+  "finished": "2026-12-25T20:05:01.062869+00:00"
+}
