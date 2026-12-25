@@ -132,7 +132,7 @@
       @chart-cursor="chartCursor"
       :view="paneView" :split="paneSplit" :source-width="sourceWidth" :source-height="sourceHeight"
       :shared-visible="sharedVisible" :shared-width="sharedWidth"
-      @program-text="updateProgram" @document-changed="documentChanged" @set-view="setView" @set-split="setSplit" @resize-source="resizeSource"
+      @chart-edit-attempt="$refs.diagram?.clearFinal()" @program-text="updateProgram" @document-changed="documentChanged" @set-view="setView" @set-split="setSplit" @resize-source="resizeSource"
       @toggle-shared="toggleShared" @resize-shared="resizeShared">
       <template #shared>
         <wp-shared-db ref="sharedDb" :node="terminalNode" :code-coloring="codeColoring" :running="sharedDbRunning"

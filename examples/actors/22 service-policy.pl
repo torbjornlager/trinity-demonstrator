@@ -1,14 +1,7 @@
 %% Reasoning about service requests, before adding an agent.
 %
-% These are the policy rules from 18 service-request.xml. They run locally
-% on ISOBASE (including n1), ISOTOPE, ACTOR, and SWI-WASM.
-%
-% classify(+Fields, -Decision) expects validated, ground fields: at most
-% one service/1 and one cost/1. Services are laptop, vpn, restricted, or
-% training; costs are integers from 0 to 10000000. Either field may be
-% missing. The full statechart validates input before calling these rules.
-%
-% This example only classifies a request; it does not approve or send one.
+% Classify a service request locally. Change the cost and compare
+% the decisions.
 
 % Policy
 
@@ -27,8 +20,8 @@ forbid(Fields) :-
 forbid(Fields) :-
     memberchk(service(vpn), Fields).
 
-% Assessment: the order matters.
-% Check completeness first, then conflict, prohibition, permission, and gap.
+% Assessment: the order matters. Check completeness first, then
+% conflict, prohibition, permission, and gap.
 
 classify(Fields, insufficient(missing_fields)) :-
     \+ complete(Fields), !.
@@ -50,7 +43,8 @@ classify(_, insufficient(policy_gap)).
 
 ?- classify([service(restricted), cost(1)], Decision).
 
-% Both rules apply to a low-cost VPN: report the conflict explicitly.
+% Both rules apply to a low-cost VPN: report the conflict
+% explicitly.
 
 ?- classify([service(vpn), cost(10)], Decision).
 
@@ -58,11 +52,13 @@ classify(_, insufficient(policy_gap)).
 
 ?- classify([service(laptop)], Decision).
 
-% Training has complete fields, but neither policy rule covers it.
+% Training has complete fields, but neither policy rule covers
+% it.
 
 ?- classify([service(training), cost(500)], Decision).
 
-% Crossing the budget removes permission. It does not establish prohibition.
+% Crossing the budget removes permission. It does not establish
+% prohibition.
 
 ?- classify([service(laptop), cost(1001)], Decision).
 

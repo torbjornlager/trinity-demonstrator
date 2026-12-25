@@ -146,26 +146,6 @@
     return same.length === 1 ? same[0] : null;
   }
 
-  // Whether an event pattern has variables, outside quoted atoms.
-  // Automatic fit never goes below this scale: in a small pane a large chart is shown
-  // legibly from its top left corner, to be moved or zoomed out, rather
-  // than shrunk out of reading.
-  var MIN_FIT = 0.7;
-  function adjustFit(diagram, whole) {
-    var r = diagram.host.getBoundingClientRect();
-    if (!diagram.geo || !r.width || !r.height) return;
-    if (!whole && diagram.k < MIN_FIT) {
-      diagram.k = MIN_FIT;
-      diagram.tx = Math.max(12, (r.width - diagram.geo.width * MIN_FIT) / 2);
-      diagram.ty = Math.max(8, (r.height - diagram.geo.height * MIN_FIT) / 2);
-    }
-    // Centre a compact chart above the default 38% Inspector. For taller
-    // charts use only spare space, retaining a margin above the drawing.
-    var spare = Math.max(0, diagram.ty - 12);
-    diagram.ty -= Math.min(r.height * 0.19, spare * 2 / 3);
-    diagram._apply();
-  }
-
   // Whether the drawing reaches past the pane's edges.
   function outsideView(diagram) {
     var r = diagram.host.getBoundingClientRect();
@@ -254,7 +234,7 @@
       // reached a final state; null when no chart is followed. menu: the
       // open toolbar panel. region: the selected parallel state's region
       // arrangement, for the layout panel.
-      return {selKey: "#root", chartOptions: [], inspectorOpen: false, zoom: 100, wholeChart: false, stale: false, exportOpen: false, transparent: false, run: null, review: null, searchText: '', direction: 'RIGHT',
+      return {selKey: "#root", chartOptions: [], inspectorOpen: false, zoom: 100, stale: false, exportOpen: false, transparent: false, run: null, completedRun: null, review: null, searchText: '', direction: 'RIGHT',
         menu: null, connecting: false, layoutStatus: '', region: null, layoutSelects: LAYOUT_SELECTS,
         layoutValues: root.SXMLDiagram.normalizeExperiments(this.layoutPrefs.layout)};
     },
@@ -276,7 +256,7 @@
       layoutLocked: function() { return !!this.run || this.stale; },
       // Keep the final configuration for inspection after the actor finishes.
       followedPid: function() { return this.following ? this.run.pid : ''; },
-      following: function() { return !!this.run && !this.run.atFinal; },
+      following: function() { return !!this.run; },
       runStatus: function() {
         var model = this.model;
         var active;
@@ -306,7 +286,7 @@
         });
       },
       followedPid: function(pid) { this.$emit('follow-pid', pid); },
-      text: function() { this.render(); },
+      text: function() { this.clearFinal(); this.render(); },
       dark: function() { this.applyTheme(); },
       visible: function(visible) {
         var self = this;
@@ -333,6 +313,7 @@
       this.focusItem = null;
       this.edits = 0;
       this.diagram = root.Vue.markRaw(new root.SXMLDiagram.Diagram(this.$refs.host, {
+        inspectorShare: 0.38,
         onSelect: function(key) { self.clicked(key); },
         onOpen: function(key) { self.openInInspector(key); },
         onDouble: function(key, info) { self.doubleClicked(key, info); },
@@ -345,12 +326,6 @@
       // The HTML listbox is the keyboard stop. The SVG still takes pointer
       // focus and retains the renderer's shortcuts and standalone export.
       this.diagram.svg.setAttribute('tabindex', '-1');
-      // The module fits a chart on its own (a new chart, a resized pane) at
-      // no less than Studio's least scale (MIN_FIT); Fit and the 0 key fit
-      // the whole chart, however small.
-      this.diagram.fit = (function(diagram, fit) {
-        return function(whole) { fit.call(diagram); adjustFit(diagram, whole || self.wholeChart); };
-      }(this.diagram, this.diagram.fit));
       this.diagram.horizontalSpacing = this.layoutPrefs.horizontalSpacing;
       this.diagram.verticalSpacing = this.layoutPrefs.verticalSpacing;
       this.diagram.layoutExperiments = this.layoutValues;
@@ -495,7 +470,6 @@
         // chart is fitted to the pane.
         var related = sameChart(this.drawnModel, model);
         continuing = !opts && related;
-        if (!related) this.wholeChart = false;
         if (continuing) opts = {preserveViewport: true};
         this.drawnModel = model;
         this.diagram.setModel(model, opts).then(function() {
@@ -512,6 +486,7 @@
       // The diagram's model, written back to the source as SXML Studio's
       // commit does, keeping the source's formatting where it can.
       commit: function(origin) {
+        this.clearFinal();
         var current = this.adoptedText || '';
         var text;
         root.SXML.discardManualPositions(this.model.doc);
@@ -559,7 +534,7 @@
       },
       zoomIn: function() { this.diagram.zoomBy(1.2); },
       zoomOut: function() { this.diagram.zoomBy(1 / 1.2); },
-      fit: function() { this.wholeChart = true; this.diagram.fit(true); },
+      fit: function() { this.diagram.fit(); },
       // Keep actions and transitions next to their owner even when ELK
       // changes the geometry or a compound state is collapsed.
       navigationItems: function(model) {
@@ -665,6 +640,7 @@
         this.panelExit = this.finishPanelExit = null;
       },
       prepareChartChange: async function() {
+        this.clearFinal();
         this.inspectorOpen = false;
         await this.$nextTick();
         if (this.panelExit) await this.panelExit;
@@ -766,6 +742,7 @@
         var entry = this.entryByKey(key);
         var event;
         var self = this;
+        if (this.completedRun && this.model.byKey.has(key)) this.clearFinal();
         if (this.diagram.tool === 'connect' && this.diagram.connectSource) {
           source = this.diagram.connectSource;
           target = this.model && this.model.byKey.get(key);
@@ -846,6 +823,7 @@
         if (!this.guard()) return;
         this.select(n.key, {reveal: false});
         nameEl = this.diagram.nodeEls.get(n.key) && this.diagram.nodeEls.get(n.key).querySelector('.name');
+        this.clearFinal();
         this.diagram.editInPlace(n.kind === 'final' && nameEl ? nameEl : this.diagram.boxRect(n.key, true), n.id || '', {
           label: 'State id', placeholder: 'state id', widthScale: 0.5,
           onCommit: function(value) {
@@ -867,6 +845,7 @@
         if (!this.guard()) return;
         this.select(t.key, {reveal: false});
         label = (this.diagram.edgeEls.get(t.key) || []).filter(function(g) { return g.classList.contains('tlabel'); })[0];
+        this.clearFinal();
         this.diagram.editInPlace(label || (anchor && anchor.getBoundingClientRect ? anchor : this.diagram.boxRect(t.source.key, true)),
           root.SXMLDiagram.editableTrigger(t), {
             label: 'Transition trigger and guard', placeholder: 'event [guard]', minWidth: 110,
@@ -1011,6 +990,7 @@
         this.commit();
       },
       setTool: function(tool, sourceKey) {
+        if (tool) this.clearFinal();
         this.diagram.tool = tool;
         this.diagram.connectSource = tool === 'connect' ? sourceKey || null : null;
         this.connecting = tool === 'connect';
@@ -1168,7 +1148,7 @@
         this.$refs.navigator.focus();
       },
       reviewFrame: function(frame) {
-        if (!this.run || this.run.id !== frame.runId) return;
+        if ((this.run || this.completedRun)?.id !== frame.runId) return;
         this.review = frame;
         this.paint();
         if (frame.key) this.show(frame.key);
@@ -1197,6 +1177,12 @@
           run.pendingTransition.fired = fired;
         }
         run.pendingTransition = t.name === 'transition' ? frame : null;
+        // Record the last frame for Observer before unlocking the editor.
+        if (run.atFinal) {
+          this.unfollow();
+          this.completedRun = run;
+          this.paint();
+        }
         return frame;
       },
       applyTrace: function(trace, t) {
@@ -1229,7 +1215,6 @@
           this.run.active = ids;
           if (this.run.externalEvent) this.run.feedback = this.run.externalEvent + ' → ' + this.runStatus.where;
           this.run.atFinal = !!(only && only.kind === 'final' && only.parent === model.root);
-          if (this.run.atFinal) this.review = null;
           this.paint();
           if (this.earlyFacts && this.earlyFacts.pid === pid) this.showFacts(this.earlyFacts.updates);
           this.earlyFacts = null;
@@ -1270,8 +1255,9 @@
         this.unfollow();
       },
       follow: function(pid) {
+        this.clearFinal();
         if (this.run) this.detach('Following a new chart');
-        this.run = {id: ++nextRunId, step: 0, trigger: 'Initial configuration', pid: pid, active: [], atFinal: false, event: null, externalEvent: '', feedback: '', inspected: false,
+        this.run = {id: ++nextRunId, step: 0, trigger: 'Initial configuration', pid: pid, active: [], event: null, externalEvent: '', feedback: '', inspected: false,
           source: root.SXML.machineSource(this.adoptedText || this.text)};
         this.fired = new Set();
         this.menu = null;
@@ -1284,8 +1270,7 @@
       stop: function() {
         var run = this.run;
         if (!run) return;
-        if (run.atFinal) this.unfollow();
-        else if (this.terminalReady) this.$emit('halt-chart', {pid: run.pid});
+        if (this.terminalReady) this.$emit('halt-chart', {pid: run.pid});
       },
       // The followed chart's facts, in its datamodel notes.
       showFacts: function(updates) {
@@ -1293,7 +1278,14 @@
           console.warn('Could not display live facts:', error);
         });
       },
+      clearFinal: function() {
+        if (!this.completedRun) return;
+        this.review = null;
+        this.completedRun = null;
+        this.diagram.setRun(false);
+      },
       unfollow: function() {
+        this.completedRun = null;
         this.review = null;
         this.run = null;
         this.earlyFacts = null;
@@ -1305,6 +1297,7 @@
         this.renderInspector();
       },
       paint: function() {
+        if (this.completedRun) this.diagram.setRun(false, (this.review || this.completedRun).active);
         if (this.run) this.diagram.setRun(true, (this.review || this.run).active, this.review?.fired || Array.from(this.fired), null);
       },
       // A problem chosen under the source: show its state.
@@ -1366,13 +1359,7 @@
         <label class="wps-menu-option"><input id="export-transparent" v-model="transparent" type="checkbox">Transparent</label>\
       </div>\
     </div>\
-    <div v-if="run" id="chart-run-controls" class="toolbar-group" role="group" aria-label="Chart execution">\
-      <span class="wps-run-details" role="status"><code>PID {{ run.pid }}</code> {{ run.atFinal ? \'Finished\' : run.feedback }}</span>\
-      <button v-if="run.atFinal" class="ui-button" type="button" aria-label="Return to editing" title="Finished · Return to editing" @click="stop">Edit</button>\
-      <button v-else class="ui-button" type="button" :disabled="!terminalReady" :aria-label="\'Halt chart \' + run.pid"\
-        :title="\'Halt chart \' + run.pid + (run.feedback ? \' · \' + run.feedback : \'\')" @click="stop">Halt</button>\
-    </div>\
-    <div v-show="!run" ref="layoutGroup" class="toolbar-group wps-diagram-layout" role="group" aria-label="Layout" @keydown="menuKey">\
+    <div ref="layoutGroup" class="toolbar-group wps-diagram-layout" role="group" aria-label="Layout" @keydown="menuKey">\
       <button id="direction" type="button" class="ui-button icon-only" :aria-label="directionTitle" :title="directionTitle"\
         :disabled="layoutLocked" @click="toggleDirection"><wp-icon :name="direction === \'RIGHT\' ? \'flow-down\' : \'flow-right\'"></wp-icon>\
         <span class="ui-button-label">Direction</span></button>\
@@ -1438,6 +1425,7 @@
         <wp-icon name="fit"></wp-icon><span class="ui-button-label">Fit</span></button>\
     </div>\
   </div>\
+  <span v-if="run" id="chart-run-controls" class="wps-run-details" role="status"><code>PID {{ run.pid }}</code> {{ run.feedback }}</span>\
   <dialog ref="outline" class="wps-outline" aria-label="Search chart">\
     <div><input ref="search" v-model="searchText" type="search" aria-label="Search chart items" placeholder="Find states, transitions or actions" @keydown.enter.prevent="locate(matches[0])">\
       <button type="button" @click="$refs.outline.close()">Close</button></div>\
@@ -1446,8 +1434,8 @@
   </dialog>\
   <div v-if="review" class="wps-review-strip" role="status">\
     <strong>Reviewing step {{ review.step }} · {{ review.active.join(\', \') }}</strong>\
-    <span>{{ run.atFinal ? \'Final\' : \'Live\' }} · {{ runStatus.where }}</span>\
-    <button type="button" @click="returnLive">Return to live</button>\
+    <span>{{ completedRun ? \'Final · \' + completedRun.active[0] : \'Live · \' + runStatus.where }}</span>\
+    <button type="button" @click="returnLive">{{ completedRun ? \'Return to final\' : \'Return to live\' }}</button>\
   </div>\
   <div class="wps-chart-area">\
     <div class="wps-chart-nav" ref="navigator" tabindex="0" role="listbox" aria-label="Statechart diagram" aria-keyshortcuts="/ I"\
@@ -1463,8 +1451,8 @@
         <span ref="grip" class="inspect-grip" role="separator" aria-controls="inspector" aria-label="Resize Inspector" aria-orientation="horizontal" tabindex="0" title="Drag or use Up and Down to resize" @keydown="resizeInspectorKey"></span>\
         <button type="button" aria-label="Close Inspector" @click="closeInspector">×</button></div>\
     <p v-if="run" id="inspector-paused" class="wps-inspector-paused">Read-only ·\
-      <button type="button" :disabled="!run.atFinal && !terminalReady" @click="stop">{{ run.atFinal ? \'Return to editing\' : \'Halt to edit\' }}</button></p>\
-    <div id="inspector" ref="inspector" class="wps-inspector" role="region" aria-label="Inspector"></div>\
+      <button type="button" :disabled="!terminalReady" @click="stop">Halt to edit</button></p>\
+    <div id="inspector" @beforeinput="clearFinal" @change.capture="clearFinal" ref="inspector" class="wps-inspector" role="region" aria-label="Inspector"></div>\
     </section>\
     </Transition>\
   </div>\

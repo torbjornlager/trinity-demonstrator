@@ -1,12 +1,10 @@
 %% queens(+N, -Queens) is nondet.
 %
-% Choose queens(8, Queens). from the Terminal’s ?- menu.
-% Each answer lists one column per row. No two queens share a
-% column or diagonal. Try Next (;) for another board or Stop
-% (Enter) to keep this one. Running the query again starts over.
+% Run queens(8, Queens). Each row gets one queen. Use Next for
+% another solution.
 %
-% @param	N       - the number of queens, and the size of the board.
-% @param	Queens  - a list of N column numbers, one per row.
+% @param N - board size and number of queens.
+% @param  Queens  - a list of N column numbers, one per row.
 % @author Richard A. O'Keefe (The Craft of Prolog)
 
 queens(N, Queens) :-

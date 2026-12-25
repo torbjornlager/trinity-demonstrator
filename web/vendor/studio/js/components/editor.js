@@ -118,7 +118,7 @@
     // text, soon after it changes. show-problem: a problem was chosen.
     // chart-cursor: the cursor's offset in the SXML document. program-text:
     // the Web Prolog document's {name, text}, soon after a change, for the Queries menu.
-    emits: ['show-hub', 'document-changed', 'set-view', 'set-split', 'resize-source', 'toggle-shared', 'resize-shared',
+    emits: ['chart-edit-attempt', 'show-hub', 'document-changed', 'set-view', 'set-split', 'resize-source', 'toggle-shared', 'resize-shared',
       'mode-changed', 'chart-text', 'chart-name', 'show-problem', 'chart-cursor', 'program-text', 'open-example', 'resize-terminal', 'retry-examples'],
     data: function() {
       var mode = MODES[this.initialMode] ? this.initialMode : 'prolog';
@@ -181,6 +181,11 @@
       splitMenuOpen: function() { return !!this.splitMenuStyle; },
       exampleMenuOpen: function() { return !!this.openMenuStyle && !!this.exampleMenuStyle; },
       sharedShare: function() { return Math.round(this.sharedWidth); },
+      terminalBasis: function() {
+        // Preserve user splits. The old default was 40% for the terminal.
+        if (this.chartMode || this.sharedVisible || this.terminalWidth !== 40) return this.terminalWidth + '%';
+        return 'clamp(20%, calc(100% - var(--code-width, 60%) - 5px), 70%)';
+      },
       sourceShare: function() { return Math.round(this.beside ? this.sourceWidth : this.sourceHeight); },
       dividerLabel: function() {
         var pane = this.paneLabel.toLowerCase();
@@ -247,6 +252,9 @@
       this.stopBlink = root.WPStudio.paneSearch.editorAccess(this.editor, 'Source editor');
       this.search = root.Vue.markRaw(root.SXMLSearch.attach(this.editor));
       this.applyCodeColoring();
+      this.editor.on('beforeChange', function() {
+        if (self.chartMode) self.$emit('chart-edit-attempt');
+      });
       this.editor.on('changes', function() { self.changed(); });
       this.editor.on('cursorActivity', function() {
         var at = self.editor.getCursor();
@@ -283,9 +291,21 @@
         self.closeSplitMenu();
       };
       root.document.addEventListener('pointerdown', this.onDocumentPointer);
+      // Include the line numbers, two 4px text insets and any scrollbar.
+      this.widthObserver = new ResizeObserver(function() {
+        var cm = self.editor, pane = self.$refs.sourcePane;
+        if (!pane.clientWidth) return;
+        var chrome = pane.clientWidth - cm.getScrollInfo().clientWidth + cm.getGutterElement().offsetWidth + 8;
+        var width = Math.ceil(cm.defaultCharWidth() * (self.chartMode ? 65 : 70) + chrome);
+        self.$refs.row.parentElement.style.setProperty('--code-width', width + 'px');
+      });
+      this.widthObserver.observe(this.$refs.row);
+      this.widthObserver.observe(this.$refs.sourcePane);
+      this.widthObserver.observe(this.editor.getGutterElement());
       root.setTimeout(function() { self.editor.refresh(); }, 0);
     },
     beforeUnmount: function() {
+      this.widthObserver.disconnect();
       this.stopBlink();
       root.removeEventListener('pagehide', this.onPageHide);
       root.removeEventListener('beforeunload', this.onBeforeUnload);
@@ -371,8 +391,8 @@
         this.closeNested(true);
       },
       // Save and rename act on the nested chart’s parent.
-      saveDocument: function() { this.closeNested(true); return actions.methods.saveDocument.call(this); },
-      saveDocumentAs: function() { this.closeNested(true); return actions.methods.saveDocumentAs.call(this); },
+      saveDocument: function() { if (this.chartMode) this.$emit('chart-edit-attempt'); this.closeNested(true); return actions.methods.saveDocument.call(this); },
+      saveDocumentAs: function() { if (this.chartMode) this.$emit('chart-edit-attempt'); this.closeNested(true); return actions.methods.saveDocumentAs.call(this); },
       startRename: function() { this.closeNested(true); return actions.methods.startRename.call(this); },
       // The recovery record and the dirty mark are the parent's while a nested chart is shown.
       topText: function() { return this.nest && this.nest.length ? this.nest[0].doc.getValue() : this.editor.getValue(); },
@@ -891,7 +911,7 @@
     </div>\
     </div>\
     <div class="wps-tab-divider" aria-hidden="true"></div>\
-    <div id="terminal-heading" :style="{flexBasis: terminalWidth + \'%\'}">\
+    <div id="terminal-heading" :style="{flexBasis: terminalBasis}">\
       <slot name="execution"></slot>\
     </div>\
   </div>\
@@ -921,7 +941,7 @@
     aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" :aria-valuenow="sharedShare" aria-controls="shared-db"\
     @pointerdown="startSharedResize" @keydown="resizeSharedByKey"></div>\
   <div class="editor-content" ref="content">\
-    <div class="source-pane" ref="sourcePane">\
+    <div class="source-pane" ref="sourcePane" :style="chartMode && beside && sourceWidth === 38 && view === \'split\' ? {flexBasis: \'min(var(--code-width, 38%), 75%)\'} : null">\
       <input id="file-input" ref="fileInput" type="file" :accept="openAccept" hidden @change="fileChosen">\
       <div class="source-toolbar" role="toolbar" aria-label="Document tools">\
         <Teleport defer to="#chart-file-tools" :disabled="!chartMode || view !== \'diagram\'">\
@@ -975,7 +995,7 @@
     aria-orientation="vertical" aria-valuemin="20" aria-valuemax="70" :aria-valuenow="terminalWidth"\
     @pointerdown="startTerminalResize" @keydown="resizeTerminalByKey"></div>\
   <section id="terminal" ref="terminalPane" class="wps-terminal-pane" aria-label="Terminal"\
-    :style="{flexBasis: terminalWidth + \'%\'}"><slot name="terminal"></slot></section>\
+    :style="{flexBasis: terminalBasis}"><slot name="terminal"></slot></section>\
   </div>\
   <div class="editor-foot"><span role="status" :title="footText" :class="{notice: message}">{{ footText }}</span>\
     <span v-show="chartMode" class="query-program" :title="\'The Terminal uses the Prolog editor for queries in both modes. Changes to \' + otherName + \' take effect on the next query.\'">Prolog for queries · {{ otherName }}</span></div>\

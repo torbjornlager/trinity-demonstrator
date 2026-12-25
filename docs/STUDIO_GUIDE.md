@@ -222,6 +222,9 @@ waiting for a message. The reminder does not indicate a timeout.
 
 **Terminal controls**
 
+If the panel is narrow, widen it to reveal **Flush**, **Clear** and the
+session controls. The four query buttons stay visible.
+
 - **H** recalls one of the last 50 distinct queries for editing. Replies to
   `read/1` stay out of this list.
 - **Run** submits the query at the prompt. It becomes available
@@ -413,15 +416,10 @@ They change the drawing only, never what the chart does.
 - the zoom buttons zoom;
 - **Fit** brings the whole chart back into view.
 
-Studio positions compact charts higher to leave room for the Inspector.
-**Fit** and **0** keep the whole chart fitted as the pane or text size
-changes. Zoom or pan manually to keep your own view instead.
-
-A chart opened, or a pane resized, is fitted at no less than 70%, so that
-it stays readable; a chart too large for the pane at that size shows from
-its top left corner. Editing keeps the zoom and position. Only another
-chart, or an edit that takes the chart out of view before you have moved
-it, fits it again.
+Studio fits the whole chart when you open it or resize its pane.
+Compact charts sit a little higher to leave room for the Inspector.
+If you zoom or pan, Studio keeps your view across resizes. Choose **Fit**
+or press **0** with the diagram focused to resume automatic fitting.
 
 **Save diagram** saves the drawing as SVG, for a vector image, or as PNG,
 for viewing and sharing, optionally with a transparent background.
@@ -438,10 +436,11 @@ is free of errors, Studio can run its own spawn query or the default
 `statechart_spawn(Pid, [src_text(<editor>)])`. The diagram lights up
 the active states and marks transitions fired by the last event.
 The Terminal heading shows the innermost active states and the actor PID.
-When the chart reaches a top-level final state, **Finished** appears below
-the diagram. The final configuration stays highlighted for inspection.
-Choose **Return to editing** to clear the highlights locally. Studio sends
-no halt query. A nested final state can leave the enclosing chart running.
+
+A top-level final state ends the run and immediately restores editing.
+Its green marker stays visible until you click a state, start editing
+or try to save the chart. A final state inside another state can leave
+the chart running.
 
 When you type a `statechart_spawn` query using `src_text(<editor>)`,
 Studio checks the current XML and chart definition before sending the
@@ -450,11 +449,13 @@ in the editor, correct the source, then press Enter in the Terminal.
 
 **While the chart runs**
 
-- The diagram and Inspector are read-only. You can still edit the XML.
-- At the query prompt, **Abort** requests a halt for the followed PID.
-  During a query, including a wait for input, **Abort** targets the query.
+- The diagram and Inspector are read-only. Layout controls stay visible
+  but disabled. You can still zoom, pan and edit the XML.
+- At the query prompt, the Terminal's **Abort** button becomes **Halt chart**.
+  Its tooltip includes the actor PID. During a query, even while waiting
+  for input, **Abort** cancels the query and leaves the chart running.
   **Next** and **Stop** are for a query with more answers.
-- **Halt** is available when the Terminal is ready. Studio keeps tracking
+- To end a run early, choose **Halt chart**. Studio keeps tracking the chart
   until the halt succeeds or the node reports an exit. A simple typed
   `statechart_halt($Pid, Reply, 1).` with a concrete PID or a bound `$Pid`
   is also recognised. Studio cannot infer the effect of an arbitrary
@@ -464,8 +465,7 @@ in the editor, correct the source, then press Enter in the Terminal.
 
 Click a transition to send its event. If the event has variables, Studio
 asks you for a concrete event first. You can keep **Logger** or **Network**
-open to watch the result. Below the chart you can see the latest event
-and the state reached, or a message if the chart did not handle it.
+open to watch the result. The Terminal heading shows the active states.
 
 Open **Queries** (`?-`) on the Terminal toolbar. The menu shows the first line
 of each query. Hover to see the whole query. Choose a query such as

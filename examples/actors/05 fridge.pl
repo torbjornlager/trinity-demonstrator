@@ -1,15 +1,10 @@
 %% fridge(+FoodList)
 %
-% Run the queries in ?- in order. Spawn an empty fridge, then
-% store milk and meat. Each store returns ok. Taking milk returns
-% ok(milk) and removes it. Try taking meat twice before sending
-% terminate. The second attempt returns not_found.
-%
-% After terminate, spawn a new fridge. If a request is waiting
-% for the old fridge, click Abort first.
+% Spawn an empty fridge. Store food, then ask for it twice to see
+% what happens when it runs out.
 %
 % @param	FoodList - the items currently in the fridge.
-% @author Adapted from an example in an Erlang textbook by Fred Hebert.
+% @author Adapted from an Erlang example by Fred Hebert.
 
 fridge(FoodList0) :-
     receive({

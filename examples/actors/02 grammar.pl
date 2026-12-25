@@ -1,11 +1,9 @@
 %% s(?Tree)//
 %
-% Choose the first query in ?-. Who has the telescope?
-% Use Next and compare where the phrase attaches in each tree.
-% The second query runs the same grammar backwards to generate
-% sentences. Use Stop when you have seen enough.
+% Parse the sentence with phrase/2. Use Next to see another
+% attachment for the telescope.
 %
-% @param	Tree - the parse tree built for the recognised sentence.
+% @param Tree - parse tree of the sentence.
 % @author A textbook fragment, in Web Prolog.
 
 s(s(NP,VP)) --> np(NP, Num), vp(VP, Num).

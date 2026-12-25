@@ -1,10 +1,7 @@
 %% An expert-system agent and a simulation, following chapter 8.
 %
-% The expert asks with input/2; the shell plays the user and answers
-% randomly. Proof search decides which question comes next.
-%
-% The book assumes a node-resident knowledge base. Here we ship the rules
-% too, so the example runs without installing a separate service.
+% Run simulation([]). The expert asks questions as needed and the
+% shell answers at random.
 
 :- dynamic good_pet/1, bird/1, has_feathers/1, tweets/1,
            small/1, cuddly/1, yellow/1.
@@ -72,8 +69,9 @@ interact(Pid, Name) :-
 
 ?- simulation([]).
 
-% Supply a private fact. If the expert needs yellow(tweety), it can
-% establish it without asking. Pingu still has no known colour.
+% Supply a private fact. If the expert needs yellow(tweety), it
+% can establish it without asking. Pingu still has no known
+% colour.
 
 ?- simulation([src_list([yellow(tweety)])]).
 

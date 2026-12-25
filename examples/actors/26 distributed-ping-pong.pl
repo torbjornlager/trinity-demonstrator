@@ -1,12 +1,7 @@
 %% Distributed ping-pong between N3 and N4
 %
-% On SWI-WASM, N3 or N4, open Network → Actors and choose distributed_ping_pong.
-% from the Terminal’s ?- menu. The toplevel starts the two players,
-% introduces them with play(Pong), then watches them finish.
-%
-% Follow ping(1), pong(1) through ping(5), pong(5) between the players.
-% In SWI-WASM the browser watches N4 serve to N3.
-% On a native node the home player serves to the other node.
+% Run distributed_ping_pong on SWI-WASM, n3 or n4. Follow the
+% messages between n3 and n4 in Network → Actors.
 
 distributed_ping_pong :-
     self(Me),

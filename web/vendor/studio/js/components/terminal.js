@@ -259,11 +259,12 @@
       // An ISOBASE node keeps no session: as in the demonstrator, there is
       // nothing to abort or restart.
       stateless: function() { return !!this.node && this.node.transport === 'stateless'; },
+      haltTarget: function() { return this.state === 'query' ? this.chartPid : null; },
       canAbort: function() {
-        return this.state === 'running' || this.state === 'prompt' || (this.state === 'query' && !!this.chartPid);
+        return this.state === 'running' || this.state === 'prompt' || !!this.haltTarget;
       },
       abortTitle: function() {
-        if (this.state === 'query' && this.chartPid) return 'Halt chart ' + this.chartPid;
+        if (this.haltTarget) return 'Halt chart ' + this.haltTarget;
         return this.stateless ? 'Cancel the request (the server may continue computing)' : 'Abort the running query';
       },
       canRestart: function() { return !this.stateless && ['waiting', 'starting', 'unsupported', 'disconnected'].indexOf(this.state) < 0; },
@@ -573,7 +574,7 @@
       },
       abort: function() {
         if (!this.canAbort) return;
-        if (this.state === 'query') this.$emit('halt-chart', this.chartPid);
+        if (this.haltTarget) this.$emit('halt-chart', this.haltTarget);
         else if (this.toplevel) this.toplevel.abort();
       },
       clear: function() {
@@ -633,7 +634,7 @@
         aria-label="Stop" title="Keep this answer and stop searching (Enter)" @click="stop">\
         <wp-icon name="stop"></wp-icon><span class="ui-button-label">Stop</span></button>\
       <button id="terminal-abort" type="button" class="ui-button icon-only" :disabled="!canAbort"\
-        aria-label="Abort" :title="abortTitle" @click="abort">\
+        :aria-label="haltTarget ? \'Halt chart\' : \'Abort\'" :title="abortTitle" @click="abort">\
         <wp-icon name="abort"></wp-icon><span class="ui-button-label">Abort</span></button>\
     </div>\
     <div class="toolbar-group wps-maintenance" role="group" aria-label="Terminal">\

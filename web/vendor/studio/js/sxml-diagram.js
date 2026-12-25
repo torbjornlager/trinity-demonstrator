@@ -538,11 +538,15 @@
   Diagram.prototype.fit = function () {
     if (!this.geo) return;
     const r = this.host.getBoundingClientRect();
-    if (!r.width || !r.height) return;
+    if (r.width <= 24 || r.height <= 24) return;
     const k = Math.min(1.25, (r.width - 24) / this.geo.width, (r.height - 24) / this.geo.height);
-    this.k = Math.max(0.2, k);
+    this.k = k;
     this.tx = (r.width - this.geo.width * this.k) / 2;
-    this.ty = Math.max(8, (r.height - this.geo.height * this.k) / 2);
+    this.ty = (r.height - this.geo.height * this.k) / 2;
+    // Leave room for the Inspector using only spare vertical space.
+    if (this.h.inspectorShare) {
+      this.ty -= Math.min(r.height * this.h.inspectorShare / 2, Math.max(0, this.ty - 12) * 2 / 3);
+    }
     this.userMoved = false;
     this._apply();
   };
@@ -550,7 +554,8 @@
   Diagram.prototype.zoomBy = function (f, cx, cy) {
     const r = this.host.getBoundingClientRect();
     if (cx == null) { cx = r.width / 2; cy = r.height / 2; }
-    const k = Math.max(0.2, Math.min(3, this.k * f));
+    // A large chart may already fit below the usual 20% zoom floor.
+    const k = Math.max(Math.min(0.2, this.k), Math.min(3, this.k * f));
     this.tx = cx - (cx - this.tx) * (k / this.k);
     this.ty = cy - (cy - this.ty) * (k / this.k);
     this.k = k; this.userMoved = true;

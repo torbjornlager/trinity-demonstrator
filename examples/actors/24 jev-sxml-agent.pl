@@ -1,8 +1,7 @@
 %% Stage 2: Jev + Web Prolog + SXML.
 %
-% This serial gateway uses exactly the same observation returned to Stage 1.
-% External inference finishes before observed/4 enters the statechart, so the
-% chart performs no provider I/O during its run-to-completion macrostep.
+% Compare the same Jev observation with the previous example. A
+% statechart now chooses the response.
 
 jev_sxml_agent_spawn(Pid) :-
     spawn(jev_sxml_agent, Pid, [

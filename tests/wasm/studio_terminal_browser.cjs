@@ -587,7 +587,7 @@ async function chartRun(page, row, browserNode = false) {
   await chooseQuery(page);
   await activeIs(page, 'idle');
   await idle(page);
-  await page.click('#chart-run-controls button');
+  await page.click('#terminal-abort');
   await page.waitForSelector('#chart-run-status', {state: 'detached'});
   await idle(page);
   output = await shown(page);
@@ -616,7 +616,7 @@ async function chartRun(page, row, browserNode = false) {
     await page.waitForFunction(() => /seed\(2\)\./.test([...document.querySelectorAll('#chart svg.chart g.note')].map(g => g.textContent).join(' ')));
     await idle(page);
   }
-  await page.click('#chart-run-controls button');
+  await page.click('#terminal-abort');
   await page.waitForSelector('#chart-run-status', {state: 'detached'});
   await idle(page);
   if (browserNode) {
@@ -821,7 +821,7 @@ async function chartEditing(page, row) {
   await settle();
   assert.match(await cm(), /id="outer"/);
   assert.equal(await page.textContent('.editor-foot [role=status]'), 'Halt the chart to edit the diagram');
-  await page.click('#chart-run-controls button');
+  await page.click('#terminal-abort');
   await idle(page);
   assert.equal(await page.isDisabled('#inspector #state-id'), false);
   row('editing: none while a chart is followed, until Stop');
@@ -1645,24 +1645,20 @@ async function auditRegressions(browser) {
     row('search selects without sending and reviewing a configuration leaves the live actor intact');
     row('a successful event replaces unmatched feedback and sending from the chart keeps Logger open');
     await idle(page);
-    const finalPid = await page.textContent('#chart-run-controls code');
     await page.click('#terminal-queries');
     await page.getByText('$Pid ! stop.', {exact: true}).click();
     await activeIs(page, 'final');
     await idle(page);
-    assert.equal(await page.textContent('#chart-run-controls code'), finalPid);
-    assert.match(await page.innerText('#chart-run-controls'), /Finished/);
+    assert.equal(await page.$('#chart-run-controls'), null);
+    assert.ok(await page.isEnabled('#direction'));
     assert.equal(await following(page), false);
     assert.ok(await page.isDisabled('#terminal-abort'));
     const outputAtFinal = await shown(page);
     await page.click('#terminal-queries');
     assert.ok(await page.getByText('statechart_halt($Pid, Reply, 1).', {exact: true}).isDisabled());
     await press('Escape');
-    if (!await page.isVisible('#chart-inspector')) await chartNav.press('i');
-    await page.waitForSelector('#inspector-paused');
-    assert.equal(await page.evaluate(ACTIVE), 'final');
-    await page.click('#chart-run-controls button');
-    await page.waitForSelector('#chart-run-controls', {state: 'detached'});
+    await page.click("#fit");
+    await page.click('#chart g.state[data-state="final"] .final-dot');
     assert.equal(await page.evaluate(ACTIVE), '');
     assert.equal(await shown(page), outputAtFinal);
     row('a finished chart stays inspectable and returns to editing without a halt query');
@@ -1844,7 +1840,8 @@ async function chartToolbar(browser) {
     assert.ok((await shown(page)).includes('?- ' + followed + ' ! c.\ntrue.'));
     assert.match(await page.innerText('#terminal-heading #chart-run-status'), /^Live/);
     assert.equal(await page.locator('.wps-document-title #chart-run-status').count(), 0);
-    assert.ok(await page.$('.chart-toolbar #chart-run-controls button'), 'Halt is in the toolbar');
+    assert.equal(await page.$('.chart-toolbar #chart-run-controls button'), null);
+    assert.ok(await page.isVisible('#direction') && await page.isDisabled('#direction'));
     assert.equal(await page.$('.wps-chart-area #chart-run-banner'), null);
     assert.equal(await page.getAttribute('.brand .wps-home', 'href'), 'https://trinity.elfenbenstornet.se/');
     for (const mode of ['light', 'dark']) {
@@ -1906,7 +1903,8 @@ async function chartToolbar(browser) {
     assert.equal(await page.textContent('#chart-run-controls code'), current);
     await page.evaluate(() => jQuery('.wps-terminal-host').terminal().exec('read(Value).'));
     await page.waitForSelector('textarea[aria-label="Prolog response"]');
-    assert.ok(await page.isDisabled('#chart-run-controls button'));
+    assert.ok(await page.isEnabled('#terminal-abort'));
+    assert.equal(await page.getAttribute('#terminal-abort', 'aria-label'), 'Abort');
     assert.equal(await page.getAttribute('#terminal-abort', 'title'), 'Abort the running query');
     assert.match(await page.innerText('#terminal-heading'), /Waiting for input/);
     assert.equal(await page.textContent('#terminal-heading code'), current);
@@ -1915,6 +1913,7 @@ async function chartToolbar(browser) {
     assert.match(await page.innerText('#terminal-heading'), /Ready for query/);
     assert.equal(await page.textContent('#terminal-heading code'), current);
     assert.equal(await page.textContent('#chart-run-controls code'), current);
+    assert.equal(await page.getAttribute('#terminal-abort', 'aria-label'), 'Halt chart');
     assert.equal(await page.getAttribute('#terminal-abort', 'title'), 'Halt chart ' + current.slice(4));
     row('Abort while waiting for input targets the query and leaves the chart running');
     await run(page, 'statechart_halt($Pid, Reply, 1).');

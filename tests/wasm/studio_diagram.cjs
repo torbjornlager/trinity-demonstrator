@@ -113,7 +113,13 @@ assert.equal(d.followedPid, '2');
 
 // A final state at the top ends the run: transitions are then only selected.
 d.trace({text: 'configuration([end])', pid: '2'});
-assert.deepEqual([d.run.atFinal, plain(d.run.active)], [true, ['end']]);
+assert.equal(d.run, null);
+assert.equal(d.diagram.readOnly, false);
+assert.deepEqual(plain(painted.pop()), [false, ['end']]);
+d.clicked('busy');
+assert.deepEqual(plain(painted.pop()), ['select', 'busy']);
+assert.deepEqual(plain(painted.pop()), [false]);
+assert.equal(d.completedRun, null);
 d.clicked(finish.key);
 assert.deepEqual(painted.pop(), ['select', finish.key]);
 d.unfollow();

@@ -1,21 +1,7 @@
 %% root/0, child/0, grandchild/0
 %
-% Lifetime dependence between actors. A spawned actor is, by default,
-% LINKED to its parent (link(true)): when the parent terminates -- for
-% whatever reason -- its children are terminated too, transitively down
-% the whole subtree. The dependence is one-way: a child's death never
-% affects its parent. Passing link(false) detaches a child, leaving a
-% long-lived, unparented actor that no parent teardown will reclaim.
-%
-% This is a deliberate departure from Erlang, whose links are symmetric
-% and off by default. Web Prolog builds a one-way parent-owns-child
-% dependence into spawn and makes it the default.
-%
-% root/0 spawns a child and blocks; the child spawns a grandchild and
-% blocks; the grandchild just blocks. The only structure is the spawn
-% hierarchy itself. (Each inner spawn ships the code it needs onward
-% with src_predicates, since a public node does not let one actor's
-% predicates cross into another implicitly.)
+% Stop the parent to see how links affect its descendants.
+% Compare with link(false).
 %
 % @author Adapted from an example in the Web Prolog book.
 
@@ -37,9 +23,7 @@ grandchild :-
 
 /** <examples>
 
-% --- The cascade -------------------------------------------------------
-% Spawn a three-deep hierarchy. actors/1 lists every live actor: the
-% shell, plus root, child and grandchild.
+% Spawn three generations. Use actors/1 to list them.
 
 ?- spawn(root, Pid, [
        src_predicates([root/0, child/0, grandchild/0])
@@ -47,26 +31,21 @@ grandchild :-
 
 ?- actors(Alive).
 
-% Terminate ONLY the root, by force. The child and grandchild go with it
-% -- even though we sent a signal to neither. Lifetime dependence
-% propagates down the whole subtree.
+% Stop the root. Both descendants stop with it.
 
 ?- exit($Pid, die).
 
 ?- actors(Alive).
 
 
-% --- The dependence is one-way ----------------------------------------
-% The inner actor kills itself immediately, but its parent lives on:
+% The child exits immediately. Its parent survives.
 
 ?- spawn((spawn(exit(die)), receive({})), Pid2).
 
 ?- actors(Alive).
 
 
-% --- Declining the link with link(false) ------------------------------
-% The outer actor completes at once; the inner actor, spawned detached,
-% survives it -- now without a living parent.
+% With link(false), the child survives its parent.
 
 ?- spawn(spawn(receive({}), _, [link(false)]), Pid3).
 

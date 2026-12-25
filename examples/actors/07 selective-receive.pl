@@ -1,11 +1,7 @@
 %% Selective receive, deferral, and guards.
 %
-% In ?-, spawn the greeter, send both greetings, then send stop.
-% The guard husband(W, H) binds H to socrates for xantippa.
-% For plato it fails, so the next clause gives a plain greeting.
-%
-% Try the last two queries independently. A receive takes the
-% oldest matching message and leaves unmatched mail for later.
+% Greet Xantippa and Plato. The husband/2 guard selects a reply.
+% Unmatched messages wait in the mailbox.
 %
 % @author Torbjörn Lager
 
@@ -25,8 +21,7 @@ greeter :-
 
 %%  husband(?Wife, ?Husband)
 %
-%   A tiny knowledge base, shipped into the greeter's private module via
-%   src_predicates so the receive guard can consult it.
+% Ship these facts with the greeter so its guard can use them.
 
 husband(xantippa, socrates).
 husband(calpurnia, caesar).
@@ -48,7 +43,8 @@ husband(calpurnia, caesar).
 % Stop the greeter.
 ?- $Pid ! stop.
 
-% Goodbye arrives first but waits for the second receive. Use separate variables so Alice does not bind the pattern for Bob.
+% Goodbye arrives first but waits for the second receive. Use
+% separate variables so Alice does not bind the pattern for Bob.
 ?- self(S),
    S ! goodbye("Bob"),
    S ! hello("Alice"),

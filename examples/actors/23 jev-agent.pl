@@ -1,8 +1,7 @@
 %% Stage 1: Jev + an ordinary Web Prolog actor.
 %
-% The node-owned capability turns text into a typed, uncertain semantic
-% observation. Ordinary Prolog clauses choose a conversational/simulated
-% action. There is deliberately no SXML statechart in this example.
+% Start the Jev actor. It interprets a request and chooses a
+% response using Prolog rules.
 
 jev_agent_spawn(Pid) :-
     spawn(jev_agent, Pid, [

@@ -1,11 +1,9 @@
 %% prove(+Goal) is semidet.
 %
-% Choose prove(good_pet(tweety)). from ?- in the Terminal.
-% At each input prompt, type yes. including the full stop and
-% press Enter. Three yes answers establish that Tweety is a
-% good pet. Watch which questions the rules ask along the way.
+% Run prove(good_pet(tweety)). Answer yes. at each of the three
+% prompts, including the full stop.
 %
-% @param	Goal - the goal to establish, by rules or by asking.
+% @param  Goal - the goal to establish, by rules or by asking.
 % @author Torbjörn Lager
 
 :- dynamic tweets/1, has_feathers/1,

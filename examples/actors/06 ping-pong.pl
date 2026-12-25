@@ -1,12 +1,7 @@
 %% ping_pong is det.
 %
-% Choose ping_pong. from the Terminal’s ?- menu.
-% Look for three rounds of “Pong received ping.” and
-% “Ping received pong.” followed by two finishing messages.
-%
-% true. means both actors were spawned. Their output may continue
-% after the answer. Each spawn copies the predicates named in
-% src_predicates into the new actor.
+% Run ping_pong. The actors exchange three rounds. Output can
+% continue after true.
 %
 % @author https://www.erlang.org/doc/system/conc_prog.html
 

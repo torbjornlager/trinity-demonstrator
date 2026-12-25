@@ -460,15 +460,18 @@ body.light .wps-menu-dot-up{background:#1f9d55}body.light .wps-menu-dot-down{bac
   .wps-terminal-toolbar .wps-pane-label,.wps-terminal-toolbar .wps-profile .ui-button-label{display:none}
   .wps-terminal-toolbar .wps-profile>.ui-button{width:var(--tool-width,32px);min-width:0;padding:4px!important;justify-content:center}
 }
-@container terminal (max-width:400px){
-  .source-toolbar.wps-terminal-toolbar:has(.wps-profile){padding-inline:4px;--tool-width:clamp(24px,calc((100cqi - 59px)/10),32px)}
+.source-toolbar.wps-terminal-toolbar{gap:4px;padding-inline:4px;justify-content:safe center}
+.wps-terminal-toolbar .wps-answers{flex:none;--tool-width:32px}
+/* Groups measure 70 + 134 + 102px, plus gaps and padding.
+   A compact profile selector adds 38px and another gap. */
+@container terminal (width < 364px){
+  .wps-terminal-toolbar:has(.wps-profile) .wps-maintenance{display:none}
 }
-@container terminal (max-width:357px){
-  .wps-answers :is(#terminal-next,#terminal-stop,#terminal-abort):disabled,#terminal-flush:disabled{display:none}
-  .source-toolbar.wps-terminal-toolbar:has(.wps-profile){--tool-width:clamp(24px,calc((100cqi - 55px)/8),32px)}
+@container terminal (width < 322px){
+  .wps-terminal-toolbar .wps-maintenance{display:none}
 }
-@container terminal (max-width:288px){
-  .source-toolbar.wps-terminal-toolbar{padding-inline:4px;--tool-width:clamp(24px,calc((100cqi - 44px)/7),32px)}
+@container terminal (width < 258px){
+  .wps-terminal-toolbar .wps-profile{display:none}
 }
 @media(pointer:coarse){
   .wps-terminal-toolbar .wps-profile>.ui-button{height:30px}

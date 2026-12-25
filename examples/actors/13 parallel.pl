@@ -1,22 +1,7 @@
 %% myparallel(+Goals)
 %
-% Two small combinators that use actors and monitors to run ordinary
-% Prolog goals concurrently -- putting the failure and monitoring
-% machinery of the earlier examples to work as a control abstraction.
-%
-% myparallel/1 spawns one monitored actor per goal (monitor(true)),
-% then waits. If every goal succeeds it succeeds; if any goal fails or
-% throws, that outcome arrives as a down/3 message and myparallel/1
-% immediately kills the remaining actors and fails or rethrows. This is
-% the point of monitors: a parent observes how its children ended --
-% normal success (true), logical failure (false), or exception(E) --
-% and reacts, without sharing state with them.
-%
-% This is teaching code, and honestly flawed: it races on the shared
-% mailbox and does not perfectly tidy up in every interleaving. The
-% Web Prolog book develops a correct version. It is included because
-% the SHAPE of the solution -- spawn, monitor, collect down/3, clean up
-% -- is exactly what a robust parallel combinator looks like.
+% Run goals concurrently with myparallel/1. Compare waiting for
+% all answers with taking the first solution.
 %
 % @param	Goals - the goals to run concurrently.
 % @author Torbjörn Lager
@@ -49,19 +34,12 @@ par_yield(Pids, Pid, Goal) :-
     
 %%  myfirst_solution(-Solution, +Goals)
 %
-%   A racing combinator: run all Goals in parallel and keep the result of
-%   whichever finishes first, discarding the rest. Where myparallel/1
-%   waits for ALL goals, this waits for the FIRST and then tears the
-%   losers down.
+% Keep the first solution and stop the other actors.
 %
-%   Each goal runs in its own monitored actor that sends its result back
-%   on success. wait_first/2 takes the first result to arrive, kills the
-%   still-running actors (exit/2) and drains their pending messages;
-%   goals that merely fail are dropped, while an exception from any goal
-%   is propagated. It is the natural pattern for "try several strategies,
-%   take the quickest answer".
+% Ignore failed goals and propagate exceptions. Drain pending
+% messages after stopping the other actors.
 %
-%	@param	Solution - unified with the first successful result.
+% @param  Solution - unified with the first successful result.
 %	@param	Goals    - the goals to race against each other.
 %	@author Torbjörn Lager
 
@@ -111,23 +89,24 @@ drain_mailbox(Pid) :-
 
 /** <examples>
 
-% All three goals succeed. time/1 shows the whole thing takes about as
-% long as the SLOWEST goal, not their sum -- they really did run at once.
+% All three goals succeed. time/1 shows the whole thing takes
+% about as long as the SLOWEST goal, not their sum -- they really
+% did run at once.
 
 ?- time(myparallel([(X=a,sleep(1)),(Y=b,sleep(3)),(Z=c,sleep(2))])).
 
-% One goal fails: myparallel/1 fails fast, killing the others rather than
-% waiting for them.
+% One goal fails: myparallel/1 fails fast, killing the others
+% rather than waiting for them.
 
 ?- time(myparallel([(X=a,sleep(1)),(Y=b,fail),(Z=c,sleep(2))])).
 
-% One goal throws (sleep(a) is a type error): the exception propagates
-% out, again after tearing the siblings down.
+% One goal throws (sleep(a) is a type error): the exception
+% propagates out, again after tearing the siblings down.
 
 ?- time(myparallel([(X=a,sleep(1)),(Y=b,sleep(a)),(Z=c,sleep(2))])).
 
-% Race two goals; the faster one (1s) wins and binds X=b, the slower is
-% cancelled.
+% Race two goals; the faster one (1s) wins and binds X=b, the
+% slower is cancelled.
 
 ?- time(myfirst_solution(X, [(sleep(2),X=a),(sleep(1),X=b)])).
 
