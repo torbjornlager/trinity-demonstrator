@@ -1,0 +1,42 @@
+{
+  "chrome": "159.0.8154.113",
+  "ids": [
+    "mixed",
+    "empty",
+    "nested",
+    "unicode",
+    "escapes",
+    "whitespace",
+    "looks_like_code",
+    "shared",
+    "literal_var",
+    "dictionary",
+    "source_data",
+    "plain",
+    "end_atom",
+    "goal_template",
+    "success_rows",
+    "error_value",
+    "source_string"
+  ],
+  "bridges": {
+    "worker": {
+      "absent_chars": 1,
+      "absent_string": 1,
+      "unknown_chars": 1,
+      "unknown_string": 1,
+      "example": "text(\"ab\",[a,b],ab,[97,98])",
+      "swi_text_1_chars": 17,
+      "swi_text_1_string": 17
+    },
+    "main": {
+      "absent_chars": 1,
+      "absent_string": 1,
+      "unknown_chars": 1,
+      "unknown_string": 1,
+      "example": "text(\"ab\",[a,b],ab,[97,98])",
+      "swi_text_1_chars": 17,
+      "swi_text_1_string": 17
+    }
+  }
+}

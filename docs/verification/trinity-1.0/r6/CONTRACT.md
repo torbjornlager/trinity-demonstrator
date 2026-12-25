@@ -48,6 +48,11 @@ desktop facility inside WASM or a managed remote session.
 
 ## Transport decision
 
+The [typed WebSocket experiment](transport/README.md) preserved strings
+and character lists with the existing writer and a dedicated value reader.
+It provides evidence for an opt-in codec. Live distribution and HTTP RPC
+still need end-to-end trials.
+
 Keep language choice separate from the encoding of values. A received term
 should retain the sender's type regardless of the receiver's source mode.
 Do not globally change how protocol 1 reads quotes. Existing peers depend
