@@ -126,7 +126,7 @@
     <button id="help-keys" class="help-item" @click="openHelp(true)">
       Keyboard shortcuts <kbd>?</kbd></button>
     <button class="help-item" id="help-guide" @click="readGuide('guide')">Studio guide</button>
-    <a class="help-item" id="help-manual" href="/manual.html" target="_blank" rel="noopener" aria-label="Web Prolog manual (opens in a new tab)">Web Prolog manual ↗</a>
+    <a class="help-item" id="help-manual" href="/manual" target="_blank" rel="noopener" aria-label="Web Prolog manual (opens in a new tab)">Web Prolog manual ↗</a>
     <button class="help-item" id="help-examples" @click="readGuide('examples')">Examples guide</button>
   </template>
   <template v-else>

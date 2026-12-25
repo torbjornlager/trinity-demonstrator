@@ -29,6 +29,7 @@ const TYPES = {
 function localFile(webRoot, urlPath) {
   var decoded;
   try {
+    if (urlPath === '/manual') urlPath = '/manual.html';
     decoded = decodeURIComponent(urlPath === '/studio' || urlPath === '/studio/' ? '/studio.html' : urlPath);
   } catch (error) {
     return null;
