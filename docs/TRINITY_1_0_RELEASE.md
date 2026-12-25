@@ -36,8 +36,9 @@ only if it leaves the supported workflows intact.
 | B3 · Studio example 12 | Studio disables the spawn command in Box Shop 2 because its datamodel is inside a state. | Ship the corrected XML in the rebuilt candidate. Verify red and small reach Respond in both browsers. |
 
 **F5 publication hold.** The [notice review](verification/trinity-1.0/f5/NOTICE-REVIEW.md)
-confirmed ISUB and CLP(Q,R) in the browser payload. Source and relinking
-evidence, final credits and distribution review remain open.
+confirmed ISUB and CLP(Q,R) in the browser payload. The [source companion](verification/trinity-1.0/f5/COMPANION.md)
+has been prepared locally. Final credits, packaging and distribution review
+remain open. The icon correction in 1f4d2b8 is outside the F2 build.
 
 **B2 and B3 closed on the rebuilt candidate.** See [R4 verification](verification/trinity-1.0/r4/README.md).
 

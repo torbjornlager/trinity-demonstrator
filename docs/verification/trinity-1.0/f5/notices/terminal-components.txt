@@ -26,7 +26,7 @@ The MIT License
 emoji regex v9.0.0 by Mathias Bynens
 MIT license
 
-broken image by Sophia Bai from the Noun Project (CC-BY)
+Trinity modification (2026-12-25): original missing-image SVG, MIT.
 
 MIT terms for Storage, Cross-Browser Split and the Lodash debounce function
 

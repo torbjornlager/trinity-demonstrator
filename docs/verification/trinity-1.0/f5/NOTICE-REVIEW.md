@@ -49,14 +49,24 @@ supplies [version 2](notices/jquery-timers-WTFPL.txt). Retain the Terminal
 header. The historical header does not number the licence, and the later
 fork's MIT alternative is not the basis for this attribution.
 
-**Broken image.** Preserve “broken image by Sophia Bai from the Noun Project
-(CC-BY)”. The [original Terminal change](https://github.com/jcubic/jquery.terminal/commit/7ddc3d053099d1a7f62aeb7020de26b38c81ab03)
-on 29 October 2019 includes the SVG and this credit. Neither that change
-nor [issue 522](https://github.com/jcubic/jquery.terminal/issues/522) identified
-the asset URL or licence version in this review. Do not assign a guessed
-version. Prefer replacing the fallback SVG with an original icon if the
-source cannot be confirmed. Test broken images in Terminal and its pager
-and compare the resulting JS and package digests.
+**Broken image.** The original RC contained Sophia Bai's icon from
+[upstream Terminal](https://github.com/jcubic/jquery.terminal/commit/7ddc3d053099d1a7f62aeb7020de26b38c81ab03).
+Studio commit 1f4d2b8 replaces that image with an original 16 × 14
+SVG of a landscape with a cross. Only the SVG and its credit changed in
+jquery.terminal.min.js. Preserve the upstream credit for old distributions.
+For the updated asset use the [revised credits](notices/terminal-components.txt).
+
+Chrome 159 rendered the new SVG after a failed image request and displayed
+the next line. The optional upstream less.js pager displayed its own
+[BROKEN IMAGE] text. Studio does not include that plugin. To repeat, use
+Node 22 with Playwright, Chrome and the unpacked jquery.terminal 2.45.2
+npm package. From this directory run
+
+    node icon.cjs ../../../../web/vendor /path/to/package/js/less.js
+
+The expected updated JS digest is
+`d4609b0476f9802bf27eaf49b16d207e979d916129ed38b93eb28ce5c77b51a3`.
+Verify this in the next production archive. The F2 candidate stays pinned.
 
 ## WASM engine follow-up
 
@@ -95,11 +105,8 @@ files, including 269 QLFs. Startup alone misses libraries loaded on demand.
 
 ## Open before publication
 
-Keep the current RC unchanged during endurance testing. Assemble a source
-companion from the three [pinned archives](engine-pin.json), the
-[engine build recipe](https://github.com/torbjornlager/swi-wasm-node/blob/e6f718681be485d837ec40bfde07bd700249e716/tools/engine.Dockerfile)
-and matching toolchain. Verify offline source availability and a rebuild
-with a locally modified library. Obtain distribution review covering the
-linking and source terms. Resolve the icon and remaining credits, confirm
-the ELK source pointer, package the notices and rerun affected checks.
-This is engineering evidence, not legal clearance.
+The [source and relinking rehearsal](COMPANION.md) covers the three pinned
+source archives and the original preload. Obtain distribution review covering
+the linking and source terms. Verify the remaining credits and ELK source
+pointer. Package the notices and the replacement icon in the next build
+and rerun affected checks. The overnight test remains on its original RC.
