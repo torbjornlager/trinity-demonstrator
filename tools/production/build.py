@@ -12,9 +12,9 @@ tools = Path(__file__).resolve().parent
 studio, output = (Path(arg).resolve() for arg in sys.argv[1:])
 native = studio.parent / 'swi-prolog-node'
 browser = studio.parent / 'swi-wasm-node'
-pins = {'trinity-demonstrator':'1f4d2b81e4c63dc72ac97429d8c81296ff0e83b1',
-        'swi-prolog-node':'991332c990d353aa5f4d4c4356da731f23ca3c06',
-        'swi-wasm-node':'e6f718681be485d837ec40bfde07bd700249e716'}
+pins = {'trinity-demonstrator':'9bf6ead52a228fca7d78f0e9bc3b7e43fffa47f1',
+        'swi-prolog-node':'7d41c019f07157960b2ca51524639a6bd334954b',
+        'swi-wasm-node':'bd0f584987e5052bb1bb0b504d3ab615926286bd'}
 
 
 def run(root, *args):
