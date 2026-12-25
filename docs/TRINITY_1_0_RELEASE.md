@@ -35,6 +35,10 @@ only if it leaves the supported workflows intact.
 | B2 · Browser source portability | Browser example 26 ships a private WASM receive dispatcher to a native node, which rejects the clause. Both browsers reproduced this with the pinned package. | Pin the corrected browser package, rebuild and pass the two-browser distributed test with five rounds and cleanup. |
 | B3 · Studio example 12 | Studio disables the spawn command in Box Shop 2 because its datamodel is inside a state. | Ship the corrected XML in the rebuilt candidate. Verify red and small reach Respond in both browsers. |
 
+**F5 publication hold.** The [notice review](verification/trinity-1.0/f5/NOTICE-REVIEW.md)
+confirmed ISUB and CLP(Q,R) in the browser payload. Source and relinking
+evidence, final credits and distribution review remain open.
+
 **B2 and B3 closed on the rebuilt candidate.** See [R4 verification](verification/trinity-1.0/r4/README.md).
 
 **B1 closed for R1 on 24 December.** Local Studio commit `51a1d36` changes

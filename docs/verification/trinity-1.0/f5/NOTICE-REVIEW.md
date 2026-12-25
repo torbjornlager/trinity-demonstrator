@@ -38,14 +38,68 @@ scripts, ELK licence, source map contents and combined notice text without
 installing or executing dependency code. Use `--write` only to regenerate
 the combined text after reviewing [the pinned inputs](source-matches.json).
 
+## Terminal attribution follow-up
+
+**Timers.** Credit Blair Mitchelmore, jQuery.timers, WTFPL. The
+[historical 1.2 source](https://github.com/mgaert/jquery-timers/blob/3d21ef5c71579cff5d71914458ee6717b7c31a1c/jquery.timers.js)
+names the author and links Sam Hocevar's WTFPL page. It shares the timer API
+and storage conventions of Terminal's adapted code. The maintained
+[repository licence](https://github.com/mgaert/jquery-timers/blob/b35aea4fb03139410592a0dfab41909b4823ac5f/LICENSE)
+supplies [version 2](notices/jquery-timers-WTFPL.txt). Retain the Terminal
+header. The historical header does not number the licence, and the later
+fork's MIT alternative is not the basis for this attribution.
+
+**Broken image.** Preserve “broken image by Sophia Bai from the Noun Project
+(CC-BY)”. The [original Terminal change](https://github.com/jcubic/jquery.terminal/commit/7ddc3d053099d1a7f62aeb7020de26b38c81ab03)
+on 29 October 2019 includes the SVG and this credit. Neither that change
+nor [issue 522](https://github.com/jcubic/jquery.terminal/issues/522) identified
+the asset URL or licence version in this review. Do not assign a guessed
+version. Prefer replacing the fallback SVG with an original icon if the
+source cannot be confirmed. Test broken images in Terminal and its pager
+and compare the resulting JS and package digests.
+
+## WASM engine follow-up
+
+The [engine pin](engine-pin.json) comes from swi-wasm-node e6f7186.
+Two runs of the following check produced identical [inventories](engine-inventory.json).
+Use the extracted RC and local build image with Docker, Node and Python 3.
+
+```sh
+python3 check_engine.py /path/to/trinity trinity-wasm:1104 > /tmp/engine-check.json
+cmp engine-inventory.json /tmp/engine-check.json
+```
+
+The packaged JS matches the image's single-file engine. The SWI-Prolog
+11.0.4, PCRE2 and zlib source archives match all three pinned digests.
+Ninja's final link lists 24 archives. These are linker inputs, not evidence
+that every function survived optimisation. The preload tree contains 333
+files, including 269 QLFs. Startup alone misses libraries loaded on demand.
+
+* **ISUB** is a confirmed part of this binary. The probe loaded library(isub),
+  checked the foreign library registration and returned similarity 1 for
+  identical words. The source archive's packages/nlp/isub.c identifies LGPL
+  version 2 or later. Keep the [header](notices/wasm/component-headers.txt)
+  and [licence](notices/wasm/LGPL-2.txt). Before publishing, verify a
+  corresponding source and relinking procedure against the reviewed build.
+* **CLP(Q,R)** has 24 preloaded QLFs. Of these, 23 corresponding source
+  headers contain GPL version 2 or later with a special linking exception.
+  The highlight module has a separate permissive header. Retain the
+  [exceptions and credits](notices/wasm/CLPQR.txt) and [GPL text](notices/wasm/GPL-2.txt).
+  Include the matching sources in the distribution plan.
+* **Other inputs** include clib, HTTP, semantic web, PCRE, SGML, JSON, NLP
+  and zlib. The build uses LibBF with GMP disabled and Emscripten 6.0.13
+  with LZ4. Staged [additional notices](notices/wasm/) cover Emscripten,
+  musl, MiniLZ4 and selected upstream headers. Double Metaphone cites
+  Perl's terms. Verify the applicable text, Snowball's historical
+  libstemmer notices and the remaining bundled source credits before sign-off.
+
 ## Open before publication
 
-* The Terminal header credits Sophia Bai's broken-image icon from the Noun
-  Project as CC-BY and jQuery Timers as WTFPL. It gives no version for
-  either. Confirm the original terms and icon link before finalising the
-  attribution. Preserve the original header.
-* Confirm the ELK source pointer and the licence inventory for code compiled
-  into the WASM engine. Matching the supplied licence files alone does not
-  identify every compiled component.
-* Include the reviewed notices in the final distribution and verify that
-  they survive packaging. Repeat archive and affected installation checks.
+Keep the current RC unchanged during endurance testing. Assemble a source
+companion from the three [pinned archives](engine-pin.json), the
+[engine build recipe](https://github.com/torbjornlager/swi-wasm-node/blob/e6f718681be485d837ec40bfde07bd700249e716/tools/engine.Dockerfile)
+and matching toolchain. Verify offline source availability and a rebuild
+with a locally modified library. Obtain distribution review covering the
+linking and source terms. Resolve the icon and remaining credits, confirm
+the ELK source pointer, package the notices and rerun affected checks.
+This is engineering evidence, not legal clearance.

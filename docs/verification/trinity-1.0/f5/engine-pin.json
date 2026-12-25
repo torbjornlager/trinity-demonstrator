@@ -1,0 +1,20 @@
+{
+  "engine_version": "11.0.4",
+  "engine_commit": "b610936f1d70b87876fb9ccb1e7ea7824e79e34d",
+  "bundle": "web/swipl-bundle.js",
+  "bundle_sha256": "4ebd0b90efb974fef7e43d9c71f95fe90e938eb4ddcf7824e3a3db35f3365661",
+  "inputs": {
+    "source.tar.gz": {
+      "url": "https://www.swi-prolog.org/download/stable/src/swipl-11.0.4.tar.gz",
+      "sha256": "d25db049f58846c5c3faed19501c0c004d13c568ac5b6e1798357efac6690bb6"
+    },
+    "z.tar.gz": {
+      "url": "https://zlib.net/zlib-1.4.tar.gz",
+      "sha256": "02dd159783677a749c04adbdd02b55b8a2bcc7e054f51b76b549199a916ad584"
+    },
+    "p.tar.gz": {
+      "url": "https://codeload.github.com/PCRE2Project/pcre2/tar.gz/6f9d7c1373262c541324a16a358785b33ef116cf",
+      "sha256": "d2be545b3f16571d37a81795d0e528007e882b9d95335d6e9344a1574a9ef431"
+    }
+  }
+}
