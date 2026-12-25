@@ -9,11 +9,12 @@ ISOBASE, ISOTOPE and ACTOR. F2 and F5 remain open. No tag or deployment has been
 
 ## Language review before publication
 
-- [ ] **R6 · Language contract** — The [baseline](verification/trinity-1.0/r6/README.md)
-  compares 335 cases and inventories 2,667 indicators. Review the
-  [proposed contract](verification/trinity-1.0/r6/CONTRACT.md), including
-  compatibility and transport decisions, before changing runtime semantics.
-  This investigation leaves the previous candidate and F2 inputs intact.
+- [x] **R6 · Language contract** — [Recorded semantics](verification/trinity-1.0/r6/CONTRACT.md)
+  and [comparison](verification/trinity-1.0/r6/recheck/README.md) completed on local
+  development builds. All 335 cases agree across the three execution paths
+  in each language. All 42 boundary checks passed. The original RC1 and
+  scheduled F2 inputs remain unchanged. Rebuild and revalidate the affected
+  gates on the new pins before publication.
 
 ## Scope and decision rule
 
@@ -194,4 +195,5 @@ Keep earlier results when superseding them.
 | F1 · private managed use | [Profile record](verification/trinity-1.0/f1/README.md) | All three approved | Project owner · 25 Dec 2026 |
 | F3 · performance | [Comparison](verification/trinity-1.0/f3/README.md) | Five checks passed | Codex · 25 Dec 2026 |
 | F4 · recovery | [Rollback](verification/trinity-1.0/f4/README.md) | Five checks passed | Codex · 25 Dec 2026 |
-| 1.0 · pending | Pending | R6, F2, F5 | Pending |
+| R6 · development checks | [Language comparison](verification/trinity-1.0/r6/recheck/README.md) | Three discrepancies resolved | Codex · 25 Dec 2026 |
+| 1.0 · pending | Pending | Rebuilt candidate, affected checks, F2, F5 | Pending |

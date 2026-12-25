@@ -2,10 +2,20 @@
 :- use_module(library(http/json)).
 :- initialization(main,main).
 request(W,D,R) :-
-    ws_send(W,json(D)), ws_receive(W,M,[format(json)]), R=M.data.
+    ws_send(W,json(D)), reply(W,R).
+
+% A monitored child can finish before the query answer arrives.
+reply(W,R) :-
+    ws_receive(W,M,[format(json)]),
+    ( get_dict(type,M.data,"down"), get_dict(reason,M.data,"true")
+    -> reply(W,R)
+    ; R=M.data
+    ).
 main :-
     json_read_dict(current_input,Pack),
-    http_open_websocket('ws://127.0.0.1:36646/ws', W, []),
+    ( current_prolog_flag(argv,[swi]) -> Language=swi ; Language=portable ),
+    atom_concat('ws://127.0.0.1:36646/ws?language=', Language, URL),
+    http_open_websocket(URL, W, []),
     atom_string(S,Pack.source),
     format(string(Opt),"[session(true),src_text(~q)]",[S]),
     request(W,_{command:toplevel_spawn,options:Opt},Spawn),

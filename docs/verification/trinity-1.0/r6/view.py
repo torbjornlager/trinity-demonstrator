@@ -1,9 +1,12 @@
 """Generate an offline reader from the committed CSVs."""
 from pathlib import Path
-import csv,json
+import csv,json,sys
 root=Path(__file__).parent
-tables=[list(csv.reader((root/(name+'.csv')).open())) for name in ['observations','predicates']]
-out=Path('language.html')
+recheck='--recheck' in sys.argv
+if recheck:
+    root=root/'recheck'
+tables=[list(csv.reader((root/(name+'.csv')).open())) for name in ['comparison' if recheck else 'observations','predicates']]
+out=root/'language.html' if recheck else Path('language.html')
 out.write_text('''<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Trinity · Language comparison</title>
@@ -31,10 +34,24 @@ tr:hover td{background:#edf7f8}.ok{color:#196043}.err{color:#9e3f16}.diff{box-sh
 const data='''+json.dumps(tables,ensure_ascii=False,separators=(',',':')).replace('<',r'\u003c')+''';
 const $=s=>document.querySelector(s), filter=$('#filter'), search=$('#search');
 let mode=0;
+const current=data[0][0].length===11;
+const disagree=r=>new Set(r.slice(4,7)).size>1||new Set(r.slice(7,10)).size>1;
 const rules=[
+ current ? [
+  ['All queries',()=>true],
+  ['Runtime disagreement within a language',disagree],
+  ['Portable vs Native SWI-Prolog',r=>r[4]!==r[7]],
+  ['Ordinary SWI vs Native SWI-Prolog',r=>r[10]!==r[7]],
+  ['Original nine discrepancies',r=>['text-26','text-27','text-43','source-8','source-9','terms-6','terms-7','extensions-9','libraries-28'].includes(r[0])],
+  ['Standard library',r=>r[0].startsWith('STDLIB')]
+ ] :
  [['All queries',()=>true],['Any difference',r=>new Set(r.slice(2,6)).size>1],['SWI vs native Web Prolog',r=>r[2]!==r[3]],['Native vs browser',r=>r[3]!==r[4]],['SWI chars vs native',r=>r[6]!==r[3]],['Standard library',r=>r[0].startsWith('STDLIB')]],
  [['All indicators',()=>true],['Both engines',r=>r[1]&&r[2]],['Native index or system only',r=>r[1]&&!r[2]],['Browser index or system only',r=>r[2]&&!r[1]],['Arithmetic',r=>r[3]||r[4]],['Wrappers',r=>r[8]],['Web Prolog families',r=>r[5]],['Policy patterns',r=>r[7]]]
 ];
+if(current){
+ $('h1').textContent='Two languages, three execution paths';
+ $('footer').textContent='R6 recheck · 25 December 2026 · Local builds · Native ACTOR, Chrome Web Worker and Chrome main thread';
+}
 function draw(){
  const [headers,...rows]=data[mode], term=search.value.toLowerCase().trim();
  $('thead').replaceChildren(); $('tbody').replaceChildren();
@@ -47,8 +64,8 @@ function draw(){
   r.forEach((v,i)=>{const td=tr.insertCell();td.textContent=v||'—';
    if(!mode){
     if(i===1)td.className='code';
-    if(i===0&&new Set(r.slice(2,6)).size>1)td.className='diff';
-    if(i>=2&&i<=6)td.className=v==='success'?'ok':v==='failure'?'':'err';
+    if(i===0&&(current?r[4]!==r[7]:new Set(r.slice(2,6)).size>1))td.className='diff';
+    if(i>=2&&(current||i<=6))td.className=v==='success'?'ok':v==='failure'?'':'err';
    }
   });
  }
@@ -60,6 +77,7 @@ function choose(m){
  $('#q').setAttribute('aria-pressed',!m);$('#p').setAttribute('aria-pressed',!!m);
  $('#guide').textContent=m?
  'System predicates and indexed library exports describe the engines. A dash means no entry in that source. Policy patterns and historical route notes need context. Neither proves a call is allowed. Scroll right for route notes.':
+ current?'Gold marks a language difference. SWI and SWI chars use the original raw reader. SWI expanded applies goal expansion before calling the goal. Failure means the assertion was false. Scroll right to compare all columns.':
  'Each goal is an assertion. Failure means the assertion was false. A gold line marks different results. Native WS is an ACTOR session. SWI chars is plain SWI with double_quotes set to chars. Type or representation errors are distinct from failure.';
  draw();
 }

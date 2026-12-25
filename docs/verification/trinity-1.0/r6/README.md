@@ -1,6 +1,6 @@
 # R6 · What changes in Web Prolog?
 
-25 December 2026 · Research complete for the measured baseline · Language contract proposed
+**Historical baseline.** See the [completed recheck](recheck/README.md) for both language modes.
 
 Open [the offline comparison](language.html) in a browser. Filter by predicate,
 goal or difference. The [observations](observations.csv) and [inventory](predicates.csv)

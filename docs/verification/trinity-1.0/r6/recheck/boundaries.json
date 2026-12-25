@@ -1,0 +1,12 @@
+{
+  "source": "reader(X) :- term_string(X, '\"ab\"').\n",
+  "cases": [
+    {"id":"source-reader","goal":"reader(X), X == \"ab\""},
+    {"id":"reader-options","goal":"term_string(X, '\"ab\"', [variable_names(Vars)]), X == \"ab\", Vars == []"},
+    {"id":"callback-reader","goal":"call(term_string, X, '\"ab\"'), X == \"ab\""},
+    {"id":"child-reader","goal":"spawn((term_string(X, '\"ab\"'), X == \"ab\"), P, [monitor(true)]), receive({down(P,_,true)->true},[timeout(4),on_timeout(fail)])"},
+    {"id":"zero-answer","goal":"X = f()"},
+    {"id":"cycle-answer","goal":"X = loop(X)"},
+    {"id":"after-error","goal":"reader(X), X == \"ab\""}
+  ]
+}

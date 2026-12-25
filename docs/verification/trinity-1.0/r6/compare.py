@@ -3,7 +3,8 @@ import csv, json, re, sys
 from pathlib import Path
 from collections import defaultdict, Counter
 
-native, browser = map(Path, sys.argv[1:])
+native, browser = map(Path, sys.argv[1:3])
+inventory_only = sys.argv[3:] == ['--inventory-only']
 def load(f):
     return json.loads(Path(f).read_text())
 
@@ -27,7 +28,7 @@ def keyed(rows):
     return d
 
 results=[]
-for library in [False,True]:
+for library in ([] if inventory_only else [False,True]):
     if library:
         cases=load(browser/'tests/fixtures/standard-library.json')['cases']
         sw=keyed(lines('plain.library'))
@@ -52,7 +53,8 @@ for library in [False,True]:
     print('worker vs main',[r[0] for r in subset if r[4]!=r[5]])
     print('chars vs native',[r[0] for r in subset if r[6]!=r[3]])
     print('SWI vs native',sum(r[2]!=r[3] for r in subset))
-save('observations',['Case','Goal','SWI','Native WS','Worker','Main','SWI chars','Library assertion'],results)
+if not inventory_only:
+    save('observations',['Case','Goal','SWI','Native WS','Worker','Main','SWI chars','Library assertion'],results)
 catalog=defaultdict(lambda:defaultdict(set))
 for r in lines('inventory.jsonl'):
     catalog[str(r['name']).lower() if isinstance(r['name'],bool) else r['name'],r['arity']][r['kind']].add(r['value'])
@@ -77,6 +79,9 @@ src=(native/'prolog/web_prolog/isolation.pl').read_text()
 for n,a in re.findall(r'(\w+)/(\d+)',src.split('PIs = [read/1')[1].split('],')[0]+',read/1'):
     catalog[n,int(a)]['wrapper'].add('actor_io_template')
 catalog['succ',2]['wrapper'].add('integer_relations')
+if (native/'prolog/web_prolog/portable_reader.pl').exists():
+    for arity in [2,3]:
+        catalog['term_string',arity]['wrapper'].add('portable_reader')
 cols=['native','browser','arithmetic','maths','family','profile','pattern','wrapper','call','session','ws']
 rows=[]
 for (n,a),r in sorted(catalog.items()):
