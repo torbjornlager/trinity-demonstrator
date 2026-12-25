@@ -47,7 +47,7 @@
   // The runtime's statechart inspection names the chart that sent each trace
   // (as SXML Studio's runner has it); the traces only it sends are for the
   // diagram, not the logger, which shows what the demonstrator's does.
-  function browserNodeSession(language, onEvent, log, sharedDb, onTrace) {
+  function browserNodeSession(onEvent, log, sharedDb, onTrace, language, prefs) {
     var host = root.TrinityHost;
     var assets = host && typeof host.runtimeAssets === 'function' ? host.runtimeAssets() : null;
     var sharedUrl = typeof sharedDb === 'string'
@@ -60,7 +60,7 @@
         {operation: message && (direction === 'request' ? message.command : message.type)});
     }
     function display(text) {
-      return client.pidFormat.formatDisplayText(text, true, root.WPStudio.toplevel.isLocalNode);
+      return client.pidFormat.formatDisplayText(text, prefs?.hideLocal !== false, root.WPStudio.toplevel.isLocalNode);
     }
     function command(name, fields) {
       traffic(Object.assign({command: name, pid: Number(node.swiWasm2ShellPid)}, fields || {}), 'request');
@@ -77,7 +77,7 @@
       else if (e.type === 'statechart_trace') {
         var raw = client.outputFormat.renderOutputData(e.data);
         var trace = INSPECTION_ONLY.test(raw) ? '' : display(client.outputFormat.humanizeStatechartTrace(raw));
-        if (trace) record('trace', client.pidFormat.formatPidDisplay(e.actor || 'swi-wasm', true, root.WPStudio.toplevel.isLocalNode) + ': ' + trace, 'statechart');
+        if (trace) record('trace', client.pidFormat.formatPidDisplay(e.actor || 'swi-wasm', prefs?.hideLocal !== false, root.WPStudio.toplevel.isLocalNode) + ': ' + trace, 'statechart');
         if (onTrace) onTrace(raw, e.actor);
       }
       onEvent(e);
@@ -115,9 +115,8 @@
   }
 
   // A session on the page's remote ACTOR node, over its /ws WebSocket. Error
-  // texts use the short detail, the demonstrator's default, until Settings
-  // has the error detail setting.
-  function actorNodeSession(language, onEvent, log, auth, onTrace, inspection, onActorEvent) {
+  // detail follows the live preference without opening a new socket.
+  function actorNodeSession(onEvent, log, auth, onTrace, inspection, onActorEvent, language, prefs) {
     var host = root.TrinityHost;
     var client = root.WPClient;
     return client.actorSession.create({
@@ -131,13 +130,13 @@
       methods: root.SwiWasmNode.methods,
       logFormat: client.logFormat,
       outputFormat: client.outputFormat,
-      describeError: function(event) { return client.outputFormat.describeJsonError(event, false); },
+      describeError: function(event) { return client.outputFormat.describeJsonError(event, !!prefs?.exceptions); },
       connectError: function() {
         if (auth === 'private') return 'WebSocket connection failed. ' + client.nodeInfo.privateAuthHint(host.ownerLogin, host.loginUrl);
         if (auth === 'dev') return 'WebSocket connection failed. ' + client.nodeInfo.devAuthHint();
         return 'WebSocket error.';
       },
-      traceText: traceText,
+      traceText: traceText.bind(null, prefs),
       onTrace: traceHook(onTrace)
     });
   }
@@ -148,15 +147,15 @@
   }
 
   // As the demonstrator's formatStatechartTraceDisplay.
-  function traceText(data, pid) {
+  function traceText(prefs, data, pid) {
     var client = root.WPClient;
     var isLocal = root.WPStudio.toplevel.isLocalNode;
     if (INSPECTION_ONLY.test(client.outputFormat.renderOutputData(data))) return "";
     var text = client.pidFormat.formatDisplayText(
-      client.outputFormat.humanizeStatechartTrace(client.outputFormat.renderOutputData(data)), true, isLocal);
+      client.outputFormat.humanizeStatechartTrace(client.outputFormat.renderOutputData(data)), prefs?.hideLocal !== false, isLocal);
     if (!text) return '';
     return pid !== undefined && pid !== null && pid !== ''
-      ? client.pidFormat.formatPidDisplay(pid, true, isLocal) + ': ' + text : text;
+      ? client.pidFormat.formatPidDisplay(pid, prefs?.hideLocal !== false, isLocal) + ': ' + text : text;
   }
 
   // The page's requests to its node, as the demonstrator's requestJson makes
@@ -187,7 +186,7 @@
   }
 
   // A session on the page's remote ISOTOPE node, over its HTTP API.
-  function isotopeNodeSession(language, onEvent, log, onUnauthorized, onTrace) {
+  function isotopeNodeSession(onEvent, log, onUnauthorized, onTrace, language, prefs) {
     var client = root.WPClient;
     return client.isotopeSession.create({
       request: nodeRequest(language, log, onUnauthorized),
@@ -195,31 +194,31 @@
       log: log,
       methods: root.SwiWasmNode.methods,
       outputFormat: client.outputFormat,
-      describeError: function(event) { return client.outputFormat.describeJsonError(event, false); },
-      traceText: traceText,
+      describeError: function(event) { return client.outputFormat.describeJsonError(event, !!prefs?.exceptions); },
+      traceText: traceText.bind(null, prefs),
       onTrace: traceHook(onTrace)
     });
   }
 
   // Queries on the page's remote ISOBASE or RELATION node, over /call. A
   // RELATION node gets no program, as in the demonstrator.
-  function isobaseNodeSession(language, log, profile, onUnauthorized) {
+  function isobaseNodeSession(log, profile, onUnauthorized, language, prefs) {
     var client = root.WPClient;
     return client.isobaseSession.create({
       request: nodeRequest(language, log, onUnauthorized),
       log: log,
       methods: root.SwiWasmNode.methods,
-      describeError: function(json) { return client.outputFormat.describeJsonError(json, false); },
+      describeError: function(json) { return client.outputFormat.describeJsonError(json, !!prefs?.exceptions); },
       loadsProgram: profile !== 'relation'
     });
   }
 
-  function sessionFactory(node, log, onUnauthorized, onTrace, onActorEvent) {
-    if (node.browser) return function(onEvent, sharedDb) { return browserNodeSession(node.language, onEvent, log, sharedDb, onTrace); };
-    if (node.transport === 'isotope') return function(onEvent) { return isotopeNodeSession(node.language, onEvent, log, onUnauthorized, onTrace); };
-    if (node.transport === 'stateless') return function() { return isobaseNodeSession(node.language, log, node.profile, onUnauthorized); };
-    return function(onEvent) { return actorNodeSession(node.language, onEvent, log, node.auth, onTrace, node.statechartInspection,
-        node.sessionActorEvents && !root.TrinityHost.localWebHub ? onActorEvent : null); };
+  function sessionFactory(prefs, node, log, onUnauthorized, onTrace, onActorEvent) {
+    if (node.browser) return function(onEvent, sharedDb) { return browserNodeSession(onEvent, log, sharedDb, onTrace, node.language, prefs); };
+    if (node.transport === 'isotope') return function(onEvent) { return isotopeNodeSession(onEvent, log, onUnauthorized, onTrace, node.language, prefs); };
+    if (node.transport === 'stateless') return function() { return isobaseNodeSession(log, node.profile, onUnauthorized, node.language, prefs); };
+    return function(onEvent) { return actorNodeSession(onEvent, log, node.auth, onTrace, node.statechartInspection,
+        node.sessionActorEvents && !root.TrinityHost.localWebHub ? onActorEvent : null, node.language, prefs); };
   }
 
   var PROFILE_MODES = ['actor', 'isotope', 'stateless'];
@@ -234,11 +233,41 @@
   root.WPStudio.actorNodeSession = actorNodeSession;
   root.WPStudio.isotopeNodeSession = isotopeNodeSession;
   root.WPStudio.isobaseNodeSession = isobaseNodeSession;
+  // Decorate rendered text only. Keep the original transcript, links and
+  // command history intact, including literal terminal markup in output.
+  function highlight(div) {
+    var overlay = root.WPClient.webPrologOverlay?.overlay;
+    if (!overlay || !root.CodeMirror?.StringStream || !div[0]) return;
+    var walker = root.document.createTreeWalker(div[0], root.NodeFilter.SHOW_TEXT);
+    var nodes = [], node;
+    while ((node = walker.nextNode())) {
+      if (!node.parentElement.closest('a, .wps-predicate')) nodes.push(node);
+    }
+    nodes.forEach(function(text) {
+      var stream = new root.CodeMirror.StringStream(text.data);
+      var fragment, offset = 0;
+      while (!stream.eol()) {
+        var start = stream.pos;
+        if (!overlay.token(stream)) continue;
+        if (!fragment) fragment = root.document.createDocumentFragment();
+        var mark = root.document.createElement('span');
+        mark.className = 'wps-predicate';
+        mark.textContent = text.data.slice(start, stream.pos);
+        fragment.append(text.data.slice(offset, start), mark);
+        offset = stream.pos;
+      }
+      if (fragment) {
+        fragment.append(text.data.slice(offset));
+        text.replaceWith(fragment);
+      }
+    });
+  }
+
   root.WPStudio.terminalGreeting = greeting;
   root.WPStudio.components.WpTerminal = {
     name: 'WpTerminal',
     props: {
-      chartPid: String, blocked: String, earlierProgram: Boolean,
+      prefs: Object, chartPid: String, blocked: String, earlierProgram: Boolean,
       program: {type: Function, required: true},
       // The SXML document for src_text(<editor>); without it, the program.
       chart: {type: Function, default: null},
@@ -302,6 +331,12 @@
       remoteSession: function() { return !!(this.node && !this.node.browser); }
     },
     watch: {
+      'prefs.links': function(enabled) {
+        if (!this.term) return;
+        this.term.settings().convertLinks = enabled;
+        // The terminal caches link markup by text, including repeated queries.
+        this.term.clear_cache();
+      },
       // Avoid flashing a hint for short queries or guessing that a goal is blocked.
       state: function(state) {
         root.clearTimeout(this.hintTimer);
@@ -343,8 +378,10 @@
       var prompt = '';
       var escape = function(text) { return $.terminal.escape_brackets(String(text)); };
       var echo = function(text, className, extra) {
-        term.echo(escape(text), Object.assign({exec: false, finalize: function(div) {
+        var decorate = self.prefs?.highlight !== false;
+        term.echo(escape(text), Object.assign({exec: false, convertLinks: self.prefs?.links !== false, finalize: function(div) {
           if (className) div.addClass(className);
+          if (decorate && (!className || className === 'terminal-command')) highlight(div);
         }}, extra || {}));
       };
       var term = $(this.$refs.host).terminal(function(command) {
@@ -362,7 +399,7 @@
         greetings: false,
         prompt: '',
         echoCommand: false,
-        convertLinks: true,
+        convertLinks: self.prefs?.links !== false,
         exit: false,
         completion: false,
         keypress: function(event) {
@@ -393,7 +430,7 @@
         flushTimer = null;
         batch = pending.splice(0, all === false ? OUTPUT_BATCH : pending.length);
         function writeLines() { if (lines.length) { echo(lines.join('\n')); lines = []; } }
-        function writeStream() { if (streamText) { term.echo(escape(streamText), {newline: false, exec: false}); streamText = ''; } }
+        function writeStream() { if (streamText) { echo(streamText, null, {newline: false}); streamText = ''; } }
         batch.forEach(function(piece) {
           if (piece.kind === 'stream') { writeLines(); streamText += piece.text; return; }
           writeStream();
@@ -410,8 +447,10 @@
       this.flushOutput = function() { flush(true); };
       this.screen = {
         echo: function(text) { queue({kind: 'line', text: String(text)}); },
-        command: shown(function(text) { echo(text, 'terminal-command', {convertLinks: false}); }),
-        info: shown(function(text) { echo(text, 'terminal-system-info', {convertLinks: false}); }),
+        command: shown(function(text) { echo(text, 'terminal-command'); }),
+        info: shown(function(text) {
+          if (self.prefs?.notices !== false) echo(text, 'terminal-system-info', {convertLinks: false});
+        }),
         error: shown(function(text) { echo(text, 'wps-terminal-error'); }),
         timing: function(text) { queue({kind: 'timing', text: String(text)}); },
         // Program output as a character stream, as the demonstrator's echoTerminalStream.
@@ -509,10 +548,10 @@
           this.disconnect('Could not read node capabilities. Check the node and sign-in, then choose Reconnect in the node menu.');
           return;
         }
-        if (!this.greeted) this.term.echo(greeting(node));
+        if (!this.greeted && this.prefs?.greeting !== false) this.term.echo(greeting(node));
         this.greeted = true;
         if (!node.supported) {
-          this.screen.info('% This node announces ' + node.nodeProfileLabel + '. Trinity Studio cannot run queries ' +
+          this.screen.error('% This node announces ' + node.nodeProfileLabel + '. Trinity Studio cannot run queries ' +
             'on it yet; the demonstrator runs this node.');
           this.setState('unsupported');
           return;
@@ -541,7 +580,9 @@
           },
           chart: self.chart ? function() { return self.chart(); } : null,
           sharedDb: function() { return node.browser ? self.sharedDb : null; },
-          createSession: sessionFactory(node, log, function() { self.$emit('unauthorized'); },
+          prefs: self.prefs,
+          errorDetail: function() { return self.prefs?.exceptions ? 'exception' : 'short'; },
+          createSession: sessionFactory(self.prefs, node, log, function() { self.$emit('unauthorized'); },
             function(text, pid) { self.$emit('statechart-trace', {text: text, pid: pid === undefined || pid === null ? null : String(pid)}); },
             function(event) { self.$emit('session-event', event); }),
           stateless: this.stateless,
@@ -575,7 +616,7 @@
         if (this.toplevel) this.toplevel.dispose();
         this.toplevel = null;
         if (this.term) this.term.pause();
-        if (message) this.screen.info('% ' + message);
+        if (message) this.screen.error('% ' + message);
         this.setState('disconnected');
       },
       focus: function() { if (this.term) this.term.focus(); },

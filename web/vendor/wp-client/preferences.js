@@ -19,6 +19,24 @@
 
   var THEME_COOKIE = "wp_theme_mode";
   var THEME_KEY = "wb.themeMode";
+  var TERMINAL_KEY = "wps.terminal.v1";
+  var FONTS = Object.freeze({
+    "System default": "",
+    "IBM Plex Mono": '"IBM Plex Mono", Menlo, Consolas, monospace',
+    "Menlo": 'Menlo, Monaco, Consolas, monospace',
+    "Consolas": 'Consolas, Menlo, monospace',
+    "Courier New": '"Courier New", "Lucida Console", monospace'
+  });
+  function terminalPreferences(value) {
+    var prefs = {exceptions:false, hideLocal:true, greeting:true, notices:true,
+      spacing:false, links:true, highlight:true};
+    Object.keys(prefs).forEach(function(key) {
+      if (value && typeof value[key] === 'boolean') prefs[key] = value[key];
+    });
+    prefs.family = value && Object.hasOwn(FONTS, value.family) ? value.family : 'System default';
+    return prefs;
+  }
+
   var LANGUAGE_KEY = "wps.language.v1";
   var CODE_COLORING_KEY = "wb.webPrologCodeColoring";
   var SXML_COLORING_KEY = "wb.sxmlCodeColoring";
@@ -236,6 +254,15 @@
         if (env.onSystemChange) env.onSystemChange(listener);
       },
       // Editor colouring for Web Prolog code, shared with the demonstrator.
+      terminal: function() {
+        try { return terminalPreferences(JSON.parse(env.storage.getItem(TERMINAL_KEY))); }
+        catch (_) { return terminalPreferences(); }
+      },
+      setTerminal: function(value) {
+        var next = terminalPreferences(value);
+        env.storage.setItem(TERMINAL_KEY, JSON.stringify(next));
+        return next;
+      },
       language: function() { return env.storage.getItem(LANGUAGE_KEY) === "swi" ? "swi" : "portable"; },
       setLanguage: function(value) { env.storage.setItem(LANGUAGE_KEY, value); },
       codeColoring: function() { return normalizeCodeColoring(env.storage.getItem(CODE_COLORING_KEY)); },
@@ -299,7 +326,7 @@
       // Studio's own settings go back to their defaults. The colour mode and
       // code colouring are shared with the demonstrator and are left alone.
       resetStudio: function() {
-        [UI_KEY, LAYOUT_KEY, WELCOME_KEY, DIAGRAM_KEY, LANGUAGE_KEY, "wps.terminal.v1"].forEach(function(key) { env.storage.removeItem(key); });
+        [UI_KEY, LAYOUT_KEY, WELCOME_KEY, DIAGRAM_KEY, LANGUAGE_KEY, TERMINAL_KEY].forEach(function(key) { env.storage.removeItem(key); });
       }
     };
   }
@@ -323,6 +350,7 @@
   return {
     THEME_COOKIE: THEME_COOKIE,
     THEME_KEY: THEME_KEY,
+    FONTS: FONTS,
     CODE_COLORING_KEY: CODE_COLORING_KEY,
     SXML_COLORING_KEY: SXML_COLORING_KEY,
     LOG_KINDS_KEY: LOG_KINDS_KEY,

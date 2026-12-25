@@ -139,7 +139,7 @@
     }
 
     function display(text) {
-      return m.pidFormat.formatDisplayText(text, true, isLocal);
+      return m.pidFormat.formatDisplayText(text, options.prefs?.hideLocal !== false, isLocal);
     }
 
     function loadText(doc) {
@@ -151,6 +151,7 @@
     }
 
     function ready() {
+      if (self.state === 'running' && options.prefs?.spacing) screen.echo('');
       setState('query');
       screen.setPrompt(BASE_PROMPT);
       screen.resume();
@@ -329,7 +330,7 @@
       } else if (message.type === 'stop') {
         ready();
       } else {
-        fail(String(message.data || message.type || 'unknown error'));
+        fail(String((options.prefs?.exceptions && message.details) || message.data || message.type || 'unknown error'));
       }
     }
 

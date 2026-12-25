@@ -641,3 +641,7 @@ body.light .wps-menu,body.light #open-example[aria-expanded=true]{--accent:#106f
 
 @media(max-width:760px){.topbar:has(#studio-modes){grid-template-columns:42px minmax(0,1fr);padding-inline:10px}.topbar:has(#studio-modes) .brand>span{display:none}}
 @media(max-width:380px){.topbar .top-actions{gap:4px}.top-actions>#studio-admin{width:32px;min-width:32px;padding:6px}.topbar:has(#studio-modes) #studio-help,.top-actions>#toggle-drawer{width:30px;min-width:30px;padding:6px!important}.top-actions .wps-node-menu>.wps-header-link{padding-inline:5px;gap:4px}}
+
+#settings .wps-terminal-choice{display:flex;align-items:center;gap:8px;min-height:30px;cursor:pointer}
+#settings .wps-terminal-choice input{margin:0;accent-color:var(--accent)}
+.wps-terminal-host .wps-predicate{font-weight:700!important;color:var(--accent)!important}

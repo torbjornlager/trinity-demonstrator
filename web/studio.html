@@ -88,6 +88,7 @@
     var stored = preferences.create();
     var layout = stored.layout();
     preferences.apply(document, stored.resolvedTheme(), stored.ui());
+    document.documentElement.style.setProperty("--font-mono", preferences.FONTS[stored.terminal().family]);
     var chart = layout.mode === "statechart";
     document.body.dataset.view = chart ? preferences.editorView(layout.chartView, window.innerWidth) : "source";
     document.body.dataset.layout = chart && layout.chartSplit === "below" ? "horizontal" : "vertical";
@@ -151,7 +152,7 @@
         </div>
       </template>
       <template #terminal>
-          <wp-terminal ref="terminal" :chart-pid="chartPid" :earlier-program="earlierProgram" :blocked="chartRunBlocked"
+          <wp-terminal :prefs="terminalPrefs" ref="terminal" :chart-pid="chartPid" :earlier-program="earlierProgram" :blocked="chartRunBlocked"
             @chart-ended="chartEnded" @halt-chart="abortChart" :program="currentProgram" :chart="currentChart" :node="terminalNode" :shared-db="sharedDbRunning"
             @load-problem="loadProblem" @status="terminalStatus" @state-text="terminalStateText = $event" @log="log" @session-event="sessionEvent" @choose-transport="chooseTransport" @unauthorized="unauthorized"
             @shared-db-applied="sharedDbApplied" @statechart-trace="statechartTrace">
@@ -208,11 +209,11 @@
           @insert="insertInTerminal" @open-shared="openSharedFrom" @query="runInTerminal" @message="editorMessage" @launched="refreshLocalNodes"></wp-local-network>
       </div>
       <div id="logger" class="side-view" role="tabpanel" aria-labelledby="tab-logger" v-show="activeSideTab === 'logger'">
-        <wp-logger ref="logger" :run-id="chartPid ? chartRunId : 0" @review="$refs.diagram.reviewFrame($event)" :entries="logEntries" :filters="logFilters" :visible-kinds="chartPid ? chartLogKinds : logKinds"
+        <wp-logger :prefs="terminalPrefs" ref="logger" :run-id="chartPid ? chartRunId : 0" @review="$refs.diagram.reviewFrame($event)" :entries="logEntries" :filters="logFilters" :visible-kinds="chartPid ? chartLogKinds : logKinds"
           @update-kinds="setLogKinds" @clear="clearLog"></wp-logger>
       </div>
       <div id="settings" class="side-view settings-view" role="tabpanel" aria-labelledby="tab-settings" v-show="activeSideTab === 'settings'">
-        <wp-settings :language="language" :swi-available="!!terminalNode?.swiLanguage" @language="changeLanguage" :font-size="fontSize" :font-weight="fontWeight" :code-coloring="codeColoring"
+        <wp-settings :prefs="terminalPrefs" @preference="setPreference" :language="language" :swi-available="!!terminalNode?.swiLanguage" @language="changeLanguage" :font-size="fontSize" :font-weight="fontWeight" :code-coloring="codeColoring"
           :sxml-coloring="sxmlColoring" @update-ui="setUi" @reset-fonts="resetFonts"
           @update-code-coloring="setCodeColoring" @update-sxml-coloring="setSxmlColoring"
           @show-welcome="welcomeOpen = true" @reset-all="resetAll"></wp-settings>
@@ -257,6 +258,7 @@
           theme: stored.theme(),
           fontSize: ui.fontSize,
           fontWeight: ui.fontWeight,
+          terminalPrefs: stored.terminal(),
           language: stored.language(),
           codeColoring: stored.codeColoring(),
           sxmlColoring: stored.sxmlColoring(),
@@ -1124,7 +1126,16 @@
         documentChanged: function(name) {
           if (this.currentExample && this.currentExample.name !== name) this.currentExample = null;
         },
+        setPreference: function(key, value) {
+          const next = stored.setTerminal({...this.terminalPrefs, [key]: value});
+          Object.assign(this.terminalPrefs, next);
+          if (key === "family") {
+            document.documentElement.style.setProperty("--font-mono", preferences.FONTS[next.family]);
+            this.refreshPanes();
+          }
+        },
         resetFonts: function() {
+          this.setPreference("family", "System default");
           this.setUi(preferences.UI_DEFAULTS);
         },
         saveLayout: function() {
@@ -1234,6 +1245,8 @@
           var ui;
           var layout;
           stored.resetStudio();
+          Object.assign(this.terminalPrefs, stored.terminal());
+          document.documentElement.style.removeProperty("--font-mono");
           ui = stored.ui();
           layout = stored.layout();
           this.fontSize = ui.fontSize;

@@ -6,16 +6,16 @@
   'use strict';
 
   function client() { return root.WPClient; }
-  function display(text) {
+  function display(text, prefs) {
     var isLocal = root.WPStudio.toplevel && root.WPStudio.toplevel.isLocalNode;
-    return client().pidFormat.formatDisplayText(text, true, isLocal);
+    return client().pidFormat.formatDisplayText(text, !prefs || prefs.hideLocal, isLocal);
   }
 
   root.WPStudio = root.WPStudio || {components: {}};
   root.WPStudio.components.WpLogger = {
     name: 'WpLogger',
     props: {
-      runId: Number,
+      prefs: Object, runId: Number,
       entries: {type: Array, required: true},
       filters: {type: Array, required: true},
       visibleKinds: {type: Array, required: true}
@@ -87,9 +87,9 @@
       scopeLabel: function(entry) { return client().logFormat.logScopeLabel(entry); },
       // As the demonstrator's formatLoggerMessage.
       message: function(entry) {
-        if (entry.kind === 'transport') return client().logFormat.formatTransportMessage(entry.message, display);
-        if (entry.kind === 'error') return client().outputFormat.errorText(display(entry.message), 'short');
-        return display(entry.message);
+        if (entry.kind === 'transport') return client().logFormat.formatTransportMessage(entry.message, text => display(text, this.prefs));
+        if (entry.kind === 'error') return client().outputFormat.errorText(display(entry.message, this.prefs), this.prefs?.exceptions ? 'exception' : 'short');
+        return display(entry.message, this.prefs);
       },
       toggle: function(id, on) {
         var kinds = this.visibleKinds.filter(function(kind) { return kind !== id; });

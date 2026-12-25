@@ -609,17 +609,40 @@ session actors. Cancel to continue where you were. Studio remembers the
 choice in this browser for all documents. Older nodes may require you to
 select Portable. Shared services and other nodes keep their own settings.
 
+### Typography
+
+Font size (90–150%) and weight apply to the interface, source, terminal
+and Network labels. **Code font** selects the monospaced family for code
+and the terminal. Choose System default, IBM Plex Mono, Menlo, Consolas
+or Courier New. The browser uses a fallback if a font is unavailable.
+**Reset fonts** restores size, weight and family.
+
+### Terminal
+
+These settings apply to new output without restarting the session.
+
+- **Show exception terms** shows the Prolog exception with its context
+  abbreviated when the node supplies it. The default is a short diagnostic.
+- **Hide local node in PIDs** shortens local identifiers in the terminal
+  and Logger. Turn it off to see the node address during distributed work.
+- **Show welcome message** controls the greeting at terminal startup.
+- **Show system information** controls routine notices about loading
+  source, replacing sessions and changing profiles. Errors stay visible.
+- **Extra newline after query** leaves a blank line after a completed query.
+- **Convert URLs to links** makes URLs clickable in commands and output.
+- **Highlight Web Prolog predicates** emphasises calls such as `spawn/3`
+  and `receive/1` independently of editor colouring.
+
+Exception terms and extra spacing start off. The other five options start on.
+
 ### Other settings
-- **UI typography:** the font size (90–150%) and the font weight, for
-  interface text, the source, the terminal and the Network tab's labels. A
-  statechart diagram keeps its own sizes.
 - **Editor:** code colouring for Web Prolog (none or built-in) and for SXML
   (none or XML). These two are shared with the demonstrator; Studio has
   them on until they are turned off.
 - **Welcome:** **Show welcome screen.**
 - **Defaults:** **Reset all settings** resets Studio's own settings:
   - the language (Portable Web Prolog)
-  - the typography;
+  - typography and terminal preferences
   - the panel layout;
   - the welcome screen.
 

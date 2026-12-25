@@ -7,15 +7,24 @@
   root.WPStudio.components.WpSettings = {
     name: 'WpSettings',
     props: {
-      language: String, swiAvailable: Boolean,
+      prefs: Object, language: String, swiAvailable: Boolean,
       fontSize: {type: Number, required: true},
       fontWeight: {type: Number, required: true},
       codeColoring: {type: String, required: true},
       sxmlColoring: {type: String, required: true},
     },
-    emits: ['language', 'update-ui', 'reset-fonts', 'update-code-coloring', 'update-sxml-coloring', 'show-welcome', 'reset-all'],
+    emits: ['preference', 'language', 'update-ui', 'reset-fonts', 'update-code-coloring', 'update-sxml-coloring', 'show-welcome', 'reset-all'],
     data: function() {
-      return {weights: [
+      return {families: Object.keys(root.WPClient.preferences.FONTS),
+        choices: [
+          ['exceptions', 'Show exception terms'],
+          ['hideLocal', 'Hide local node in PIDs'],
+          ['greeting', 'Show welcome message'],
+          ['notices', 'Show system information'],
+          ['spacing', 'Extra newline after query'],
+          ['links', 'Convert URLs to links'],
+          ['highlight', 'Highlight Web Prolog predicates']
+        ], weights: [
         {value: 300, label: 'Light'}, {value: 400, label: 'Regular'}, {value: 500, label: 'Medium'},
         {value: 600, label: 'Semibold'}, {value: 700, label: 'Bold'}
       ]};
@@ -36,8 +45,16 @@
   <div class="ui-weight-control"><label for="ui-font-weight">Font weight</label>\
     <select id="ui-font-weight" :value="fontWeight" @change="$emit(\'update-ui\', {fontSize: fontSize, fontWeight: Number($event.target.value)})">\
       <option v-for="weight in weights" :key="weight.value" :value="weight.value">{{ weight.label }}</option></select></div>\
+  <div class="ui-weight-control"><label for="code-family">Code font</label>\
+    <select id="code-family" :value="prefs.family" @change="$emit(\'preference\', \'family\', $event.target.value)">\
+      <option v-for="name in families" :key="name">{{ name }}</option></select></div>\
   <button type="button" id="ui-font-reset" @click="$emit(\'reset-fonts\')">Reset fonts</button>\
   <p class="hint">Applies to interface text, source code, the terminal and the Network tab\'s message labels; a statechart diagram keeps its own sizes. Preferences are saved in this browser.</p>\
+  <h2>Terminal</h2>\
+  <label v-for="choice in choices" :key="choice[0]" class="wps-terminal-choice">\
+    <input type="checkbox" :id="\'terminal-\'+choice[0]" :checked="prefs[choice[0]]"\
+      @change="$emit(\'preference\', choice[0], $event.target.checked)">{{ choice[1] }}</label>\
+  <p class="hint">The welcome message appears when the terminal starts. Errors stay visible even when system information is hidden.</p>\
   <h2>Editor</h2>\
   <div class="ui-weight-control"><label for="code-coloring">Web Prolog code colouring</label>\
     <select id="code-coloring" :value="codeColoring" @change="$emit(\'update-code-coloring\', $event.target.value)">\
