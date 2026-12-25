@@ -556,6 +556,8 @@ body.light :is(.source-toolbar,.chart-toolbar,.topbar) .ui-button:disabled{opaci
 /* Centre the title on the dialog, independently of the mark on its left. */
 #studio-welcome .welcome-brand{display:grid;grid-template-columns:20% 1fr 20%;gap:0}
 #studio-welcome .welcome-brand img{box-sizing:border-box;width:18cqw;height:18cqw;object-fit:contain;padding:1.2cqw;border:3px solid var(--accent);border-radius:50%;background:#fff}
+.brand .brand-mark[src="/img/swi-logo.png"],
+#studio-welcome .welcome-brand img[src="/img/swi-logo.png"]{padding:0;border:0;border-radius:0;background:transparent}
 #studio-welcome h1{text-align:center}
 /* CodeMirror gives overlay scrollbars an 18px track but reserves no space
    for it. Keep the final column and last line clear of the opaque tracks. */
