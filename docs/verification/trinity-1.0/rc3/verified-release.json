@@ -1,0 +1,70 @@
+{
+  "engine": "11.0.4",
+  "inputs": {
+    "swi-prolog-node": "7d41c019f07157960b2ca51524639a6bd334954b",
+    "swi-wasm-node": "bd0f584987e5052bb1bb0b504d3ab615926286bd",
+    "trinity-demonstrator": "b158d1ccf75380a641dbefdf113042e495ed6dbd"
+  },
+  "tooling": {
+    "base": "b158d1ccf75380a641dbefdf113042e495ed6dbd",
+    "files": {
+      "START.md": "a6de5657221c901522039e9234d105e0280de16bc7ed3cf0f756e740b912b43d",
+      "build.py": "92556c0f5b424610320bea6701dc19c14d6e1cc355de6e7f71944f55dc811ef7",
+      "README.md": "bbc4db58cffd6c30846a901aefd3f4468575d7b4ea69a25871eeb4c4fd27cab2"
+    }
+  },
+  "artifacts": {
+    "trinity-1.0.tar.gz": {
+      "sha256": "ca56b8459b02e72abc522947a6b77aff6bba7187d9553598b98b5b9776caca1d",
+      "bytes": 7690530,
+      "files": 345
+    },
+    "babel-1.0.tar.gz": {
+      "sha256": "3da8bd420f4bbffd12930bf812272663562838b7fb3e40142dbe1936abd88ce1",
+      "bytes": 13492025,
+      "files": 98
+    }
+  },
+  "companion": {
+    "name": "trinity-wasm-11.0.4-source.tar.gz",
+    "sha256": "4b6b6e2470c913274ad9bf0ca855dfe8915300c00c9f7d99845b171472dcdbe3",
+    "bytes": 24387408
+  },
+  "smoke": [
+    {
+      "version": {
+        "git": "unknown",
+        "protocol": 1,
+        "swipl": "11.0.4",
+        "web_prolog": "0.2.0"
+      },
+      "chrome": "159.0.8154.113",
+      "node": "SWI-WASM",
+      "query": "current_prolog_flag(version,V), X is 6*7.",
+      "output": "?- current_prolog_flag(version,V), X is 6*7.\n% Spawned new session and loaded 06 ping-pong.p\nl\nV = 110004,\nX = 42."
+    },
+    {
+      "version": {
+        "git": "unknown",
+        "protocol": 1,
+        "swipl": "11.0.4",
+        "web_prolog": "0.2.0"
+      },
+      "chrome": "159.0.8154.113",
+      "node": "SWI-WASM",
+      "query": "current_prolog_flag(version,V), X is 6*9.",
+      "output": "?- current_prolog_flag(version,V), X is 6*9.\n% Spawned new session and loaded 06 ping-pong.p\nl\nV = 110004,\nX = 54."
+    }
+  ],
+  "changed_payloads": {
+    "trinity": [
+      "START.md",
+      "web/studio.html",
+      "web/vendor/studio/css/wp-studio.css",
+      "web/vendor/studio/js/components/settings.js",
+      "web/vendor/studio/js/components/terminal.js",
+      "web/vendor/wp-client/preferences.js"
+    ],
+    "babel": []
+  }
+}

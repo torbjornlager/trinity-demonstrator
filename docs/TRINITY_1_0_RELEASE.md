@@ -1,6 +1,8 @@
 # Trinity 1.0 release checklist
 
-**25 December 2026 · SWI-only · RC2 assembled · verification in progress**
+**25 December 2026 · SWI-only · RC3 assembled · verification in progress**
+
+[RC3](verification/trinity-1.0/rc3/README.md) includes the WORKBENCH settings change. Affected checks passed. The overnight job retains RC2 and uses the same native payload.
 
 [RC2](verification/trinity-1.0/rc2/README.md) passed repeat builds, archive verification, installation and restart checks, and the complete R6 comparison. See the [RC2 recheck](verification/trinity-1.0/rc2/RECHECK.md) for updated evidence. Earlier results apply to their recorded revisions.
 
@@ -200,4 +202,5 @@ Keep earlier results when superseding them.
 | R6 · development checks | [Language comparison](verification/trinity-1.0/r6/recheck/README.md) | Three discrepancies resolved | Codex · 25 Dec 2026 |
 | RC2 · assembled | [Verification](verification/trinity-1.0/rc2/README.md) | Repeat builds, installation, restart and R6 passed | Pending |
 | RC2 · recheck | [Report](verification/trinity-1.0/rc2/RECHECK.md) | R2–R4, F1, F3 and F4 repeated. Timing variations recorded. | Codex · 25 Dec 2026 |
+| RC3 · assembled | [Verification](verification/trinity-1.0/rc3/README.md) | Repeat builds, WASM, Studio, profiles, restart and recovery passed | Pending |
 | 1.0 · pending | Pending | F2 and F5 | Pending |

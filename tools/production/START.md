@@ -1,4 +1,4 @@
-# Trinity 1.0 RC2 managed candidate
+# Trinity 1.0 RC3 managed candidate
 
 Install threaded SWI-Prolog 11.0.4. From this directory run
 

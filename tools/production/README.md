@@ -1,6 +1,6 @@
-# Production packaging for Trinity 1.0 RC2
+# Production packaging for Trinity 1.0 RC3
 
-Use clean sibling checkouts of trinity-demonstrator at `9bf6ead`,
+Use clean sibling checkouts of trinity-demonstrator at `b158d1c`,
 swi-prolog-node at `7d41c01` and swi-wasm-node at `bd0f584`.
 The build checks all three full revisions. Run from this tooling directory
 outside those trees. Keep the tooling checkout intact so the build can
