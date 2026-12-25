@@ -1,6 +1,6 @@
 # Production packaging
 
-Use clean sibling checkouts of trinity-demonstrator at `7899eb4`,
+Use clean sibling checkouts of trinity-demonstrator at `076f2e8`,
 swi-prolog-node at `991332c` and swi-wasm-node at `e6f7186`.
 The build checks all three full revisions. Run from this tooling directory
 outside those trees. Set SRC to their absolute parent directory and OUT
