@@ -1,4 +1,4 @@
-"""Build two deterministic archives from the validated Trinity R4 inputs."""
+"""Build two deterministic archives from the validated Trinity inputs."""
 import gzip
 import hashlib
 import json
@@ -12,7 +12,7 @@ tools = Path(__file__).resolve().parent
 studio, output = (Path(arg).resolve() for arg in sys.argv[1:])
 native = studio.parent / 'swi-prolog-node'
 browser = studio.parent / 'swi-wasm-node'
-pins = {'trinity-demonstrator':'e1088f05912b9bd59db0393a88cb5f152ef14850',
+pins = {'trinity-demonstrator':'1f4d2b81e4c63dc72ac97429d8c81296ff0e83b1',
         'swi-prolog-node':'991332c990d353aa5f4d4c4356da731f23ca3c06',
         'swi-wasm-node':'e6f718681be485d837ec40bfde07bd700249e716'}
 
@@ -49,7 +49,7 @@ def archive(root):
 for repo in (studio, native, browser):
     if (run(repo,'git','rev-parse','HEAD') != pins[repo.name] or
             run(repo,'git','status','--porcelain','--untracked-files=all')):
-        sys.exit(f'Expected a clean R4 checkout at {repo}')
+        sys.exit(f'Expected a clean pinned checkout at {repo}')
 state = json.loads(run(studio,sys.executable,'tools/setup_swi.py','--validate'))
 if Path(state['native_root']).resolve() != native:
     sys.exit('Set up the sibling native checkout first')
@@ -76,6 +76,13 @@ for name in ['LICENSE','third_party/LICENSE.txt','third_party/zlib-LICENSE','thi
     copy(browser/name,core/'licenses/swi-wasm-node'/name)
 copy(tools/'demonstrator_startup.pl',core/'demonstrator_startup.pl')
 copy(tools/'START.md',core/'START.md')
+notices = tools.parents[1]/'docs/verification/trinity-1.0/f5/notices'
+notice_hashes = json.loads((tools/'notices.json').read_text())
+for name, expected in notice_hashes.items():
+    source = notices/name
+    if digest(source) != expected:
+        sys.exit(f'Notice mismatch: {name}')
+    copy(source,core/'licenses/notices'/name)
 for root in (core,babel):
     copy(studio/'ATTRIBUTION.md',root/'ATTRIBUTION.md')
     copy(native/'ATTRIBUTION.md',root/'licenses/native/ATTRIBUTION.md')

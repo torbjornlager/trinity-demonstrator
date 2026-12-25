@@ -1,9 +1,8 @@
-# RC1 third-party notice review · 25 December 2026
+# Trinity production notice review · 25 December 2026
 
-Scope is the Trinity archive recorded in [the refresh](../studio-refresh/verified-release.json).
-Babel has a separate payload and needs its own review before distribution.
-All supplemental texts are [staged for inclusion](notices/). The RC archive
-does not yet contain this directory.
+The [F5 candidate](verified-release.json) carries the [supplemental notices](notices/)
+in licenses/notices/. Earlier comparisons refer to the [original RC](../studio-refresh/verified-release.json).
+Babel is separate and outside this distribution review.
 
 ## Verified against the extracted archive
 
@@ -12,7 +11,7 @@ does not yet contain this directory.
   Five files each cover Light, Regular, Medium and SemiBold.
 * Native LICENSE and the browser LICENSE, SWI-Prolog, PCRE2 and zlib texts
   match the respective pinned commits byte for byte.
-* npm distribution files match the shipped jQuery 3.7.1, Bootstrap 5.3.3,
+* Original RC npm distribution files match the shipped jQuery 3.7.1, Bootstrap 5.3.3,
   Vue 3.5.38, @tabler/core 1.4.0, jQuery Terminal 2.45.2 (JS and CSS) and
   globe.gl 2.46.2 files. CodeMirror JS, CSS, placeholder and XML mode
   match [cdnjs 5.65.16](https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js).
@@ -56,7 +55,7 @@ SVG of a landscape with a cross. Only the SVG and its credit changed in
 jquery.terminal.min.js. Preserve the upstream credit for old distributions.
 For the updated asset use the [revised credits](notices/terminal-components.txt).
 
-Chrome 159 rendered the new SVG after a failed image request and displayed
+Chrome 159 and Playwright WebKit 27.2 rendered the new SVG after a failed image request and displayed
 the next line. The optional upstream less.js pager displayed its own
 [BROKEN IMAGE] text. Studio does not include that plugin. To repeat, use
 Node 22 with Playwright, Chrome and the unpacked jquery.terminal 2.45.2
@@ -66,7 +65,7 @@ npm package. From this directory run
 
 The expected updated JS digest is
 `d4609b0476f9802bf27eaf49b16d207e979d916129ed38b93eb28ce5c77b51a3`.
-Verify this in the next production archive. The F2 candidate stays pinned.
+Verified in the extracted and HTTP-served candidate. The F2 candidate stays pinned.
 
 ## WASM engine follow-up
 
@@ -89,8 +88,7 @@ files, including 269 QLFs. Startup alone misses libraries loaded on demand.
   checked the foreign library registration and returned similarity 1 for
   identical words. The source archive's packages/nlp/isub.c identifies LGPL
   version 2 or later. Keep the [header](notices/wasm/component-headers.txt)
-  and [licence](notices/wasm/LGPL-2.txt). Before publishing, verify a
-  corresponding source and relinking procedure against the reviewed build.
+  and [licence](notices/wasm/LGPL-2.txt). The [relinking test](COMPANION.md) passed.
 * **CLP(Q,R)** has 24 preloaded QLFs. Of these, 23 corresponding source
   headers contain GPL version 2 or later with a special linking exception.
   The highlight module has a separate permissive header. Retain the
@@ -99,14 +97,28 @@ files, including 269 QLFs. Startup alone misses libraries loaded on demand.
 * **Other inputs** include clib, HTTP, semantic web, PCRE, SGML, JSON, NLP
   and zlib. The build uses LibBF with GMP disabled and Emscripten 6.0.13
   with LZ4. Staged [additional notices](notices/wasm/) cover Emscripten,
-  musl, MiniLZ4 and selected upstream headers. Double Metaphone cites
-  Perl's terms. Verify the applicable text, Snowball's historical
-  libstemmer notices and the remaining bundled source credits before sign-off.
+  musl, MiniLZ4 and selected upstream headers. The [source and relinking rehearsal](COMPANION.md)
+  covers the three pinned source archives and the original preload.
 
-## Open before publication
+## Remaining credits reviewed
 
-The [source and relinking rehearsal](COMPANION.md) covers the three pinned
-source archives and the original preload. Obtain distribution review covering
-the linking and source terms. Verify the remaining credits and ELK source
-pointer. Package the notices and the replacement icon in the next build
-and rerun affected checks. The overnight test remains on its original RC.
+* Double Metaphone credits Maurice Aubrey and cites Perl's terms. The
+  package includes [Perl's Artistic option](https://dev.perl.org/licenses/)
+  and retains the original statement in component-headers.txt.
+* The SWI 11.0.4 source file packages/nlp/libstemmer_c/README.SWIPL dates
+  the imported C sources to January 2010. The [Snowball project notice](https://snowballstem.org/license.html)
+  names Martin Porter and Richard Boulton. We included the project BSD
+  text as the upstream notice. The import has no standalone historical
+  licence file to compare byte for byte.
+* SWI-credits.txt collects credits from 335 BSD source headers associated
+  with build inputs and preloaded libraries. MiniZip headers and the
+  Info-ZIP text from zip -L cover the ZIP credits. The [MT author](https://github.com/cslarsen/mersenne-twister/tree/c0bdd01d23594d7a95894d17b3264a26847c3a3e)
+  identifies modified BSD. MT-BSD.txt pairs that credit with the standard
+  three-clause wording.
+* Checked out elkjs releases/0.12.1 at 624ae90. Both lib/elk.bundled.js and
+  LICENSE.md matched the installed files byte for byte. The shipped
+  [index](notices/README.md) points to this exact upstream tree.
+
+The engineering inventory and packaging checks are complete. Publication
+still awaits the distribution decision on the combined terms and source
+delivery. The original F2 test remains scheduled against its own extraction.

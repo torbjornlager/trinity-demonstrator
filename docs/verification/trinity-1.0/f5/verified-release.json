@@ -1,0 +1,56 @@
+{
+  "artifacts": {
+    "trinity-1.0.tar.gz": {
+      "sha256": "8f7027e7d5c067ce4f9a3100e85621fad10a882de7c7c9a8030241986f061a42",
+      "bytes": 7682374,
+      "files": 344
+    },
+    "babel-1.0.tar.gz": {
+      "sha256": "c4fa35f050b57bab88ef54c9ea063364fc6cf2752701d13c07b2773cf0415970",
+      "bytes": 13491684,
+      "files": 97
+    }
+  },
+  "inputs": {
+    "swi-prolog-node": "991332c990d353aa5f4d4c4356da731f23ca3c06",
+    "swi-wasm-node": "e6f718681be485d837ec40bfde07bd700249e716",
+    "trinity-demonstrator": "1f4d2b81e4c63dc72ac97429d8c81296ff0e83b1"
+  },
+  "changed": [
+    "START.md",
+    "web/vendor/jquery.terminal.min.js"
+  ],
+  "notices": 24,
+  "unchanged": 318,
+  "companion": {
+    "name": "trinity-wasm-11.0.4-source.tar.gz",
+    "sha256": "4b6b6e2470c913274ad9bf0ca855dfe8915300c00c9f7d99845b171472dcdbe3",
+    "bytes": 24387408
+  },
+  "smoke": [
+    {
+      "version": {
+        "git": "unknown",
+        "protocol": 1,
+        "swipl": "11.0.4",
+        "web_prolog": "0.2.0"
+      },
+      "chrome": "159.0.8154.113",
+      "node": "SWI-WASM",
+      "query": "current_prolog_flag(version,V), X is 6*7.",
+      "output": "?- current_prolog_flag(version,V), X is 6*7.\n% Spawned new session and loaded 06 ping-pong.p\nl\nX = 42,\nV = 110004."
+    },
+    {
+      "version": {
+        "git": "unknown",
+        "protocol": 1,
+        "swipl": "11.0.4",
+        "web_prolog": "0.2.0"
+      },
+      "chrome": "159.0.8154.113",
+      "node": "SWI-WASM",
+      "query": "current_prolog_flag(version,V), X is 6*9.",
+      "output": "?- current_prolog_flag(version,V), X is 6*9.\n% Spawned new session and loaded 06 ping-pong.p\nl\nX = 54,\nV = 110004."
+    }
+  ]
+}

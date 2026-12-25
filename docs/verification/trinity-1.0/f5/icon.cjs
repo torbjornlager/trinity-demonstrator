@@ -3,7 +3,9 @@ const path = require('node:path');
 const {chromium} = require('playwright');
 const vendor = path.resolve(process.argv[2]);
 (async () => {
-  const browser = await chromium.launch({channel: 'chrome'});
+  const browser = process.env.ICON_BROWSER === 'webkit'
+    ? await require(process.env.WEBKIT_DRIVER || 'playwright').webkit.launch()
+    : await chromium.launch({channel: 'chrome'});
   try {
     const page = await browser.newPage();
     const errors = [];

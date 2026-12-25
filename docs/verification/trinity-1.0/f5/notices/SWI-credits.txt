@@ -1,0 +1,826 @@
+SWI-Prolog 11.0.4 source credits
+See ../swi-wasm-node/third_party/LICENSE.txt for the SWI-Prolog BSD terms.
+Paths refer to the SWI-Prolog source archive.
+
+Copyright (C): 2005-2016, Markus Triska All rights reserved.
+  library/clp/simplex.pl
+
+Copyright (C): 2007-2017 Markus Triska All rights reserved.
+  library/clp/clpfd.pl
+
+Copyright (C): 2008-2026, University of Amsterdam VU University Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  library/pure_input.pl
+
+Copyright (C): 2013,2020, Michael Hendricks All rights reserved.
+  library/prolog_format.pl
+
+Copyright (C): 2014-2018 Markus Triska All rights reserved.
+  library/clp/clpb.pl
+
+Copyright (c) 1984-2023, VU University Amsterdam CWI, Amsterdam SWI-Prolog Solutions .b.v All rights reserved.
+  library/ugraphs.pl
+
+Copyright (c) 1985-2002, University of Amsterdam All rights reserved.
+  library/files.pl
+
+Copyright (c) 1985-2006, University of Amsterdam All rights reserved.
+  src/pl-dwim.c
+
+Copyright (c) 1985-2011, University of Amsterdam VU University Amsterdam All rights reserved.
+  library/system.pl
+
+Copyright (c) 1985-2012, University of Amsterdam VU University Amsterdam All rights reserved.
+  library/ctypes.pl
+
+Copyright (c) 1985-2013, University of Amsterdam All rights reserved.
+  library/readln.pl
+
+Copyright (c) 1985-2013, University of Amsterdam VU University Amsterdam All rights reserved.
+  library/gensym.pl
+
+Copyright (c) 1985-2015, University of Amsterdam VU University Amsterdam All rights reserved.
+  src/pl-util.c
+
+Copyright (c) 1985-2020, University of Amsterdam CWI, Amsterdam All rights reserved.
+  library/tty.pl
+
+Copyright (c) 1985-2020, University of Amsterdam VU University Amsterdam CWI, Amsterdam All rights reserved.
+  src/pl-funct.c
+
+Copyright (c) 1985-2022, University of Amsterdam VU University Amsterdam CWI, Amsterdam All rights reserved.
+  src/pl-pro.c
+
+Copyright (c) 1985-2022, University of Amsterdam VU University Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  src/pl-load.c
+
+Copyright (c) 1985-2023, University of Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  src/pl-sys.c
+
+Copyright (c) 1985-2024, University of Amsterdam CWI, Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  src/pl-op.c
+
+Copyright (c) 1985-2024, University of Amsterdam VU University Amsterdam CWI Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  src/pl-bag.c
+
+Copyright (c) 1985-2024, University of Amsterdam VU University Amsterdam CWI, Amsterdam SWI-Prolog Solutions b.v All rights reserved.
+  src/pl-ext.c
+
+Copyright (c) 1985-2024, University of Amsterdam VU University Amsterdam CWI, Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  src/pl-alloc.c
+  src/pl-gc.c
+  src/pl-modul.c
+  src/pl-prims.c
+  src/pl-rec.c
+  src/pl-setup.c
+
+Copyright (c) 1985-2024, University of Amsterdam VU University Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  src/pl-atom.c
+  src/pl-flag.c
+  src/pl-list.c
+  src/pl-term.c
+
+Copyright (c) 1985-2025, University of Amsterdam VU University Amsterdam CWI, Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  src/pl-main.c
+  src/pl-proc.c
+  src/pl-qlf.c
+  src/pl-trace.c
+  src/pl-wam.c
+
+Copyright (c) 1985-2025, University of Amsterdam VU University Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  library/quintus.pl
+  src/pl-index.c
+
+Copyright (c) 1985-2025, University of Amsterdam, VU University Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  library/explain.pl
+
+Copyright (c) 1985-2026, University of Amsterdam VU University Amsterdam CWI, Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  library/check.pl
+  library/shell.pl
+  src/pl-arith.c
+  src/pl-comp.c
+  src/pl-prof.c
+  src/pl-read.c
+  src/pl-write.c
+
+Copyright (c) 1985-2026, University of Amsterdam VU University Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  library/backcomp.pl
+
+Copyright (c) 1993-2011, Jon Jagger All rights reserved.
+  library/oset.pl
+
+Copyright (c) 1995-2025, University of Amsterdam VU University Amsterdam CWI, Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  library/qsave.pl
+
+Copyright (c) 1996-2026, University of Amsterdam VU University Amsterdam CWI, Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  src/pl-fli.c
+
+Copyright (c) 1997-2024, University of Amsterdam VU University Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  src/pl-error.c
+
+Copyright (c) 1998-2026, University of Amsterdam VU University Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  library/edit.pl
+
+Copyright (c) 1999-2019, University of Amsterdam VU University Amsterdam CWI, Amsterdam All rights reserved.
+  library/edinburgh.pl
+
+Copyright (c) 1999-2024, University of Amsterdam VU University Amsterdam CWI, Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  library/statistics.pl
+
+Copyright (c) 1999-2026, University of Amsterdam, VU University Amsterdam CWI, Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  src/pl-thread.c
+
+Copyright (c) 2000-2011, University of Amsterdam All rights reserved.
+  packages/sgml/charmap.c
+  packages/sgml/model.c
+
+Copyright (c) 2000-2014, University of Amsterdam, VU Amsterdam All rights reserved.
+  packages/clib/crypt.c
+
+Copyright (c) 2000-2015, University of Amsterdam All rights reserved.
+  library/url.pl
+  packages/sgml/error.c
+
+Copyright (c) 2000-2020, University of Amsterdam All rights reserved.
+  packages/clib/crypt.pl
+
+Copyright (c) 2000-2020, University of Amsterdam VU University Amsterdam CWI, Amsterdam All rights reserved.
+  packages/sgml/parser.c
+
+Copyright (c) 2000-2022, University of Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  packages/sgml/catalog.c
+
+Copyright (c) 2000-2023, University of Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  packages/clib/error.c
+  packages/sgml/utf8.c
+  packages/sgml/xmlns.c
+
+Copyright (c) 2000-2023, University of Amsterdam VU University Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  packages/sgml/util.c
+
+Copyright (c) 2000-2025, University of Amsterdam VU University Amsterdam CWI, Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  packages/sgml/sgml.pl
+
+Copyright (c) 2000-2025, University of Amsterdam VU University Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  packages/sgml/sgml2pl.c
+
+Copyright (c) 2001-2014, University of Amsterdam, VU University Amsterdam All rights reserved.
+  library/qpforeign.pl
+
+Copyright (c) 2001-2020, University of Amsterdam CWI, Amsterdam All rights reserved.
+  packages/clib/memfile.pl
+
+Copyright (c) 2001-2020, University of Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  library/occurs.pl
+
+Copyright (c) 2001-2021, University of Amsterdam VU University Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  library/ordsets.pl
+
+Copyright (c) 2001-2022, University of Amsterdam VU University Amsterdam CWI, Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  library/readutil.pl
+
+Copyright (c) 2001-2025, University of Amsterdam VU University Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  packages/clib/memfile.c
+
+Copyright (c) 2001-2026, University of Amsterdam VU University Amsterdam CWI, Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  library/listing.pl
+
+Copyright (c) 2002-2012, University of Amsterdam Vu University Amsterdam All rights reserved.
+  packages/clib/files.c
+
+Copyright (c) 2002-2023, University of Amsterdam VU University Amsterdam CWI, Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  packages/clib/filesex.pl
+
+Copyright (c) 2002-2025, University of Amsterdam VU University Amsterdam CWI, Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  library/debug.pl
+
+Copyright (c) 2002-2025, University of Amsterdam VU University Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  library/main.pl
+  packages/sgml/quote.c
+
+Copyright (c) 2002-2026, University of Amsterdam VU University Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  library/lists.pl
+
+Copyright (c) 2003-2024, University of Amsterdam VU University Amsterdam CWI, Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  library/make.pl
+  library/option.pl
+
+Copyright (c) 2004-2011, University of Amsterdam All rights reserved.
+  packages/sgml/iso_639.pl
+
+Copyright (c) 2004-2012, CS Dept. III, University of Bonn All rights reserved.
+  library/prolog_metainference.pl
+
+Copyright (c) 2004-2013, K.U.Leuven All rights reserved.
+  library/clp/bounds.pl
+
+Copyright (c) 2004-2013, University of Amsterdam VU University Amsterdam All rights reserved.
+  library/operators.pl
+
+Copyright (c) 2004-2015, University of Amsterdam All rights reserved.
+  packages/sgml/xsdp_types.pl
+
+Copyright (c) 2004-2016, K.U.Leuven All rights reserved.
+  library/when.pl
+
+Copyright (c) 2004-2016, University of Amsterdam VU University Amsterdam All rights reserved.
+  packages/sgml/sgml_write.pl
+
+Copyright (c) 2004-2018, various people and institutions All rights reserved.
+  library/assoc.pl
+
+Copyright (c) 2004-2023, K.U.Leuven SWI-Prolog Solutions b.v. All rights reserved.
+  library/dif.pl
+
+Copyright (c) 2004-2024, University of Amsterdam VU University Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  src/pl-gvar.c
+
+Copyright (c) 2004-2025, University of Amsterdam VU University Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  library/prolog_stack.pl
+  src/pl-attvar.c
+
+Copyright (c) 2004-2026, University of Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  src/pl-btree.c
+
+Copyright (c) 2005-2011, K.U.Leuven All rights reserved.
+  library/clp/clp_events.pl
+
+Copyright (c) 2005-2011, Markus Triska All rights reserved.
+  library/clp/clp_distinct.pl
+
+Copyright (c) 2005-2014, University of Amsterdam All rights reserved.
+  packages/nlp/porter_stem.pl
+
+Copyright (c) 2005-2015, University of Amsterdam All rights reserved.
+  packages/nlp/double_metaphone.pl
+
+Copyright (c) 2005-2022, University of Amsterdam VU University Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  packages/clib/readutil.c
+
+Copyright (c) 2005-2024, University of Amsterdam VU University Amsterdam CWI, Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  src/pl-gmp.c
+
+Copyright (c) 2005-2025, VU University Amsterdam CWI, Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  library/nb_set.pl
+
+Copyright (c) 2005-2026, University of Amsterdam VU University Amsterdam CWI, Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  library/prolog_clause.pl
+
+Copyright (c) 2005-2026, University of Amsterdam VU University Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  library/unicode/blocks.pl
+
+Copyright (c) 2006-2011, University of Amsterdam All rights reserved.
+  library/utf8.pl
+  packages/sgml/xml_unicode.c
+
+Copyright (c) 2006-2012, University of Amsterdam VU University Amsterdam All rights reserved.
+  packages/plunit/test_wizard.pl
+
+Copyright (c) 2006-2013, University of Amsterdam VU University Amsterdam All rights reserved.
+  library/broadcast.pl
+
+Copyright (c) 2006-2015, Lars Buitinck All rights reserved.
+  library/heaps.pl
+
+Copyright (c) 2006-2015, University of Amsterdam VU University Amsterdam All rights reserved.
+  packages/zlib/zlib4pl.c
+
+Copyright (c) 2006-2016, University of Amsterdam VU University Amsterdam All rights reserved.
+  packages/zlib/zlib.pl
+
+Copyright (c) 2006-2023, University of Amsterdam VU University Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  library/sort.pl
+
+Copyright (c) 2006-2024, University of Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  library/date.pl
+
+Copyright (c) 2006-2024, University of Amsterdam VU University Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  library/error.pl
+  library/pairs.pl
+  library/prolog_coverage.pl
+
+Copyright (c) 2006-2025, University of Amsterdam VU University Amsterdam CWI, Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  packages/plunit/plunit.pl
+
+Copyright (c) 2006-2025, University of Amsterdam VU University Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  library/prolog_source.pl
+
+Copyright (c) 2006-2026, University of Amsterdam VU University Amsterdam CWI, Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  library/prolog_xref.pl
+
+Copyright (c) 2007-2012, University of Amsterdam, Paulo Moura, VU University Amsterdam All rights reserved.
+  library/dialect/iso/iso_predicates.pl
+
+Copyright (c) 2007-2013, University of Amsterdam VU University Amsterdam All rights reserved.
+  packages/clib/sha.pl
+
+Copyright (c) 2007-2014, University of Amsterdam All rights reserved.
+  library/dialect/yap.pl
+  library/nb_rbtrees.pl
+
+Copyright (c) 2007-2014, University of Amsterdam VU University Amsterdam All rights reserved.
+  packages/json/json_convert.pl
+
+Copyright (c) 2007-2015, University of Amsterdam VU University Amsterdam All rights reserved.
+  packages/clib/sha4pl.c
+  packages/http/http_stream.c
+
+Copyright (c) 2007-2015, University of Amsterdam, VU University Amsterdam All rights reserved.
+  packages/clib/hash_stream.c
+
+Copyright (c) 2007-2018, University of Amsterdam All rights reserved.
+  packages/json/json.c
+
+Copyright (c) 2007-2020, University of Amsterdam CWI, Amsterdam All rights reserved.
+  library/dialect.pl
+
+Copyright (c) 2007-2020, University of Amsterdam VU University Amsterdam CWI, Amsterdam All rights reserved.
+  library/settings.pl
+
+Copyright (c) 2007-2021, Vitor Santos Costa All rights reserved.
+  library/rbtrees.pl
+
+Copyright (c) 2007-2023, University of Amsterdam VU University Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  library/apply_macros.pl
+  library/base64.pl
+
+Copyright (c) 2007-2024, University of Amsterdam VU University Amsterdam CWI, Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  src/pl-segstack.c
+
+Copyright (c) 2007-2026, University of Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  library/record.pl
+
+Copyright (c) 2007-2026, University of Amsterdam VU University Amsterdam CWI, Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  packages/json/json.pl
+
+Copyright (c) 2007-2026, University of Amsterdam VU University Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  library/apply.pl
+
+Copyright (c) 2008-2011, University of Amsterdam All rights reserved.
+  library/pio.pl
+
+Copyright (c) 2008-2012, University of Amsterdam All rights reserved.
+  src/pl-version.c
+
+Copyright (c) 2008-2013, University of Amsterdam VU University Amsterdam All rights reserved.
+  library/hotfix.pl
+
+Copyright (c) 2008-2015, K.U. Leuven All rights reserved.
+  library/dialect/hprolog.pl
+
+Copyright (c) 2008-2018, University of Amsterdam CWI, Amsterdam All rights reserved.
+  src/defatom.c
+
+Copyright (c) 2008-2020, University of Amsterdam VU University Amsterdam All rights reserved.
+  library/vm.pl
+
+Copyright (c) 2008-2022, University of Amsterdam CWI, Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  src/mkvmi.c
+
+Copyright (c) 2008-2022, University of Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  src/pl-privitf.c
+
+Copyright (c) 2008-2025, University of Amsterdam VU University Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  src/pl-supervisor.c
+
+Copyright (c) 2008-2026, University of Amsterdam VU University Amsterdam CWI Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  library/aggregate.pl
+
+Copyright (c) 2008-2026, University of Amsterdam, VU University SWI-Prolog Solutions b.v. Amsterdam All rights reserved.
+  library/terms.pl
+
+Copyright (c) 2009-2013, University of Amsterdam VU University Amsterdam All rights reserved.
+  library/dialect/commons.pl
+
+Copyright (c) 2009-2015, University of Amsterdam VU University Amsterdam All rights reserved.
+  library/charsio.pl
+
+Copyright (c) 2009-2023, University of Amsterdam CWI, Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  library/portray_text.pl
+
+Copyright (c) 2009-2023, University of Amsterdam VU University Amsterdam CWI, Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  packages/sgml/xpath.pl
+
+Copyright (c) 2009-2024, VU University Amsterdam SWI-Prolog solutions b.v. All rights reserved.
+  packages/semweb/turtle.c
+
+Copyright (c) 2009-2025, VU University Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  packages/clib/uri.c
+  packages/clib/uri.pl
+
+Copyright (c) 2009-2025, VU University, Amsterdam CWI, Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  library/persistency.pl
+
+Copyright (c) 2009-2026, VU University Amsterdam CWI, Amsterdam, SWI-Prolog Solutions b.v. All rights reserved.
+  library/csv.pl
+
+Copyright (c) 2010-2011, University of Amsterdam All rights reserved.
+  library/dialect/sicstus/arrays.pl
+  library/dialect/sicstus/lists.pl
+
+Copyright (c) 2010-2011, VU University Amsterdam All rights reserved.
+  library/coinduction.pl
+
+Copyright (c) 2010-2013, University of Amsterdam All rights reserved.
+  packages/RDF/rdf_parser.pl
+  packages/RDF/rdf_triple.pl
+
+Copyright (c) 2010-2014, VU University Amsterdam All rights reserved.
+  library/dialect/sicstus.pl
+
+Copyright (c) 2010-2015, VU University, Amsterdam All rights reserved.
+  packages/nlp/snowball.pl
+
+Copyright (c) 2010-2019, VU University Amsterdam CWI, Amsterdam All rights reserved.
+  src/pl-dbref.c
+
+Copyright (c) 2010-2020, University of Amsterdam CWI, Amsterdam All rights reserved.
+  packages/RDF/rdf.pl
+  packages/RDF/rdf_write.pl
+  packages/RDF/rewrite_term.pl
+
+Copyright (c) 2010-2021, VU University Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  library/fastrw.pl
+
+Copyright (c) 2010-2023, University of Amsterdam VU University Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  src/pl-termhash.c
+
+Copyright (c) 2010-2024, University of Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  library/dialect/sicstus/block.pl
+
+Copyright (c) 2010-2026, VU University Amsterdam CWI, Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  library/ansi_term.pl
+
+Copyright (c) 2010-2026, VU University Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  packages/nlp/snowball.c
+
+Copyright (c) 2011-2012, University of Amsterdam All rights reserved.
+  src/os/pl-string.c
+
+Copyright (c) 2011-2013, University of Amsterdam All rights reserved.
+  library/base32.pl
+
+Copyright (c) 2011-2013, University of Amsterdam VU University Amsterdam All rights reserved.
+  library/writef.pl
+
+Copyright (c) 2011-2014, University of Amsterdam All rights reserved.
+  src/os/pl-codelist.c
+
+Copyright (c) 2011-2015, Marcus Uneson All rights reserved.
+  library/optparse.pl
+
+Copyright (c) 2011-2015, University of Amsterdam All rights reserved.
+  src/os/pl-dtoa.c
+
+Copyright (c) 2011-2015, University of Amsterdam VU University Amsterdam All rights reserved.
+  library/codesio.pl
+
+Copyright (c) 2011-2015, VU University Amsterdam All rights reserved.
+  packages/nlp/pl-isub.c
+
+Copyright (c) 2011-2016, Kuniaki Mukai All rights reserved.
+  src/pl-variant.c
+
+Copyright (c) 2011-2016, Universidade do Porto, University of Amsterdam, VU University Amsterdam. All rights reserved.
+  library/random.pl
+
+Copyright (c) 2011-2016, VU University Amsterdam All rights reserved.
+  library/predicate_options.pl
+  library/varnumbers.pl
+
+Copyright (c) 2011-2020, VU University Amsterdam CWI, Amsterdam All rights reserved.
+  library/prolog_autoload.pl
+
+Copyright (c) 2011-2021, University of Amsterdam VU University Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  src/os/pl-tai.c
+  src/os/pl-utf8.c
+
+Copyright (c) 2011-2021, VU University Amsterdam SWI-Prolog Soutions b.v. All rights reserved.
+  packages/nlp/isub.pl
+
+Copyright (c) 2011-2022, University of Amsterdam VU University Amsterdam CWI, Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  library/prolog_breakpoints.pl
+
+Copyright (c) 2011-2023, University of Amsterdam VU University Amsterdam CWI, Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  src/os/pl-files.c
+  src/os/pl-glob.c
+  src/os/pl-os.c
+
+Copyright (c) 2011-2023, VU University Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  library/arithmetic.pl
+
+Copyright (c) 2011-2024, University of Amsterdam CWI, Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  src/os/pl-buffer.c
+
+Copyright (c) 2011-2024, University of Amsterdam VU University Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  src/os/pl-file.c
+  src/os/pl-option.c
+  src/os/pl-table.c
+
+Copyright (c) 2011-2025, University of Amsterdam VU University Amsterdam CWI, Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  library/prolog_colour.pl
+  src/pl-debug.c
+
+Copyright (c) 2011-2025, University of Amsterdam VU University Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  src/os/pl-cstack.c
+
+Copyright (c) 2011-2025, VU University Amsterdam CWI, Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  library/prolog_history.pl
+
+Copyright (c) 2011-2026, University of Amsterdam CWI, Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  src/pl-copyterm.c
+
+Copyright (c) 2011-2026, University of Amsterdam VU University Amsterdam CWI, Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  src/os/pl-prologflag.c
+  src/os/pl-stream.c
+
+Copyright (c) 2011-2026, University of Amsterdam VU University Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  src/os/pl-ctype.c
+  src/os/pl-fmt.c
+  src/os/pl-text.c
+
+Copyright (c) 2011-2026, VU University Amsterdam CWI, Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  library/dialect/swi/syspred_options.pl
+
+Copyright (c) 2012, VU University Amsterdam All rights reserved.
+  library/dialect/sicstus/terms.pl
+
+Copyright (c) 2012-2016, VU University Amsterdam All rights reserved.
+  library/dialect/ifprolog.pl
+
+Copyright (c) 2012-2023, University of Amsterdam VU University Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  library/dcg/basics.pl
+
+Copyright (c) 2012-2024, VU University Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  packages/clib/uuid.pl
+
+Copyright (c) 2012-2025, VU University Amsterdam CWI, Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  library/prolog_codewalk.pl
+
+Copyright (c) 2012-2026, University of Amsterdam VU University Amsterdam CWI, Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  src/pl-init.c
+
+Copyright (c) 2013, VU University Amsterdam All rights reserved.
+  library/dialect/hprolog/format.pl
+
+Copyright (c) 2013-2015, VU University Amsterdam All rights reserved.
+  library/quasi_quotations.pl
+
+Copyright (c) 2013-2018, University of Amsterdam VU University Amsterdam CWI, Amsterdam All rights reserved.
+  library/atom.pl
+
+Copyright (c) 2013-2022, University of Amsterdam VU University Amsterdam CWI, Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  src/pl-string.c
+
+Copyright (c) 2013-2022, VU University Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  packages/semweb/ntriples.c
+  src/os/pl-locale.c
+
+Copyright (c) 2013-2024, VU University Amsterdam CWI, Amsterdam SWI-Prolog Solutions b.v All rights reserved.
+  library/sandbox.pl
+
+Copyright (c) 2013-2024, VU University Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  src/pl-ressymbol.c
+
+Copyright (c) 2013-2025, VU University Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  packages/json/json_grammar.pl
+
+Copyright (c) 2013-2026, VU University Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  library/console_input.pl
+  src/pl-dict.c
+
+Copyright (c) 2014-2021, VU University Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  library/modules.pl
+
+Copyright (c) 2014-2024, University of Amsterdam VU University Amsterdam CWI, Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  library/pprint.pl
+
+Copyright (c) 2014-2026, VU University Amsterdam CWI, Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  src/pl-srcfile.c
+
+Copyright (c) 2015, Paulo Moura, Kyndi Inc., VU University Amsterdam All rights reserved.
+  library/yall.pl
+
+Copyright (c) 2015, University of Amsterdam VU University Amsterdam All rights reserved.
+  packages/clib/md54pl.c
+
+Copyright (c) 2015, VU University Amsterdam All rights reserved.
+  packages/clib/prolog_stream.pl
+
+Copyright (c) 2015-2016, University of Amsterdam VU University Amsterdam All rights reserved.
+  packages/clib/prolog_stream.c
+
+Copyright (c) 2015-2016, VU University Amsterdam All rights reserved.
+  packages/clib/md5.pl
+
+Copyright (c) 2015-2020, VU University Amsterdam CWI, Amsterdam All rights reserved.
+  library/iostream.pl
+
+Copyright (c) 2015-2025, VU University Amsterdam  SWI-Prolog Solutions b.v. All rights reserved.
+  library/solution_sequences.pl
+
+Copyright (c) 2015-2025, VU University Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  library/dicts.pl
+
+Copyright (c) 2016, CWI Amsterdam All rights reserved.
+  packages/sgml/c14n2.pl
+
+Copyright (c) 2016, VU University Amsterdam All rights reserved.
+  packages/clib/hash_stream.pl
+  packages/sgml/xsd.c
+
+Copyright (c) 2016-2020, VU University Amsterdam CWI, Amsterdam All rights reserved.
+  src/pl-indirect.c
+
+Copyright (c) 2016-2025, VU University Amsterdam CWI Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  library/lazy_lists.pl
+
+Copyright (c) 2016-2025, VU University Amsterdam CWI, Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  src/pl-trie.c
+
+Copyright (c) 2016-2025, VU University Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  src/pl-cont.c
+
+Copyright (c) 2017, CWI, Amsterdam All rights reserved.
+  packages/clpqr/clpqr/highlight.pl
+
+Copyright (c) 2017, University of Amsterdam VU University Amsterdam CWI, Amsterdam All rights reserved.
+  src/pl-rsort.c
+
+Copyright (c) 2017-2022, University of Amsterdam VU University Amsterdam CWI, Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  src/pl-assert.c
+
+Copyright (c) 2017-2023, University of Amsterdam VU University Amsterdam CWI, Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  src/pl-mutex.c
+
+Copyright (c) 2017-2023, VU University Amsterdam SWI-Prolog Solution b.v. All rights reserved.
+  packages/pcre/pcre4pl.c
+
+Copyright (c) 2017-2023, VU University Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  packages/pcre/pcre.pl
+
+Copyright (c) 2017-2025, VU University Amsterdam CWI Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  library/prolog_jiti.pl
+
+Copyright (c) 2017-2025, VU University Amsterdam CWI, Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  src/pl-tabling.c
+
+Copyright (c) 2018, CWI Amsterdam All rights reserved.
+  library/lynx/html_style.pl
+  library/lynx/pldoc_style.pl
+
+Copyright (c) 2018, University of Amsterdam VU University Amsterdam CWI, Amsterdam All rights reserved.
+  src/pl-codetable.c
+
+Copyright (c) 2018, VU University Amsterdam All rights reserved.
+  library/obfuscate.pl
+  library/tabling.pl
+  library/zip.pl
+
+Copyright (c) 2018, VU University Amsterdam CWI, Amsterdam All rights reserved.
+  library/dcg/high_order.pl
+  packages/clib/sha1/hmac_sha1.c
+  packages/clib/sha1/hmac_sha256.c
+
+Copyright (c) 2018-2020, CWI Amsterdam All rights reserved.
+  library/lynx/format.pl
+
+Copyright (c) 2018-2020, CWI, Amsterdam All rights reserved.
+  library/lynx/html_text.pl
+
+Copyright (c) 2018-2022, University of Amsterdam VU University Amsterdam CWI, Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  src/pl-zip.c
+
+Copyright (c) 2018-2023, VU University Amsterdam CWI, Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  library/prolog_config.pl
+
+Copyright (c) 2019, University of Amsterdam VU University Amsterdam CWI, Amsterdam All rights reserved.
+  src/pl-allocpool.c
+
+Copyright (c) 2019, VU University Amsterdam All rights reserved.
+  library/dialect/xsb/curr_sym.pl
+  library/dialect/xsb/error_handler.pl
+  library/dialect/xsb/intern.pl
+  library/dialect/xsb/lists.pl
+  library/dialect/xsb/ordsets.pl
+  library/dialect/xsb/setof.pl
+  library/dialect/xsb/standard.pl
+  library/dialect/xsb/storage.pl
+  library/dialect/xsb/string.pl
+  library/theme/auto.pl
+  library/wfs.pl
+
+Copyright (c) 2019, VU University Amsterdam CWI, Amsterdam All rights reserved.
+  library/dialect/xsb.pl
+  library/dialect/xsb/consult.pl
+  library/dialect/xsb/gpp.pl
+
+Copyright (c) 2019-2020, VU University Amsterdam CWI, Amsterdam All rights reserved.
+  library/dialect/xsb/source.pl
+  library/prolog_code.pl
+  library/tables.pl
+
+Copyright (c) 2019-2021, VU University Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  library/increval.pl
+
+Copyright (c) 2019-2023, VU University Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  library/prolog_wrap.pl
+
+Copyright (c) 2019-2024, CWI, Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  library/dialect/xsb/basics.pl
+  library/prolog_trace.pl
+
+Copyright (c) 2019-2025, University of Amsterdam VU University Amsterdam CWI, Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  src/pl-wrap.c
+
+Copyright (c) 2019-2025, VU University Amsterdam CWI, Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  library/dialect/xsb/machine.pl
+
+Copyright (c) 2019-2026, University of Amsterdam VU University Amsterdam CWI, Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  src/pl-event.c
+
+Copyright (c) 2020, SWI-Prolog Solutions b.v All rights reserved.
+  library/strings.pl
+
+Copyright (c) 2020, SWI-Prolog Solutions b.v. All rights reserved.
+  library/dialect/sicstus4/terms.pl
+
+Copyright (c) 2020, VU University Amsterdam All rights reserved.
+  library/dialect/xsb/gensym.pl
+  library/intercept.pl
+
+Copyright (c) 2020, VU University Amsterdam CWI, Amsterdam All rights reserved.
+  library/hashtable.pl
+
+Copyright (c) 2020-2021, SWI-Prolog Solutions b.v. All rights reserved.
+  library/dialect/sicstus4.pl
+  library/dialect/sicstus4/lists.pl
+
+Copyright (c) 2020-2024, University of Amsterdam VU University Amsterdam CWI, Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  src/pl-transaction.c
+
+Copyright (c) 2020-2026, VU University Amsterdam CWI, Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  library/prolog_deps.pl
+
+Copyright (c) 2021, SWI-Prolog Solutions b.v. All rights reserved.
+  library/dialect/sicstus/ordsets.pl
+  library/dialect/sicstus4/aggregate.pl
+  library/dialect/sicstus4/between.pl
+  library/dialect/sicstus4/clpfd.pl
+  library/dialect/sicstus4/ordsets.pl
+  library/dialect/sicstus4/samsort.pl
+  library/dialect/sicstus4/sets.pl
+  library/dialect/sicstus4/types.pl
+
+Copyright (c) 2021-2025, SWI-Prolog Solutions b.v. All rights reserved.
+  packages/json/json_schema.pl
+
+Copyright (c) 2021-2026, SWI-Prolog Solutions b.v. All rights reserved.
+  library/prolog_debug.pl
+
+Copyright (c) 2022, SWI-Prolog Solutions b.v. All rights reserved.
+  library/streams.pl
+
+Copyright (c) 2022, University of Amsterdam VU University Amsterdam CWI, Amsterdam All rights reserved.
+  src/pl-bf.c
+
+Copyright (c) 2022-2025, SWI-Prolog Solutions b.v. All rights reserved.
+  library/dialect/tau/dom.pl
+  library/wasm.pl
+
+Copyright (c) 2022-2025, SWI-Prolog Solutions.h All rights reserved.
+  src/wasm/pl-wasm.c
+
+Copyright (c) 2022-2925, SWI-Prolog Solutions b.v. All rights reserved.
+  src/pl-undo.c
+
+Copyright (c) 2023, SWI-Prolog Solutions b.v. All rights reserved.
+  library/prolog_evaluable.pl
+  library/prolog_versions.pl
+
+Copyright (c) 2023, University of Amsterdam VU University Amsterdam CWI, Amsterdam SWI-Prolog Solutions b.v. All rights reserved.
+  src/libbf/bf_gmp.c
+
+Copyright (c) 2023-2024, SWI-Prolog Solutions b.v. All rights reserved.
+  src/pl-coverage.c
+
+Copyright (c) 2024, SWI-Prolog Solutions b.v. All rights reserved.
+  library/exceptions.pl
+  library/prolog_locale.pl
+
+Copyright (c) 2025, SWI-Prolog Solutions b.v. All rights reserved.
+  library/dialect/tau.pl
+  library/dom.pl
+  library/theme/light.pl
+  packages/json/json_rpc_common.pl
+  packages/json/json_rpc_server.pl
+
+Copyright (c) 2025, University of Amsterdam VU University Amsterdam CWI, Amsterdam All rights reserved.
+  src/pl-termset.c
+
+Copyright (c) 2026, SWI-Prolog Solutions b.v. All rights reserved.
+  library/prolog_auto_table.pl
+  library/prolog_call_cycles.pl
+  library/random_terms.pl
+  library/tableutil.pl
+  src/pl-bisim.c
+  src/pl-idgset.c

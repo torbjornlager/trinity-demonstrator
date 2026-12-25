@@ -35,10 +35,10 @@ only if it leaves the supported workflows intact.
 | B2 · Browser source portability | Browser example 26 ships a private WASM receive dispatcher to a native node, which rejects the clause. Both browsers reproduced this with the pinned package. | Pin the corrected browser package, rebuild and pass the two-browser distributed test with five rounds and cleanup. |
 | B3 · Studio example 12 | Studio disables the spawn command in Box Shop 2 because its datamodel is inside a state. | Ship the corrected XML in the rebuilt candidate. Verify red and small reach Respond in both browsers. |
 
-**F5 publication hold.** The [notice review](verification/trinity-1.0/f5/NOTICE-REVIEW.md)
-confirmed ISUB and CLP(Q,R) in the browser payload. The [source companion](verification/trinity-1.0/f5/COMPANION.md)
-has been prepared locally. Final credits, packaging and distribution review
-remain open. The icon correction in 1f4d2b8 is outside the F2 build.
+**F5 packaging verified.** The [new production build](verification/trinity-1.0/f5/README.md)
+uses Studio 1f4d2b8 with the updated Terminal icon, 24 supplemental notice
+files and the same runtime bytes as the F2 build. The source companion is
+staged separately. Distribution approval remains open.
 
 **B2 and B3 closed on the rebuilt candidate.** See [R4 verification](verification/trinity-1.0/r4/README.md).
 
@@ -129,7 +129,8 @@ inspection features do not block this scope.
   packages. Verify downloadable artifacts against recorded checksums. Record
   approval, then tag and publish the reviewed revisions and verify published hashes.
   [F5 preparation](verification/trinity-1.0/f5/README.md) verified both local archives.
-  [Notice review](verification/trinity-1.0/f5/NOTICE-REVIEW.md), final downloads, approval and publication remain open.
+  [Notice inventory](verification/trinity-1.0/f5/NOTICE-REVIEW.md) and local packaging passed.
+  Final downloads, approval and publication remain open.
 
 ## Evidence register
 

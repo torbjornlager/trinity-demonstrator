@@ -1,9 +1,12 @@
 # Production packaging
 
-Use clean sibling checkouts of trinity-demonstrator at `e1088f0`,
+Use clean sibling checkouts of trinity-demonstrator at `1f4d2b8`,
 swi-prolog-node at `991332c` and swi-wasm-node at `e6f7186`.
 The build checks all three full revisions. Run from this tooling directory
-outside those trees. Set SRC to their absolute parent directory and OUT
+outside those trees. Keep the tooling checkout intact so the build can
+read the notices in docs/verification/trinity-1.0/f5/notices. The file
+notices.json pins each supplemental file. Publish the matching WASM source
+companion separately with Trinity. Set SRC to their absolute parent directory and OUT
 to an unused absolute directory outside the checkouts.
 
 ~~~sh

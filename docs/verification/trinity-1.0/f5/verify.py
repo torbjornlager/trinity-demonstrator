@@ -5,9 +5,15 @@ from pathlib import Path
 import sys
 import tarfile
 
-record = json.loads((Path(__file__).resolve().parents[1] /
-                     'studio-refresh/verified-release.json').read_text())
-for name in sys.argv[2:] or record['artifacts']:
+record = json.loads(Path(__file__).with_name('verified-release.json').read_text())
+companion = record['companion']
+if len(sys.argv) == 2:
+    source = Path(sys.argv[1]) / companion['name']
+    if (source.stat().st_size != companion['bytes'] or
+            hashlib.sha256(source.read_bytes()).hexdigest() != companion['sha256']):
+        sys.exit('Source companion mismatch')
+    print(source.name, 'verified')
+for name in sys.argv[2:] or ['trinity-1.0.tar.gz']:
     expected = record['artifacts'][name]
     path = Path(sys.argv[1]) / name
     digest = hashlib.sha256(path.read_bytes()).hexdigest()

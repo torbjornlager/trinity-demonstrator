@@ -7,7 +7,7 @@ sessions and examples. Babel is a separate demonstration.
 
 | Component | Version | Source revision |
 | --- | --- | --- |
-| Trinity Studio | 1.0 RC1 distribution | e1088f05912b9bd59db0393a88cb5f152ef14850 |
+| Trinity Studio | 1.0 F5 candidate | 1f4d2b81e4c63dc72ac97429d8c81296ff0e83b1 |
 | swi-prolog-node | 0.2.0 | 991332c990d353aa5f4d4c4356da731f23ca3c06 |
 | swi-wasm-node | 0.2.4 | e6f718681be485d837ec40bfde07bd700249e716 |
 
@@ -21,7 +21,7 @@ candidate archive, check its digest before extracting. Stop on any error.
 
 ```sh
 set -e
-echo '94ccbd42c1e120ca4849e4b78f8055c23cc9ab77438b6fc9d377dff66be4d20e  trinity-1.0.tar.gz' | shasum -a 256 -c -
+echo '8f7027e7d5c067ce4f9a3100e85621fad10a882de7c7c9a8030241986f061a42  trinity-1.0.tar.gz' | shasum -a 256 -c -
 tar -xzf trinity-1.0.tar.gz
 cd trinity
 swipl -q -f none -g 'current_prolog_flag(version,110004),current_prolog_flag(threads,true)' -t halt
@@ -56,3 +56,10 @@ mobile browsers remain unqualified. Public execution of untrusted code,
 the relation profile and experimental server and supervisor inspection
 are outside this release. In packaged installations /version can report
 an unknown Git revision. Use the archive digest and manifest for identity.
+
+## Source and notices
+
+Keep licenses/notices/README.md and the other licence files with the
+distribution. The [source companion](COMPANION.md) includes all three
+engine source inputs and the instructions for relinking ISUB. Verify
+both release files against [the release record](verified-release.json).
