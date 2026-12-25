@@ -313,7 +313,6 @@
       this.focusItem = null;
       this.edits = 0;
       this.diagram = root.Vue.markRaw(new root.SXMLDiagram.Diagram(this.$refs.host, {
-        inspectorShare: 0.38,
         onSelect: function(key) { self.clicked(key); },
         onOpen: function(key) { self.openInInspector(key); },
         onDouble: function(key, info) { self.doubleClicked(key, info); },
@@ -326,6 +325,23 @@
       // The HTML listbox is the keyboard stop. The SVG still takes pointer
       // focus and retains the renderer's shortcuts and standalone export.
       this.diagram.svg.setAttribute('tabindex', '-1');
+      // Studio can be narrower than the shared renderer's 20% zoom floor.
+      // Keep compact charts above the Inspector without clipping tall ones.
+      this.diagram.fit = function() {
+        var r = this.host.getBoundingClientRect();
+        if (!this.geo || r.width <= 24 || r.height <= 24) return;
+        this.k = Math.min(1.25, (r.width - 24) / this.geo.width, (r.height - 24) / this.geo.height);
+        this.tx = (r.width - this.geo.width * this.k) / 2;
+        this.ty = (r.height - this.geo.height * this.k) / 2;
+        this.ty -= Math.min(r.height * 0.19, Math.max(0, this.ty - 12) * 2 / 3);
+        this.userMoved = false;
+        this._apply();
+      };
+      var zoom = this.diagram.zoomBy;
+      this.diagram.zoomBy = function(factor, x, y) {
+        if (this.k < 0.2 && factor <= 1) return;
+        zoom.call(this, factor, x, y);
+      };
       this.diagram.horizontalSpacing = this.layoutPrefs.horizontalSpacing;
       this.diagram.verticalSpacing = this.layoutPrefs.verticalSpacing;
       this.diagram.layoutExperiments = this.layoutValues;
