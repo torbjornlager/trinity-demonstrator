@@ -212,7 +212,7 @@
           @update-kinds="setLogKinds" @clear="clearLog"></wp-logger>
       </div>
       <div id="settings" class="side-view settings-view" role="tabpanel" aria-labelledby="tab-settings" v-show="activeSideTab === 'settings'">
-        <wp-settings :font-size="fontSize" :font-weight="fontWeight" :code-coloring="codeColoring"
+        <wp-settings :language="language" :swi-available="!!terminalNode?.swiLanguage" @language="changeLanguage" :font-size="fontSize" :font-weight="fontWeight" :code-coloring="codeColoring"
           :sxml-coloring="sxmlColoring" @update-ui="setUi" @reset-fonts="resetFonts"
           @update-code-coloring="setCodeColoring" @update-sxml-coloring="setSxmlColoring"
           @show-welcome="welcomeOpen = true" @reset-all="resetAll"></wp-settings>
@@ -257,6 +257,7 @@
           theme: stored.theme(),
           fontSize: ui.fontSize,
           fontWeight: ui.fontWeight,
+          language: stored.language(),
           codeColoring: stored.codeColoring(),
           sxmlColoring: stored.sxmlColoring(),
           currentExample: null,
@@ -430,7 +431,12 @@
         },
         terminalNode: function() {
           if (!this.editorReady) return null;
-          return studioNode.forTerminal(this.nodeDescription, this.nodeState, this.transportChoice, nodeInfo);
+          const node = studioNode.forTerminal(this.nodeDescription, this.nodeState, this.transportChoice, nodeInfo);
+          if (node) {
+            node.language = this.language;
+            if (node.browser) node.swiLanguage = !!window.SwiWasmNode.languages?.includes("swi");
+          }
+          return node;
         },
         menuExamples: function() {
           return window.WPStudio.examplesForMenu(this.menuIndex, this.terminalNode);
@@ -1210,7 +1216,21 @@
             if (first) self.openLinked(first, false);
           });
         },
+        changeLanguage: function(select) {
+          const value = select.value;
+          if (value === this.language) return true;
+          if (!window.confirm("Start a new terminal session? Your editor text will stay. Running queries, session actors and temporary data will be lost.")) {
+            select.value = this.language;
+            return false;
+          }
+          if (this.chartPid) this.chartEnded(this.chartPid);
+          this.detachedCharts = [];
+          stored.setLanguage(value);
+          this.language = value;
+          return true;
+        },
         resetAll: function() {
+          if (!this.changeLanguage({value: "portable"})) return;
           var ui;
           var layout;
           stored.resetStudio();

@@ -47,7 +47,7 @@
   // The runtime's statechart inspection names the chart that sent each trace
   // (as SXML Studio's runner has it); the traces only it sends are for the
   // diagram, not the logger, which shows what the demonstrator's does.
-  function browserNodeSession(onEvent, log, sharedDb, onTrace) {
+  function browserNodeSession(language, onEvent, log, sharedDb, onTrace) {
     var host = root.TrinityHost;
     var assets = host && typeof host.runtimeAssets === 'function' ? host.runtimeAssets() : null;
     var sharedUrl = typeof sharedDb === 'string'
@@ -82,7 +82,7 @@
       }
       onEvent(e);
     }
-    node = root.SwiWasmNode.create(Object.assign({mode: 'worker', onEvent: event, statechartInspection: true,
+    node = root.SwiWasmNode.create(Object.assign({mode: 'worker', language: language, onEvent: event, statechartInspection: true,
       onTransport: function(origin, direction, operation) {
         record('transport', operation, 'wasm-ws', direction, {origin: origin, operation: operation});
       },
@@ -117,11 +117,11 @@
   // A session on the page's remote ACTOR node, over its /ws WebSocket. Error
   // texts use the short detail, the demonstrator's default, until Settings
   // has the error detail setting.
-  function actorNodeSession(onEvent, log, auth, onTrace, inspection, onActorEvent) {
+  function actorNodeSession(language, onEvent, log, auth, onTrace, inspection, onActorEvent) {
     var host = root.TrinityHost;
     var client = root.WPClient;
     return client.actorSession.create({
-      url: host.websocket(),
+      url: languageUrl(host.websocket(), language),
       statechartInspection: inspection,
       onActorEvent: onActorEvent,
       WebSocket: root.WebSocket,
@@ -161,12 +161,25 @@
 
   // The page's requests to its node, as the demonstrator's requestJson makes
   // them; on a static page a 401 calls onUnauthorized.
-  function nodeRequest(log, onUnauthorized) {
+  function languageUrl(url, language) {
+    if (language !== 'swi') return url;
+    var target = new URL(url, root.location.href);
+    target.searchParams.set('language', 'swi');
+    return target.href;
+  }
+  function nodeRequest(language, log, onUnauthorized) {
     var client = root.WPClient;
     return function(path, options) {
       return client.httpRequest.requestJson(path, options, {
         host: root.TrinityHost,
-        fetch: function(url, init) { return root.fetch(url, init); },
+        fetch: function(url, init) {
+          // A query string on a form POST would hide its body from http_parameters/2.
+          if (language === 'swi' && init.method === 'POST') {
+            init.headers['X-Web-Prolog-Language'] = language;
+            return root.fetch(url, init);
+          }
+          return root.fetch(languageUrl(url, language), init);
+        },
         log: log,
         onUnauthorized: onUnauthorized
       });
@@ -174,10 +187,10 @@
   }
 
   // A session on the page's remote ISOTOPE node, over its HTTP API.
-  function isotopeNodeSession(onEvent, log, onUnauthorized, onTrace) {
+  function isotopeNodeSession(language, onEvent, log, onUnauthorized, onTrace) {
     var client = root.WPClient;
     return client.isotopeSession.create({
-      request: nodeRequest(log, onUnauthorized),
+      request: nodeRequest(language, log, onUnauthorized),
       onEvent: onEvent,
       log: log,
       methods: root.SwiWasmNode.methods,
@@ -190,10 +203,10 @@
 
   // Queries on the page's remote ISOBASE or RELATION node, over /call. A
   // RELATION node gets no program, as in the demonstrator.
-  function isobaseNodeSession(log, profile, onUnauthorized) {
+  function isobaseNodeSession(language, log, profile, onUnauthorized) {
     var client = root.WPClient;
     return client.isobaseSession.create({
-      request: nodeRequest(log, onUnauthorized),
+      request: nodeRequest(language, log, onUnauthorized),
       log: log,
       methods: root.SwiWasmNode.methods,
       describeError: function(json) { return client.outputFormat.describeJsonError(json, false); },
@@ -202,10 +215,10 @@
   }
 
   function sessionFactory(node, log, onUnauthorized, onTrace, onActorEvent) {
-    if (node.browser) return function(onEvent, sharedDb) { return browserNodeSession(onEvent, log, sharedDb, onTrace); };
-    if (node.transport === 'isotope') return function(onEvent) { return isotopeNodeSession(onEvent, log, onUnauthorized, onTrace); };
-    if (node.transport === 'stateless') return function() { return isobaseNodeSession(log, node.profile, onUnauthorized); };
-    return function(onEvent) { return actorNodeSession(onEvent, log, node.auth, onTrace, node.statechartInspection,
+    if (node.browser) return function(onEvent, sharedDb) { return browserNodeSession(node.language, onEvent, log, sharedDb, onTrace); };
+    if (node.transport === 'isotope') return function(onEvent) { return isotopeNodeSession(node.language, onEvent, log, onUnauthorized, onTrace); };
+    if (node.transport === 'stateless') return function() { return isobaseNodeSession(node.language, log, node.profile, onUnauthorized); };
+    return function(onEvent) { return actorNodeSession(node.language, onEvent, log, node.auth, onTrace, node.statechartInspection,
         node.sessionActorEvents && !root.TrinityHost.localWebHub ? onActorEvent : null); };
   }
 
@@ -309,7 +322,12 @@
         if (!this.term) return;
         if (!this.toplevel) {
           // Not while disconnected: only Reconnect starts again.
-          if (this.state === 'waiting') this.start();
+          if (this.state === 'waiting' || (previous && node.language !== previous.language)) this.start();
+        } else if (previous && node.language !== previous.language) {
+          this.disconnect();
+          this.term.set_command('');
+          if (node.language === 'portable') this.screen.info('% Language: Portable Web Prolog');
+          this.start();
         } else if (previous && node.transport !== previous.transport) {
           this.switchTransport();
         }
@@ -499,6 +517,11 @@
           this.setState('unsupported');
           return;
         }
+        if (node.language === 'swi' && !node.swiLanguage) {
+          this.disconnect('SWI-Prolog mode is unavailable here. Choose Portable Web Prolog in Settings.');
+          return;
+        }
+        if (node.language === 'swi') this.screen.info('% Language: SWI-Prolog');
         this.run();
       },
       run: function() {

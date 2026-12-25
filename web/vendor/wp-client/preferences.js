@@ -19,6 +19,7 @@
 
   var THEME_COOKIE = "wp_theme_mode";
   var THEME_KEY = "wb.themeMode";
+  var LANGUAGE_KEY = "wps.language.v1";
   var CODE_COLORING_KEY = "wb.webPrologCodeColoring";
   var SXML_COLORING_KEY = "wb.sxmlCodeColoring";
   var LOG_KINDS_KEY = "wb.visibleLogKinds";
@@ -235,6 +236,8 @@
         if (env.onSystemChange) env.onSystemChange(listener);
       },
       // Editor colouring for Web Prolog code, shared with the demonstrator.
+      language: function() { return env.storage.getItem(LANGUAGE_KEY) === "swi" ? "swi" : "portable"; },
+      setLanguage: function(value) { env.storage.setItem(LANGUAGE_KEY, value); },
       codeColoring: function() { return normalizeCodeColoring(env.storage.getItem(CODE_COLORING_KEY)); },
       setCodeColoring: function(value) {
         var next = normalizeCodeColoring(value);
@@ -296,7 +299,7 @@
       // Studio's own settings go back to their defaults. The colour mode and
       // code colouring are shared with the demonstrator and are left alone.
       resetStudio: function() {
-        [UI_KEY, LAYOUT_KEY, WELCOME_KEY, DIAGRAM_KEY, "wps.terminal.v1"].forEach(function(key) { env.storage.removeItem(key); });
+        [UI_KEY, LAYOUT_KEY, WELCOME_KEY, DIAGRAM_KEY, LANGUAGE_KEY, "wps.terminal.v1"].forEach(function(key) { env.storage.removeItem(key); });
       }
     };
   }

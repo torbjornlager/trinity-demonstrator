@@ -7,12 +7,13 @@
   root.WPStudio.components.WpSettings = {
     name: 'WpSettings',
     props: {
+      language: String, swiAvailable: Boolean,
       fontSize: {type: Number, required: true},
       fontWeight: {type: Number, required: true},
       codeColoring: {type: String, required: true},
       sxmlColoring: {type: String, required: true},
     },
-    emits: ['update-ui', 'reset-fonts', 'update-code-coloring', 'update-sxml-coloring', 'show-welcome', 'reset-all'],
+    emits: ['language', 'update-ui', 'reset-fonts', 'update-code-coloring', 'update-sxml-coloring', 'show-welcome', 'reset-all'],
     data: function() {
       return {weights: [
         {value: 300, label: 'Light'}, {value: 400, label: 'Regular'}, {value: 500, label: 'Medium'},
@@ -21,6 +22,13 @@
     },
     template: '\
 <div>\
+  <h2>Prolog language</h2>\
+  <div class="ui-weight-control"><label for="prolog-language">Language</label>\
+    <select id="prolog-language" :value="language" @change="$emit(\'language\', $event.target)">\
+      <option value="portable">Portable Web Prolog</option>\
+      <option value="swi" :disabled="!swiAvailable">SWI-Prolog</option></select></div>\
+  <p class="hint">Portable reads "ab" as [a,b]. SWI-Prolog reads it as a string. Both support Web Prolog actors.</p>\
+  <p class="hint" v-if="!swiAvailable">This node does not advertise SWI-Prolog language support.</p>\
   <h2>UI typography</h2>\
   <div class="spacing-control"><label for="ui-font-size">Font size</label><output id="ui-font-size-value" for="ui-font-size">{{ fontSize }}%</output>\
     <input id="ui-font-size" type="range" min="90" max="150" step="5" :value="fontSize"\

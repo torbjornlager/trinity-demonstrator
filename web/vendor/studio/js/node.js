@@ -95,6 +95,7 @@
     var info = capabilities(host, fetchJson).then(function(json) {
       var id, execution;
       state.available = true;
+      state.swiLanguage = !!json && Array.isArray(json.studio_languages) && json.studio_languages.includes("swi");
       state.sessionActorEvents = !!json && json.session_actor_events === true;
       state.statechartInspection = !!json && json.statechart_inspection === true;
       if (json && typeof json.self_url === 'string') state.selfUrl = json.self_url;
@@ -147,6 +148,7 @@
     transport = nodeInfo.effectiveTransportProfile(state.profile);
     return {
       browser: false,
+      swiLanguage: state.swiLanguage,
       sessionActorEvents: state.sessionActorEvents === true,
       statechartInspection: state.statechartInspection === true,
       label: label,

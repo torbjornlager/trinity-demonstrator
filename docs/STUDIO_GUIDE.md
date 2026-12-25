@@ -595,7 +595,21 @@ only.
 
 ## Settings
 
-The **Settings** side tab has:
+### Prolog language
+
+Choose **Settings → Prolog language**. The default, **Portable Web Prolog**,
+reads `"ab"` as the list `[a,b]`. **SWI-Prolog** reads it as a string.
+Try `X = "ab", string(X).` in each mode. A quoted DCG terminal matches
+character atoms in Portable and integer codes in SWI-Prolog. Both modes
+keep Web Prolog actors and the node’s existing permissions.
+
+Confirming the change starts a fresh terminal session. Studio keeps the
+editor text and ends the previous session, including running queries and
+session actors. Cancel to continue where you were. Studio remembers the
+choice in this browser for all documents. Older nodes may require you to
+select Portable. Shared services and other nodes keep their own settings.
+
+### Other settings
 - **UI typography:** the font size (90–150%) and the font weight, for
   interface text, the source, the terminal and the Network tab's labels. A
   statechart diagram keeps its own sizes.
@@ -604,6 +618,7 @@ The **Settings** side tab has:
   them on until they are turned off.
 - **Welcome:** **Show welcome screen.**
 - **Defaults:** **Reset all settings** resets Studio's own settings:
+  - the language (Portable Web Prolog)
   - the typography;
   - the panel layout;
   - the welcome screen.
