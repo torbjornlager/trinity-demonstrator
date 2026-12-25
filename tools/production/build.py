@@ -88,7 +88,11 @@ for root in (core,babel):
     copy(native/'ATTRIBUTION.md',root/'licenses/native/ATTRIBUTION.md')
 copy(studio/'LICENSE',babel/'LICENSE')
 copy(native/'LICENSE',babel/'native-LICENSE')
-copy(native/'prolog/web_prolog/actors.pl',babel/'prolog/babel/actors.pl')
+for name in ['actors.pl','text_config.pl']:
+    copy(native/'prolog/web_prolog'/name,babel/'prolog/babel'/name)
+# SWI can return zero even when a load directive reported an error.
+run(babel,'swipl','-q','-f','none','-s','prolog/babel/together.pl',
+    '-g','thread_self(T),thread_statistics(T,errors,0)','-t','halt')
 checks = []
 for root in (core,babel):
     before = archive(root).stat().st_size

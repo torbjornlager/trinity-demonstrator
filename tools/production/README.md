@@ -20,7 +20,7 @@ cd "$OUT-check"
 tar xzf "$OUT/trinity-1.0.tar.gz"
 tar xzf "$OUT/babel-1.0.tar.gz"
 (cd trinity && WP_CHECK=1 swipl -q -f none -s Deployment/start_node.pl)
-swipl -q -f none -s babel/prolog/babel/together.pl -t halt
+swipl -q -f none -s babel/prolog/babel/together.pl -g 'thread_self(T),thread_statistics(T,errors,0)' -t halt
 node "$SRC/swi-wasm-node/tests/wasm/engine-version.cjs" trinity/web/swipl-bundle.js
 ~~~
 
