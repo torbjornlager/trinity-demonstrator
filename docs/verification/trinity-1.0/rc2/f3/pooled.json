@@ -1,0 +1,37 @@
+{
+  "lifecycle": {
+    "reference_ms": 52.998,
+    "candidate_ms": 52.543,
+    "metric": "latency",
+    "change_percent": -0.859,
+    "passed": true
+  },
+  "isolated_chain": {
+    "reference_ms": 80.062,
+    "candidate_ms": 81.48,
+    "metric": "latency",
+    "change_percent": 1.771,
+    "passed": true
+  },
+  "pairs_1": {
+    "reference_ms": 39.986,
+    "candidate_ms": 39.694,
+    "metric": "throughput",
+    "change_percent": 0.736,
+    "passed": true
+  },
+  "pairs_4": {
+    "reference_ms": 53.291,
+    "candidate_ms": 52.961,
+    "metric": "throughput",
+    "change_percent": 0.623,
+    "passed": true
+  },
+  "pairs_8": {
+    "reference_ms": 93.061,
+    "candidate_ms": 89.7,
+    "metric": "throughput",
+    "change_percent": 3.747,
+    "passed": true
+  }
+}

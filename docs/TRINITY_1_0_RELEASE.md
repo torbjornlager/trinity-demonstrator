@@ -2,7 +2,7 @@
 
 **25 December 2026 · SWI-only · RC2 assembled · verification in progress**
 
-[RC2](verification/trinity-1.0/rc2/README.md) passed repeat builds, archive verification, installation and restart checks, and the complete R6 comparison. Earlier gate results below apply to their recorded revisions.
+[RC2](verification/trinity-1.0/rc2/README.md) passed repeat builds, archive verification, installation and restart checks, and the complete R6 comparison. See the [RC2 recheck](verification/trinity-1.0/rc2/RECHECK.md) for updated evidence. Earlier results apply to their recorded revisions.
 
 **RC1 history · R1–R5, P1, F1, F3 and F4 passed.** The [Studio refresh](verification/trinity-1.0/studio-refresh/README.md)
 pins Studio `e1088f0`, native `991332c` and browser `e6f7186`.
@@ -14,9 +14,7 @@ ISOBASE, ISOTOPE and ACTOR. F2 and F5 remain open. No tag or deployment has been
 - [x] **R6 · Language contract** — [Recorded semantics](verification/trinity-1.0/r6/CONTRACT.md)
   and [comparison](verification/trinity-1.0/r6/recheck/README.md) completed on local
   development builds and repeated on RC2. All 335 cases agree across the three execution paths
-  in each language. All 42 boundary checks passed. The original RC1 and
-  scheduled F2 inputs remain unchanged. Revalidate the affected
-  gates on the new pins before publication.
+  in each language. All 42 boundary checks passed. RC2 supersedes the RC1 inputs for the scheduled endurance run.
 
 ## Scope and decision rule
 
@@ -48,7 +46,7 @@ only if it leaves the supported workflows intact.
 
 **F5 packaging verified.** The [new production build](verification/trinity-1.0/f5/README.md)
 uses Studio 1f4d2b8 with the updated Terminal icon, 24 supplemental notice
-files and the same runtime bytes as the F2 build. The source companion is
+files and the same runtime bytes as the original RC1 endurance input. The source companion is
 staged separately. Distribution approval remains open.
 
 **B2 and B3 closed on the rebuilt candidate.** See [R4 verification](verification/trinity-1.0/r4/README.md).
@@ -117,7 +115,8 @@ inspection features do not block this scope.
   Sample RSS every 15 seconds. Before the run record the target's memory budget
   and acceptable post-warm-up drift. Compare hours 2 and 8 against that limit.
   Attach the raw series, graph and cleanup counts. A reduced or interrupted run
-  remains partial evidence.
+  remains partial evidence. The [RC2 plan](verification/trinity-1.0/rc2/f2-plan.json)
+  covers 26 December 2026 from 01:00 to 09:00 CET. Both peers passed preflight.
 - [x] **F3 · Runtime maintainer · Performance** — Repeat the Appendix E lifecycle,
   chain and 1/4/8-pair benchmarks on the same host as a reference build. Record
   samples and medians. Agree latency and throughput budgets before testing. Require
@@ -132,7 +131,8 @@ inspection features do not block this scope.
   elapsed recovery time, expected session loss and any manual steps. Verify that
   operators can identify the running build and find service errors in logs.
   [F4 rehearsal](verification/trinity-1.0/f4/README.md) passed on 25 December.
-  Recovery took 6.085 seconds including failure detection and a browser query.
+  Recovery through a browser query took 6.085 seconds on RC1 and
+  [10.145 seconds on RC2](verification/trinity-1.0/rc2/f4-results.json).
 - [ ] **F5 · Release maintainer · Publication** — Align version metadata, engine
   requirements, [manual](../web/manual.html), installation guide, licence notices,
   migration notes, supported platforms and known limitations with the tested
@@ -199,4 +199,5 @@ Keep earlier results when superseding them.
 | F4 · recovery | [Rollback](verification/trinity-1.0/f4/README.md) | Five checks passed | Codex · 25 Dec 2026 |
 | R6 · development checks | [Language comparison](verification/trinity-1.0/r6/recheck/README.md) | Three discrepancies resolved | Codex · 25 Dec 2026 |
 | RC2 · assembled | [Verification](verification/trinity-1.0/rc2/README.md) | Repeat builds, installation, restart and R6 passed | Pending |
-| 1.0 · pending | Pending | Affected checks, F2, F5 | Pending |
+| RC2 · recheck | [Report](verification/trinity-1.0/rc2/RECHECK.md) | R2–R4, F1, F3 and F4 repeated. Timing variations recorded. | Codex · 25 Dec 2026 |
+| 1.0 · pending | Pending | F2 and F5 | Pending |

@@ -685,11 +685,12 @@ ok(errorDisplayHelpers.humanizePrologErrorTerm(
    errorDisplayHelpers.prologTermKindDescription("[a]") === "a list" &&
    errorDisplayHelpers.prologTermKindDescription("point(1,2)") === "a compound term",
    "SWI-WASM type errors use the native node's concise value-and-kind wording");
-ok(workerSource.includes("function actorToplevelEvent(value, text, details)") &&
+ok(workerSource.includes("function actorToplevelEvent(value, text, details, printed)") &&
    workerSource.includes("errorPayload.details = String(details)") &&
    workerSource.includes("exception_display_text(error(Formal0, _), Text) :- !,") &&
    workerSource.includes("variable_names(['_'=Context])") &&
-   workerSource.includes('actorToplevelEvent(#Message, #Text, #Details).'),
+   workerSource.includes('actorToplevelEvent(#Message, #Text, #Details, #Printed)') &&
+   workerSource.includes('actorToplevelEvent(#Message, #Text, #Details) ).'),
    "SWI-WASM supplies a context-elided exception term while preserving concise error data");
 ok(includes("var EXAMPLES_PREFERRED_WIDTH_PX = 260;") &&
    includes("examplesWidthPx: EXAMPLES_PREFERRED_WIDTH_PX") &&
@@ -1263,7 +1264,8 @@ ok(includes('entry.worker.terminate();') &&
 ok(workerSource.includes(':- module(swi_wasm_actor_bridge, [') &&
    workerSource.includes('].concat(behaviourSource.split("\\n")).join("\\n")') &&
    workerSource.includes('Prolog.query("use_module(\'/worker_actor_bridge.pl\')").once()') &&
-   workerSource.includes('Goal = user:PlainGoal') &&
+   workerSource.includes('terminal_goal(PlainGoal, Expanded)') &&
+   workerSource.includes('Goal = user:Expanded') &&
    workerSource.includes('strip_module(Goal0, GoalModule, PlainGoal)') &&
    workerSource.includes('Goal = GoalModule:PlainGoal') &&
    !workerSource.includes('consultSource(behaviourSource, "/worker_behaviour.pl")') &&

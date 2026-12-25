@@ -2,8 +2,8 @@
 
 **Draft, 25 December 2026.** F2 and publication approval remain outstanding.
 [Installation and migration](RELEASE.md) describes the isolated F5 production
-build. The earlier [Studio refresh](../studio-refresh/README.md) remains
-the input to the scheduled endurance run.
+build. The earlier [Studio refresh](../studio-refresh/README.md) was
+superseded by [RC2](../rc2/RECHECK.md) for the scheduled endurance run.
 
 ## Local verification
 

@@ -1,0 +1,143 @@
+{
+  "lifecycle": {
+    "reference": {
+      "n": 21,
+      "median_ms": 52.734,
+      "process_medians_ms": [
+        54.608,
+        52.612,
+        52.262
+      ],
+      "min_ms": 51.446,
+      "max_ms": 142.699
+    },
+    "candidate": {
+      "n": 21,
+      "median_ms": 52.899,
+      "process_medians_ms": [
+        52.425,
+        53.02,
+        52.958
+      ],
+      "min_ms": 52.091,
+      "max_ms": 53.921
+    },
+    "metric": "latency",
+    "change_percent": 0.313,
+    "passed": true
+  },
+  "isolated_chain": {
+    "reference": {
+      "n": 27,
+      "median_ms": 80.205,
+      "process_medians_ms": [
+        80.828,
+        79.549,
+        80.284
+      ],
+      "min_ms": 77.425,
+      "max_ms": 91.87
+    },
+    "candidate": {
+      "n": 27,
+      "median_ms": 81.48,
+      "process_medians_ms": [
+        84.516,
+        80.105,
+        81.48
+      ],
+      "min_ms": 78.548,
+      "max_ms": 90.932
+    },
+    "metric": "latency",
+    "change_percent": 1.59,
+    "passed": true
+  },
+  "pairs_1": {
+    "reference": {
+      "n": 15,
+      "median_ms": 40.208,
+      "process_medians_ms": [
+        39.986,
+        40.208,
+        40.304
+      ],
+      "min_ms": 39.788,
+      "max_ms": 40.538,
+      "round_trips_s": 24870.67
+    },
+    "candidate": {
+      "n": 15,
+      "median_ms": 40.143,
+      "process_medians_ms": [
+        40.143,
+        40.33,
+        39.551
+      ],
+      "min_ms": 38.442,
+      "max_ms": 42.295,
+      "round_trips_s": 24910.94
+    },
+    "metric": "throughput",
+    "change_percent": 0.162,
+    "passed": true
+  },
+  "pairs_4": {
+    "reference": {
+      "n": 15,
+      "median_ms": 55.247,
+      "process_medians_ms": [
+        54.622,
+        54.148,
+        55.364
+      ],
+      "min_ms": 46.086,
+      "max_ms": 70.694,
+      "round_trips_s": 72402.12
+    },
+    "candidate": {
+      "n": 15,
+      "median_ms": 53.088,
+      "process_medians_ms": [
+        52.649,
+        53.865,
+        54.522
+      ],
+      "min_ms": 48.575,
+      "max_ms": 57.952,
+      "round_trips_s": 75346.59
+    },
+    "metric": "throughput",
+    "change_percent": 4.067,
+    "passed": true
+  },
+  "pairs_8": {
+    "reference": {
+      "n": 15,
+      "median_ms": 106.574,
+      "process_medians_ms": [
+        90.87,
+        112.499,
+        109.48
+      ],
+      "min_ms": 83.792,
+      "max_ms": 134.307,
+      "round_trips_s": 75065.21
+    },
+    "candidate": {
+      "n": 15,
+      "median_ms": 93.579,
+      "process_medians_ms": [
+        96.258,
+        98.263,
+        89.549
+      ],
+      "min_ms": 85.466,
+      "max_ms": 121.549,
+      "round_trips_s": 85489.27
+    },
+    "metric": "throughput",
+    "change_percent": 13.887,
+    "passed": true
+  }
+}

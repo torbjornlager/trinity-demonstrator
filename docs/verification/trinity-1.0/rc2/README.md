@@ -39,7 +39,7 @@ python3 "$work/verify.py" "$ARCHIVES" babel-1.0.tar.gz
 
 ## Decision
 
-RC2 is assembled for review. Review affected R2–R4 and F1–F5 evidence
-before release. The private profile approval retains its original scope.
-The scheduled F2 run uses native 991332c and cannot establish RC2 endurance.
+See the [RC2 recheck](RECHECK.md) and [installation notes](RELEASE.md).
+The private profile approval retains its original scope. The 26 December
+endurance run now uses RC2. F2 and F5 remain open.
 No release tag, publication or deployment was performed.

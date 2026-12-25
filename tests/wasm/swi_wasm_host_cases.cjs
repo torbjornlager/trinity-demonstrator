@@ -139,6 +139,7 @@ module.exports.cases=function({CLIENT,NATIVE_ROOT,PID,QPID,ROOT,WASM_DIR,abort,a
     let completed;
     const host={swiWasmProlog:engine.prolog,swiWasmModule:engine,
       loadSwiWasmMainSource:runtime.methods.loadSwiWasmMainSource,
+      consultMainProgram:runtime.methods.consultMainProgram,
       driveSwiWasmMainQuery:runtime.methods.driveSwiWasmMainQuery,
       prologQuotedText:runtime.methods.prologQuotedText,
       swiWasmRpcProlog:()=>source,currentLoadText:()=>"",swiWasmGoalNeedsStatechart:()=>false,
