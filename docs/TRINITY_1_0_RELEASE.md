@@ -124,7 +124,7 @@ inspection features do not block this scope.
   packages. Verify downloadable artifacts against recorded checksums. Record
   approval, then tag and publish the reviewed revisions and verify published hashes.
   [F5 preparation](verification/trinity-1.0/f5/README.md) verified both local archives.
-  Notice review, final downloads, approval and publication remain open.
+  [Notice review](verification/trinity-1.0/f5/NOTICE-REVIEW.md), final downloads, approval and publication remain open.
 
 ## Evidence register
 

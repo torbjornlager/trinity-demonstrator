@@ -36,7 +36,7 @@ licence files for CodeMirror 5.65.16, Bootstrap 5.3.3, Vue 3.5.38,
 jQuery 3.7.1, jQuery Terminal 2.45.2 and globe.gl 2.46.2, plus the
 [IBM Plex Mono notice](https://github.com/google/fonts/blob/main/ofl/ibmplexmono/OFL.txt).
 Tabler 1.4.0 uses the copyright lines in web/tabler.min.css and the MIT
-text from Bootstrap. Check nested dependencies in bundled scripts before
+text from Bootstrap. See the [dependency review](NOTICE-REVIEW.md) for remaining work before
 closing the notice review.
 
 1. Record F2 against the tested revisions. Resolve any failures before approval.
