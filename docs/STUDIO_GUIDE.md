@@ -611,6 +611,27 @@ session actors. Cancel to continue where you were. Studio remembers the
 choice in this browser for all documents. Older nodes may require you to
 select Portable. Shared services and other nodes keep their own settings.
 
+### Browser execution
+
+**Settings → Browser execution** controls the browser node only.
+Both options support both Prolog languages.
+
+- **Web Worker** is the default. It runs the terminal away from
+  the page thread so the interface stays responsive.
+- **Main thread** gives Prolog direct access to the page through
+  the DOM library. Use it only with trusted programs. Long queries
+  can delay typing and other page interactions.
+
+Switching while connected to the browser node starts a new session
+after confirmation. The editor keeps its text. On a server node
+the choice takes effect next time you select the browser node.
+Studio remembers the choice in this browser.
+
+In Main thread mode Studio reconsults the editor file before the
+next query after an edit. Clauses removed from the file disappear.
+Facts asserted separately at run time can survive a reconsult.
+Reconnect to start with a fresh engine.
+
 ### Typography
 
 Font size (90–150%) and weight apply to the interface, source, terminal

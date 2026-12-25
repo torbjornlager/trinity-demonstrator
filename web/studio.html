@@ -213,7 +213,7 @@
           @update-kinds="setLogKinds" @clear="clearLog"></wp-logger>
       </div>
       <div id="settings" class="side-view settings-view" role="tabpanel" aria-labelledby="tab-settings" v-show="activeSideTab === 'settings'">
-        <wp-settings :prefs="terminalPrefs" @preference="setPreference" :language="language" :swi-available="!!terminalNode?.swiLanguage" @language="changeLanguage" :font-size="fontSize" :font-weight="fontWeight" :code-coloring="codeColoring"
+        <wp-settings :browser-mode="browserMode" @browser-mode="changeBrowserMode" :prefs="terminalPrefs" @preference="setPreference" :language="language" :swi-available="!!terminalNode?.swiLanguage" @language="changeLanguage" :font-size="fontSize" :font-weight="fontWeight" :code-coloring="codeColoring"
           :sxml-coloring="sxmlColoring" @update-ui="setUi" @reset-fonts="resetFonts"
           @update-code-coloring="setCodeColoring" @update-sxml-coloring="setSxmlColoring"
           @show-welcome="welcomeOpen = true" @reset-all="resetAll"></wp-settings>
@@ -260,6 +260,7 @@
           fontWeight: ui.fontWeight,
           terminalPrefs: stored.terminal(),
           language: stored.language(),
+          browserMode: stored.browserMode(),
           codeColoring: stored.codeColoring(),
           sxmlColoring: stored.sxmlColoring(),
           currentExample: null,
@@ -441,6 +442,7 @@
           const node = studioNode.forTerminal(this.nodeDescription, this.nodeState, this.transportChoice, nodeInfo);
           if (node) {
             node.language = this.language;
+            if (node.browser) node.browserMode = this.browserMode;
             if (node.browser) node.swiLanguage = !!window.SwiWasmNode.languages?.includes("swi");
           }
           return node;
@@ -1232,21 +1234,35 @@
             if (first) self.openLinked(first, false);
           });
         },
-        changeLanguage: function(select) {
-          const value = select.value;
-          if (value === this.language) return true;
+        changeBrowserMode: function(select) {
+          if (select.value === this.browserMode) return true;
+          if (this.terminalNode?.browser && !this.confirmSessionChange(select, this.browserMode)) return false;
+          stored.setBrowserMode(select.value);
+          this.browserMode = select.value;
+          return true;
+        },
+        confirmSessionChange: function(select, previous) {
           if (!window.confirm("Start a new terminal session? Your editor text will stay. Running queries, session actors and temporary data will be lost.")) {
-            select.value = this.language;
+            select.value = previous;
             return false;
           }
           if (this.chartPid) this.chartEnded(this.chartPid);
           this.detachedCharts = [];
+          return true;
+        },
+        changeLanguage: function(select) {
+          const value = select.value;
+          if (value === this.language) return true;
+          if (!this.confirmSessionChange(select, this.language)) return false;
           stored.setLanguage(value);
           this.language = value;
           return true;
         },
         resetAll: function() {
-          if (!this.changeLanguage({value: "swi"})) return;
+          if (this.language !== "swi") {
+            if (!this.changeLanguage({value: "swi"})) return;
+            this.browserMode = "worker";
+          } else if (!this.changeBrowserMode({value: "worker"})) return;
           var ui;
           var layout;
           stored.resetStudio();

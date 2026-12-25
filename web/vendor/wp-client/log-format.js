@@ -229,6 +229,7 @@
       if (entry.scope === "http")     return "STATELESS HTTP";
       if (entry.scope === "isotope")  return "SEMI-STATEFUL HTTP";
       if (entry.scope === "ws")       return "STATEFUL WEBSOCKET";
+      if (entry.scope === "wasm-main") return "MAIN THREAD · JS OBJECT";
       if (entry.scope === "wasm-worker") return "STATEFUL WORKER · JS OBJECT";
     }
     return (entry.scope || "").toUpperCase();

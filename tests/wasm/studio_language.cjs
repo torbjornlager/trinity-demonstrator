@@ -4,7 +4,7 @@ const {chromium} = require('playwright');
 const assert = require('node:assert/strict');
 const source = 'literal("ab").\nword --> "ab".\n';
 
-async function exercise(browser, transport) {
+async function exercise(browser, transport, mode = 'worker') {
   const page = await browser.newPage();
   const url = new URL(process.argv[2]);
   if (transport === 'browser') url.searchParams.set('node','swi-wasm');
@@ -24,7 +24,19 @@ async function exercise(browser, transport) {
   page.once('dialog', d=>d.dismiss());
   await select.selectOption('portable');
   assert.equal(await select.inputValue(),'swi');
+  const execution = page.locator('#browser-mode');
+  assert.equal(await execution.inputValue(),'worker');
+  if (mode === 'main') {
+    page.once('dialog', d=>d.dismiss());
+    await execution.selectOption('main');
+    assert.equal(await execution.inputValue(),'worker');
+  }
   page.on('dialog', d=>d.accept());
+  if (mode === 'main') {
+    await execution.selectOption('main');
+    await ready();
+    assert.equal(await page.evaluate(()=>webPrologStudio.terminalNode.browserMode),'main');
+  }
   for (const language of ['swi','portable','swi']) {
     await select.selectOption(language);
     await ready();
@@ -46,7 +58,16 @@ async function exercise(browser, transport) {
       webPrologStudio.$refs.terminal.term.get_output().includes('?-'),null,{timeout:8000});
     const output=await page.evaluate(()=>webPrologStudio.$refs.terminal.term.get_output());
     assert.match(output,new RegExp('Result = '+ok),transport+' '+language+' '+output);
-    if (swi) assert.ok(output.includes('X = "ab"'),output);
+    if (swi) {
+      assert.ok(output.includes('X = "ab"'),output);
+      await page.evaluate(()=>{
+        const s=webPrologStudio;
+        s.$refs.terminal.term.clear();
+        s.runQuery('A = #{a:1,b:2}.b.');
+      });
+      await page.waitForFunction(()=>webPrologStudio.terminalState==='query' &&
+        webPrologStudio.$refs.terminal.term.get_output().includes('A = 2.'),null,{timeout:8000});
+    }
     if (swi && (transport === 'actor' || transport === 'browser')) {
       const chart = '<statechart version="0.2" initial="s"><datamodel>word_value("ab").</datamodel>' +
         '<state id="s"><go on="check(To)" if="word_value(V),string(V),string(&quot;ab&quot;)">send(To,ok)</go></state></statechart>';
@@ -55,7 +76,23 @@ async function exercise(browser, transport) {
       await page.waitForFunction(()=>webPrologStudio.$refs.terminal.term.get_output().includes('Guard = matched'),null,{timeout:6000})
         .catch(async e=>{throw Error(await page.evaluate(()=>webPrologStudio.$refs.terminal.term.get_output()))});
     }
-    console.log('PASS',transport,language);
+    console.log('PASS',transport,language,mode);
+  }
+  if (mode === 'main') {
+    await page.evaluate(()=>{
+      const s=webPrologStudio;
+      s.$refs.editor.editor.setValue('fresh(ok).');
+      s.runQuery('fresh(ok), \\+ current_predicate(literal/1), current_module(dom), Result=reloaded.');
+    });
+    await page.waitForFunction(()=>webPrologStudio.$refs.terminal.term.get_output().includes('Result = reloaded'));
+    await page.reload();
+    await ready();
+    assert.equal(await page.evaluate(()=>webPrologStudio.terminalNode.browserMode),'main');
+    await page.evaluate(()=>{webPrologStudio.welcomeOpen=false;webPrologStudio.selectTab('settings')});
+    await execution.selectOption('worker');
+    await ready();
+    assert.equal(await page.evaluate(()=>webPrologStudio.terminalNode.browserMode),'worker');
+    console.log('PASS reload, persistence and return to worker');
   }
   await page.close();
 }
@@ -63,5 +100,6 @@ async function exercise(browser, transport) {
   const browser=await chromium.launch({channel:'chrome'});
   try {
     for(const mode of ['actor','isotope','stateless','browser']) await exercise(browser,mode);
+    await exercise(browser,'browser','main');
   } finally {await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

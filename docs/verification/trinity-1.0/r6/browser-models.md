@@ -6,6 +6,14 @@ replacement works on the main thread. Both models run SWI-Prolog
 compiled to WebAssembly. The language menu controls Prolog semantics
 independently of where execution takes place.
 
+## Follow-up
+
+Studio now defaults to Web Worker and offers Main thread separately.
+The main engine reconsults the editor file in place. Regression checks
+cover replacement, deletion, empty source, recovery after invalid input,
+session disposal and restoring the saved mode. The measurements below
+describe the original implementation.
+
 ## Local Chrome observations
 
 Using a fresh page per mode, create a SwiWasmNode with language

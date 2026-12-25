@@ -47,7 +47,7 @@
   // The runtime's statechart inspection names the chart that sent each trace
   // (as SXML Studio's runner has it); the traces only it sends are for the
   // diagram, not the logger, which shows what the demonstrator's does.
-  function browserNodeSession(onEvent, log, sharedDb, onTrace, language, prefs) {
+  function browserNodeSession(onEvent, log, sharedDb, onTrace, language, prefs, mode) {
     var host = root.TrinityHost;
     var assets = host && typeof host.runtimeAssets === 'function' ? host.runtimeAssets() : null;
     var sharedUrl = typeof sharedDb === 'string'
@@ -56,14 +56,16 @@
     var record = log || function() {};
     var node;
     function traffic(message, direction) {
-      record('transport', client.logFormat.formatJavaScriptObject(message || {}), 'wasm-worker', direction,
+      record('transport', client.logFormat.formatJavaScriptObject(message || {}), mode === 'main' ? 'wasm-main' : 'wasm-worker', direction,
         {operation: message && (direction === 'request' ? message.command : message.type)});
     }
     function display(text) {
       return client.pidFormat.formatDisplayText(text, prefs?.hideLocal !== false, root.WPStudio.toplevel.isLocalNode);
     }
     function command(name, fields) {
-      traffic(Object.assign({command: name, pid: Number(node.swiWasm2ShellPid)}, fields || {}), 'request');
+      var request = {command: name};
+      if (node.swiWasm2ShellPid) request.pid = Number(node.swiWasm2ShellPid);
+      traffic(Object.assign(request, fields || {}), 'request');
     }
     function event(e) {
       if (e.type === 'answer') traffic(e.message, 'response');
@@ -82,7 +84,7 @@
       }
       onEvent(e);
     }
-    node = root.SwiWasmNode.create(Object.assign({mode: 'worker', language: language, onEvent: event, statechartInspection: true,
+    node = root.SwiWasmNode.create(Object.assign({mode: mode || 'worker', language: language, onEvent: event, statechartInspection: true,
       onTransport: function(origin, direction, operation) {
         record('transport', operation, 'wasm-ws', direction, {origin: origin, operation: operation});
       },
@@ -214,7 +216,7 @@
   }
 
   function sessionFactory(prefs, node, log, onUnauthorized, onTrace, onActorEvent) {
-    if (node.browser) return function(onEvent, sharedDb) { return browserNodeSession(onEvent, log, sharedDb, onTrace, node.language, prefs); };
+    if (node.browser) return function(onEvent, sharedDb) { return browserNodeSession(onEvent, log, sharedDb, onTrace, node.language, prefs, node.browserMode); };
     if (node.transport === 'isotope') return function(onEvent) { return isotopeNodeSession(onEvent, log, onUnauthorized, onTrace, node.language, prefs); };
     if (node.transport === 'stateless') return function() { return isobaseNodeSession(log, node.profile, onUnauthorized, node.language, prefs); };
     return function(onEvent) { return actorNodeSession(onEvent, log, node.auth, onTrace, node.statechartInspection,
@@ -355,13 +357,16 @@
         // Before the terminal is mounted (its Teleport can mount it late),
         // mounting starts it.
         if (!this.term) return;
+        const modeChanged = previous && node.browser && previous.browser && node.browserMode !== previous.browserMode;
         if (!this.toplevel) {
           // Not while disconnected: only Reconnect starts again.
-          if (this.state === 'waiting' || (previous && node.language !== previous.language)) this.start();
-        } else if (previous && node.language !== previous.language) {
+          if (this.state === 'waiting' || modeChanged || (previous && node.language !== previous.language)) this.start();
+        } else if (modeChanged || (previous && node.language !== previous.language)) {
           this.disconnect();
           this.term.set_command('');
-          this.screen.info(node.language === 'swi' ? '% Language: Native SWI-Prolog' : '% Language: Portable Web Prolog');
+          this.screen.info(modeChanged
+            ? '% Browser execution: ' + (node.browserMode === 'main' ? 'Main thread' : 'Web Worker')
+            : node.language === 'swi' ? '% Language: Native SWI-Prolog' : '% Language: Portable Web Prolog');
           this.start();
         } else if (previous && node.transport !== previous.transport) {
           this.switchTransport();

@@ -7,13 +7,13 @@
   root.WPStudio.components.WpSettings = {
     name: 'WpSettings',
     props: {
-      prefs: Object, language: String, swiAvailable: Boolean,
+      prefs: Object, language: String, browserMode: String, swiAvailable: Boolean,
       fontSize: {type: Number, required: true},
       fontWeight: {type: Number, required: true},
       codeColoring: {type: String, required: true},
       sxmlColoring: {type: String, required: true},
     },
-    emits: ['preference', 'language', 'update-ui', 'reset-fonts', 'update-code-coloring', 'update-sxml-coloring', 'show-welcome', 'reset-all'],
+    emits: ['preference', 'language', 'browser-mode', 'update-ui', 'reset-fonts', 'update-code-coloring', 'update-sxml-coloring', 'show-welcome', 'reset-all'],
     data: function() {
       return {families: Object.keys(root.WPClient.preferences.FONTS),
         choices: [
@@ -38,6 +38,12 @@
       <option value="portable">Portable Web Prolog</option></select></div>\
   <p class="hint">Portable reads "ab" as [a,b]. SWI-Prolog reads it as a string. Both support Web Prolog actors.</p>\
   <p class="hint" v-if="!swiAvailable">This node does not advertise SWI-Prolog language support.</p>\
+  <h2>Browser execution</h2>\
+  <div class="ui-weight-control"><label for="browser-mode">Run Prolog in</label>\
+    <select id="browser-mode" :value="browserMode" @change="$emit(\'browser-mode\', $event.target)">\
+      <option value="worker">Web Worker</option>\
+      <option value="main">Main thread</option></select></div>\
+  <p class="hint">Only affects the browser node. Web Worker keeps Studio responsive. Main thread lets trusted programs access this page directly and may slow the interface.</p>\
   <h2>UI typography</h2>\
   <div class="spacing-control"><label for="ui-font-size">Font size</label><output id="ui-font-size-value" for="ui-font-size">{{ fontSize }}%</output>\
     <input id="ui-font-size" type="range" min="90" max="150" step="5" :value="fontSize"\
