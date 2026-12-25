@@ -1435,7 +1435,8 @@ async function checkToolbarGeometry(page) {
         const style = getComputedStyle(group);
         if (style.padding !== '2px' || style.columnGap !== '0px' || bounds.height !== height + 6)
           errors.push(name + ' compartment ' + i);
-        if (i && Math.abs(bounds.left - rect(groups[i-1]).right - 5) > 0.1)
+        const gap = bar.classList.contains("wps-terminal-toolbar") ? 4 : 5;
+        if (i && Math.abs(bounds.left - rect(groups[i-1]).right - gap) > 0.1)
           errors.push(name + ' gap ' + i);
         for (const button of group.querySelectorAll('button.icon-only')) {
           if (!visible(button)) continue;
@@ -1477,6 +1478,9 @@ async function auditRegressions(browser) {
       if (width >= 1500) {
         const edges = await page.$eval('.source-pane .CodeMirror', editor => {
           const cm = editor.CodeMirror;
+          // The example now fits in 65 columns. Exercise real overflow.
+          cm.replaceRange('<!-- ' + 'x'.repeat(100) + ' -->\n', {line:0,ch:0});
+          cm.refresh();
           const scroll = cm.getScrollInfo();
           const bar = editor.querySelector('.CodeMirror-vscrollbar').getBoundingClientRect();
           const edge = bar.width ? bar.left : editor.getBoundingClientRect().right;
@@ -1487,8 +1491,9 @@ async function auditRegressions(browser) {
             return [...range.getClientRects()].some(rect => rect.right > edge + 1);
           });
           cm.scrollTo(0, 0);
-          return {wrap: cm.getOption('lineWrapping'), covered,
-            scrollbar: editor.querySelector('.CodeMirror-hscrollbar').offsetHeight > 0};
+          const scrollbar = editor.querySelector('.CodeMirror-hscrollbar').offsetHeight > 0;
+          cm.undo();
+          return {wrap: cm.getOption('lineWrapping'), covered, scrollbar};
         });
         assert.deepEqual(edges, {wrap: false, covered: false, scrollbar: true},
           'long XML lines scroll to their last character');
@@ -1539,6 +1544,8 @@ async function auditRegressions(browser) {
     });
     assert.ok(changes >= 4, 'the Terminal block blinks repeatedly after focus');
     await page.keyboard.type('X = ');
+    assert.ok(await page.isHidden('#terminal-clear'));
+    await page.setViewportSize({width:1800,height:1000});
     await page.click('#terminal-clear');
     await page.waitForSelector('.cmd-clipboard:focus', {timeout: 2000});
     await page.keyboard.type('12.');

@@ -1,11 +1,11 @@
 # Trinity 1.0 release checklist
 
-**24 December 2026 · SWI-only · RC1 ready for review**
+**25 December 2026 · SWI-only · RC1 ready for review**
 
-**R1–R5 and P1 passed.** The [rebuilt candidate](verification/trinity-1.0/r4/verified-release.json)
-pins Studio `7899eb4`, native `991332c` and browser `e6f7186`.
-The [R4 report](verification/trinity-1.0/r4/README.md) closes B2 and B3.
-[R5](verification/trinity-1.0/r5/README.md) passed on a clean Debian 12 arm64 target. No release tag or deployment has been made.
+**R1–R5, P1 and F1 passed.** The [Studio refresh](verification/trinity-1.0/studio-refresh/README.md)
+pins Studio `e1088f0`, native `991332c` and browser `e6f7186`.
+The [F1 review](verification/trinity-1.0/f1/README.md) covers private managed
+ISOBASE, ISOTOPE and ACTOR. F2–F5 remain open. No tag or deployment has been made.
 
 ## Scope and decision rule
 
@@ -85,13 +85,15 @@ inspection features do not block this scope.
 
 ## Final 1.0 acceptance
 
-- [ ] **F1 · Operator · Deployment boundary** — Document supported profiles,
+- [x] **F1 · Operator · Deployment boundary** — Document supported profiles,
   operator and user roles, peer trust, resource limits and network assumptions.
   Reconcile the [native security report](https://github.com/torbjornlager/swi-prolog-node/blob/991332c/docs/SECURITY_REPORT.md)
   with the [deployment manual](ADMIN-DEPLOYMENT-MANUAL.public.md). Record reviewer
   sign-off for each supported profile. Require passing origin, session ownership,
   access-policy and quota regression suites under the documented settings.
   Resolve or explicitly document any test timeout changes with repeatable evidence.
+  [Evidence and profile approvals](verification/trinity-1.0/f1/README.md) recorded
+  25 December. The macOS visitor retest passed at the original deadline.
 - [ ] **F2 · Runtime maintainer · Endurance** — Repeat the eight-hour workload
   from Appendix E on the candidate. Two nodes each start ten actors per second
   on the peer. Each actor answers five pings and exits. Require 576,000 completions,
@@ -119,8 +121,7 @@ inspection features do not block this scope.
 
 ## Evidence register
 
-The following observations were recorded on 24 December 2026. They apply to the
-listed inputs. The R1 assembly has not yet passed the full RC1 gates.
+E1–E11 record the 24 December inputs. E12 and E13 cover the 25 December refresh.
 
 | Evidence | Result and applicability |
 | --- | --- |
@@ -132,9 +133,11 @@ listed inputs. The R1 assembly has not yet passed the full RC1 gates.
 | E6 · Memory | [Earlier eight-hour run](https://github.com/torbjornlager/boken/tree/0863bb3b1727f1791fcb261e29678c796abf9e7a/author/companions/benchmarks-2026-12-24/overnight) completed all exchanges. It predates the mailbox and routing changes. F2 remains open. |
 | E7 · HTTP | Origin tests passed in development. The HTTP visitor suite exceeded its default five-second client timeout and passed with an extended timeout. See [F1-HTTP](verification/trinity-1.0/r2/README.md#f1-http) for the candidate results and required retest. |
 | E8 · Versioning | The [native pack](https://github.com/torbjornlager/swi-prolog-node/blob/991332c/pack.pl) declares 0.2.0 and its README cites 11.0.0 as verified. Record the intended support range and package mapping under F5. |
-| E9 · R2 | [Native and protocol report](verification/trinity-1.0/r2/README.md). All 1,958 numbered native and integration tests passed, including the historical peer. Three process pairs verified remote cleanup. Linux passed the default standalone runner. The additional macOS HTTP visitor timeout remains open under F1. |
+| E9 · R2 | [Native and protocol report](verification/trinity-1.0/r2/README.md). All 1,958 numbered native and integration tests passed, including the historical peer. Three process pairs verified remote cleanup. Linux passed the default standalone runner. The additional macOS HTTP visitor timeout was resolved in E13. |
 | E10 · R3 | [Browser and WASM report](verification/trinity-1.0/r3/README.md). Both minified execution modes returned 110004, exchanged messages with the native node and released the actor on disposal. |
 | E11 · R4 | [Rebuilt candidate and workflow results](verification/trinity-1.0/r4/verified-release.json). Reproducible archives, clean browser build, WASM tier, eight production browser suites and both R4 browser runs passed. |
+| E12 · Studio refresh | [Candidate record](verification/trinity-1.0/studio-refresh/verified-release.json). Reproducible archives, source and minified browser checks, Studio workflows, Babel and clean restart. |
+| E13 · F1 | [Deployment boundary](verification/trinity-1.0/f1/README.md). Private startup, native policy and quota tests, origin and ownership results, and profile decisions. |
 
 ## Reproduction and sign-off
 
@@ -164,5 +167,6 @@ Keep earlier results when superseding them.
 
 | Decision | Candidate manifest | Evidence and open issues | Reviewer and date |
 | --- | --- | --- | --- |
-| RC1 · ready for review | [R4 manifest](verification/trinity-1.0/r4/verified-release.json) | B1–B3 closed. [R5 passed](verification/trinity-1.0/r5/README.md). | Pending |
-| 1.0 · pending | Pending | F1–F5 | Pending |
+| RC1 · ready for review | [Refresh manifest](verification/trinity-1.0/studio-refresh/verified-release.json) | B1–B3 closed. R5 repeated. | Pending |
+| F1 · private managed use | [Profile record](verification/trinity-1.0/f1/README.md) | All three approved | Project owner · 25 Dec 2026 |
+| 1.0 · pending | Pending | F2–F5 | Pending |

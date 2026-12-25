@@ -1,0 +1,396 @@
+{
+  "inputs": {
+    "swi-prolog-node": "991332c990d353aa5f4d4c4356da731f23ca3c06",
+    "swi-wasm-node": "e6f718681be485d837ec40bfde07bd700249e716",
+    "trinity-demonstrator": "e1088f05912b9bd59db0393a88cb5f152ef14850"
+  },
+  "browser": {
+    "repository": "https://github.com/torbjornlager/swi-wasm-node.git",
+    "revision": "e6f718681be485d837ec40bfde07bd700249e716",
+    "version": "0.2.4",
+    "manifest_sha256": "b68fe0b5acd268cf1ec49a6bd5eec2448e8d1dfa75023e8660758849efba7058"
+  },
+  "artifacts": {
+    "trinity-1.0.tar.gz": {
+      "sha256": "94ccbd42c1e120ca4849e4b78f8055c23cc9ab77438b6fc9d377dff66be4d20e",
+      "bytes": 7642654
+    },
+    "babel-1.0.tar.gz": {
+      "sha256": "5fb32b6fa14c5e934ea047b8b387fcdb3e9bf6ff100dc95ec181d589d8080748",
+      "bytes": 13491686
+    }
+  },
+  "installed_files": {
+    "trinity": {
+      "count": 320,
+      "manifest_sha256": "5bfab472baf0cc4cf0d3c5c357c7425aca6b177edab4c3e7ac37bab5ad663da7",
+      "changed_since_r4": [
+        "examples/actors/01 queens.pl",
+        "examples/actors/02 grammar.pl",
+        "examples/actors/03 expert-system.pl",
+        "examples/actors/04 count_server.pl",
+        "examples/actors/05 fridge.pl",
+        "examples/actors/06 ping-pong.pl",
+        "examples/actors/07 selective-receive.pl",
+        "examples/actors/08 priority_queue.pl",
+        "examples/actors/09 alarm.pl",
+        "examples/actors/10 links.pl",
+        "examples/actors/11 ring.pl",
+        "examples/actors/12 dining_philosophers.pl",
+        "examples/actors/13 parallel.pl",
+        "examples/actors/14 backtracking.pl",
+        "examples/actors/15 simple_toplevel.pl",
+        "examples/actors/16 fridge_server.pl",
+        "examples/actors/17 rpc.pl",
+        "examples/actors/18 proof-trees.pl",
+        "examples/actors/19 promise-and-yield.pl",
+        "examples/actors/20 expert-system-agent.pl",
+        "examples/actors/21 model-actor.pl",
+        "examples/actors/22 service-policy.pl",
+        "examples/actors/23 jev-agent.pl",
+        "examples/actors/24 jev-sxml-agent.pl",
+        "examples/actors/25 linda.pl",
+        "examples/actors/26 distributed-ping-pong.pl",
+        "web/studio.html",
+        "web/vendor/studio/css/wp-studio.css",
+        "web/vendor/studio/js/components/diagram.js",
+        "web/vendor/studio/js/components/editor.js",
+        "web/vendor/studio/js/components/terminal.js"
+      ]
+    },
+    "babel": {
+      "count": 97,
+      "manifest_sha256": "a10b3e6a52a3f0e091eca6e99146dac80d181b104c6d469adddebe58c42f7843",
+      "changed_since_r4": []
+    }
+  },
+  "workflows": {
+    "chrome 159.0.8154.113": {
+      "studio": "pass",
+      "catalogue": [
+        "01 PASS",
+        "02 PASS",
+        "03 PASS",
+        "04 PASS",
+        "05 PASS",
+        "06 PASS",
+        "07 PASS",
+        "08 PASS",
+        "09 PASS",
+        "10 PASS",
+        "11 PASS",
+        "12 PASS",
+        "13 PASS",
+        "14 PASS",
+        "15 PASS",
+        "16 PASS",
+        "17 PASS",
+        "18 PASS",
+        "19 PASS",
+        "20 PASS",
+        "sxml-01 PASS",
+        "sxml-02 PASS",
+        "sxml-03 PASS",
+        "sxml-04 PASS",
+        "sxml-05 PASS",
+        "sxml-06 PASS",
+        "sxml-07 PASS",
+        "sxml-08 PASS",
+        "sxml-09 PASS",
+        "sxml-10 PASS",
+        "sxml-11 PASS",
+        "sxml-12 PASS",
+        "sxml-13 PASS",
+        "sxml-14 PASS"
+      ],
+      "distributed": [
+        "PASS four concurrent Studio sessions, two origins, remote spawn and bidirectional arrows",
+        "PASS cross-session delivery with no trace on either end, exit and monitor down",
+        "PASS return spawn, isolated raw frames and rendered diagrams",
+        "PASS example 26 from the query menu in both directions",
+        "PASS explicit self URL, both spawns, four rounds, finished and two down events",
+        "PASS two concurrent SWI-WASM tabs playing five rounds",
+        "PASS browser cross-tab delivery without trace disclosure",
+        "PASS browser toplevel replacement with fresh credentials",
+        "PASS session replacement and zero trace rows on both nodes after disconnect"
+      ],
+      "shipment": [
+        "worker",
+        "main"
+      ],
+      "babel": [
+        "shared door",
+        "dog off pedestal",
+        "peer left and sockets closed"
+      ],
+      "controls": [
+        "columns 70",
+        "columns 65",
+        "fit, manual zoom and toolbar passed",
+        "halt passed",
+        "final passed",
+        "s1 passed",
+        "save passed",
+        "edit passed"
+      ]
+    },
+    "webkit 27.2": {
+      "studio": "pass",
+      "catalogue": [
+        "01 PASS",
+        "02 PASS",
+        "03 PASS",
+        "04 PASS",
+        "05 PASS",
+        "06 PASS",
+        "07 PASS",
+        "08 PASS",
+        "09 PASS",
+        "10 PASS",
+        "11 PASS",
+        "12 PASS",
+        "13 PASS",
+        "14 PASS",
+        "15 PASS",
+        "16 PASS",
+        "17 PASS",
+        "18 PASS",
+        "19 PASS",
+        "20 PASS",
+        "sxml-01 PASS",
+        "sxml-02 PASS",
+        "sxml-03 PASS",
+        "sxml-04 PASS",
+        "sxml-05 PASS",
+        "sxml-06 PASS",
+        "sxml-07 PASS",
+        "sxml-08 PASS",
+        "sxml-09 PASS",
+        "sxml-10 PASS",
+        "sxml-11 PASS",
+        "sxml-12 PASS",
+        "sxml-13 PASS",
+        "sxml-14 PASS"
+      ],
+      "distributed": [
+        "PASS four concurrent Studio sessions, two origins, remote spawn and bidirectional arrows",
+        "PASS cross-session delivery with no trace on either end, exit and monitor down",
+        "PASS return spawn, isolated raw frames and rendered diagrams",
+        "PASS example 26 from the query menu in both directions",
+        "PASS explicit self URL, both spawns, four rounds, finished and two down events",
+        "PASS two concurrent SWI-WASM tabs playing five rounds",
+        "PASS browser cross-tab delivery without trace disclosure",
+        "PASS browser toplevel replacement with fresh credentials",
+        "PASS session replacement and zero trace rows on both nodes after disconnect"
+      ],
+      "shipment": [
+        "worker",
+        "main"
+      ],
+      "babel": [
+        "shared door",
+        "dog off pedestal",
+        "peer left and sockets closed"
+      ],
+      "controls": [
+        "columns 70",
+        "columns 65",
+        "fit, manual zoom and toolbar passed",
+        "halt passed",
+        "final passed",
+        "s1 passed",
+        "save passed",
+        "edit passed"
+      ]
+    }
+  },
+  "unchanged_inputs": "See R4 verified-release.json for standalone browser checks and R2 for native integration. Both dependency commits and browser package digest unchanged.",
+  "smoke": [
+    "159.0.8154.113",
+    "/admin 200 Web Prolog Admin",
+    "/discovery-hub 200 Trinity Local Prolog Web",
+    "/studio 200 Trinity Studio",
+    "Studio query passed",
+    "Babel starting scene ready"
+  ],
+  "r5": {
+    "before": {
+      "version": {
+        "git": "unknown",
+        "protocol": 1,
+        "swipl": "11.0.4",
+        "web_prolog": "0.2.0"
+      },
+      "chrome": "159.0.8154.113",
+      "node": "SWI-WASM",
+      "query": "current_prolog_flag(version,V), X is 6*7.",
+      "output": "?- current_prolog_flag(version,V), X is 6*7.\n% Spawned new session and loaded 06 ping-pong.p\nl\nX = 42,\nV = 110004."
+    },
+    "after": {
+      "version": {
+        "git": "unknown",
+        "protocol": 1,
+        "swipl": "11.0.4",
+        "web_prolog": "0.2.0"
+      },
+      "chrome": "159.0.8154.113",
+      "node": "SWI-WASM",
+      "query": "current_prolog_flag(version,V), X is 6*9.",
+      "output": "?- current_prolog_flag(version,V), X is 6*9.\n% Spawned new session and loaded 06 ping-pong.p\nl\nX = 54,\nV = 110004."
+    },
+    "lifecycle": [
+      "2026-12-25T10:32:24.897003929Z Node up on port 36501.",
+      "2026-12-25T10:32:36.441163087Z Drained; stopping.",
+      "2026-12-25T10:32:40.222682964Z Node up on port 36501.",
+      "2026-12-25T10:32:49.352279218Z Drained; stopping."
+    ]
+  },
+  "serial_retest": [
+    "Fri Dec 25 10:34:58 UTC 2026",
+    "",
+    "real\t1m53.252s",
+    "user\t2m15.832s",
+    "sys\t0m31.669s",
+    "min pass",
+    "Fri Dec 25 10:36:51 UTC 2026",
+    "",
+    "real\t3m22.783s",
+    "user\t2m56.824s",
+    "sys\t0m9.052s",
+    "tier pass",
+    "Fri Dec 25 10:40:14 UTC 2026"
+  ],
+  "studio_wasm_tier": "passed",
+  "minified_suites": [
+    "library pass",
+    "receive pass",
+    "receive_controls pass",
+    "node_settings pass",
+    "context_closure pass",
+    "sessions pass",
+    "statechart_examples pass",
+    "chart_halt pass"
+  ],
+  "chrome_chart_and_regression_checks": [
+    {
+      "node": "SWI-WASM",
+      "check": "Fit persists across larger text and manual zoom survives resizing",
+      "passed": true
+    },
+    {
+      "node": "SWI-WASM",
+      "check": "a typed spawn checks the latest XML and transition targets before contacting the node",
+      "passed": true
+    },
+    {
+      "node": "SWI-WASM",
+      "check": "Queries lists chart events in the Terminal and disables them until spawn",
+      "passed": true
+    },
+    {
+      "node": "SWI-WASM",
+      "check": "chart toolbar: Queries spawns the chart and the diagram follows it, Queries sends to the followed actor even after rebinding Pid",
+      "passed": true
+    },
+    {
+      "node": "SWI-WASM",
+      "check": "Abort halts the followed chart and Queries can spawn it again",
+      "passed": true
+    },
+    {
+      "node": "SWI-WASM",
+      "check": "Logger starts each chart with only SXML trace and restores filters after Abort and Halt",
+      "passed": true
+    },
+    {
+      "node": "SWI-WASM",
+      "check": "Abort while waiting for input targets the query and leaves the chart running",
+      "passed": true
+    },
+    {
+      "node": "SWI-WASM",
+      "check": "changing examples keeps the previous PID separate and a typed halt ends tracking",
+      "passed": true
+    },
+    {
+      "node": "SWI-WASM",
+      "check": "a shell syntax error reports lost chart tracking and a new actor can be started",
+      "passed": true
+    },
+    {
+      "node": "SWI-WASM",
+      "check": "chart toolbar: the halt query halts the chart, Run comes back, and event controls are disabled",
+      "passed": true
+    },
+    {
+      "node": "SWI-WASM",
+      "check": "tablet and desktop layouts keep the Terminal visible, and the first example fits beside XML on wide screens",
+      "passed": true
+    },
+    {
+      "node": "SWI-WASM",
+      "check": "Clear preserves the draft and typing continues in the Terminal",
+      "passed": true
+    },
+    {
+      "node": "SWI-WASM",
+      "check": "keyboard users can leave the editor either way and type after tabbing into the Terminal",
+      "passed": true
+    },
+    {
+      "node": "SWI-WASM",
+      "check": "diagram: Fit tabs to named states, arrows select states and transitions, Inspector returns focus",
+      "passed": true
+    },
+    {
+      "node": "SWI-WASM",
+      "check": "review distinguishes the live target and returns the trace to its newest step",
+      "passed": true
+    },
+    {
+      "node": "SWI-WASM",
+      "check": "search selects without sending and reviewing a configuration leaves the live actor intact",
+      "passed": true
+    },
+    {
+      "node": "SWI-WASM",
+      "check": "a successful event replaces unmatched feedback and sending from the chart keeps Logger open",
+      "passed": true
+    },
+    {
+      "node": "SWI-WASM",
+      "check": "a finished chart stays inspectable and returns to editing without a halt query",
+      "passed": true
+    },
+    {
+      "node": "SWI-WASM",
+      "check": "Opening another chart closes its predecessor\u2019s Inspector before replacing the document",
+      "passed": true
+    },
+    {
+      "node": "SWI-WASM",
+      "check": "Open local file loads a Prolog file from SXML and switches editors",
+      "passed": true
+    },
+    {
+      "node": "SWI-WASM",
+      "check": "Statechart query program, toolbar focus in both themes, restart cancellation and download feedback",
+      "passed": true
+    },
+    {
+      "node": "SWI-WASM",
+      "check": "incomplete and malformed goals stay editable and an exception leaves the prompt usable",
+      "passed": true
+    },
+    {
+      "node": "SWI-WASM",
+      "check": "a bad second clause blocks execution, retains the query and links to the failing line",
+      "passed": true
+    },
+    {
+      "node": "SWI-WASM",
+      "check": "a recovered program must be fixed before a retry, and Next keeps using that version after an edit",
+      "passed": true
+    }
+  ]
+}
