@@ -1,0 +1,20 @@
+{
+  "agreed_at": "2026-12-25T11:51:03.090601+01:00",
+  "tolerance_percent": 10,
+  "latency": "candidate median batch time <= 1.10 times reference for 100 lifecycles and 1000 isolated chain",
+  "throughput": "candidate aggregate round trips per second >= 0.90 times reference at each of 1, 4 and 8 pairs",
+  "reference": "991332c990d353aa5f4d4c4356da731f23ca3c06",
+  "studio": "e1088f05912b9bd59db0393a88cb5f152ef14850",
+  "candidate_sha256": "94ccbd42c1e120ca4849e4b78f8055c23cc9ab77438b6fc9d377dff66be4d20e",
+  "book": "0863bb3b1727f1791fcb261e29678c796abf9e7a",
+  "host": "Apple M3 iMac, macOS 27.3.1 arm64",
+  "engine": "SWI-Prolog 11.0.4",
+  "order": [
+    "reference",
+    "candidate",
+    "candidate",
+    "reference",
+    "reference",
+    "candidate"
+  ]
+}
