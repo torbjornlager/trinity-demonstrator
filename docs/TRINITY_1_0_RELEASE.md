@@ -123,6 +123,8 @@ inspection features do not block this scope.
   artifacts. Record the mapping from Trinity 1.0 to independently versioned
   packages. Verify downloadable artifacts against recorded checksums. Record
   approval, then tag and publish the reviewed revisions and verify published hashes.
+  [F5 preparation](verification/trinity-1.0/f5/README.md) verified both local archives.
+  Notice review, final downloads, approval and publication remain open.
 
 ## Evidence register
 

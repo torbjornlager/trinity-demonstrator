@@ -1,0 +1,58 @@
+# Trinity 1.0 · Release candidate
+
+Trinity brings the Web Prolog editor, statechart editor, terminal, Discovery
+Hub and administration tools together with native and in-browser execution.
+This SWI-only distribution includes the actor runtime, distributed calls,
+sessions and examples. Babel is a separate demonstration.
+
+| Component | Version | Source revision |
+| --- | --- | --- |
+| Trinity Studio | 1.0 RC1 distribution | e1088f05912b9bd59db0393a88cb5f152ef14850 |
+| swi-prolog-node | 0.2.0 | 991332c990d353aa5f4d4c4356da731f23ca3c06 |
+| swi-wasm-node | 0.2.4 | e6f718681be485d837ec40bfde07bd700249e716 |
+
+Both engines use SWI-Prolog 11.0.4. The native node speaks protocol 1.
+The Studio distribution version is independent of the node versions.
+
+## Install on a trusted workstation
+
+Install threaded SWI-Prolog 11.0.4. In a new directory containing the
+candidate archive, check its digest before extracting. Stop on any error.
+
+```sh
+set -e
+echo '94ccbd42c1e120ca4849e4b78f8055c23cc9ab77438b6fc9d377dff66be4d20e  trinity-1.0.tar.gz' | shasum -a 256 -c -
+tar -xzf trinity-1.0.tar.gz
+cd trinity
+swipl -q -f none -g 'current_prolog_flag(version,110004),current_prolog_flag(threads,true)' -t halt
+WP_LOCAL_WEB_OPEN=no swipl -q -f none -s Deployment/start_local_web.pl
+```
+
+Open the printed Studio URL, select SWI-WASM and run
+`current_prolog_flag(version,V), X is 6*7.` Expect V = 110004 and X = 42.
+Stop the local service with Ctrl-C. See web/manual.html for the language
+reference and the [manual correction](README.md#manual-correction-for-rc1).
+
+## Managed upgrades
+
+Use Deployment/start_node.pl with the site's private configuration.
+The [approved profiles](../f1/README.md) are ISOBASE for stateless calls,
+ISOTOPE for HTTP sessions and ACTOR for WebSocket actors and statecharts.
+Keep local workstation privileges off shared services.
+
+Before replacing Studio 2026.12.24, suspend writes, drain sessions and save
+the application, configuration and persistent data together. Replace the
+whole application tree to keep the browser and native revisions paired.
+Retain site configuration outside the tree. Check /readyz, /node_info,
+manifest.json, a known database query and the browser query above.
+Repeat after restart. If a check fails, follow the [rollback procedure](../f4/README.md).
+Clients must reconnect and recreate transient actors and sessions.
+
+## Tested scope and limitations
+
+Testing covered macOS arm64, a clean Debian 12 arm64 managed installation,
+desktop Chrome 159 and Playwright WebKit 27.2. Other platforms and physical
+mobile browsers remain unqualified. Public execution of untrusted code,
+the relation profile and experimental server and supervisor inspection
+are outside this release. In packaged installations /version can report
+an unknown Git revision. Use the archive digest and manifest for identity.
