@@ -361,7 +361,7 @@
         } else if (previous && node.language !== previous.language) {
           this.disconnect();
           this.term.set_command('');
-          if (node.language === 'portable') this.screen.info('% Language: Portable Web Prolog');
+          this.screen.info(node.language === 'swi' ? '% Language: Native SWI-Prolog' : '% Language: Portable Web Prolog');
           this.start();
         } else if (previous && node.transport !== previous.transport) {
           this.switchTransport();
@@ -560,7 +560,6 @@
           this.disconnect('SWI-Prolog mode is unavailable here. Choose Portable Web Prolog in Settings.');
           return;
         }
-        if (node.language === 'swi') this.screen.info('% Language: SWI-Prolog');
         this.run();
       },
       run: function() {

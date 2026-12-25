@@ -20,16 +20,20 @@ async function exercise(browser, transport) {
   },{source,transport});
   await ready();
   const select = page.locator('#prolog-language');
-  assert.equal(await select.inputValue(),'portable');
+  assert.equal(await select.inputValue(),'swi');
   page.once('dialog', d=>d.dismiss());
-  await select.selectOption('swi');
-  assert.equal(await select.inputValue(),'portable');
+  await select.selectOption('portable');
+  assert.equal(await select.inputValue(),'swi');
   page.on('dialog', d=>d.accept());
-  for (const language of ['portable','swi','portable']) {
+  for (const language of ['swi','portable','swi']) {
     await select.selectOption(language);
     await ready();
     assert.equal(await page.evaluate(()=>webPrologStudio.currentProgram().text), source);
     const swi = language === 'swi';
+    const brand = page.locator('.wps-identity .wps-home');
+    assert.equal(await brand.getAttribute('href'),swi ? 'https://www.swi-prolog.org/' : 'https://trinity.elfenbenstornet.se/');
+    assert.equal(await brand.locator('img').getAttribute('src'),swi ? '/img/swi-logo.png' : '/img/spider-agent.png');
+    await brand.locator('img').evaluate(img=>img.decode());
     const ok = swi ? 'native_ok' : 'portable_ok';
     const goal = 'literal(X),X="ab",'+(swi?'string(X),phrase(word,[97,98])':'X=[a,b],phrase(word,[a,b])')+
       ',Result='+ok+'.';

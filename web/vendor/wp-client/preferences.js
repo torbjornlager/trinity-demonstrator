@@ -263,7 +263,7 @@
         env.storage.setItem(TERMINAL_KEY, JSON.stringify(next));
         return next;
       },
-      language: function() { return env.storage.getItem(LANGUAGE_KEY) === "swi" ? "swi" : "portable"; },
+      language: function() { return env.storage.getItem(LANGUAGE_KEY) === "portable" ? "portable" : "swi"; },
       setLanguage: function(value) { env.storage.setItem(LANGUAGE_KEY, value); },
       codeColoring: function() { return normalizeCodeColoring(env.storage.getItem(CODE_COLORING_KEY)); },
       setCodeColoring: function(value) {

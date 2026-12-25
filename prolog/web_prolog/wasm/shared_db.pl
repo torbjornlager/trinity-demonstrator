@@ -17,8 +17,6 @@ father_child(tom, sally).
 father_child(tom, erica).
 father_child(mike, tom).
 
-
-
 list_price(widget, 100).
 list_price(gadget, 250).
 list_price(gizmo, 400).
@@ -26,15 +24,13 @@ list_price(gizmo, 400).
 price(Item, Price) :-
     list_price(Item, Price).
 
-
-
 echo_actor :-
     receive({
         echo(From, Msg) ->
             From ! echo(Msg),
             echo_actor
     }).
-    
+
 count_actor(Count0) :-
     receive({
         count(From) ->
@@ -45,19 +41,11 @@ count_actor(Count0) :-
             true
     }).
 
-
-authorized(alice). 
-owns(alice, printer2). 
+authorized(alice).
+owns(alice, printer2).
 online(printer2).
 
-
-
-% Shared database used by example 10 shared-database.xml.
-
+% Statechart example 10 shadows local_label/1 while it runs.
 shared_fact(browser_shared_db).
-
-% The statechart datamodel defines local_label/1 too.  Its local definition
-% shadows this shared one while the chart is running.
 local_label(browser_shared_db).
-
 shared_transition_enabled.

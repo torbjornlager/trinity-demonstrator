@@ -1,11 +1,8 @@
-% Shared database loaded by all ACTOR-profile deployment nodes (n3, n4).
-% Holds the actor predicates that the tutorial expects to find on either
-% public actor node, plus the public service directory.
+% N3 and N4 share these services and actor definitions.
 
 service(counter, meta(actor, protocol(count_v1))).
 service(pubsub_service, meta(actor, protocol(pubsub_v1))).
 service(linda, meta(actor, protocol(linda_v1))).
-
 
 echo_actor :-
     receive({
@@ -13,7 +10,6 @@ echo_actor :-
             From ! echo(Msg),
             echo_actor
     }).
-
 
 count_actor(Count0) :-
     receive({
@@ -25,11 +21,7 @@ count_actor(Count0) :-
             true
     }).
 
-
-
-% Native ping-pong benchmark.  The worker predicates live in this shared
-% database, so the spawned actors can call them directly: no src_* source
-% transfer or private source installation is part of the measurement.
+% The benchmark uses local workers, so no source is sent.
 
 ping_pong :-
     ping_pong(1000).
@@ -65,10 +57,9 @@ pong(MasterPid) :-
             pong(MasterPid)
     }).
 
-
-authorized(alice). 
-owns(alice, printer2). 
+authorized(alice).
+owns(alice, printer2).
 online(printer2).
 
-% Owner-installed local service address; callers use linda_out/1 etc.
+% Resolve Linda on this node.
 linda_local_address(linda@Node) :- self_node_url(Node).

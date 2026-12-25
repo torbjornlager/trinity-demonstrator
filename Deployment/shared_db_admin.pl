@@ -1,4 +1,4 @@
-% admin is the local-only operator node.
+% Local operator node and its public peers.
 
 deployment_node(admin).
 

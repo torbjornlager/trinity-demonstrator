@@ -597,8 +597,10 @@ only.
 
 ### Prolog language
 
-Choose **Settings → Prolog language**. The default, **Portable Web Prolog**,
-reads `"ab"` as the list `[a,b]`. **SWI-Prolog** reads it as a string.
+Choose **Settings → Prolog language**. The default, **Native SWI-Prolog**,
+reads `"ab"` as a string. **Portable Web Prolog** reads it as the list
+`[a,b]`. The owl links to the SWI-Prolog homepage. In Portable mode,
+the Trinity logo links to the Trinity homepage.
 Try `X = "ab", string(X).` in each mode. A quoted DCG terminal matches
 character atoms in Portable and integer codes in SWI-Prolog. Both modes
 keep Web Prolog actors and the node’s existing permissions.
@@ -641,7 +643,7 @@ Exception terms and extra spacing start off. The other five options start on.
   them on until they are turned off.
 - **Welcome:** **Show welcome screen.**
 - **Defaults:** **Reset all settings** resets Studio's own settings:
-  - the language (Portable Web Prolog)
+  - the language (Native SWI-Prolog)
   - typography and terminal preferences
   - the panel layout;
   - the welcome screen.

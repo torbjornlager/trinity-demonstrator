@@ -14,7 +14,7 @@
     name: 'WpStudioHeader',
     props: {
       theme: {type: String, required: true},
-      brandSrc: {type: String, required: true},
+      brand: {type: Object, required: true},
       drawerOpen: {type: Boolean, required: true}
     },
     emits: ['set-theme', 'toggle-drawer', 'tour'],
@@ -89,7 +89,7 @@
     },
     template: '\
 <header class="topbar">\
-  <div class="wps-identity"><div class="brand" role="heading" aria-level="1"><a class="wps-home" href="https://trinity.elfenbenstornet.se/" aria-label="Trinity home"><img class="brand-mark" :src="brandSrc" width="42" height="42" alt=""></a><span><strong>Trinity Studio</strong></span></div>\
+  <div class="wps-identity"><div class="brand" role="heading" aria-level="1"><a class="wps-home" :href="brand.home" target="_blank" rel="noopener" :aria-label="brand.label" :title="brand.label"><img class="brand-mark" :src="brand.src" width="42" height="42" alt=""></a><span><strong>Trinity Studio</strong></span></div>\
   <span class="wps-preview" title="Work in progress: Trinity Studio does not yet have all of the demonstrator\'s features">Preview</span></div>\
   <div id="studio-modes"></div>\
   <div class="top-actions">\

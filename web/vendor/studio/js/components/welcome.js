@@ -7,7 +7,7 @@
     props: {
       chartsAvailable: {type: Boolean, default: true},
       open: {type: Boolean, required: true},
-      brandSrc: {type: String, required: true}
+      brand: {type: Object, required: true}
     },
     // Each exit marks the welcome seen. Settings can show it again.
     emits: ['close', 'statecharts', 'prolog', 'tour'],
@@ -26,7 +26,7 @@
     template: '\
 <dialog id="studio-welcome" ref="dialog" @keydown.enter.prevent.stop="$event.target.click()" aria-labelledby="welcome-title" aria-describedby="welcome-description" @close="$emit(\'close\')">\
   <div class="welcome-content">\
-    <div class="welcome-brand"><a class="wps-home" href="https://trinity.elfenbenstornet.se/" aria-label="Trinity home"><img :src="brandSrc" alt="" width="70" height="70"></a><h1 id="welcome-title">Trinity Studio</h1></div>\
+    <div class="welcome-brand"><a class="wps-home" :href="brand.home" target="_blank" rel="noopener" :aria-label="brand.label" :title="brand.label"><img :src="brand.src" alt="" width="70" height="70"></a><h1 id="welcome-title">Trinity Studio</h1></div>\
     <p id="welcome-description">Write Web Prolog programs and SXML statecharts, and run them on the browser node or on remote nodes.</p>\
     <hr class="welcome-divider">\
     <p>Where would you like to begin?</p>\

@@ -107,7 +107,7 @@
 </dialog>
 
 <script type="text/x-template" id="studio-template">
-  <wp-studio-header ref="header" :theme="theme" brand-src="/img/spider-agent.png"
+  <wp-studio-header ref="header" :theme="theme" :brand="brand"
     :drawer-open="drawerOpen"
     @set-theme="setTheme" @toggle-drawer="drawerOpen = !drawerOpen"
     @tour="startTour">
@@ -222,7 +222,7 @@
   </main>
   <wp-status-bar v-show="!hubOpen" :runtime="runtimeLabel" :node="nodeLabel" :transport="transportLabel"></wp-status-bar>
   <button type="button" class="drawer-dismiss" aria-label="Close side panel" @click="drawerOpen = false"></button>
-  <wp-welcome :charts-available="!chartRunBlocked" :open="welcomeOpen" brand-src="/img/spider-agent.png"
+  <wp-welcome :charts-available="!chartRunBlocked" :open="welcomeOpen" :brand="brand"
     @close="closeWelcome" @statecharts="welcomeExample(true)" @prolog="welcomeExample(false)" @tour="closeWelcome(); $refs.header.openHelp(false)"></wp-welcome>
   <wp-tour-shell v-if="!tourDemo" ref="tourShell"></wp-tour-shell>
   <wp-tour-card v-else ref="tour" :steps="tourSteps" :show="tourShow" @finish="tourFinished"></wp-tour-card>
@@ -328,6 +328,11 @@
         };
       },
       computed: {
+        brand: function() {
+          return this.language === "swi"
+            ? {src: "/img/swi-logo.png", home: "https://www.swi-prolog.org/", label: "Native SWI-Prolog"}
+            : {src: "/img/spider-agent.png", home: "https://trinity.elfenbenstornet.se/", label: "Portable Web Prolog"};
+        },
         separateHubUrl: function() {
           var url = new URL(this.hubFrameUrl, location.href);
           url.searchParams.delete("embed");
@@ -1241,7 +1246,7 @@
           return true;
         },
         resetAll: function() {
-          if (!this.changeLanguage({value: "portable"})) return;
+          if (!this.changeLanguage({value: "swi"})) return;
           var ui;
           var layout;
           stored.resetStudio();

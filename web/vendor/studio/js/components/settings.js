@@ -34,8 +34,8 @@
   <h2>Prolog language</h2>\
   <div class="ui-weight-control"><label for="prolog-language">Language</label>\
     <select id="prolog-language" :value="language" @change="$emit(\'language\', $event.target)">\
-      <option value="portable">Portable Web Prolog</option>\
-      <option value="swi" :disabled="!swiAvailable">SWI-Prolog</option></select></div>\
+      <option value="swi" :disabled="!swiAvailable">Native SWI-Prolog</option>\
+      <option value="portable">Portable Web Prolog</option></select></div>\
   <p class="hint">Portable reads "ab" as [a,b]. SWI-Prolog reads it as a string. Both support Web Prolog actors.</p>\
   <p class="hint" v-if="!swiAvailable">This node does not advertise SWI-Prolog language support.</p>\
   <h2>UI typography</h2>\
