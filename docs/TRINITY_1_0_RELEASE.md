@@ -1,8 +1,10 @@
 # Trinity 1.0 release checklist
 
-**25 December 2026 · SWI-only · RC1 ready for review**
+**25 December 2026 · SWI-only · RC2 assembled · verification in progress**
 
-**R1–R5, P1, F1, F3 and F4 passed.** The [Studio refresh](verification/trinity-1.0/studio-refresh/README.md)
+[RC2](verification/trinity-1.0/rc2/README.md) passed repeat builds, archive verification, installation and restart checks, and the complete R6 comparison. Earlier gate results below apply to their recorded revisions.
+
+**RC1 history · R1–R5, P1, F1, F3 and F4 passed.** The [Studio refresh](verification/trinity-1.0/studio-refresh/README.md)
 pins Studio `e1088f0`, native `991332c` and browser `e6f7186`.
 The [F1 review](verification/trinity-1.0/f1/README.md) covers private managed
 ISOBASE, ISOTOPE and ACTOR. F2 and F5 remain open. No tag or deployment has been made.
@@ -11,9 +13,9 @@ ISOBASE, ISOTOPE and ACTOR. F2 and F5 remain open. No tag or deployment has been
 
 - [x] **R6 · Language contract** — [Recorded semantics](verification/trinity-1.0/r6/CONTRACT.md)
   and [comparison](verification/trinity-1.0/r6/recheck/README.md) completed on local
-  development builds. All 335 cases agree across the three execution paths
+  development builds and repeated on RC2. All 335 cases agree across the three execution paths
   in each language. All 42 boundary checks passed. The original RC1 and
-  scheduled F2 inputs remain unchanged. Rebuild and revalidate the affected
+  scheduled F2 inputs remain unchanged. Revalidate the affected
   gates on the new pins before publication.
 
 ## Scope and decision rule
@@ -196,4 +198,5 @@ Keep earlier results when superseding them.
 | F3 · performance | [Comparison](verification/trinity-1.0/f3/README.md) | Five checks passed | Codex · 25 Dec 2026 |
 | F4 · recovery | [Rollback](verification/trinity-1.0/f4/README.md) | Five checks passed | Codex · 25 Dec 2026 |
 | R6 · development checks | [Language comparison](verification/trinity-1.0/r6/recheck/README.md) | Three discrepancies resolved | Codex · 25 Dec 2026 |
-| 1.0 · pending | Pending | Rebuilt candidate, affected checks, F2, F5 | Pending |
+| RC2 · assembled | [Verification](verification/trinity-1.0/rc2/README.md) | Repeat builds, installation, restart and R6 passed | Pending |
+| 1.0 · pending | Pending | Affected checks, F2, F5 | Pending |
