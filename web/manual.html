@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
     <meta charset="utf-8">
-    <title>Web Prolog Manual</title>
-    <meta name="description" content="Shared language and API reference for Web Prolog nodes">
+    <title>Web Prolog manual · Trinity 1.0</title>
+    <meta name="description" content="Trinity 1.0 language modes, Web Prolog predicates and SWI-Prolog execution">
     <meta name="author" content="Torbjorn Lager">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <script>
@@ -75,7 +75,9 @@
         }
 
         #manual {
-            margin: 50px;
+            max-width: 76ch;
+            margin: 0 auto;
+            overflow-wrap: anywhere;
             padding: 16px;
             display: block;
         }
@@ -92,14 +94,14 @@
 
         p,
         li {
-            line-height: 1.18;
+            line-height: 1.5;
             font-family: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, "Noto Sans";
-            font-size: 12px;
+            font-size: 15px;
         }
 
         pre,
         code {
-            font-size: 12px;
+            font-size: 14px;
         }
 
         pre {
@@ -112,7 +114,7 @@
         table {
             width: 100%;
             border-collapse: collapse;
-            font-size: 12px;
+            font-size: 15px;
         }
 
         th,
@@ -127,8 +129,7 @@
         }
 
         @media (max-width: 600px) {
-            #manual { margin: 12px; }
-            table { overflow-wrap: anywhere; }
+            #manual { padding: 12px; }
         }
 
         ul {
@@ -177,30 +178,35 @@
         .predicate-entry a:hover {
             text-decoration: underline;
         }
+        #manual .mode-table { font-family: system-ui, sans-serif; text-align: left; }
+        #manual .mode-table th, #manual .mode-table td { vertical-align: top; }
+        @media (max-width: 520px) {
+            #manual .mode-table { font-size: 13px; table-layout: fixed; }
+            #manual .mode-table code { font-size: 12px; }
+            #manual .mode-table th, #manual .mode-table td { padding: 5px; }
+        }
     </style>
 </head>
 <body>
 <div id="manual">
 
 <!--
-    Language reference synced from the book's Appendix B.
+    Trinity 1.0 edition, adapted from the following Appendix B baseline.
     Manuscript revision: ad6ddbbc6c3ec68ba939bbc06f68dde5373c0174
     Appendix B source SHA-256:
     c7690cc285f63131701c69d367a2a71217d9f5370d0b608a4622deabf5bc7c7c
 -->
 
 <h1 id="sec:manual">Web Prolog manual</h1>
-
-<p>This web edition of Appendix B specifies the common Web Prolog language and API contract. The node’s HTTP and WebSocket interfaces are specified separately in Appendix D of the book. Both references describe a design in progress: the rules stated here are requirements for conforming implementations, rather than an inventory of current implementation behaviour. Deployment and implementation guides document setup, capabilities and any remaining conformance gaps.</p>
-<p>The classification shown beside each entry identifies the minimum public node profile in which the predicate is available, or another relevant execution context. ISOBASE provides general stateless Prolog calls, ISOTOPE adds persistent toplevel sessions, and ACTOR adds the full stateful actor-messaging model. The profiles are cumulative, so an entry marked <span class="predicate-family">isotope</span> is also available in ACTOR. The classification concerns the client language, not predicates used internally to implement a profile. Entries additionally marked <span class="predicate-family">owner only</span> are reserved for code running with node-owner authority and are not available to ordinary client code.</p>
-
-<p>The <a href="https://github.com/torbjornlager/trinity-conformance/blob/main/baselines/0.1.md">draft interoperability baseline 0.1</a> links selected requirements to executable tests and a coverage matrix. It includes GNU Prolog at ISOBASE level; this does not imply ACTOR support or completion of its broader ISOBASE audit. Untested and unresolved behavior remains explicit rather than being counted as passing.</p>
-
-<p>Each predicate entry has a stable anchor based on its indicator. For runtime setup, deployment and implementation differences, see the <a href="https://github.com/torbjornlager/swi-prolog-node/blob/main/README.md">native SWI guide</a>, <a href="https://github.com/torbjornlager/trealla-port/blob/main/README.md">Trealla guide</a>, <a href="https://github.com/torbjornlager/gprolog-port/blob/main/isobase/README.md">GNU ISOBASE guide</a> and <a href="https://github.com/torbjornlager/trinity-demonstrator/blob/main/web/README.md">SWI-WASM guide</a>. The <a href="../examples/services/README.md">service examples</a> document application-specific text handling.</p>
+<p><strong>Trinity 1.0</strong> runs SWI-Prolog 11.0.4 on a native node or in the browser through WebAssembly. Both offer two ways to read a program. Start with <a href="#language-modes">the language settings</a> if a program treats text differently than you expect.</p>
+<p>This edition adapts Appendix B of the Web Prolog book. Predicate entries describe the common API. Trinity-specific notes explain how the two language modes implement it. Appendix D describes the HTTP and WebSocket protocols.</p>
+<p>For setup, see the <a href="https://github.com/torbjornlager/swi-prolog-node/blob/7d41c019f07157960b2ca51524639a6bd334954b/README.md">native node guide</a>, <a href="https://github.com/torbjornlager/swi-wasm-node/blob/40fde19e44bbdf02e461c9a8ad43ecad52fe81f3/README.md">browser node guide</a> and <a href="https://github.com/torbjornlager/trinity-demonstrator/blob/b158d1ccf75380a641dbefdf113042e495ed6dbd/examples/services/README.md">service examples</a>. Other Prolog engines covered by the <a href="https://github.com/torbjornlager/trinity-conformance/blob/main/baselines/0.1.md">draft interoperability baseline</a> are outside the Trinity 1.0 release.</p>
 
 <nav class="contents" aria-labelledby="manual-contents">
     <h2 id="manual-contents">Contents</h2>
     <ul>
+        <li><a href="#language-modes">Choosing a language and reading text</a></li>
+        <li><a href="#execution">Execution settings and node profiles</a></li>
         <li><a href="#sec:conventions">Common conventions</a></li>
         <li><a href="#sec:actor-api">Predicates for programming with core actors</a></li>
         <li><a href="#sec:toplevel-api">Predicates for programming with toplevel actors</a></li>
@@ -217,8 +223,56 @@
     </ul>
 </nav>
 
+<h2 id="language-modes">Choosing a language and reading text</h2>
+<p>In Studio, open <strong>Settings → Prolog language</strong>. A fresh Studio uses <strong>Native SWI-Prolog</strong>, including on the browser node. Choose <strong>Portable Web Prolog</strong> before loading a program that expects double quotes to produce a list of characters.</p>
+<p>Try this query in both modes. The test compares the values themselves, so the result does not depend on how the terminal prints text.</p>
+<pre><code>?- "ab" == [a,b].</code></pre>
+<p>Native SWI-Prolog answers <code>false</code>. Portable Web Prolog answers <code>true</code>. The query <code>string("ab")</code> gives the opposite results.</p>
+<table class="mode-table">
+<thead><tr><th scope="col">Source</th><th scope="col">Native SWI-Prolog</th><th scope="col">Portable Web Prolog</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>"ab"</code></th><td>SWI string</td><td>Character list <code>[a,b]</code></td></tr>
+<tr><th scope="row"><code>""</code></th><td>Empty string</td><td>Empty list <code>[]</code></td></tr>
+<tr><th scope="row"><code>'ab'</code></th><td>Atom <code>ab</code></td><td>Atom <code>ab</code></td></tr>
+<tr><th scope="row"><code>&#96;ab&#96;</code></th><td>Code list <code>[97,98]</code></td><td>Code list <code>[97,98]</code></td></tr>
+</tbody></table>
+<p>Use explicit lists when a program needs the same representation in both modes. For example, <code>length([a,b], 2)</code> succeeds in either mode. With <code>length("ab", 2)</code>, Native raises a list type error and Portable succeeds.</p>
+
+<h3 id="language-lifetime">Which setting applies?</h3>
+<p>Studio remembers the choice in this browser for this site. A source file carries no language setting. Changing language asks for confirmation, keeps the editor text and replaces the session. Save any results you need before switching.</p>
+<p>The node selects the reader before loading source. Queries, program clauses and callbacks use the session’s language. Child actors inherit the creator’s language. The host keeps its own reader. A client that sends a request without selecting a language gets the node default, Portable Web Prolog.</p>
+
+<h3 id="term-readers">Reading text as a term</h3>
+<p>In <code>term_string(T, '"ab"')</code>, the outer single quotes delimit an atom containing the two double quotes. The reader parses that atom as Prolog source. The result is a string in Native and <code>[a,b]</code> in Portable. An explicit option overrides the setting for one read. Both queries below succeed in either mode.</p>
+<pre><code>?- term_string(T, '"ab"', [double_quotes(chars)]), T == [a,b].
+?- term_string(T, '"ab"', [double_quotes(string)]), string(T).</code></pre>
+<p>Studio displays the first binding as <code>T = [a,b]</code> and the second as <code>T = "ab"</code>. Use <code>string/1</code> to check the type in your program. For example, <code>atom_string(ab, S)</code> creates a genuine SWI string in both modes. In Portable, <code>string(S)</code> then succeeds but <code>S == "ab"</code> fails. If a data format requires strings, specify the reader option when reading terms back.</p>
+
+<h3 id="text-grammar">Text in a grammar</h3>
+<p>Put this definite clause grammar (DCG) rule in the editor.</p>
+<pre><code>word --&gt; "ab".</code></pre>
+<p>In Native, the rule matches character codes. In Portable, it matches one-character atoms. Supply the corresponding list to <code>phrase/2</code>.</p>
+<pre><code>% Native SWI-Prolog
+?- phrase(word, [97,98]).
+
+% Portable Web Prolog
+?- phrase(word, [a,b]).</code></pre>
+<p>In Native, <code>phrase(word, "ab")</code> raises a type error because the second argument is a string. For a grammar that reads character atoms in both modes, write <code>word --&gt; [a,b].</code></p>
+
+<h2 id="execution">Execution settings and node profiles</h2>
+<p>Language, execution location and session type are independent choices. For example, you can use Native SWI-Prolog in a browser worker or Portable Web Prolog on a remote ACTOR node.</p>
+<p><strong>Browser execution.</strong> The browser node uses a Web Worker by default to keep Studio responsive. Main thread runs trusted code in the page and can slow the interface. Neither choice gives the browser all the facilities of a desktop installation.</p>
+<p><strong>Node profiles.</strong> The badge beside a predicate identifies the minimum profile or the specific context it needs. Each higher profile includes the preceding capabilities. An <span class="predicate-family">owner only</span> entry requires node-owner authority.</p>
+<ul>
+<li><strong>ISOBASE</strong> runs stateless HTTP queries. Studio sends the program with each request.</li>
+<li><strong>ISOTOPE</strong> adds a toplevel session retained between HTTP requests.</li>
+<li><strong>ACTOR</strong> adds a stateful toplevel over WebSocket, actor messaging and statecharts.</li>
+</ul>
+<p>On a WORKBENCH node, <strong>Settings → WORKBENCH execution</strong> defaults to ACTOR. Select ISOTOPE or ISOBASE to try the HTTP interfaces on the same node. Studio remembers the choice for this site. Confirming a switch replaces the session and keeps the editor text. Switch back to ACTOR to run actor examples. Fixed-profile nodes and the browser node omit this selector.</p>
+<p>Portable describes a common subset. Trinity can still accept SWI extensions such as dicts, attributed variables and additional libraries where available. Their presence does not guarantee portability. Both modes enforce the same checks on callbacks and meta-calls, I/O, database lifetime, resource use and access privileges.</p>
+
 <h2 id="sec:conventions">Common conventions</h2>
-<p>The language contract is independent of the host Prolog system and execution mechanism. Environmental capabilities, including persistence, inbound connectivity, DOM access and hard termination, are reported by <code>runtime_property/1</code>. They do not change predicate meanings or result formats.</p>
+<p>Use <a href="#runtime_property/1"><code>runtime_property/1</code></a> to inspect capabilities such as persistence, inbound connectivity, DOM access and hard termination. Check the <a href="#answer-values">answer format</a> separately when transferring values.</p>
 <p>A client context groups one client interaction and its descendants. The hosting environment establishes the context and its lifetime, for example for an interactive session or a stateless request. Local and remote child creation retain that association. At each node, ordinary names and promises are scoped to this context. Sharing authentication credentials does not by itself merge contexts; reuse across requests requires an explicitly retained client context. Ending one request or replacing one toplevel within an explicitly retained context does not close that context. A remote descendant returning to a node retains its original context association there; it does not acquire a new context merely because its transport or execution engine changes.</p>
 <p>Closing a context ends admission to its ordinary-name and promise scopes. Late creation, publication or attachment cannot reopen the closed scopes. An attachment concurrent with closure either joins the still-open context or is rejected after closure; it must not join a context whose retirement has already been committed. Context closure and actor termination are distinct: closing these scopes does not by itself terminate surviving actors. Standalone execution has an environment-provided root context.</p>
 <h3 id="sec:manual-operator-declarations">Operator declarations</h3>
@@ -245,7 +299,7 @@
 <p>The caller prepares source before local execution or remote dispatch. For URI source, the caller fetches the contents and supplies them to the destination in the position specified by the option list. This rule applies to local and remote actor creation, RPC and promises. A promise completes source preparation before starting its asynchronous request and returning its reference; preparation errors are raised by the promise call itself.</p>
 <p>The caller also fetches the initial statechart XML when it is supplied by URI and passes the document to the engine or node that will run the chart. The document’s URI is preserved as the base for resolving relative references. Any later document fetch explicitly requested by the running chart takes place in that chart’s execution environment.</p>
 <p>URI resolution and fetching follow the caller’s access restrictions, including file-access permissions, origin restrictions and CORS where applicable. Relative source URIs are resolved in the caller’s environment, not against the destination’s public URL. Loading and execution follow the destination’s profile and sandbox; sender module names grant no authority.</p>
-<p>Source text may be supplied as an atom or a string. Source predicates are identified by atom names and nonnegative integer arities.</p>
+<p>For <code>src_text/1</code>, an atom such as <code>src_text('colour(red).')</code> works in either language. Trinity’s native actor and RPC source readers also accept SWI strings, character lists and code lists. The selected language determines how the reader interprets literals inside that source. Source predicates are identified by atom names and nonnegative integer arities.</p>
 <h2 id="sec:actor-api">Predicates for programming with core actors</h2>
 <article class="predicate-entry" id="self/1">
     <div class="predicate-head">
@@ -281,7 +335,7 @@ Creates the process locally or on a remote compatible node. Default is <code>loc
 If <code>true</code>, monitoring is installed as part of process creation. Default is <code>false</code>.</p></li>
     <li><p><code>link(+Boolean)</code><br />
 If <code>true</code>, installs directional parent-to-child link cleanup. Default is <code>true</code>. Only node owners may use <code>false</code>; detaching rehomes the actor under the node and sends its output to the node log.</p></li>
-    <li><p><code>src_text(+AtomOrString)</code><br />
+    <li><p><code>src_text(+Text)</code><br />
 Loads the clauses specified by a Web Prolog source text into the actor’s private Prolog database before calling <code>Goal</code>.</p></li>
     <li><p><code>src_list(+ListOfClauses)</code><br />
 Converts the clauses to source text and loads them into the actor’s private Prolog database before calling <code>Goal</code>.</p></li>
@@ -435,8 +489,9 @@ Delays the sending by a specified number of seconds. Default is <code>0</code>.<
     <li><p><code>id(+ID)</code><br />
 <code>ID</code> is a user-supplied identifier that can be used by <code>cancel/1</code> to stop the sending from taking place.</p></li>
 </ul>
-<p>Portable actor application messages are acyclic ordinary Prolog terms. Atoms, strings, numbers, variables, lists, and compound terms are portable. Each send constructs a fresh copy in the recipient: repeated occurrences of one variable remain shared within that copied message, but no variable identity is shared with the sender or with any separately sent message. There is consequently no distributed unification channel hidden in message passing. Attributed variables, streams, and other non-text blob values must be encoded explicitly by the application. A double-quoted literal denotes a string. The same message-term contract applies to local and remote sending; additional host-specific terms are outside the language.<br />
-<strong>Ordering:</strong> For one sender, messages sent repeatedly to the same pid are delivered in send order while one controller route remains in use. The same holds for one unchanged name binding during that routing epoch. There is no portable order across pid/name addressing, name rebinding, reconnects or rerouting, different senders, or messages and runtime signals. For delayed sends, ordering begins when the delayed operation actually emits the message. See the book’s section on uniform messaging across node boundaries.</p>
+<p>Use acyclic terms built from atoms, numbers, variables, lists and ordinary compounds for portable messages. Trinity also preserves SWI strings on <a href="#typed-values">typed connections</a>. For example, <code>send(Pid, label("ab"))</code> sends a string inside <code>label/1</code> in Native and a list inside it in Portable. Write <code>label([a,b])</code> to send the same character list in both modes.</p>
+<p>Each send makes a fresh copy. In <code>pair(X,X)</code> the recipient sees one variable in both positions. Binding it cannot bind the sender’s variable or a variable in a second message. Encode attributed variables, streams and other host-specific objects explicitly before sending them.</p>
+<p><strong>Ordering:</strong> For one sender, messages sent repeatedly to the same pid are delivered in send order while one controller route remains in use. The same holds for one unchanged name binding during that routing epoch. There is no portable order across pid/name addressing, name rebinding, reconnects or rerouting, different senders, or messages and runtime signals. For delayed sends, ordering begins when the delayed operation actually emits the message. See the book’s section on uniform messaging across node boundaries.</p>
 </article>
 
 <article class="predicate-entry" id="cancel/1">
@@ -757,7 +812,7 @@ The caller fetches callback source from the URI text value <code>URI</code> and 
     <li><p><code>src_uri(+URI)</code><br />
 The caller fetches the initial XML document from a URI or file-path text value before creation or remote dispatch. The document’s URI is preserved as the base for relative references.</p></li>
     <li><p><code>src_text(+Text)</code><br />
-Load and run a statechart from an XML text string.</p></li>
+Load and run a statechart from XML text. A single-quoted Prolog atom can contain double-quoted XML attributes in either language.</p></li>
 </ul>
 <p>In addition, <code>statechart_spawn/2</code> accepts:</p>
 <ul>
@@ -965,6 +1020,7 @@ first_solution(?Solution, +Goals, +Options) is semidet.</code></pre>
 <p>The parallel/1 worker-cleanup and unexpected-exit rules also apply here. <code>on_error/1</code> governs unexplained worker exits as well as exceptions. A winner is selected before output unification; even if the caller’s output does not match, remaining workers are cleaned up before the call fails.</p>
 </article>
 <h2 id="sec:synchronous-predicate-api">Predicates for remote Prolog-style calls</h2>
+<p>For both RPC and promises, see <a href="#typed-values">Text across nodes</a> before exchanging strings with an older node.</p>
 <article class="predicate-entry" id="rpc/2-3">
     <div class="predicate-head">
         <div class="predicate-label"><strong>Predicate:</strong> <span class="predicate-indicator">rpc/2-3</span></div>
@@ -988,7 +1044,7 @@ When <code>true</code>, retrieves only the first slice and does not request late
 Requests a timeout in seconds for goal execution on the destination node. The effective timeout is the minimum of this value and the node owner’s configured timeout.</p></li>
     <li><p><code>http_timeout(+Number)</code><br />
 Sets the client-side HTTP transport timeout in seconds for each request. It does not change the destination node’s execution timeout.</p></li>
-    <li><p><code>src_text(+AtomOrString)</code><br />
+    <li><p><code>src_text(+Text)</code><br />
 Loads source text into the temporary private database before calling <code>Goal</code>.</p></li>
     <li><p><code>src_list(+ListOfClauses)</code><br />
 Converts the clauses to source text and loads them into the temporary private database.</p></li>
@@ -1103,9 +1159,11 @@ Calls <code>Goal</code> once in the caller’s context if the wait expires. It i
 <p>If admission rejects a submitted goal before execution starts, the submission interface reports the error. A <code>catch/3</code> inside the goal can handle exceptions raised during its execution.</p>
 <h2 id="sec:iso-predicates">ISO predicates and related constructs</h2>
 <p>Web Prolog supports the following ISO predicates and related constructs, including the extensions listed here. Directives and DCG rules are source-level items, and <code>read/1</code> and the write predicates are provided through the session I/O layer rather than ambient ISO stream I/O.</p>
+<p>In Native terminal queries, SWI goal expansion supports dict access. For example, <code>D = p{x:1}, X = D.x, X == 1</code> succeeds in Native and fails in Portable. Trinity supports <code>get_dict(x, p{x:1}, 1)</code> in both modes as an SWI extension.</p>
 <h3 id="control-and-meta-call">Control and meta-call</h3>
 <p><code>!/0, (,)/2, (;)/2, (-&gt;)/2, (\+)/1, call/1-8, catch/3, fail/0, false/0, once/1, repeat/0, throw/1, true/0</code></p>
 <h3 id="directives-and-dcgs">Directives and DCGs</h3>
+<p>See <a href="#text-grammar">Text in a grammar</a> for the distinction between character codes and character atoms in quoted terminals.</p>
 <p><code>--&gt;/2, discontiguous/1, dynamic/1, multifile/1, op/3, phrase/2-3</code></p>
 <p>Operator declarations are subject to the node’s admitted language; a restricted profile may omit <code>op/3</code>. An empty <code>dynamic/1</code> or <code>discontiguous/1</code> declaration establishes an existing predicate: calls fail normally rather than raising an undefined-procedure error. Copied source retains these declarations. The admitted declaration set is determined by the node’s profile and explicit source policy, rather than by the host Prolog system. Admitted <code>multifile/1</code> declarations concern only the receiving actor’s private database and confer no access to another actor’s predicates. Embedded statechart datamodels obey the same policy. Arbitrary goal-executing directives require explicit admission; checked declarations do not grant execution authority. A directive that fails, or that the engine does not carry out, raises <code>directive_failed(Directive)</code> at creation; see <a href="#sec:source-loading">Source loading</a>.</p>
 <h3 id="term-relations-comparison-and-construction">Term relations, comparison, and construction</h3>
@@ -1125,7 +1183,7 @@ Calls <code>Goal</code> once in the caller’s context if the wait expires. It i
 <p><code>read/1</code> uses the session prompt protocol. <code>time/1</code> reports timing through the output channel and checks its goal under the active profile and sandbox. <code>write/1</code> and <code>writeln/1</code> display a list of characters as a list term, including the empty list. For text presentation, <code>format('~s', [[a,b,c]])</code> displays <code>abc</code>.</p>
 <p>The goal-executing <code>~@</code> format directive, including forms with numeric arguments or a colon modifier, is rejected with <code>permission_error(use, format_specifier, '~@')</code>. An escaped tilde in <code>~~@</code> produces literal text.</p>
 <h2 id="sec:manual-standard-library">Standard library and utility predicates</h2>
-<p>Nodes that accept general Prolog goals supply these library predicates without explicit loading, as described in Chapter 2 of the book:</p>
+<p>Trinity supplies the following predicates for general Prolog goals. Both languages retain Web Prolog additions, including <code>maplist/6</code> through <code>maplist/8</code> and <code>countall/2</code>. Actor predicates remain available in the ACTOR context.</p>
 <dl>
     <dt>List relations and indexing:</dt>
     <dd><p><code>member/2, memberchk/2, append/3, length/2, select/3, nth0/3-4, nth1/3-4</code>.</p></dd>
@@ -1226,6 +1284,7 @@ Ns = [-1,0,1,2].</code></pre>
     </div>
 <pre><code>succ(?Predecessor, ?Successor) is semidet.</code></pre>
 <p>Relates non-negative integers differing by one. At least one argument must be supplied. It computes a successor from its predecessor, computes the predecessor of a positive successor, or checks a supplied pair. Zero has no non-negative predecessor.</p>
+<p>Portable checks that supplied arguments are integers. For example, <code>succ(1, 2.0)</code> raises an integer type error in Portable and fails in Native. Both modes raise an integer type error for <code>succ(1.0, 2)</code>.</p>
 <pre><code>?- succ(4, S).
 S = 5.
 ?- succ(P, 4).
@@ -1347,9 +1406,19 @@ true.</code></pre>
 <p>API-specific keys are visible only when their corresponding built-in family is enabled for the node’s current profile. The predicate reports settings; it does not change them.</p>
 </article>
 <h2 id="sec:protocol-notes">Remote execution and compatibility</h2>
+<h3 id="answer-values">Computing a value and returning it</h3>
+<p>The terminal must be able to represent each returned binding. Error names below identify the formal Prolog error. Studio may show a shorter explanation. A successful local computation can therefore produce an answer the terminal cannot return.</p>
+<pre><code>?- compound(f()).
+?- X = f().</code></pre>
+<p>In Native the first query succeeds. The second requires a binding containing a zero-argument compound and raises <code>representation_error(portable_term)</code>. Portable rejects the literal in both queries. Use the atom <code>f</code> if your application needs a simple tag.</p>
+<p>The common answer format also excludes cyclic terms and residual constraints. For example, <code>X = loop(X)</code> raises <code>representation_error(cyclic_term)</code> on return. Compute a finite result before crossing the boundary. The session remains usable after either representation error.</p>
+<h3 id="typed-values">Text across nodes</h3>
+<p>When peers negotiate <code>swi_text_1</code>, they preserve strings, atoms, character lists and code lists as distinct values. The receiving program’s language affects the source it reads, including literals in patterns. A Portable pattern <code>label("ab")</code> therefore matches a character list but will not match a string sent by a Native actor.</p>
+<p>Older connections may read quoted text as character lists. For typed RPC and promises, a missing acknowledgement means the peer has not confirmed support. Do not retry a submitted call using another encoding. The first call may already have taken effect.</p>
+<h3 id="remote-calls">Remote calls and answers</h3>
 <p>A defined remote operation remains subject to the caller’s source-access policy, permission to use the destination, and the destination’s admission and execution policy. These are separate requirements: permission to fetch source does not grant permission to create an actor at that origin, and an allowed destination does not supply transport credentials. Retaining a client context across nodes does not widen any of these permissions. A deployment may restrict permitted peers without changing the operation’s language meaning.</p>
 <p>Remote execution-time exhaustion is reported as <code>error(resource_error(time), _)</code>, and memory exhaustion as <code>error(resource_error(space), _)</code>. RPC clients propagate these exceptions. A client transport timeout does not establish that the remote computation has stopped.</p>
-<p>Compatible peers preserve complete ordinary Prolog answer terms, variable sharing, quoted atoms, strings and exceptions. Public asynchronous answers remain <code>success(Pid, Slice, More)</code>, <code>failure(Pid)</code> and <code>error(Pid, Error)</code>. Missing or invalid term payloads raise <code>remote_answer_protocol_error(missing_term)</code> or <code>remote_answer_protocol_error(invalid_term)</code>. Display text is not a substitute for a structured answer. Protocol negotiation and adapters for older peers are specified outside the language reference. This does not relax the <a href="#send/2-3">message-term contract for <code>send/2-3</code></a>.</p>
+<p>Compatible peers preserve complete ordinary Prolog answer terms, variable sharing, quoted atoms, strings and exceptions. Public asynchronous answers remain <code>success(Pid, Slice, More)</code>, <code>failure(Pid)</code> and <code>error(Pid, Error)</code>. Missing or invalid term payloads raise <code>remote_answer_protocol_error(missing_term)</code> or <code>remote_answer_protocol_error(invalid_term)</code>. Display text is not a substitute for a structured answer. See <a href="#typed-values">Text across nodes</a> for the compatibility rules. This does not relax the <a href="#send/2-3">message-term contract for <code>send/2-3</code></a>.</p>
 <p>Monitor references retain their complete value, independently of pid display abbreviation. Correlated synchronous operations require peer support and fail explicitly when unavailable; peer compatibility is checked before dispatching operations that require it. A timeout or connection loss is not remote cancellation.</p>
 <p>Page sizes are caller-controlled: HTTP requests, persistent-toplevel calls and <code>next</code> honour <code>limit(N)</code> without silently reducing it to an owner solution-count cap. A finite goal may finish with fewer answers; applicable resource limits still apply.</p>
 <p>HTTP paging offsets advance by the number of answers actually returned, rather than the requested limit. A short non-final page therefore does not skip answers or a pending error. When an HTTP request resumes a retained computation, it uses that computation’s private database. A request supplying different source cannot resume it.</p>

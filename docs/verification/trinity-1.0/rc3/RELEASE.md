@@ -43,8 +43,10 @@ WP_LOCAL_WEB_OPEN=no swipl -q -f none -s Deployment/start_local_web.pl
 
 Open the printed Studio URL, select SWI-WASM and run
 `current_prolog_flag(version,V), X is 6*7.` Expect V = 110004 and X = 42.
-Stop the local service with Ctrl-C. See web/manual.html for the language
-reference and the [manual correction](README.md#manual-correction-for-rc1).
+Stop the local service with Ctrl-C. The bundled web/manual.html predates
+the two language modes. For RC3, follow the [language contract](../r6/CONTRACT.md)
+for text handling and the [updated manual](../../../../web/manual.html)
+for worked examples.
 
 ## Managed upgrades
 

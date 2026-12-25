@@ -30,17 +30,26 @@ bundle checks passed.
 
 ## Manual correction for RC1
 
-The shared [language manual](../../../../web/manual.html) discusses other
-engines and points to a service README omitted from this distribution.
-Use the following paragraph in place of the setup links in the introduction
-when preparing the release copy.
+The [Trinity 1.0 manual](../../../../web/manual.html) now covers the
+[R6 language contract](../r6/CONTRACT.md) and links to the pinned runtime
+and service guides. RC3 still contains the earlier manual and browser runtime. Include both
+updates in the next build and verify the extracted manual against the source.
 
-> Each predicate has a stable anchor based on its indicator. Trinity 1.0
-> supports SWI-Prolog 11.0.4 on the [native node](https://github.com/torbjornlager/swi-prolog-node/blob/991332c990d353aa5f4d4c4356da731f23ca3c06/README.md)
-> and [browser node](https://github.com/torbjornlager/swi-wasm-node/blob/e6f718681be485d837ec40bfde07bd700249e716/README.md).
-> The [service examples](https://github.com/torbjornlager/trinity-demonstrator/blob/e1088f05912b9bd59db0393a88cb5f152ef14850/examples/services/README.md)
-> explain application-specific text handling. References to other engines
-> describe the wider Web Prolog project.
+On 25 December, 17 queries in each language ran against the RC3 native
+ACTOR session, browser worker and browser main thread. The 102 queries covered reader overrides, DCGs, dict access,
+succ/2, rejected zero-argument and cyclic answers, and session recovery.
+With the RC3 browser runtime, both Portable browser paths displayed
+`T = ab` even though `string(T)` succeeded.
+
+Repeating all 102 checks with browser revision `40fde19` changed only
+those two answers. All six sessions now display `T = "ab"` when the
+reader explicitly requests a string. The Studio regression test also
+checks a string created with `atom_string/2` alongside a literal and
+an unbound variable.
+
+The bridge smoke test passed. Chrome found all 106 original IDs,
+no duplicate IDs and no broken fragment links. The page fit widths
+of 320, 390, 768 and 1280 pixels. Long code blocks scroll independently.
 
 ## Notices and publication steps
 
@@ -54,7 +63,7 @@ text from Bootstrap. See the [completed inventory](NOTICE-REVIEW.md).
 
 1. Record F2 against its original inputs. Review the unchanged runtime
    hashes when deciding whether to carry that result forward.
-2. Deliver the manual correction and obtain distribution review for the
+2. Package the revised manual and obtain distribution review for the
    source and licence terms. Record any new checks for changed artifacts.
 3. Download and verify the staged files against the final reviewed record.
 4. Record the approver, decision, date, exact revisions and hashes. The

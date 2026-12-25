@@ -50,7 +50,7 @@ async function exercise(browser, transport, mode = 'worker') {
     assert.equal(await brand.locator('img').getAttribute('src'),swi ? '/img/swi-logo.png' : '/img/spider-agent.png');
     await brand.locator('img').evaluate(img=>img.decode());
     const ok = swi ? 'native_ok' : 'portable_ok';
-    const goal = 'literal(X),X="ab",'+(swi?'string(X),phrase(word,[97,98])':'X=[a,b],phrase(word,[a,b])')+
+    const goal = 'var(Unbound),atom_string(ab,S),string(S),literal(X),X="ab",'+(swi?'string(X),phrase(word,[97,98])':'X=[a,b],phrase(word,[a,b])')+
       ',Result='+ok+'.';
     await page.evaluate(goal=>{
       const s=webPrologStudio;
@@ -61,6 +61,8 @@ async function exercise(browser, transport, mode = 'worker') {
       webPrologStudio.$refs.terminal.term.get_output().includes('?-'),null,{timeout:8000});
     const output=await page.evaluate(()=>webPrologStudio.$refs.terminal.term.get_output());
     assert.match(output,new RegExp('Result = '+ok),transport+' '+language+' '+output);
+    assert.ok(output.includes('S = "ab"'),output);
+    assert.ok(!output.includes('Unbound ='),output);
     if (swi) {
       assert.ok(output.includes('X = "ab"'),output);
       await page.evaluate(()=>{

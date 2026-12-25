@@ -1640,7 +1640,7 @@ ok(workerSource.includes('data = typeof args[1] === "string" ? args[1] : formatV
    workerSource.includes('post("output", { data: data });'),
    "SWI-WASM-2 terminal output renders strings without Prolog quotes");
 ok(workerSource.includes('!(row[key] && row[key].$t === "v")') &&
-   workerSource.includes('display[key] = formatValue(row[key])'),
+   workerSource.includes('rendered[key] : formatValue(row[key])'),
    "SWI-WASM-2 omits unbound variables from successful binding rows");
 ok(includes('compound.functor === "-" && args.length === 2') &&
    includes('this.formatSwiWasmValue(args[0]) + "-" + this.formatSwiWasmValue(args[1])'),
