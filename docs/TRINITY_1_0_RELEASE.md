@@ -7,6 +7,14 @@ pins Studio `e1088f0`, native `991332c` and browser `e6f7186`.
 The [F1 review](verification/trinity-1.0/f1/README.md) covers private managed
 ISOBASE, ISOTOPE and ACTOR. F2 and F5 remain open. No tag or deployment has been made.
 
+## Language review before publication
+
+- [ ] **R6 · Language contract** — The [baseline](verification/trinity-1.0/r6/README.md)
+  compares 335 cases and inventories 2,667 indicators. Review the
+  [proposed contract](verification/trinity-1.0/r6/CONTRACT.md), including
+  compatibility and transport decisions, before changing runtime semantics.
+  This investigation leaves the previous candidate and F2 inputs intact.
+
 ## Scope and decision rule
 
 The proposed support target is local development, teaching and managed deployments
@@ -186,4 +194,4 @@ Keep earlier results when superseding them.
 | F1 · private managed use | [Profile record](verification/trinity-1.0/f1/README.md) | All three approved | Project owner · 25 Dec 2026 |
 | F3 · performance | [Comparison](verification/trinity-1.0/f3/README.md) | Five checks passed | Codex · 25 Dec 2026 |
 | F4 · recovery | [Rollback](verification/trinity-1.0/f4/README.md) | Five checks passed | Codex · 25 Dec 2026 |
-| 1.0 · pending | Pending | F2, F5 | Pending |
+| 1.0 · pending | Pending | R6, F2, F5 | Pending |

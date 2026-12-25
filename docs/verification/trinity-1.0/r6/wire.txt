@@ -1,0 +1,7 @@
+string changed [a,b]
+chars preserved [a,b]
+atom preserved ab
+empty changed []
+codes preserved [97,98]
+zero rejected portable_term
+quoted_empty rejected portable_term

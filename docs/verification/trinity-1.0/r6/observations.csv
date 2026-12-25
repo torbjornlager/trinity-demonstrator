@@ -1,0 +1,336 @@
+Case,Goal,SWI,Native WS,Worker,Main,SWI chars,Library assertion
+text-1,"string(""ab"")",success,failure,failure,failure,failure,
+text-2,"is_list(""ab"")",failure,success,success,success,success,
+text-3,"""ab""==[a,b]",failure,success,success,success,success,
+text-4,"""ab""==[97,98]",failure,failure,failure,failure,failure,
+text-5,"string("""")",success,failure,failure,failure,failure,
+text-6,"""""==[]",failure,success,success,success,success,
+text-7,"atomic(""ab"")",success,failure,failure,failure,failure,
+text-8,"compound(""ab"")",failure,success,success,success,success,
+text-9,"`ab`==[97,98]",success,success,success,success,success,
+text-10,"'ab'==""ab""",failure,failure,failure,failure,failure,
+text-11,"atom_string(ab,S),string(S)",success,success,success,success,success,
+text-12,"atom_string(ab,S),S==""ab""",success,failure,failure,failure,failure,
+text-13,"string_chars(S,[a,b]),string(S)",success,success,success,success,success,
+text-14,"string_codes(S,[97,98]),string(S)",success,success,success,success,success,
+text-15,"string_length(""ab"",2)",success,success,success,success,success,
+text-16,"string_concat(""a"",""b"",S),S==""ab""",success,type_error,type_error,type_error,type_error,
+text-17,"split_string(""a,b"","","","""",L),L==[""a"",""b""]",success,failure,failure,failure,failure,
+text-18,"sub_string(""ab"",0,1,_,""a"")",success,type_error,type_error,type_error,type_error,
+text-19,"number_string(42,""42"")",success,success,success,success,success,
+text-20,"atom_chars(ab,""ab"")",success,success,success,success,success,
+text-21,"atom_codes(ab,[97,98])",success,success,success,success,success,
+text-22,"atom_length(""λ"",1)",success,success,success,success,success,
+text-23,"length(""ab"",2)",type_error,success,success,success,success,
+text-24,"sort([""a"",a],[a,""a""])",failure,success,success,success,success,
+text-25,"term_string(hello,S),string(S)",success,success,success,success,success,
+text-26,"term_string(T,'""ab""'),string(T)",success,success,failure,failure,failure,
+text-27,"term_string(T,'""ab""'),T==[a,b]",failure,failure,success,success,success,
+text-28,"format(string(S),'~w',[abc]),string(S)",success,success,success,success,success,
+text-29,"downcase_atom('AB',ab)",success,success,success,success,success,
+text-30,"string_upper(""ab"",""AB"")",success,type_error,type_error,type_error,type_error,
+text-31,"""ab""==[a,b],atom_string(ab,S),S\==""ab""",failure,success,success,success,success,
+text-32,"atom_string(ab,S),string_concat(S,S,T),string_length(T,4)",success,success,success,success,success,
+text-33,"atom_string(ab,S),term_string(S,T),string(T)",success,success,success,success,success,
+text-34,compound([]),failure,failure,failure,failure,failure,
+text-35,atom([]),failure,failure,failure,failure,failure,
+text-36,atomic([]),success,success,success,success,success,
+text-37,"string_chars(""ab"",[a,b])",success,success,success,success,success,
+text-38,"string_codes(""ab"",[97,98])",success,success,success,success,success,
+text-39,"atom_string(ab,""ab"")",success,success,success,success,success,
+text-40,"atom_string(a,S),S==""a""",success,failure,failure,failure,failure,
+text-41,"atom_string(a,S),S==[a]",failure,failure,failure,failure,failure,
+text-42,"atom_string(a,S),string(S),atomic(S)",success,success,success,success,success,
+text-43,"atom_string(a,S),term_string(S,T),term_string(U,T),string(U)",success,success,failure,failure,failure,
+text-44,"term_string(T,'""ab""',[double_quotes(chars)]),T==[a,b]",success,success,success,success,success,
+text-45,"term_string(T,'""ab""',[double_quotes(string)]),string(T)",success,success,success,success,success,
+text-46,"format(atom(A),'~w',[""ab""]),A==ab",success,failure,failure,failure,failure,
+text-47,"""λ""==[λ]",failure,success,success,success,success,
+text-48,"""a"" \== a",success,success,success,success,success,
+text-49,"""a"" == [a]",failure,success,success,success,success,
+source-1,"r6_text(S),string(S)",success,failure,failure,failure,failure,
+source-2,"r6_text(S),S==[a,b]",failure,success,success,success,success,
+source-3,"phrase(r6_word,[97,98])",success,failure,failure,failure,failure,
+source-4,"phrase(r6_word,[a,b])",failure,success,success,success,success,
+source-5,"phrase(r6_word,""ab"")",type_error,success,success,success,success,
+source-6,"phrase([a,b],""ab"")",type_error,success,success,success,success,
+source-7,r6_value(3),success,success,success,success,success,
+source-8,"r6_parse(T),string(T)",success,success,failure,failure,failure,
+source-9,"r6_parse(T),T==[a,b]",failure,failure,success,success,success,
+source-10,r6_dot(42),success,success,success,success,success,
+source-11,"r6_if(foo,ok)",success,success,success,success,success,
+terms-1,is_dict(point{x:1}),success,success,success,success,success,
+terms-2,"get_dict(x,point{x:1},1)",success,success,success,success,success,
+terms-3,"put_dict(x,p{},1,p{x:1})",success,success,success,success,success,
+terms-4,"dict_pairs(p{x:1},p,[x-1])",success,success,success,success,success,
+terms-5,"D=p{x:1},X=D.x,X==1",failure,failure,failure,failure,failure,
+terms-6,compound(f()),success,representation_error,success,success,success,
+terms-7,"compound_name_arity(f(),f,0)",success,representation_error,success,success,success,
+terms-8,'[]'\==[],success,success,success,success,success,
+terms-9,[]==[],success,success,success,success,success,
+terms-10,cyclic_term(X),failure,failure,failure,failure,failure,
+terms-11,"\+ \+ (X=f(X),cyclic_term(X))",success,success,success,success,success,
+terms-12,"unify_with_occurs_check(X,f(X))",failure,failure,failure,failure,failure,
+terms-13,"dif(a,b)",success,success,success,success,success,
+terms-14,"dif(X,a),X=b",success,success,success,success,success,
+terms-15,"freeze(X,Y=ok),X=1,Y==ok",success,success,success,success,success,
+terms-16,"when(nonvar(X),Y=ok),X=1,Y==ok",success,success,success,success,success,
+terms-17,"r6_identity(foo,foo)",success,success,success,success,success,
+terms-18,"foo(bar) =.. [foo,bar]",success,success,success,success,success,
+terms-19,"copy_term(f(a),f(a))",success,success,success,success,success,
+terms-20,"X = point{x:1},get_dict(x,X,1)",success,success,success,success,success,
+terms-21,is_list([]),success,success,success,success,success,
+terms-22,"compound_name_arguments(t(a),t,[a])",success,success,success,success,success,
+terms-23,"copy_term(t(X),t(Y)),X\==Y",success,success,success,success,success,
+terms-24,"term_variables(f(X,Y,X),[X,Y])",success,success,success,success,success,
+terms-25,"numbervars(f(X),0,1),nonvar(X)",success,success,success,success,success,
+numbers-1,"X is 1/2,X==0.5",success,success,success,success,success,
+numbers-2,"X is 1 rdiv 2,rational(X)",success,success,success,success,success,
+numbers-3,"X is 2**100,integer(X)",success,success,success,success,success,
+numbers-4,"X is 2^100,integer(X)",success,success,success,success,success,
+numbers-5,"X is 1<<90,X>0",success,success,success,success,success,
+numbers-6,"X is 7 div 2,X==3",success,success,success,success,success,
+numbers-7,"X is -7 mod 3,X==2",success,success,success,success,success,
+numbers-8,"X is 1_000,X==1000",success,success,success,success,success,
+numbers-9,"X is 0xff,X==255",success,success,success,success,success,
+numbers-10,"X is gcd(12,9),X==3",success,success,success,success,success,
+numbers-11,"X is pi,X>3",success,success,success,success,success,
+numbers-12,"float_class(1.0,normal)",success,success,success,success,success,
+numbers-13,"X is rationalize(0.5),X=:=0.5",success,success,success,success,success,
+numbers-14,"X is 0'a,X==97",success,success,success,success,success,
+control-1,"call(=(a),a)",success,success,success,success,success,
+control-2,(true *-> true ; fail),success,success,success,success,success,
+control-3,"forall(member(X,[1,2]),integer(X))",success,success,success,success,success,
+control-4,"once(between(1,2,1))",success,success,success,success,success,
+control-5,"findall(X,member(X,[a,b]),[a,b])",success,success,success,success,success,
+control-6,"setup_call_cleanup(true,true,true)",success,success,success,success,success,
+control-7,"call_cleanup(true,true)",success,success,success,success,success,
+control-8,"catch(throw(ball),ball,true)",success,success,success,success,success,
+control-9,ignore(fail),success,success,success,success,success,
+control-10,"call_nth(member(X,[a,b]),2),X==b",success,success,success,success,success,
+control-11,"findnsols(2,X,between(1,5,X),[1,2])",success,success,success,success,success,
+control-12,"aggregate_all(count,member(_,[a,b]),2)",success,success,success,success,success,
+libraries-1,"maplist(integer,[1,2])",success,success,success,success,success,
+libraries-2,"maplist(r6_eq5,[a],[a],[a],[a],[a])",existence_error,success,success,success,existence_error,
+libraries-3,"countall(member(_,[a,b]),2)",existence_error,success,success,success,existence_error,
+libraries-4,"foldl(plus,[1,2],0,3)",success,success,success,success,success,
+libraries-5,"include(integer,[a,1],[1])",success,success,success,success,success,
+libraries-6,"exclude(integer,[a,1],[a])",success,success,success,success,success,
+libraries-7,"partition(integer,[a,1],[1],[a])",success,success,success,success,success,
+libraries-8,"reverse([a,b],[b,a])",success,success,success,success,success,
+libraries-9,"last([a,b],b)",success,success,success,success,success,
+libraries-10,"sum_list([1,2],3)",success,success,success,success,success,
+libraries-11,"list_to_set([a,b,a],[a,b])",success,success,success,success,success,
+libraries-12,"sort(0,@=<,[b,a],[a,b])",success,success,success,success,success,
+libraries-13,"pairs_keys_values([a-1],[a],[1])",success,success,success,success,success,
+libraries-14,"ord_union([1],[2],[1,2])",success,success,success,success,success,
+libraries-15,"flatten([a,[b]],[a,b])",success,success,success,success,success,
+libraries-16,"numlist(1,3,[1,2,3])",success,success,success,success,success,
+libraries-17,"re_match('^a',abc)",success,success,success,success,success,
+libraries-18,"isub(hello,hello,true,1.0)",success,success,success,success,success,
+libraries-19,"atomics_to_string([a,b],S),string(S)",success,success,success,success,success,
+libraries-20,"atomics_to_string([a,b],S),S==""ab""",success,failure,failure,failure,failure,
+libraries-21,"maplist(=(a),[a])",success,success,success,success,success,
+libraries-22,"memberchk(a,[a])",success,success,success,success,success,
+libraries-23,"maplist(plus,[1],[2],[3])",success,success,success,success,success,
+libraries-24,"list_to_ord_set([2,1],[1,2])",success,success,success,success,success,
+libraries-25,"msort([b,a],[a,b])",success,success,success,success,success,
+libraries-26,"string_lower(abc,S),string(S)",success,success,success,success,success,
+libraries-27,"succ(1,2)",success,success,success,success,success,
+libraries-28,"succ(1,2.0)",failure,type_error,failure,failure,failure,
+libraries-29,"succ(1.0,2)",type_error,type_error,type_error,type_error,type_error,
+libraries-30,"succ(-1,0)",domain_error,domain_error,domain_error,domain_error,domain_error,
+libraries-31,"succ(X,0)",failure,failure,failure,failure,failure,
+libraries-32,"length([a],1)",success,success,success,success,success,
+libraries-33,"include(=(a),[a,b,a],[a,a])",success,success,success,success,success,
+libraries-34,"between(1,3,2)",success,success,success,success,success,
+actor-1,"self(P),nonvar(P)",existence_error,success,success,success,existence_error,
+actor-2,"make_ref(R),nonvar(R)",existence_error,success,success,success,existence_error,
+actor-3,"assertz(r6_item(1)),retract(r6_item(1))",success,success,success,success,success,
+iso-1,true,success,success,success,success,success,
+iso-2,fail,failure,failure,failure,failure,failure,
+iso-3,!,success,success,success,success,success,
+iso-4,call(true),success,success,success,success,success,
+iso-5,(fail;true),success,success,success,success,success,
+iso-6,(true->true;fail),success,success,success,success,success,
+iso-7,var(X),success,success,success,success,success,
+iso-8,nonvar(a),success,success,success,success,success,
+iso-9,atom(x),success,success,success,success,success,
+iso-10,integer(1),success,success,success,success,success,
+iso-11,float(1.0),success,success,success,success,success,
+iso-12,number(2),success,success,success,success,success,
+iso-13,callable(f(1)),success,success,success,success,success,
+iso-14,ground(t(1)),success,success,success,success,success,
+iso-15,acyclic_term(a),success,success,success,success,success,
+iso-16,a=b,failure,failure,failure,failure,failure,
+iso-17,a\=b,success,success,success,success,success,
+iso-18,"subsumes_term(f(X),f(a))",success,success,success,success,success,
+iso-19,a==a,success,success,success,success,success,
+iso-20,a\==b,success,success,success,success,success,
+iso-21,a@<b,success,success,success,success,success,
+iso-22,b@>a,success,success,success,success,success,
+iso-23,a@=<a,success,success,success,success,success,
+iso-24,a@>=a,success,success,success,success,success,
+iso-25,"compare(<,a,b)",success,success,success,success,success,
+iso-26,"keysort([b-1,a-2],[a-2,b-1])",success,success,success,success,success,
+iso-27,"functor(f(a),f,1)",success,success,success,success,success,
+iso-28,"arg(1,f(a),a)",success,success,success,success,success,
+iso-29,1=:=1.0,success,success,success,success,success,
+iso-30,1=\=2,success,success,success,success,success,
+iso-31,1<2,success,success,success,success,success,
+iso-32,2>1,success,success,success,success,success,
+iso-33,1=<1,success,success,success,success,success,
+iso-34,1>=1,success,success,success,success,success,
+iso-35,"bagof(X,member(X,[b,a]),[b,a])",success,success,success,success,success,
+iso-36,"setof(X,member(X,[b,a]),[a,b])",success,success,success,success,success,
+iso-37,\+fail,success,success,success,success,success,
+iso-38,false,failure,failure,failure,failure,failure,
+iso-39,"atom_length(ab,2)",success,success,success,success,success,
+iso-40,"atom_concat(a,b,ab)",success,success,success,success,success,
+iso-41,"sub_atom(abc,1,1,1,b)",success,success,success,success,success,
+iso-42,"char_code(a,97)",success,success,success,success,success,
+iso-43,"number_chars(12,['1','2'])",success,success,success,success,success,
+iso-44,"number_codes(12,[49,50])",success,success,success,success,success,
+iso-45,"phrase([a],[a,b],[b])",success,success,success,success,success,
+iso-46,"clause(r6_identity(X,X),true)",success,success,success,success,success,
+extensions-1,"atom_string(ab,S),string_bytes(S,[97,98],utf8)",success,success,success,success,success,
+extensions-2,"split_string(abc,b,'',[A,C]),string(A),string(C)",success,success,success,success,success,
+extensions-3,"term_string(f(1),S),string(S)",success,success,success,success,success,
+extensions-4,"text_to_string(abc,S),string(S)",success,success,success,success,success,
+extensions-5,"string_code(1,abc,97)",success,success,success,success,success,
+extensions-6,"string_codes(S,[955]),string_length(S,1)",success,success,success,success,success,
+extensions-7,"is_dict(p{},p)",success,success,success,success,success,
+extensions-8,"dict_create(D,p,[x-1]),get_dict(x,D,1)",success,success,success,success,success,
+extensions-9,"compound_name_arguments(f(),f,[])",success,representation_error,success,success,success,
+extensions-10,"char_type(a,lower)",success,success,success,success,success,
+extensions-11,"code_type(97,lower)",success,success,success,success,success,
+extensions-12,"string_chars(S,[a,b]),atom_string(ab,S)",success,success,success,success,success,
+extensions-13,"sort([2,1,1],[1,2])",success,success,success,success,success,
+extensions-14,"plus(1,2,3)",success,success,success,success,success,
+extensions-15,"divmod(7,3,2,1)",success,success,success,success,success,
+extensions-16,"same_length([1,2],[a,b])",success,success,success,success,success,
+extensions-17,"delete([a,b,a],a,[b])",success,success,success,success,success,
+extensions-18,"permutation([a,b],[b,a])",success,success,success,success,success,
+extensions-19,callable([]),failure,failure,failure,failure,failure,
+extensions-20,rational(1),success,success,success,success,success,
+extensions-21,"X is 4/2,integer(X)",success,success,success,success,success,
+extensions-22,"X is 7//2,X==3",success,success,success,success,success,
+extensions-23,"X is 0b101,X==5",success,success,success,success,success,
+extensions-24,"X is 0o10,X==8",success,success,success,success,success,
+extensions-25,"X is 1.0e3,X=:=1000",success,success,success,success,success,
+extensions-26,"X is 1r2,rational(X)",success,success,success,success,success,
+extensions-27,"X is 2^200,X>0",success,success,success,success,success,
+extensions-28,"X is sin(0),X=:=0",success,success,success,success,success,
+extensions-29,"dif(X,a),X=a",failure,failure,failure,failure,failure,
+STDLIB-001,"findall(X,member(X,[a,b,a]),[a,b,a])",success,success,success,success,success,member enumerates in order including duplicates
+STDLIB-002,"member(pair(X,X),[pair(Y,Z)]),var(X),X==Y,Y==Z",success,success,success,success,success,member preserves nonground term sharing
+STDLIB-003,"findall(X,memberchk(X,[a,b]),[a])",success,success,success,success,success,memberchk commits to the first matching element
+STDLIB-004,"memberchk(pair(X,X),[pair(Y,Z),other]),var(X),X==Y,Y==Z",success,success,success,success,success,memberchk preserves matching variable sharing
+STDLIB-005,"\+memberchk(c,[a,b])",success,success,success,success,success,memberchk fails when no member matches
+STDLIB-006,"catch(memberchk(a,wrong),error(type_error(list,wrong),_),Caught=true),Caught==true",success,success,success,success,success,memberchk reports a list type error
+STDLIB-007,"findall(A-B,append(A,B,[a,b]),[[]-[a,b],[a]-[b],[a,b]-[]])",success,success,success,success,success,append enumerates every split
+STDLIB-008,"append([a],[b,c],L),L==[a,b,c]",success,success,success,success,success,append constructs a list
+STDLIB-009,"length(L,3),L=[A,B,C],var(A),var(B),var(C),A\==B,B\==C",success,success,success,success,success,length constructs a proper list
+STDLIB-010,"length([a,b,c],N),N==3",success,success,success,success,success,length measures a list
+STDLIB-011,"findall(X-R,select(X,[a,b,a],R),[a-[b,a],b-[a,a],a-[a,b]])",success,success,success,success,success,select enumerates occurrences in order
+STDLIB-012,"findall(N-X,nth0(N,[a,b],X),[0-a,1-b])",success,success,success,success,success,nth0 enumerates zero-based positions
+STDLIB-013,"findall(N-X,nth1(N,[a,b],X),[1-a,2-b])",success,success,success,success,success,nth1 enumerates one-based positions
+STDLIB-014,"nth0(1,[a,b,c],X,R),X==b,R==[a,c]",success,success,success,success,success,nth0 four-argument form removes an element
+STDLIB-015,"nth1(2,L,b,[a,c]),L==[a,b,c]",success,success,success,success,success,nth1 four-argument form constructs an element
+STDLIB-016,"findall(N-X-R,nth0(N,[a,b],X,R),[0-a-[b],1-b-[a]])",success,success,success,success,success,nth0 four-argument form enumerates positions
+STDLIB-017,"findall(N,between(-1,1,N),[-1,0,1])",success,success,success,success,success,between enumerates a closed interval
+STDLIB-018,"between(1,3,2),\+between(1,3,4)",success,success,success,success,success,between tests its output
+STDLIB-019,"succ(2,Y),Y==3,succ(X,3),X==2",success,success,success,success,success,succ supports both integer directions
+STDLIB-020,"maplist(lib_args1,[a1,b1])",success,success,success,success,success,maplist/2 preserves list and element argument order in private callbacks
+STDLIB-021,"maplist(lib_eq1,[])",success,success,success,success,success,maplist/2 accepts empty lists
+STDLIB-022,"maplist(lib_args2,[a1,b1],[a2,b2])",success,success,success,success,success,maplist/3 preserves list and element argument order in private callbacks
+STDLIB-023,"maplist(lib_eq2,[],[])",success,success,success,success,success,maplist/3 accepts empty lists
+STDLIB-024,"maplist(lib_args3,[a1,b1],[a2,b2],[a3,b3])",success,success,success,success,success,maplist/4 preserves list and element argument order in private callbacks
+STDLIB-025,"maplist(lib_eq3,[],[],[])",success,success,success,success,success,maplist/4 accepts empty lists
+STDLIB-026,"maplist(lib_args4,[a1,b1],[a2,b2],[a3,b3],[a4,b4])",success,success,success,success,success,maplist/5 preserves list and element argument order in private callbacks
+STDLIB-027,"maplist(lib_eq4,[],[],[],[])",success,success,success,success,success,maplist/5 accepts empty lists
+STDLIB-028,"maplist(lib_args5,[a1,b1],[a2,b2],[a3,b3],[a4,b4],[a5,b5])",existence_error,success,success,success,existence_error,maplist/6 preserves list and element argument order in private callbacks
+STDLIB-029,"maplist(lib_eq5,[],[],[],[],[])",existence_error,success,success,success,existence_error,maplist/6 accepts empty lists
+STDLIB-030,"maplist(lib_args6,[a1,b1],[a2,b2],[a3,b3],[a4,b4],[a5,b5],[a6,b6])",existence_error,success,success,success,existence_error,maplist/7 preserves list and element argument order in private callbacks
+STDLIB-031,"maplist(lib_eq6,[],[],[],[],[],[])",existence_error,success,success,success,existence_error,maplist/7 accepts empty lists
+STDLIB-032,"maplist(lib_args7,[a1,b1],[a2,b2],[a3,b3],[a4,b4],[a5,b5],[a6,b6],[a7,b7])",existence_error,success,success,success,existence_error,maplist/8 preserves list and element argument order in private callbacks
+STDLIB-033,"maplist(lib_eq7,[],[],[],[],[],[],[])",existence_error,success,success,success,existence_error,maplist/8 accepts empty lists
+STDLIB-034,"findall(L,maplist(lib_choice,[a,a],L),[[1,1],[1,2],[2,1],[2,2]])",success,success,success,success,success,maplist preserves callback nondeterminism
+STDLIB-035,"maplist(lib_eq3(a),[a,a],L),L==[a,a]",success,success,success,success,success,maplist supports partial application
+STDLIB-036,"\+maplist(lib_eq2,[a],[a,b])",success,success,success,success,success,maplist fails on unequal list lengths
+STDLIB-037,"catch(maplist(lib_throw,[library_boom]),library_boom,Caught=true),Caught==true",success,success,success,success,success,maplist propagates the callback exception
+STDLIB-038,"catch(maplist(G,[a]),error(instantiation_error,_),Caught=true),Caught==true,var(G)",success,success,success,success,success,maplist does not bind an uninstantiated closure on error
+STDLIB-039,"foldl(lib_fold,[1,2,3],0,N),N==6,foldl(lib_record,[a,b],zero,R),R==step(b,step(a,zero))",success,success,success,success,success,foldl/4 threads its accumulator
+STDLIB-040,"foldl(lib_fold2,[1,2],[3,4],0,N),N==10,foldl(lib_record2,[a,b],[c,d],zero,R),R==step(b,d,step(a,c,zero))",success,success,success,success,success,foldl/5 threads its accumulator across two lists
+STDLIB-041,"foldl(lib_fold3,[1,2],[3,4],[5,6],0,N),N==21,foldl(lib_record3,[a,b],[c,d],[e,f],zero,R),R==step(b,d,f,step(a,c,e,zero))",success,success,success,success,success,foldl/6 threads its accumulator across three lists
+STDLIB-042,"foldl(lib_fold,[],pair(X,X),R),R=pair(A,B),var(X),X==A,A==B",success,success,success,success,success,foldl accepts empty lists and preserves the initial value
+STDLIB-043,"findall(R,foldl(lib_fold_choice,[a,b],zero,R),[b,a,b,zero])",success,success,success,success,success,foldl preserves callback alternatives
+STDLIB-044,"findall(X-N,call_nth(member(X,[a,b,a]),N),[a-1,b-2,a-3])",success,success,success,success,success,call_nth enumerates solutions from one
+STDLIB-045,"findall(X,call_nth(member(X,[a,b,a]),2),[b])",success,success,success,success,success,call_nth selects one requested solution
+STDLIB-046,"\+call_nth(member(_,[a,b]),3)",success,success,success,success,success,call_nth fails past the final solution
+STDLIB-047,"catch(call_nth(true,0),error(domain_error(not_less_than_one,0),_),Caught=true),Caught==true",success,success,success,success,success,call_nth rejects zero
+STDLIB-048,"countall(member(X,[a,b,a]),N),N==3,var(X)",existence_error,success,success,success,existence_error,countall counts duplicate solutions without exporting bindings
+STDLIB-049,"countall(fail,N),N==0",existence_error,success,success,success,existence_error,countall of failure is zero
+STDLIB-050,"findall(N,countall(member(_,[a,b]),N),[2])",existence_error,success,success,success,existence_error,countall has one result
+STDLIB-051,"countall(member(_,[a,b]),2),\+countall(member(_,[a,b]),3)",existence_error,success,success,success,existence_error,countall checks a prebound output
+STDLIB-052,"catch(countall(throw(library_boom),N),library_boom,Caught=true),Caught==true,var(N)",existence_error,success,success,success,existence_error,countall propagates exceptions without binding its output
+STDLIB-053,"countall((member(_,[a,b]),countall(member(_,[c,d,e]),3)),N),N==2",existence_error,success,success,success,existence_error,nested countall calls have independent counters
+STDLIB-054,"forall(member(X,[a,b]),nonvar(X)),var(X)",success,success,success,success,success,forall preserves outer variables
+STDLIB-055,"\+forall(member(X,[a,b]),X==a),var(X)",success,success,success,success,success,forall detects a failing instance
+STDLIB-056,"forall(fail,throw(unreachable))",success,success,success,success,success,forall succeeds for an empty generator
+STDLIB-057,"catch(forall(true,throw(library_boom)),library_boom,Caught=true),Caught==true",success,success,success,success,success,forall propagates callback exceptions
+STDLIB-058,"maplist(G,[]),var(G)",success,success,success,success,success,empty maplist does not invoke an uninstantiated closure
+STDLIB-059,"maplist(7,[])",success,success,success,success,success,empty maplist does not inspect an unused non-callable closure
+STDLIB-060,"memberchk(a,[a|unused_tail])",success,success,success,success,success,memberchk succeeds before an unused improper tail
+STDLIB-061,"forall(member(X,[a,b]),Y=X),var(X),var(Y)",success,success,success,success,success,forall exports neither generator nor test bindings
+STDLIB-062,"foldl(G,[],seed,R),R==seed,var(G)",success,success,success,success,success,empty foldl does not invoke an uninstantiated closure
+STDLIB-063,"countall((member(X,[a,b]),!),N),N==1,var(X)",existence_error,success,success,success,existence_error,countall keeps a generator cut scoped and discards bindings
+STDLIB-064,"catch(maplist(7,[a]),error(type_error(callable,7),_),Caught=true),Caught==true",success,success,success,success,success,maplist reports the exact callable type and culprit
+STDLIB-065,"catch(countall(7,N),error(type_error(callable,7),_),Caught=true),Caught==true,var(N)",existence_error,success,success,success,existence_error,countall reports a non-callable generator
+STDLIB-066,"catch(maplist(7,[a]),error(type_error(callable,7),_),Caught=true),Caught==true",success,success,success,success,success,maplist/2 rejects a non-callable callback (7)
+STDLIB-067,"catch(maplist(7.5,[a]),error(type_error(callable,7.5),_),Caught=true),Caught==true",success,success,success,success,success,maplist/2 rejects a non-callable callback (7.5)
+STDLIB-068,"catch(maplist(G,[a]),error(instantiation_error,_),Caught=true),Caught==true,var(G)",success,success,success,success,success,maplist/2 reports an uninstantiated callback
+STDLIB-069,"maplist(7,[])",success,success,success,success,success,empty maplist/2 ignores an unused invalid callback
+STDLIB-070,"catch(maplist(7,[a],[a]),error(type_error(callable,7),_),Caught=true),Caught==true",success,success,success,success,success,maplist/3 rejects a non-callable callback (7)
+STDLIB-071,"catch(maplist(7.5,[a],[a]),error(type_error(callable,7.5),_),Caught=true),Caught==true",success,success,success,success,success,maplist/3 rejects a non-callable callback (7.5)
+STDLIB-072,"catch(maplist(G,[a],[a]),error(instantiation_error,_),Caught=true),Caught==true,var(G)",success,success,success,success,success,maplist/3 reports an uninstantiated callback
+STDLIB-073,"maplist(7,[],[])",success,success,success,success,success,empty maplist/3 ignores an unused invalid callback
+STDLIB-074,"catch(maplist(7,[a],[a],[a]),error(type_error(callable,7),_),Caught=true),Caught==true",success,success,success,success,success,maplist/4 rejects a non-callable callback (7)
+STDLIB-075,"catch(maplist(7.5,[a],[a],[a]),error(type_error(callable,7.5),_),Caught=true),Caught==true",success,success,success,success,success,maplist/4 rejects a non-callable callback (7.5)
+STDLIB-076,"catch(maplist(G,[a],[a],[a]),error(instantiation_error,_),Caught=true),Caught==true,var(G)",success,success,success,success,success,maplist/4 reports an uninstantiated callback
+STDLIB-077,"maplist(7,[],[],[])",success,success,success,success,success,empty maplist/4 ignores an unused invalid callback
+STDLIB-078,"catch(maplist(7,[a],[a],[a],[a]),error(type_error(callable,7),_),Caught=true),Caught==true",success,success,success,success,success,maplist/5 rejects a non-callable callback (7)
+STDLIB-079,"catch(maplist(7.5,[a],[a],[a],[a]),error(type_error(callable,7.5),_),Caught=true),Caught==true",success,success,success,success,success,maplist/5 rejects a non-callable callback (7.5)
+STDLIB-080,"catch(maplist(G,[a],[a],[a],[a]),error(instantiation_error,_),Caught=true),Caught==true,var(G)",success,success,success,success,success,maplist/5 reports an uninstantiated callback
+STDLIB-081,"maplist(7,[],[],[],[])",success,success,success,success,success,empty maplist/5 ignores an unused invalid callback
+STDLIB-082,"catch(maplist(7,[a],[a],[a],[a],[a]),error(type_error(callable,7),_),Caught=true),Caught==true",existence_error,success,success,success,existence_error,maplist/6 rejects a non-callable callback (7)
+STDLIB-083,"catch(maplist(7.5,[a],[a],[a],[a],[a]),error(type_error(callable,7.5),_),Caught=true),Caught==true",existence_error,success,success,success,existence_error,maplist/6 rejects a non-callable callback (7.5)
+STDLIB-084,"catch(maplist(G,[a],[a],[a],[a],[a]),error(instantiation_error,_),Caught=true),Caught==true,var(G)",existence_error,success,success,success,existence_error,maplist/6 reports an uninstantiated callback
+STDLIB-085,"maplist(7,[],[],[],[],[])",existence_error,success,success,success,existence_error,empty maplist/6 ignores an unused invalid callback
+STDLIB-086,"catch(maplist(7,[a],[a],[a],[a],[a],[a]),error(type_error(callable,7),_),Caught=true),Caught==true",existence_error,success,success,success,existence_error,maplist/7 rejects a non-callable callback (7)
+STDLIB-087,"catch(maplist(7.5,[a],[a],[a],[a],[a],[a]),error(type_error(callable,7.5),_),Caught=true),Caught==true",existence_error,success,success,success,existence_error,maplist/7 rejects a non-callable callback (7.5)
+STDLIB-088,"catch(maplist(G,[a],[a],[a],[a],[a],[a]),error(instantiation_error,_),Caught=true),Caught==true,var(G)",existence_error,success,success,success,existence_error,maplist/7 reports an uninstantiated callback
+STDLIB-089,"maplist(7,[],[],[],[],[],[])",existence_error,success,success,success,existence_error,empty maplist/7 ignores an unused invalid callback
+STDLIB-090,"catch(maplist(7,[a],[a],[a],[a],[a],[a],[a]),error(type_error(callable,7),_),Caught=true),Caught==true",existence_error,success,success,success,existence_error,maplist/8 rejects a non-callable callback (7)
+STDLIB-091,"catch(maplist(7.5,[a],[a],[a],[a],[a],[a],[a]),error(type_error(callable,7.5),_),Caught=true),Caught==true",existence_error,success,success,success,existence_error,maplist/8 rejects a non-callable callback (7.5)
+STDLIB-092,"catch(maplist(G,[a],[a],[a],[a],[a],[a],[a]),error(instantiation_error,_),Caught=true),Caught==true,var(G)",existence_error,success,success,success,existence_error,maplist/8 reports an uninstantiated callback
+STDLIB-093,"maplist(7,[],[],[],[],[],[],[])",existence_error,success,success,success,existence_error,empty maplist/8 ignores an unused invalid callback
+STDLIB-094,"catch(foldl(7,[a],seed,_R),error(type_error(callable,7),_),Caught=true),Caught==true",success,success,success,success,success,foldl/4 rejects a non-callable callback (7)
+STDLIB-095,"catch(foldl(7.5,[a],seed,_R),error(type_error(callable,7.5),_),Caught=true),Caught==true",success,success,success,success,success,foldl/4 rejects a non-callable callback (7.5)
+STDLIB-096,"catch(foldl(G,[a],seed,_R),error(instantiation_error,_),Caught=true),Caught==true,var(G)",success,success,success,success,success,foldl/4 reports an uninstantiated callback
+STDLIB-097,"foldl(7,[],seed,seed)",success,success,success,success,success,empty foldl/4 ignores an unused invalid callback
+STDLIB-098,"catch(foldl(7,[a],[a],seed,_R),error(type_error(callable,7),_),Caught=true),Caught==true",success,success,success,success,success,foldl/5 rejects a non-callable callback (7)
+STDLIB-099,"catch(foldl(7.5,[a],[a],seed,_R),error(type_error(callable,7.5),_),Caught=true),Caught==true",success,success,success,success,success,foldl/5 rejects a non-callable callback (7.5)
+STDLIB-100,"catch(foldl(G,[a],[a],seed,_R),error(instantiation_error,_),Caught=true),Caught==true,var(G)",success,success,success,success,success,foldl/5 reports an uninstantiated callback
+STDLIB-101,"foldl(7,[],[],seed,seed)",success,success,success,success,success,empty foldl/5 ignores an unused invalid callback
+STDLIB-102,"catch(foldl(7,[a],[a],[a],seed,_R),error(type_error(callable,7),_),Caught=true),Caught==true",success,success,success,success,success,foldl/6 rejects a non-callable callback (7)
+STDLIB-103,"catch(foldl(7.5,[a],[a],[a],seed,_R),error(type_error(callable,7.5),_),Caught=true),Caught==true",success,success,success,success,success,foldl/6 rejects a non-callable callback (7.5)
+STDLIB-104,"catch(foldl(G,[a],[a],[a],seed,_R),error(instantiation_error,_),Caught=true),Caught==true,var(G)",success,success,success,success,success,foldl/6 reports an uninstantiated callback
+STDLIB-105,"foldl(7,[],[],[],seed,seed)",success,success,success,success,success,empty foldl/6 ignores an unused invalid callback
+STDLIB-106,"catch(countall(7,_N),error(type_error(callable,7),_),Caught=true),Caught==true",existence_error,success,success,success,existence_error,"countall(7,_N) reports a callable error at invocation"
+STDLIB-107,"catch(call_nth(7,_N),error(type_error(callable,7),_),Caught=true),Caught==true",success,success,success,success,success,"call_nth(7,_N) reports a callable error at invocation"
+STDLIB-108,"catch(forall(7,true),error(type_error(callable,7),_),Caught=true),Caught==true",success,success,success,success,success,"forall(7,true) reports a callable error at invocation"
+STDLIB-109,"catch(forall(true,7),error(type_error(callable,7),_),Caught=true),Caught==true",success,success,success,success,success,"forall(true,7) reports a callable error at invocation"
+STDLIB-110,"forall(fail,7)",success,success,success,success,success,vacuous forall does not invoke its invalid test
+STDLIB-111,"catch(maplist(lib_throw,[error(type_error(atom,7),application)]),error(type_error(atom,7),application),Caught=true),Caught==true",success,success,success,success,success,library callbacks preserve application exceptions
+STDLIB-112,"catch(call(7,a),error(type_error(Type,7),_),Caught=true),Caught==true,memberchk(Type,[atom,callable])",success,success,success,success,success,ISO call/N retains its own type-error refinement and original culprit
