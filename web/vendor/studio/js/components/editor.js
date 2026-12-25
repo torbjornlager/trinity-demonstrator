@@ -89,6 +89,7 @@
   root.WPStudio.components.WpEditorPane = {
     name: 'WpEditorPane',
     props: {
+      editorPrefs: Object,
       hubOpen: Boolean,
       chartsAvailable: {type: Boolean, default: true},
       codeColoring: {type: String, required: true},
@@ -194,6 +195,7 @@
     },
     watch: {
       codeColoring: function() { this.applyCodeColoring(); },
+      editorPrefs: function(value) { root.WPStudio.documentActions.configureEditor(this.editor, value); },
       sxmlColoring: function() { this.applyCodeColoring(); },
       kind: function() { this.applyCodeColoring(); },
       name: function(name) {
@@ -250,6 +252,8 @@
         extraKeys: shortcuts
       }));
       this.stopBlink = root.WPStudio.paneSearch.editorAccess(this.editor, 'Source editor');
+      root.WPStudio.documentActions.configureEditor(this.editor, this.editorPrefs);
+      this.stopLine = root.WPStudio.documentActions.trackLine(this.editor);
       this.search = root.Vue.markRaw(root.SXMLSearch.attach(this.editor));
       this.applyCodeColoring();
       this.editor.on('beforeChange', function() {
@@ -292,7 +296,7 @@
       };
       root.document.addEventListener('pointerdown', this.onDocumentPointer);
       // Include the line numbers, two 4px text insets and any scrollbar.
-      this.widthObserver = new ResizeObserver(function() {
+      this.measureCodeWidth = function() {
         var cm = self.editor, pane = self.$refs.sourcePane;
         if (!pane.clientWidth) return;
         var chrome = pane.clientWidth - cm.getScrollInfo().clientWidth + cm.getGutterElement().offsetWidth + 8;
@@ -304,7 +308,8 @@
           var style = self.$refs.row.parentElement.style;
           if (style.getPropertyValue('--code-width') !== width + 'px') style.setProperty('--code-width', width + 'px');
         });
-      });
+      };
+      this.widthObserver = new ResizeObserver(this.measureCodeWidth);
       this.widthObserver.observe(this.$refs.row);
       this.widthObserver.observe(this.$refs.sourcePane);
       this.widthObserver.observe(this.editor.getGutterElement());
@@ -314,6 +319,7 @@
       this.widthObserver.disconnect();
       root.cancelAnimationFrame(this.widthFrame);
       this.stopBlink();
+      this.stopLine();
       root.removeEventListener('pagehide', this.onPageHide);
       root.removeEventListener('beforeunload', this.onBeforeUnload);
       root.document.removeEventListener('pointerdown', this.onDocumentPointer);
@@ -601,7 +607,11 @@
         this.$emit('show-problem', problem);
       },
       focus: function() { this.editor.focus(); },
-      refresh: function() { if (this.editor) this.editor.refresh(); },
+      refresh: function() {
+        if (!this.editor) return;
+        this.editor.refresh();
+        if (this.measureCodeWidth) this.measureCodeWidth();
+      },
       refreshSoon: function() {
         var self = this;
         this.$nextTick(function() { self.refresh(); });

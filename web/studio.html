@@ -89,6 +89,7 @@
     var layout = stored.layout();
     preferences.apply(document, stored.resolvedTheme(), stored.ui());
     document.documentElement.style.setProperty("--font-mono", preferences.FONTS[stored.terminal().family]);
+    preferences.applyCodeFont(document, stored.editor());
     var chart = layout.mode === "statechart";
     document.body.dataset.view = chart ? preferences.editorView(layout.chartView, window.innerWidth) : "source";
     document.body.dataset.layout = chart && layout.chartSplit === "below" ? "horizontal" : "vertical";
@@ -125,7 +126,7 @@
   <iframe v-if="hubVisited" v-show="hubOpen" id="discovery-hub" title="Public Discovery Hub"
     ref="hubFrame" :src="hubFrameUrl" @load="syncHubTheme" referrerpolicy="no-referrer"></iframe>
   <main v-show="!hubOpen" class="studio" :style="studioStyle">
-    <wp-editor-pane ref="editor" :charts-available="!chartRunBlocked" :hub-open="hubOpen" @show-hub="showHub" :before-chart-change="prepareChartChange" :code-coloring="codeColoring" :sxml-coloring="sxmlColoring"
+    <wp-editor-pane :editor-prefs="editorPrefs" ref="editor" :charts-available="!chartRunBlocked" :hub-open="hubOpen" @show-hub="showHub" :before-chart-change="prepareChartChange" :code-coloring="codeColoring" :sxml-coloring="sxmlColoring"
       :stats="documentStats" :examples="menuExamples" @open-example="openExample" @retry-examples="loadMenu"
       :terminal-width="chartMode ? chartTerminalWidth : terminalWidth" @resize-terminal="resizeTerminal"
       :initial-mode="mode" :problems="chartMode ? chartProblems : programProblems" @mode-changed="modeChanged"
@@ -136,7 +137,7 @@
       @chart-edit-attempt="$refs.diagram?.clearFinal()" @program-text="updateProgram" @document-changed="documentChanged" @set-view="setView" @set-split="setSplit" @resize-source="resizeSource"
       @toggle-shared="toggleShared" @resize-shared="resizeShared">
       <template #shared>
-        <wp-shared-db ref="sharedDb" :node="terminalNode" :code-coloring="codeColoring" :running="sharedDbRunning"
+        <wp-shared-db :editor-prefs="editorPrefs" ref="sharedDb" :node="terminalNode" :code-coloring="codeColoring" :running="sharedDbRunning"
           :can-restart="terminalCanRestart" :sources="sharedDbSources" :launcher="launcherOn" @apply="applySharedDb" @message="editorMessage"
           @launch="launchNode"></wp-shared-db>
       </template>
@@ -213,7 +214,8 @@
           @update-kinds="setLogKinds" @clear="clearLog"></wp-logger>
       </div>
       <div id="settings" class="side-view settings-view" role="tabpanel" aria-labelledby="tab-settings" v-show="activeSideTab === 'settings'">
-        <wp-settings :browser-mode="browserMode" @browser-mode="changeBrowserMode" :prefs="terminalPrefs" @preference="setPreference" :language="language" :swi-available="!!terminalNode?.swiLanguage" @language="changeLanguage" :font-size="fontSize" :font-weight="fontWeight" :code-coloring="codeColoring"
+        <wp-settings :editor-prefs="editorPrefs" @editor-pref="setEditorPref"
+          :welcome-startup="welcomeStartup" @welcome-startup="setWelcomeStartup" :browser-mode="browserMode" @browser-mode="changeBrowserMode" :prefs="terminalPrefs" @preference="setPreference" :language="language" :swi-available="!!terminalNode?.swiLanguage" @language="changeLanguage" :font-size="fontSize" :font-weight="fontWeight" :code-coloring="codeColoring"
           :sxml-coloring="sxmlColoring" @update-ui="setUi" @reset-fonts="resetFonts"
           @update-code-coloring="setCodeColoring" @update-sxml-coloring="setSxmlColoring"
           @show-welcome="welcomeOpen = true" @reset-all="resetAll"></wp-settings>
@@ -259,6 +261,8 @@
           fontSize: ui.fontSize,
           fontWeight: ui.fontWeight,
           terminalPrefs: stored.terminal(),
+          editorPrefs: stored.editor(),
+          welcomeStartup: stored.welcomeStartup(),
           language: stored.language(),
           browserMode: stored.browserMode(),
           codeColoring: stored.codeColoring(),
@@ -1141,7 +1145,15 @@
             this.refreshPanes();
           }
         },
+        setEditorPref: function(key, value) {
+          this.editorPrefs = stored.setEditor({...this.editorPrefs, [key]: value});
+          preferences.applyCodeFont(document, this.editorPrefs);
+          this.refreshPanes();
+        },
         resetFonts: function() {
+          const defaults = preferences.EDITOR_DEFAULTS;
+          this.setEditorPref("codeSize", defaults.codeSize);
+          this.setEditorPref("codeWeight", defaults.codeWeight);
           this.setPreference("family", "System default");
           this.setUi(preferences.UI_DEFAULTS);
         },
@@ -1220,10 +1232,14 @@
           stored.setWelcomeDismissed(dismissed);
           this.welcomeDismissed = dismissed;
         },
-        // The welcome is shown once: any way out of it marks it seen.
+        setWelcomeStartup: function(on) {
+          stored.setWelcomeStartup(on);
+          this.welcomeStartup = on;
+          this.welcomeDismissed = !on;
+        },
         closeWelcome: function() {
           this.welcomeOpen = false;
-          if (!this.welcomeDismissed) this.setWelcomeDismissed(true);
+          if (!this.welcomeStartup && !this.welcomeDismissed) this.setWelcomeDismissed(true);
         },
         // Learn statecharts: the first statechart example, in SXML mode.
         welcomeExample: function(chart) {
@@ -1283,6 +1299,9 @@
           this.sharedVisible = layout.sharedVisible;
           this.sharedWidth = layout.sharedWidth;
           this.welcomeDismissed = false;
+          this.welcomeStartup = stored.welcomeStartup();
+          this.editorPrefs = stored.editor();
+          preferences.applyCodeFont(document, this.editorPrefs);
           this.diagramPrefs = stored.diagram();
           // The documents stay, and so does the mode they are shown in.
           this.saveLayout();

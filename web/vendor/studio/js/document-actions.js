@@ -67,7 +67,7 @@
     },
     // Replaces the document, after confirming if that would lose changes.
     replaceDocument: async function(name, text, handle, creating) {
-      if (this.dirty && !await root.WPStudio.confirmAction('Discard unsaved changes?',
+      if (this.dirty && this.editorPrefs?.confirmReplace !== false && !await root.WPStudio.confirmAction('Discard unsaved changes?',
         'You will lose your changes to “' + this.name + '” if you ' +
           (creating ? 'start a new document.' : 'open “' + name + '”.'),
         creating ? 'Discard and create' : 'Discard and open', 'Keep editing')) return false;
@@ -174,5 +174,43 @@
       dialog.showModal();
     });
   };
-  root.WPStudio.documentActions = {data: data, methods: methods};
+  function configureEditor(cm, prefs) {
+    if (!prefs) return;
+    cm.operation(function() {
+      cm.setOption('lineNumbers', prefs.lineNumbers);
+      cm.setOption('lineWrapping', prefs.wrap);
+      cm.setOption('indentUnit', prefs.tabWidth);
+      cm.setOption('tabSize', prefs.tabWidth);
+      var wrapper = cm.getWrapperElement();
+      wrapper.classList.toggle('wps-guide', prefs.guide);
+      wrapper.style.setProperty('--wps-column', prefs.column + 'ch');
+      wrapper.classList.toggle('wps-active', prefs.activeLine);
+    });
+  }
+
+  // A line handle belongs to a document, including when swapping tabs.
+  function trackLine(cm) {
+    var doc, line;
+    function clear() {
+      if (line) doc.removeLineClass(line, 'background', 'wps-current-line');
+      line = null;
+    }
+    function update() {
+      var next = cm.getLineHandle(cm.getCursor().line);
+      if (next === line) return;
+      clear();
+      doc = cm.getDoc();
+      line = next;
+      doc.addLineClass(line, 'background', 'wps-current-line');
+    }
+    cm.on('cursorActivity', update);
+    cm.on('swapDoc', update);
+    update();
+    return function() {
+      cm.off('cursorActivity', update);
+      cm.off('swapDoc', update);
+      clear();
+    };
+  }
+  root.WPStudio.documentActions = {data: data, methods: methods, configureEditor: configureEditor, trackLine: trackLine};
 }(typeof window !== 'undefined' ? window : this));

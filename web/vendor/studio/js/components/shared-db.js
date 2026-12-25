@@ -83,6 +83,7 @@
   root.WPStudio.components.WpSharedDb = {
     name: 'WpSharedDb',
     props: {
+      editorPrefs: Object,
       // From WPStudio.node.describe(); null until the node is known.
       node: {type: Object, default: null},
       codeColoring: {type: String, required: true},
@@ -132,6 +133,7 @@
       }
     },
     watch: {
+      editorPrefs: function(value) { root.WPStudio.documentActions.configureEditor(this.editor, value); },
       url: function() { this.load(); },
       running: function() { this.compare(); },
       codeColoring: function() { this.applyCodeColoring(); }
@@ -156,6 +158,8 @@
           'Shift-Ctrl-S': whenEditable('saveDocumentAs'), 'Shift-Cmd-S': whenEditable('saveDocumentAs')
         }
       }));
+      root.WPStudio.documentActions.configureEditor(this.editor, this.editorPrefs);
+      this.stopLine = root.WPStudio.documentActions.trackLine(this.editor);
       this.stopBlink = root.WPStudio.paneSearch.editorAccess(this.editor, 'Shared database');
       this.search = root.Vue.markRaw(root.WPStudio.paneSearch.attach(this.editor, this.$el));
       this.applyCodeColoring();
@@ -178,6 +182,7 @@
       if (this.url) this.load();
     },
     beforeUnmount: function() {
+      this.stopLine();
       this.stopBlink();
       root.removeEventListener('pagehide', this.onPageHide);
       root.removeEventListener('beforeunload', this.onBeforeUnload);

@@ -3,6 +3,7 @@
 <p>Trinity Studio lets you edit and run Web Prolog programs and SXML statecharts. Open <code>/studio</code> on your local home node to run queries there. Open <code>/studio?node=swi-wasm</code> to run them in your browser.</p>
 <h2 id="help-the-page-at-a-glance">The page at a glance</h2>
 <p>Choose <strong>Web Prolog</strong> or <strong>Statechart</strong> in the centre of the header. The node menu, colour controls and <strong>Help</strong> are on the right.</p>
+<p>Choose <strong>Discovery Hub</strong> to browse the public register and globe. Studio loads the public site when you first select this tab. Choose <strong>Open separately</strong> to open the Hub in a new browser tab. Browsing the register leaves your execution node unchanged. Return to either editor to continue your session. Your Hub filters stay in place until reload.</p>
 <p><strong>Undo</strong> and <strong>Redo</strong> come first in the source toolbar and move with the file commands to the Chart toolbar in Chart-only view. XML and Chart share one history. The editable Shared DB has its own Undo and Redo. The pane controls sit just to the left of the Terminal divider. Each mode keeps its own document. A star beside a name marks unsaved changes. A green dot above the Terminal indicates a running chart.</p>
 <p>The heading above the <strong>Terminal</strong> shows when you can enter a query, request another answer or respond to an input prompt. While Studio follows a chart, the second line shows its live state and actor PID, even when you inspect a past step. The prompt can be ready while the actor runs.</p>
 <p>The <strong>Terminal</strong> stays beside the editors in both modes. The same session and its output stay in view when you change modes or open another side tab. Drag the vertical divider to resize the Terminal, or focus the divider and use the arrow keys. Studio remembers a width for each mode.</p>
@@ -15,7 +16,7 @@
 <li><strong>Choose a guided tour</strong> opens Help.</li>
 <li><strong>Start using</strong> opens your current workspace directly.</li>
 </ul>
-<p>It is shown once. <strong>Show welcome screen</strong> in Settings brings it back.</p>
+<p>The welcome screen appears on the first visit. Choose <strong>Settings → Welcome → Show now</strong> to reopen it. Turn on <strong>Show welcome screen on startup</strong> to see it every time you open Studio. The terminal greeting is independent.</p>
 <h2 id="help-nodes">Nodes</h2>
 <p>Every query runs on a node. Studio works with three kinds of node, chosen by what the node announces.</p>
 <p><strong>The browser node.</strong> It runs SWI-Prolog compiled to WebAssembly in a Web Worker of the page, with no server.</p>
@@ -87,6 +88,7 @@
 <p><strong>Actor failures.</strong> A PID from <code>spawn/3</code> means the actor was created. Its goal can still fail. With <code>monitor(true)</code>, the spawning actor receives a <code>down</code> message when the child exits. If you spawned it from the Terminal, <strong>Flush</strong> prints and removes pending messages, including any exit reason. Use <code>receive/1</code> instead if you need to keep other messages in the mailbox.</p>
 <p><strong>Long-running queries.</strong> After a short delay, the Terminal reminds you how to cancel a query. This can happen during a calculation or while waiting for a message. The reminder does not indicate a timeout.</p>
 <p><strong>Terminal controls</strong></p>
+<p>If the panel is narrow, widen it to reveal <strong>Flush</strong>, <strong>Clear</strong> and the session controls. The four query buttons stay visible.</p>
 <ul>
 <li><strong>H</strong> recalls one of the last 50 distinct queries for editing. Replies to <code>read/1</code> stay out of this list.</li>
 <li><strong>Run</strong> submits the query at the prompt. It becomes available as soon as you type or recall a query.</li>
@@ -205,21 +207,21 @@
 <li>the zoom buttons zoom;</li>
 <li><strong>Fit</strong> brings the whole chart back into view.</li>
 </ul>
-<p>Studio positions compact charts higher to leave room for the Inspector. <strong>Fit</strong> and <strong>0</strong> keep the whole chart fitted as the pane or text size changes. Zoom or pan manually to keep your own view instead.</p>
-<p>A chart opened, or a pane resized, is fitted at no less than 70%, so that it stays readable; a chart too large for the pane at that size shows from its top left corner. Editing keeps the zoom and position. Only another chart, or an edit that takes the chart out of view before you have moved it, fits it again.</p>
+<p>Studio fits the whole chart when you open it or resize its pane. Compact charts sit a little higher to leave room for the Inspector. If you zoom or pan, Studio keeps your view across resizes. Choose <strong>Fit</strong> or press <strong>0</strong> with the diagram focused to resume automatic fitting.</p>
 <p><strong>Save diagram</strong> saves the drawing as SVG, for a vector image, or as PNG, for viewing and sharing, optionally with a transparent background.</p>
 <h3 id="help-running-a-chart">Running a chart</h3>
 <p><strong>Prolog for queries</strong> below the workspace names the Prolog document the Terminal uses in Statechart mode. Switching modes keeps the same session. Before a new query, including a chart spawn, Studio loads any changed Prolog program. A syntax error there can prevent a chart from starting.</p>
-<p>Choose <code>statechart_spawn</code> from <strong>Queries</strong> (<code>?-</code>) in any Statechart view. Once the chart is free of errors, Studio can run its own spawn query or the default <code>statechart_spawn(Pid, [src_text(&lt;editor&gt;)])</code>. The diagram lights up the active states and marks transitions fired by the last event. The Terminal heading shows the innermost active states and the actor PID. When the chart reaches a top-level final state, <strong>Finished</strong> appears below the diagram. The final configuration stays highlighted for inspection. Choose <strong>Return to editing</strong> to clear the highlights locally. Studio sends no halt query. A nested final state can leave the enclosing chart running.</p>
+<p>Choose <code>statechart_spawn</code> from <strong>Queries</strong> (<code>?-</code>) in any Statechart view. Once the chart is free of errors, Studio can run its own spawn query or the default <code>statechart_spawn(Pid, [src_text(&lt;editor&gt;)])</code>. The diagram lights up the active states and marks transitions fired by the last event. The Terminal heading shows the innermost active states and the actor PID.</p>
+<p>A top-level final state ends the run and immediately restores editing. Its green marker stays visible until you click a state, start editing or try to save the chart. A final state inside another state can leave the chart running.</p>
 <p>When you type a <code>statechart_spawn</code> query using <code>src_text(&lt;editor&gt;)</code>, Studio checks the current XML and chart definition before sending the query. A chart error leaves the query at the prompt. Select the problem in the editor, correct the source, then press Enter in the Terminal.</p>
 <p><strong>While the chart runs</strong></p>
 <ul>
-<li>The diagram and Inspector are read-only. You can still edit the XML.</li>
-<li>At the query prompt, <strong>Abort</strong> requests a halt for the followed PID. During a query, including a wait for input, <strong>Abort</strong> targets the query. <strong>Next</strong> and <strong>Stop</strong> are for a query with more answers.</li>
-<li><strong>Halt</strong> is available when the Terminal is ready. Studio keeps tracking until the halt succeeds or the node reports an exit. A simple typed <code>statechart_halt($Pid, Reply, 1).</code> with a concrete PID or a bound <code>$Pid</code> is also recognised. Studio cannot infer the effect of an arbitrary compound goal from its success.</li>
+<li>The diagram and Inspector are read-only. Layout controls stay visible but disabled. You can still zoom, pan and edit the XML.</li>
+<li>At the query prompt, the Terminal's <strong>Abort</strong> button becomes <strong>Halt chart</strong>. Its tooltip includes the actor PID. During a query, even while waiting for input, <strong>Abort</strong> cancels the query and leaves the chart running. <strong>Next</strong> and <strong>Stop</strong> are for a query with more answers.</li>
+<li>To end a run early, choose <strong>Halt chart</strong>. Studio keeps tracking the chart until the halt succeeds or the node reports an exit. A simple typed <code>statechart_halt($Pid, Reply, 1).</code> with a concrete PID or a bound <code>$Pid</code> is also recognised. Studio cannot infer the effect of an arbitrary compound goal from its success.</li>
 </ul>
 <h3 id="help-sending-events">Sending events</h3>
-<p>Click a transition to send its event. If the event has variables, Studio asks you for a concrete event first. You can keep <strong>Logger</strong> or <strong>Network</strong> open to watch the result. Below the chart you can see the latest event and the state reached, or a message if the chart did not handle it.</p>
+<p>Click a transition to send its event. If the event has variables, Studio asks you for a concrete event first. You can keep <strong>Logger</strong> or <strong>Network</strong> open to watch the result. The Terminal heading shows the active states.</p>
 <p>Open <strong>Queries</strong> (<code>?-</code>) on the Terminal toolbar. The menu shows the first line of each query. Hover to see the whole query. Choose a query such as <code>$Pid ! play.</code> to send an event or <code>statechart_halt($Pid, Reply, 1).</code> to halt the chart and see its reply. Event commands are enabled while Studio follows a running chart and the Terminal is ready. They target that chart even if another query has changed the value of <code>Pid</code>. A query you type yourself, such as <code>$Pid ! e.</code>, uses the current Terminal binding of <code>Pid</code>.</p>
 <h3 id="help-reviewing-a-run">Reviewing a run</h3>
 <p>Open <strong>Logger</strong> and select <strong>SXML trace</strong>. Step 0 shows initialization. Each external event starts a new numbered step (a <em>macrostep</em>), including the internal events and transitions it triggers. Newest lines appear first.</p>
@@ -275,19 +277,43 @@
 </ul>
 <p>Studio takes the token out of the address bar and keeps it for that tab only.</p>
 <h2 id="help-settings">Settings</h2>
-<p>The <strong>Settings</strong> side tab has:</p>
+<h3 id="help-prolog-language">Prolog language</h3>
+<p>Choose <strong>Settings → Prolog language</strong>. The default, <strong>Native SWI-Prolog</strong>, reads <code>"ab"</code> as a string. <strong>Portable Web Prolog</strong> reads it as the list <code>[a,b]</code>. The owl links to the SWI-Prolog homepage. In Portable mode, the Trinity logo links to the Trinity homepage. Try <code>X = "ab", string(X).</code> in each mode. A quoted DCG terminal matches character atoms in Portable and integer codes in SWI-Prolog. Both modes keep Web Prolog actors and the node’s existing permissions.</p>
+<p>Confirming the change starts a fresh terminal session. Studio keeps the editor text and ends the previous session, including running queries and session actors. Cancel to continue where you were. Studio remembers the choice in this browser for all documents. Older nodes may require you to select Portable. Shared services and other nodes keep their own settings.</p>
+<h3 id="help-browser-execution">Browser execution</h3>
+<p><strong>Settings → Browser execution</strong> controls the browser node only. Both options support both Prolog languages.</p>
 <ul>
-<li><p><strong>UI typography:</strong> the font size (90–150%) and the font weight, for interface text, the source, the terminal and the Network tab's labels. A statechart diagram keeps its own sizes.</p></li>
-<li><p><strong>Editor:</strong> code colouring for Web Prolog (none or built-in) and for SXML (none or XML). These two are shared with the demonstrator; Studio has them on until they are turned off.</p></li>
-<li><p><strong>Welcome:</strong> <strong>Show welcome screen.</strong></p></li>
-<li><p><strong>Defaults:</strong> <strong>Reset all settings</strong> resets Studio's own settings:</p>
+<li><strong>Web Worker</strong> is the default. It runs the terminal away from the page thread so the interface stays responsive.</li>
+<li><strong>Main thread</strong> gives Prolog direct access to the page through the DOM library. Use it only with trusted programs. Long queries can delay typing and other page interactions.</li>
+</ul>
+<p>Switching while connected to the browser node starts a new session after confirmation. The editor keeps its text. On a server node the choice takes effect next time you select the browser node. Studio remembers the choice in this browser.</p>
+<p>In Main thread mode Studio reconsults the editor file before the next query after an edit. Clauses removed from the file disappear. Facts asserted separately at run time can survive a reconsult. Reconnect to start with a fresh engine.</p>
+<h3 id="help-typography">Typography</h3>
+<p><strong>UI typography</strong> adjusts the size (90–150%) and weight of the interface. <strong>Code typography</strong> controls the font family, size (10–24 px) and weight of Web Prolog and SXML source, the shared database, the terminal and Network messages. <strong>Reset fonts</strong> restores both groups of defaults.</p>
+<h3 id="help-editor">Editor</h3>
+<p>Both source tabs and the shared database use the same preferences.</p>
 <ul>
-<li>the typography;</li>
-<li>the panel layout;</li>
-<li>the welcome screen.</li>
+<li><strong>Show line numbers</strong> and <strong>Highlight current line</strong> start on.</li>
+<li><strong>Wrap long lines</strong> starts off. Wrapping affects the display only.</li>
+<li><strong>Show right margin guide</strong> draws a line after the chosen number of columns. It starts off with <strong>Margin column</strong> set to 65.</li>
+<li><strong>Tab width</strong> sets the width of tab stops and indentation. It starts at four spaces. Changing it leaves existing text intact.</li>
+<li><strong>Confirm before replacing unsaved edits</strong> starts on. If you turn it off, opening another file or example or creating a new document can discard unsaved changes without warning.</li>
 </ul>
-<p>It keeps your documents, the colour mode and the code colouring.</p></li>
+<p><strong>Web Prolog code colouring</strong> and <strong>SXML code colouring</strong> are shared with the demonstrator. Choose Built-in and XML respectively to enable them, or None to turn either one off.</p>
+<h3 id="help-terminal">Terminal</h3>
+<p>These settings apply to new output without restarting the session.</p>
+<ul>
+<li><strong>Show exception terms</strong> shows the Prolog exception with its context abbreviated when the node supplies it. The default is a short diagnostic.</li>
+<li><strong>Hide local node in PIDs</strong> shortens local identifiers in the terminal and Logger. Turn it off to see the node address during distributed work.</li>
+<li><strong>Show welcome message</strong> controls the greeting at terminal startup.</li>
+<li><strong>Show system information</strong> controls routine notices about loading source, replacing sessions and changing profiles. Errors stay visible.</li>
+<li><strong>Extra newline after query</strong> leaves a blank line after a completed query.</li>
+<li><strong>Convert URLs to links</strong> makes URLs clickable in commands and output.</li>
+<li><strong>Highlight Web Prolog predicates</strong> emphasises calls such as <code>spawn/3</code> and <code>receive/1</code> independently of editor colouring.</li>
 </ul>
+<p>Exception terms and extra spacing start off. The other five options start on.</p>
+<h3 id="help-defaults">Defaults</h3>
+<p><strong>Reset all settings</strong> restores Native SWI-Prolog, Web Worker, font and editor defaults, terminal preferences, panel layout and the first-visit welcome screen. It keeps your documents, colour mode and code colouring.</p>
 <p>All preferences are kept in this browser.</p>
 <h2 id="help-help-and-guided-tours">Help and guided tours</h2>
 <p>Choose <strong>Help</strong> (the question mark in the header) to open this guide, the <a href="examples.html">Examples guide</a>, keyboard shortcuts or a guided tour. Press <strong>?</strong> outside an editor or text field for the shortcut list.</p>

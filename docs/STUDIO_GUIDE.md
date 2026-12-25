@@ -49,7 +49,9 @@ The **status bar** shows the runtime, the node and the connection in use.
 - **Choose a guided tour** opens Help.
 - **Start using** opens your current workspace directly.
 
-It is shown once. **Show welcome screen** in Settings brings it back.
+The welcome screen appears on the first visit. Choose **Settings → Welcome
+→ Show now** to reopen it. Turn on **Show welcome screen on startup** to
+see it every time you open Studio. The terminal greeting is independent.
 
 ## Nodes
 
@@ -634,11 +636,28 @@ Reconnect to start with a fresh engine.
 
 ### Typography
 
-Font size (90–150%) and weight apply to the interface, source, terminal
-and Network labels. **Code font** selects the monospaced family for code
-and the terminal. Choose System default, IBM Plex Mono, Menlo, Consolas
-or Courier New. The browser uses a fallback if a font is unavailable.
-**Reset fonts** restores size, weight and family.
+**UI typography** adjusts the size (90–150%) and weight of the interface.
+**Code typography** controls the font family, size (10–24 px) and weight
+of Web Prolog and SXML source, the shared database, the terminal and
+Network messages. **Reset fonts** restores both groups of defaults.
+
+### Editor
+
+Both source tabs and the shared database use the same preferences.
+
+- **Show line numbers** and **Highlight current line** start on.
+- **Wrap long lines** starts off. Wrapping affects the display only.
+- **Show right margin guide** draws a line after the chosen number
+  of columns. It starts off with **Margin column** set to 65.
+- **Tab width** sets the width of tab stops and indentation. It
+  starts at four spaces. Changing it leaves existing text intact.
+- **Confirm before replacing unsaved edits** starts on. If you turn
+  it off, opening another file or example or creating a new document
+  can discard unsaved changes without warning.
+
+**Web Prolog code colouring** and **SXML code colouring** are shared
+with the demonstrator. Choose Built-in and XML respectively to enable
+them, or None to turn either one off.
 
 ### Terminal
 
@@ -658,18 +677,11 @@ These settings apply to new output without restarting the session.
 
 Exception terms and extra spacing start off. The other five options start on.
 
-### Other settings
-- **Editor:** code colouring for Web Prolog (none or built-in) and for SXML
-  (none or XML). These two are shared with the demonstrator; Studio has
-  them on until they are turned off.
-- **Welcome:** **Show welcome screen.**
-- **Defaults:** **Reset all settings** resets Studio's own settings:
-  - the language (Native SWI-Prolog)
-  - typography and terminal preferences
-  - the panel layout;
-  - the welcome screen.
+### Defaults
 
-  It keeps your documents, the colour mode and the code colouring.
+**Reset all settings** restores Native SWI-Prolog, Web Worker, font and
+editor defaults, terminal preferences, panel layout and the first-visit
+welcome screen. It keeps your documents, colour mode and code colouring.
 
 All preferences are kept in this browser.
 

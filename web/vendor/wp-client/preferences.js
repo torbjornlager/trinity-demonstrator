@@ -56,6 +56,32 @@
   var MODES = ["prolog", "statechart"];
   var VIEWS = ["auto", "source", "split", "diagram"];
   var SPLITS = ["beside", "below"];
+  var EDITOR_KEY = "wps.editor.v1";
+  var EDITOR_DEFAULTS = Object.freeze({
+    codeSize: 12, codeWeight: 500, lineNumbers: true, activeLine: true,
+    wrap: false, tabWidth: 4, guide: false, column: 65, confirmReplace: true
+  });
+  function editorPreferences(value) {
+    var result = Object.assign({}, EDITOR_DEFAULTS);
+    if (!value) return result;
+    Object.keys(result).forEach(function(key) {
+      if (typeof result[key] === "boolean" && typeof value[key] === "boolean") result[key] = value[key];
+    });
+    if (FONT_WEIGHTS.includes(value.codeWeight)) result.codeWeight = value.codeWeight;
+    function integer(key, min, max) {
+      if (Number.isInteger(value[key]) && value[key] >= min && value[key] <= max) result[key] = value[key];
+    }
+    integer("codeSize", 10, 24);
+    integer("tabWidth", 1, 16);
+    integer("column", 1, 240);
+    return result;
+  }
+  function applyCodeFont(doc, prefs) {
+    var style = doc.documentElement.style;
+    style.setProperty("--wps-code-size", prefs.codeSize + "px");
+    style.setProperty("--wps-code-weight", String(prefs.codeWeight));
+    style.setProperty("--wps-code-scale", String(prefs.codeSize / 12));
+  }
   var UI_DEFAULTS = Object.freeze({fontSize: 100, fontWeight: 500});
   var LAYOUT_DEFAULTS = Object.freeze({rightWidth: 320, sideTab: "auto",
     terminalWidth: 40, chartTerminalWidth: 25, sourceWidth: 38, sourceHeight: 50, sharedVisible: false, sharedWidth: 30,
@@ -255,6 +281,17 @@
         if (env.onSystemChange) env.onSystemChange(listener);
       },
       // Editor colouring for Web Prolog code, shared with the demonstrator.
+      editor: function() {
+        try { return editorPreferences(JSON.parse(env.storage.getItem(EDITOR_KEY))); }
+        catch (_) { return editorPreferences(); }
+      },
+      setEditor: function(value) {
+        var next = editorPreferences(value);
+        env.storage.setItem(EDITOR_KEY, JSON.stringify(next));
+        return next;
+      },
+      welcomeStartup: function() { return env.storage.getItem(WELCOME_KEY) === "always"; },
+      setWelcomeStartup: function(on) { env.storage.setItem(WELCOME_KEY, on ? "always" : "1"); },
       terminal: function() {
         try { return terminalPreferences(JSON.parse(env.storage.getItem(TERMINAL_KEY))); }
         catch (_) { return terminalPreferences(); }
@@ -329,7 +366,7 @@
       // Studio's own settings go back to their defaults. The colour mode and
       // code colouring are shared with the demonstrator and are left alone.
       resetStudio: function() {
-        [UI_KEY, LAYOUT_KEY, WELCOME_KEY, DIAGRAM_KEY, MODE_KEY, LANGUAGE_KEY, TERMINAL_KEY].forEach(function(key) { env.storage.removeItem(key); });
+        [UI_KEY, LAYOUT_KEY, EDITOR_KEY, WELCOME_KEY, DIAGRAM_KEY, MODE_KEY, LANGUAGE_KEY, TERMINAL_KEY].forEach(function(key) { env.storage.removeItem(key); });
       }
     };
   }
@@ -354,6 +391,8 @@
     THEME_COOKIE: THEME_COOKIE,
     THEME_KEY: THEME_KEY,
     FONTS: FONTS,
+    EDITOR_DEFAULTS: EDITOR_DEFAULTS,
+    applyCodeFont: applyCodeFont,
     CODE_COLORING_KEY: CODE_COLORING_KEY,
     SXML_COLORING_KEY: SXML_COLORING_KEY,
     LOG_KINDS_KEY: LOG_KINDS_KEY,

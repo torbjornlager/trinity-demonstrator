@@ -161,7 +161,7 @@ body.light .CodeMirror span.cm-wp-builtin{color:#006400}
 /* Its first line sits level with the editor's: jquery.terminal's own
    padding (--padding) matches .CodeMirror-lines, and the host adds none. */
 .wps-terminal-host.terminal{flex:1;min-height:0;padding:0;
-  --background:var(--editor);--color:var(--fg);--link-color:var(--accent);--size:var(--ui-font-scale,1);--padding:8;
+  --background:var(--editor);--color:var(--fg);--link-color:var(--accent);--size:var(--wps-code-scale,1);--padding:8;
   background:var(--editor)!important;color:var(--fg)}
 .wps-terminal-host .terminal-scroller{padding-left:20px}
 /* Lines as far apart as the editor's (12px, line-height 1.6, scaled), not
@@ -645,3 +645,11 @@ body.light .wps-menu,body.light #open-example[aria-expanded=true]{--accent:#106f
 #settings .wps-terminal-choice{display:flex;align-items:center;gap:8px;min-height:30px;cursor:pointer}
 #settings .wps-terminal-choice input{margin:0;accent-color:var(--accent)}
 .wps-terminal-host .wps-predicate{font-weight:700!important;color:var(--accent)!important}
+
+/* Code metrics are independent of the surrounding controls. */
+.CodeMirror,.wps-logger-message{font-size:var(--wps-code-size,12px);font-weight:var(--wps-code-weight,500)}
+.wps-terminal-host.terminal,.wps-terminal-host.terminal .cmd{font-weight:var(--wps-code-weight,500)}
+.CodeMirror.wps-active .wps-current-line{background:color-mix(in srgb,var(--accent) 9%,transparent)}
+.CodeMirror.wps-guide .CodeMirror-lines{
+  background:linear-gradient(var(--line),var(--line)) calc(4px + var(--wps-column)) 0/1px 100% no-repeat}
+#settings .ui-weight-control input[type=number]{width:6em;padding:4px 6px;color:var(--fg);background:var(--editor);border:1px solid var(--line);border-radius:4px}

@@ -1,21 +1,25 @@
-/* Trinity Studio settings, in SXML Studio's order: UI typography, editor code colouring (shared with the
-   demonstrator), the welcome screen and
-   resetting Studio's own settings. */
+/* Trinity Studio preferences. */
 (function(root) {
   'use strict';
   root.WPStudio = root.WPStudio || {components: {}};
   root.WPStudio.components.WpSettings = {
     name: 'WpSettings',
     props: {
-      prefs: Object, language: String, browserMode: String, swiAvailable: Boolean,
+      prefs: Object, editorPrefs: Object, welcomeStartup: Boolean, language: String, browserMode: String, swiAvailable: Boolean,
       fontSize: {type: Number, required: true},
       fontWeight: {type: Number, required: true},
       codeColoring: {type: String, required: true},
       sxmlColoring: {type: String, required: true},
     },
-    emits: ['preference', 'language', 'browser-mode', 'update-ui', 'reset-fonts', 'update-code-coloring', 'update-sxml-coloring', 'show-welcome', 'reset-all'],
+    emits: ['editor-pref', 'welcome-startup', 'preference', 'language', 'browser-mode', 'update-ui', 'reset-fonts', 'update-code-coloring', 'update-sxml-coloring', 'show-welcome', 'reset-all'],
     data: function() {
       return {families: Object.keys(root.WPClient.preferences.FONTS),
+        editorChoices: [
+          ['lineNumbers', 'Show line numbers'],
+          ['activeLine', 'Highlight current line'],
+          ['wrap', 'Wrap long lines'],
+          ['guide', 'Show right margin guide']
+        ],
         choices: [
           ['exceptions', 'Show exception terms'],
           ['hideLocal', 'Hide local node in PIDs'],
@@ -28,6 +32,12 @@
         {value: 300, label: 'Light'}, {value: 400, label: 'Regular'}, {value: 500, label: 'Medium'},
         {value: 600, label: 'Semibold'}, {value: 700, label: 'Bold'}
       ]};
+    },
+    methods: {
+      numberPref: function(key, input) {
+        if (input.value && input.validity.valid) this.$emit('editor-pref', key, input.valueAsNumber);
+        else input.value = this.editorPrefs[key];
+      }
     },
     template: '\
 <div>\
@@ -51,17 +61,36 @@
   <div class="ui-weight-control"><label for="ui-font-weight">Font weight</label>\
     <select id="ui-font-weight" :value="fontWeight" @change="$emit(\'update-ui\', {fontSize: fontSize, fontWeight: Number($event.target.value)})">\
       <option v-for="weight in weights" :key="weight.value" :value="weight.value">{{ weight.label }}</option></select></div>\
+  <h2>Code typography</h2>\
   <div class="ui-weight-control"><label for="code-family">Code font</label>\
     <select id="code-family" :value="prefs.family" @change="$emit(\'preference\', \'family\', $event.target.value)">\
       <option v-for="name in families" :key="name">{{ name }}</option></select></div>\
+  <div class="spacing-control"><label for="code-size">Font size</label><output for="code-size">{{ editorPrefs.codeSize }} px</output>\
+    <input id="code-size" type="range" min="10" max="24" :value="editorPrefs.codeSize"\
+      @input="$emit(\'editor-pref\', \'codeSize\', Number($event.target.value))"></div>\
+  <div class="ui-weight-control"><label for="code-weight">Font weight</label>\
+    <select id="code-weight" :value="editorPrefs.codeWeight" @change="$emit(\'editor-pref\', \'codeWeight\', Number($event.target.value))">\
+      <option v-for="weight in weights" :key="weight.value" :value="weight.value">{{ weight.label }}</option></select></div>\
+  <p class="hint">Applies to source, the shared database, the terminal and Network messages.</p>\
   <button type="button" id="ui-font-reset" @click="$emit(\'reset-fonts\')">Reset fonts</button>\
-  <p class="hint">Applies to interface text, source code, the terminal and the Network tab\'s message labels; a statechart diagram keeps its own sizes. Preferences are saved in this browser.</p>\
   <h2>Terminal</h2>\
   <label v-for="choice in choices" :key="choice[0]" class="wps-terminal-choice">\
     <input type="checkbox" :id="\'terminal-\'+choice[0]" :checked="prefs[choice[0]]"\
       @change="$emit(\'preference\', choice[0], $event.target.checked)">{{ choice[1] }}</label>\
   <p class="hint">The welcome message appears when the terminal starts. Errors stay visible even when system information is hidden.</p>\
   <h2>Editor</h2>\
+  <label v-for="choice in editorChoices" :key="choice[0]" class="wps-terminal-choice">\
+    <input type="checkbox" :id="\'editor-\'+choice[0]" :checked="editorPrefs[choice[0]]"\
+      @change="$emit(\'editor-pref\', choice[0], $event.target.checked)">{{ choice[1] }}</label>\
+  <div class="ui-weight-control"><label for="editor-column">Margin column</label>\
+    <input type="number" id="editor-column" min="1" max="240" :value="editorPrefs.column"\
+      @change="numberPref(\'column\', $event.target)"></div>\
+  <div class="ui-weight-control"><label for="editor-tabWidth">Tab width</label>\
+    <input type="number" id="editor-tabWidth" min="1" max="16" :value="editorPrefs.tabWidth"\
+      @change="numberPref(\'tabWidth\', $event.target)"></div>\
+  <label class="wps-terminal-choice"><input type="checkbox" id="editor-confirmReplace" :checked="editorPrefs.confirmReplace"\
+    @change="$emit(\'editor-pref\', \'confirmReplace\', $event.target.checked)">Confirm before replacing unsaved edits</label>\
+  <p v-if="!editorPrefs.confirmReplace" class="hint">Opening another document or example can discard unsaved changes without warning.</p>\
   <div class="ui-weight-control"><label for="code-coloring">Web Prolog code colouring</label>\
     <select id="code-coloring" :value="codeColoring" @change="$emit(\'update-code-coloring\', $event.target.value)">\
       <option value="none">None</option><option value="prolog">Built-in</option></select></div>\
@@ -70,10 +99,12 @@
       <option value="none">None</option><option value="xml">XML</option></select></div>\
   <p class="hint">Built-in highlights Web Prolog\'s own predicates. Both settings are shared with the demonstrator; Studio has them on until they are turned off.</p>\
   <h2>Welcome</h2>\
-  <button type="button" id="show-welcome" aria-haspopup="dialog" aria-controls="studio-welcome" @click="$emit(\'show-welcome\')">Show welcome screen</button>\
+  <label class="wps-terminal-choice"><input id="welcome-startup" type="checkbox" :checked="welcomeStartup"\
+    @change="$emit(\'welcome-startup\', $event.target.checked)">Show welcome screen on startup</label>\
+  <button type="button" id="show-welcome" aria-haspopup="dialog" aria-controls="studio-welcome" @click="$emit(\'show-welcome\')">Show now</button>\
   <h2>Defaults</h2>\
   <button type="button" id="preferences-reset" @click="$emit(\'reset-all\')">Reset all settings</button>\
-  <p class="hint">Resets Trinity Studio\'s typography, panel layout and welcome screen. The colour mode and code colouring are shared with the demonstrator and stay as they are. Your document is kept.</p>\
+  <p class="hint">Resets Trinity Studio\'s session preferences, typography, editor, terminal, panel layout and welcome screen. The colour mode and code colouring are shared with the demonstrator and stay as they are. Your document is kept.</p>\
 </div>'
   };
 }(typeof window !== 'undefined' ? window : this));
