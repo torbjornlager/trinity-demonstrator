@@ -297,7 +297,13 @@
         if (!pane.clientWidth) return;
         var chrome = pane.clientWidth - cm.getScrollInfo().clientWidth + cm.getGutterElement().offsetWidth + 8;
         var width = Math.ceil(cm.defaultCharWidth() * (self.chartMode ? 65 : 70) + chrome);
-        self.$refs.row.parentElement.style.setProperty('--code-width', width + 'px');
+        // A width change also resizes the observed pane. Write outside
+        // ResizeObserver delivery so WebKit can finish the current layout.
+        root.cancelAnimationFrame(self.widthFrame);
+        self.widthFrame = root.requestAnimationFrame(function() {
+          var style = self.$refs.row.parentElement.style;
+          if (style.getPropertyValue('--code-width') !== width + 'px') style.setProperty('--code-width', width + 'px');
+        });
       });
       this.widthObserver.observe(this.$refs.row);
       this.widthObserver.observe(this.$refs.sourcePane);
@@ -306,6 +312,7 @@
     },
     beforeUnmount: function() {
       this.widthObserver.disconnect();
+      root.cancelAnimationFrame(this.widthFrame);
       this.stopBlink();
       root.removeEventListener('pagehide', this.onPageHide);
       root.removeEventListener('beforeunload', this.onBeforeUnload);
