@@ -37,6 +37,7 @@
     return prefs;
   }
 
+  var WORKBENCH_KEY = "wps.workbenchMode.v1";
   var MODE_KEY = "wps.browserMode.v1";
   var LANGUAGE_KEY = "wps.language.v1";
   var CODE_COLORING_KEY = "wb.webPrologCodeColoring";
@@ -301,6 +302,11 @@
         env.storage.setItem(TERMINAL_KEY, JSON.stringify(next));
         return next;
       },
+      workbenchMode: function() {
+        var mode = env.storage.getItem(WORKBENCH_KEY);
+        return mode === "isotope" || mode === "stateless" ? mode : "actor";
+      },
+      setWorkbenchMode: function(mode) { env.storage.setItem(WORKBENCH_KEY, mode); },
       browserMode: function() { return env.storage.getItem(MODE_KEY) === "main" ? "main" : "worker"; },
       setBrowserMode: function(value) { env.storage.setItem(MODE_KEY, value); },
       language: function() { return env.storage.getItem(LANGUAGE_KEY) === "portable" ? "portable" : "swi"; },
@@ -366,7 +372,7 @@
       // Studio's own settings go back to their defaults. The colour mode and
       // code colouring are shared with the demonstrator and are left alone.
       resetStudio: function() {
-        [UI_KEY, LAYOUT_KEY, EDITOR_KEY, WELCOME_KEY, DIAGRAM_KEY, MODE_KEY, LANGUAGE_KEY, TERMINAL_KEY].forEach(function(key) { env.storage.removeItem(key); });
+        [UI_KEY, LAYOUT_KEY, EDITOR_KEY, WELCOME_KEY, DIAGRAM_KEY, WORKBENCH_KEY, MODE_KEY, LANGUAGE_KEY, TERMINAL_KEY].forEach(function(key) { env.storage.removeItem(key); });
       }
     };
   }

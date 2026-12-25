@@ -75,8 +75,12 @@ Worker of the page, with no server.
 - **ISOBASE** nodes (N1), and relation-only nodes such as the Discovery Hub
   (N0), take stateless `/call` requests. The program goes with every
   request.
-- On a WORKBENCH node, a **Profile** menu in the terminal chooses which of
-  these to use.
+- On a WORKBENCH node, choose **Settings → WORKBENCH execution**.
+  ACTOR is the default and supports statecharts. Choose ISOTOPE for
+  an HTTP session or ISOBASE for independent requests. Studio remembers
+  the choice for this site. Changing modes starts a new session after
+  confirmation and keeps your editor text. Resetting Settings restores
+  ACTOR. The node still advertises WORKBENCH.
 
 **The node menu.** It says what the node announces:
 - its profile and its authentication;

@@ -11,13 +11,16 @@ async function exercise(browser, transport, mode = 'worker') {
   const ready = () => page.waitForFunction(() => window.webPrologStudio?.terminalState === 'query');
   await page.goto(url.href);
   await ready();
-  await page.evaluate(({source,transport}) => {
+  await page.evaluate(source => {
     const s = webPrologStudio;
     s.welcomeOpen = false;
-    if (transport !== 'browser') s.chooseTransport(transport);
     s.$refs.editor.editor.setValue(source);
     s.selectTab('settings');
-  },{source,transport});
+  },source);
+  if (transport === 'isotope' || transport === 'stateless') {
+    page.once('dialog', d => d.accept());
+    await page.selectOption('#workbench-mode', transport);
+  }
   await ready();
   const select = page.locator('#prolog-language');
   assert.equal(await select.inputValue(),'swi');

@@ -166,7 +166,7 @@
   }
 
   // The node as the terminal runs it: with its auth mode and, on a WORKBENCH
-  // node, the transport chosen in the Profile menu (null for its own).
+  // node, the execution mode chosen in Settings.
   function forTerminal(description, state, choice, nodeInfo) {
     var node;
     if (!description) return null;

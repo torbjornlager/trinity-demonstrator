@@ -426,7 +426,7 @@ async function main() {
   assert.deepEqual([fetch.calls[0][0], fetch.calls[0][1].credentials], ['http://localhost:3053/admin/config', 'same-origin']);
   assert.equal(await studioNode.probeAdmin(statik, fetchFail()), false, 'no node, no probe');
 
-  // A WORKBENCH node: the Profile menu chooses the transport, as the demonstrator's.
+  // A WORKBENCH node: Settings chooses the transport.
   echoed.length = 0;
   posted.length = 0;
   const workbenchNode = Object.assign({auth: 'open'}, studioNode.describe({kind: 'remote', selfUrl: 'https://n4.elfenbenstornet.se',
@@ -439,19 +439,15 @@ async function main() {
   component.mounted.call(wb);
   await tick();
   assert.equal(wb.state, 'query');
-  assert.deepEqual(plain(wb.profileChoices), [{mode: 'actor', label: 'ACTOR', allowed: true},
-    {mode: 'isotope', label: 'ISOTOPE', allowed: true}, {mode: 'stateless', label: 'ISOBASE', allowed: true}]);
-  wb.chooseProfile(wb.profileChoices[0]);
-  assert.equal(wbEmitted.filter(e => e[0] === 'choose-transport').length, 0, 'the current transport is no change');
-  wb.chooseProfile(wb.profileChoices[2]);
-  assert.deepEqual(wbEmitted.find(e => e[0] === 'choose-transport'), ['choose-transport', 'stateless']);
+  assert.ok(!component.template.includes('wps-profile'));
+  assert.equal(studioNode.forTerminal(wbDescription, wbState, 'actor', client.nodeInfo).transport, 'actor');
   // The page passes the chosen transport down; the session ends and the next one uses it.
   const before = wb.node;
   wb.node = Object.assign({}, workbenchNode, {transport: 'stateless', profileLabel: 'ISOBASE'});
   component.watch.node.call(wb, wb.node, before);
   await tick();
-  assert.ok(wbEmitted.some(e => e[0] === 'log' && e[1] === 'ui' && e[2] === 'Profile set to ISOBASE.'));
-  assert.equal(echoed.at(-1)[0], '% Profile: ISOBASE');
+  assert.ok(wbEmitted.some(e => e[0] === 'log' && e[1] === 'ui' && e[2] === 'Execution mode set to ISOBASE.'));
+  assert.equal(echoed.at(-1)[0], '% Execution mode: ISOBASE');
   assert.deepEqual([wb.state, wb.canAbort, wb.canRestart], ['query', false, false]);
   isotopeReplies.push({type: 'success', data: [{X: '1'}], more: false});
   interpreter('p(X).');

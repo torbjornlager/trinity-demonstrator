@@ -155,7 +155,7 @@
       <template #terminal>
           <wp-terminal :prefs="terminalPrefs" ref="terminal" :chart-pid="chartPid" :earlier-program="earlierProgram" :blocked="chartRunBlocked"
             @chart-ended="chartEnded" @halt-chart="abortChart" :program="currentProgram" :chart="currentChart" :node="terminalNode" :shared-db="sharedDbRunning"
-            @load-problem="loadProblem" @status="terminalStatus" @state-text="terminalStateText = $event" @log="log" @session-event="sessionEvent" @choose-transport="chooseTransport" @unauthorized="unauthorized"
+            @load-problem="loadProblem" @status="terminalStatus" @state-text="terminalStateText = $event" @log="log" @session-event="sessionEvent" @unauthorized="unauthorized"
             @shared-db-applied="sharedDbApplied" @statechart-trace="statechartTrace">
             <template #actions>
               <wp-query-menu :key="mode" :continuing="terminalState === 'more'" :items="queryItems" :spawn-blocked="spawnBlocked"
@@ -214,7 +214,8 @@
           @update-kinds="setLogKinds" @clear="clearLog"></wp-logger>
       </div>
       <div id="settings" class="side-view settings-view" role="tabpanel" aria-labelledby="tab-settings" v-show="activeSideTab === 'settings'">
-        <wp-settings :editor-prefs="editorPrefs" @editor-pref="setEditorPref"
+        <wp-settings :workbench-mode="terminalNode?.profile === 'workbench' ? terminalNode.transport : null"
+          @workbench-mode="changeWorkbenchMode" :editor-prefs="editorPrefs" @editor-pref="setEditorPref"
           :welcome-startup="welcomeStartup" @welcome-startup="setWelcomeStartup" :browser-mode="browserMode" @browser-mode="changeBrowserMode" :prefs="terminalPrefs" @preference="setPreference" :language="language" :swi-available="!!terminalNode?.swiLanguage" @language="changeLanguage" :font-size="fontSize" :font-weight="fontWeight" :code-coloring="codeColoring"
           :sxml-coloring="sxmlColoring" @update-ui="setUi" @reset-fonts="resetFonts"
           @update-code-coloring="setCodeColoring" @update-sxml-coloring="setSxmlColoring"
@@ -321,8 +322,7 @@
           localNodes: [],
           // Whether this page is the home node's Studio, opened with the launcher's admin token.
           launcherOn: !!host.localWebHub && window.WPStudio.localWebAdmin.available(window.TrinityHost),
-          // The transport chosen in the Profile menu of a WORKBENCH node; null for the node's own.
-          transportChoice: null,
+          transportChoice: stored.workbenchMode(),
           // Whether /admin would let this visitor in (the demonstrator's probe).
           nodeIsAdmin: false,
           // The terminal sits in the editor pane and is mounted first; it
@@ -1008,7 +1008,12 @@
           this.nodeState = null;
           this.announceNode(true).then(function(ok) { if (ok) self.log("ui", "Node announcement received."); });
         },
-        chooseTransport: function(mode) {
+        changeWorkbenchMode: function(select) {
+          const mode = select.value;
+          if (this.terminalNode?.profile !== "workbench" || mode === this.transportChoice) return;
+          if (!["actor", "isotope", "stateless"].includes(mode)) return;
+          if (!this.confirmSessionChange(select, this.transportChoice)) return;
+          stored.setWorkbenchMode(mode);
           this.transportChoice = mode;
         },
         openExample: function(example) {
@@ -1259,7 +1264,7 @@
         },
         confirmSessionChange: function(select, previous) {
           if (!window.confirm("Start a new terminal session? Your editor text will stay. Running queries, session actors and temporary data will be lost.")) {
-            select.value = previous;
+            if (select) select.value = previous;
             return false;
           }
           if (this.chartPid) this.chartEnded(this.chartPid);
@@ -1275,10 +1280,13 @@
           return true;
         },
         resetAll: function() {
-          if (this.language !== "swi") {
-            if (!this.changeLanguage({value: "swi"})) return;
-            this.browserMode = "worker";
-          } else if (!this.changeBrowserMode({value: "worker"})) return;
+          const node = this.terminalNode;
+          const restart = this.language !== "swi" || (node?.browser && this.browserMode !== "worker") ||
+            (node?.profile === "workbench" && this.transportChoice !== "actor");
+          if (restart && !this.confirmSessionChange()) return;
+          this.language = "swi";
+          this.browserMode = "worker";
+          this.transportChoice = "actor";
           var ui;
           var layout;
           stored.resetStudio();

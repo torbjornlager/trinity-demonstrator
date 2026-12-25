@@ -7,8 +7,8 @@
    from the pinned browser runtime, or web/vendor/wp-client/actor-session.js,
    isotope-session.js or isobase-session.js. The editor's program is loaded
    into a new session before a query when it has changed, as in the
-   demonstrator; on ISOBASE it goes with every request. On a WORKBENCH node a
-   Profile menu chooses the transport, as the demonstrator's does. A static
+   demonstrator; on ISOBASE it goes with every request. On WORKBENCH nodes the user
+   chooses the transport in Settings. A static
    page's node that answers 401 disconnects the terminal until Reconnect.
    Statechart traces go to the logger, as in the demonstrator, and to the
    page as statechart-trace events ({text, pid}), for the diagram; sendEvent
@@ -34,7 +34,7 @@
   // The demonstrator's greeting (terminalGreetingText) for the node described.
   function greeting(node) {
     return 'Welcome to [[b;;]Web Prolog], running\n' +
-      'the [[b;;]' + node.profileLabel + '] profile on node [[b;;]' + escapeFormatting(node.label) + ',]\n' +
+      'the [[b;;]' + node.profileLabel + (node.profile === 'workbench' ? '] mode on WORKBENCH node [[b;;]' : '] profile on node [[b;;]') + escapeFormatting(node.label) + ',]\n' +
       'powered by [[!u;;;;' + node.runtimeUrl + ']' + escapeFormatting(node.runtimeName) + '].\n';
   }
 
@@ -223,7 +223,6 @@
         node.sessionActorEvents && !root.TrinityHost.localWebHub ? onActorEvent : null, node.language, prefs); };
   }
 
-  var PROFILE_MODES = ['actor', 'isotope', 'stateless'];
   // Traces the runtime sends only with statechart inspection on.
   var INSPECTION_ONLY = /^(?:macrostep_complete$|(?:transition_fired|guard_result|datamodel_snapshot|chart_invoked|macrostep_complete)\()/;
   // The demonstrator's TERMINAL_OUTPUT_FLUSH_MS and TERMINAL_OUTPUT_BATCH.
@@ -281,9 +280,9 @@
     },
     // shared-db-applied: the shared database the browser node now runs (null: its own).
     // statechart-trace: {text, pid}, a chart's trace for the diagram.
-    emits: ['session-event', 'chart-ended', 'halt-chart', 'load-problem', 'status', 'state-text', 'log', 'choose-transport', 'unauthorized', 'shared-db-applied', 'statechart-trace'],
+    emits: ['session-event', 'chart-ended', 'halt-chart', 'load-problem', 'status', 'state-text', 'log', 'unauthorized', 'shared-db-applied', 'statechart-trace'],
     data: function() {
-      return {recent: [], longRunning: false, draft: false, state: 'waiting', profileOpen: false};
+      return {recent: [], longRunning: false, draft: false, state: 'waiting'};
     },
     computed: {
       promptHint: function() {
@@ -312,15 +311,6 @@
         return this.stateless ? 'Cancel the request (the server may continue computing)' : 'Abort the running query';
       },
       canRestart: function() { return !this.stateless && ['waiting', 'starting', 'unsupported', 'disconnected'].indexOf(this.state) < 0; },
-      // As the demonstrator: a WORKBENCH node lets the visitor choose the transport.
-      profileChoices: function() {
-        var info = root.WPClient.nodeInfo;
-        var node = this.node;
-        if (!node || node.browser || node.profile !== 'workbench') return null;
-        return PROFILE_MODES.map(function(mode) {
-          return {mode: mode, label: info.transportModeLabel(mode), allowed: info.isTransportModeAllowed(mode, node.profile)};
-        });
-      },
       // One meaning per label: a remote node's New session forgets the
       // session's bindings; the browser node's Restart also stops its actors,
       // a running chart among them.
@@ -507,10 +497,6 @@
           event.stopImmediatePropagation();
           return;
         }
-        if (!self.profileOpen) return;
-        if (event.type === 'keydown' ? event.key === 'Escape' : !(self.$refs.profile && self.$refs.profile.contains(event.target))) {
-          self.profileOpen = false;
-        }
       };
       if (root.document) {
         root.document.addEventListener('focusin', this.onChartFocus);
@@ -604,15 +590,9 @@
       switchTransport: function() {
         if (this.toplevel) this.toplevel.dispose();
         this.toplevel = null;
-        this.log('ui', 'Profile set to ' + this.node.profileLabel + '.');
-        this.screen.info('% Profile: ' + this.node.profileLabel);
+        this.log('ui', 'Execution mode set to ' + this.node.profileLabel + '.');
+        this.screen.info('% Execution mode: ' + this.node.profileLabel);
         this.run();
-      },
-      chooseProfile: function(choice) {
-        this.profileOpen = false;
-        if (!choice.allowed) return;
-        if (this.node && choice.mode !== this.node.transport) this.$emit('choose-transport', choice.mode);
-        this.focus();
       },
       // The session ends until Reconnect: after Sign out, or when a static
       // page's node asks for sign-in.
@@ -712,16 +692,6 @@
         <wp-icon name="eraser"></wp-icon><span class="ui-button-label">Clear the terminal</span></button>\
       <button id="terminal-restart" type="button" class="ui-button icon-only" :disabled="!canRestart" :aria-label="restartLabel" :title="restartTitle" @click="restart">\
         <wp-icon :name="remoteSession ? \'plus\' : \'restart\'"></wp-icon><span class="ui-button-label">{{ restartLabel }}</span></button>\
-    </div>\
-    <div v-if="profileChoices" ref="profile" class="toolbar-group wps-profile" role="group" aria-label="Profile">\
-      <button type="button" class="ui-button" aria-haspopup="menu" :aria-expanded="String(profileOpen)"\
-        :title="\'Node announces \' + node.nodeProfileLabel" @click="profileOpen = !profileOpen">\
-        <wp-icon name="node"></wp-icon><span class="ui-button-label">Profile: {{ node.profileLabel }}</span></button>\
-      <div v-if="profileOpen" class="wps-menu" role="menu" aria-label="Profile">\
-        <button v-for="choice in profileChoices" :key="choice.mode" type="button" role="menuitemradio"\
-          :aria-checked="String(choice.mode === node.transport)" :disabled="!choice.allowed"\
-          @click="chooseProfile(choice)">{{ choice.label }}</button>\
-      </div>\
     </div>\
   </div>\
   <slot name="pending"></slot>\

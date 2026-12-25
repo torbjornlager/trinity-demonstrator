@@ -5,13 +5,13 @@
   root.WPStudio.components.WpSettings = {
     name: 'WpSettings',
     props: {
-      prefs: Object, editorPrefs: Object, welcomeStartup: Boolean, language: String, browserMode: String, swiAvailable: Boolean,
+      prefs: Object, editorPrefs: Object, welcomeStartup: Boolean, language: String, browserMode: String, workbenchMode: String, swiAvailable: Boolean,
       fontSize: {type: Number, required: true},
       fontWeight: {type: Number, required: true},
       codeColoring: {type: String, required: true},
       sxmlColoring: {type: String, required: true},
     },
-    emits: ['editor-pref', 'welcome-startup', 'preference', 'language', 'browser-mode', 'update-ui', 'reset-fonts', 'update-code-coloring', 'update-sxml-coloring', 'show-welcome', 'reset-all'],
+    emits: ['editor-pref', 'welcome-startup', 'preference', 'language', 'browser-mode', 'workbench-mode', 'update-ui', 'reset-fonts', 'update-code-coloring', 'update-sxml-coloring', 'show-welcome', 'reset-all'],
     data: function() {
       return {families: Object.keys(root.WPClient.preferences.FONTS),
         editorChoices: [
@@ -48,6 +48,16 @@
       <option value="portable">Portable Web Prolog</option></select></div>\
   <p class="hint">Portable reads "ab" as [a,b]. SWI-Prolog reads it as a string. Both support Web Prolog actors.</p>\
   <p class="hint" v-if="!swiAvailable">This node does not advertise SWI-Prolog language support.</p>\
+  <template v-if="workbenchMode">\
+    <h2>WORKBENCH execution</h2>\
+    <div class="ui-weight-control"><label for="workbench-mode">Mode</label>\
+      <select id="workbench-mode" :value="workbenchMode" @change="$emit(\'workbench-mode\', $event.target)">\
+        <option value="actor">ACTOR</option>\
+        <option value="isotope">ISOTOPE</option>\
+        <option value="stateless">ISOBASE</option></select></div>\
+    <p class="hint">Use ACTOR for actors and statecharts over WebSocket. ISOTOPE keeps a session over HTTP. ISOBASE sends the program with each HTTP request.</p>\
+    <p v-if="workbenchMode !== \'actor\'" class="hint">Your editor text is kept. Switch back to ACTOR to run examples such as ping-pong.</p>\
+  </template>\
   <h2>Browser execution</h2>\
   <div class="ui-weight-control"><label for="browser-mode">Run Prolog in</label>\
     <select id="browser-mode" :value="browserMode" @change="$emit(\'browser-mode\', $event.target)">\

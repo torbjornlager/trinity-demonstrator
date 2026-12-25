@@ -44,9 +44,6 @@
 @media(max-width:860px){
 .wps-node-menu>.wps-header-link>.ui-button-label{display:none}
 }
-/* The profile menu in the terminal toolbar, on a WORKBENCH node. */
-.wps-terminal-toolbar .wps-profile{position:relative}
-.wps-terminal-toolbar .wps-menu{right:0;left:auto;min-width:180px}
 .wps-menu button[aria-checked=true]{color:var(--accent);font-weight:600}
 .wps-menu button[aria-checked=true]::after{content:'✓';margin-left:auto}
 .wps-menu button:disabled{opacity:.45;cursor:default}
@@ -157,7 +154,6 @@ body.light .CodeMirror span.cm-wp-builtin{color:#006400}
 .wps-terminal-toolbar .wps-answers button:enabled{color:var(--accent)}
 .wps-terminal-toolbar #toolbar-run:enabled{color:var(--accent)}
 .wps-terminal-toolbar .wps-answers button:enabled:hover,.wps-terminal-toolbar #toolbar-run:enabled:hover{background:var(--accent-bg)}
-.wps-terminal-toolbar .wps-profile .ui-button{display:inline-flex;align-items:center;gap:5px;height:27px;min-height:27px;padding:4px 8px!important;font-size:calc(11px * var(--ui-font-scale,1))}
 /* Its first line sits level with the editor's: jquery.terminal's own
    padding (--padding) matches .CodeMirror-lines, and the host adds none. */
 .wps-terminal-host.terminal{flex:1;min-height:0;padding:0;
@@ -457,24 +453,13 @@ body.light .wps-menu-dot-up{background:#1f9d55}body.light .wps-menu-dot-down{bac
   .wps-shared-open .wps-menu{left:4px;right:4px;top:100%;min-width:0}
 }
 @container terminal (max-width:560px){
-  .wps-terminal-toolbar .wps-pane-label,.wps-terminal-toolbar .wps-profile .ui-button-label{display:none}
-  .wps-terminal-toolbar .wps-profile>.ui-button{width:var(--tool-width,32px);min-width:0;padding:4px!important;justify-content:center}
+  .wps-terminal-toolbar .wps-pane-label{display:none}
 }
 .source-toolbar.wps-terminal-toolbar{gap:4px;padding-inline:4px;justify-content:safe center}
 .wps-terminal-toolbar .wps-answers{flex:none;--tool-width:32px}
-/* Groups measure 70 + 134 + 102px, plus gaps and padding.
-   A compact profile selector adds 38px and another gap. */
-@container terminal (width < 364px){
-  .wps-terminal-toolbar:has(.wps-profile) .wps-maintenance{display:none}
-}
+/* Groups measure 70 + 134 + 102px, plus gaps and padding. */
 @container terminal (width < 322px){
   .wps-terminal-toolbar .wps-maintenance{display:none}
-}
-@container terminal (width < 258px){
-  .wps-terminal-toolbar .wps-profile{display:none}
-}
-@media(pointer:coarse){
-  .wps-terminal-toolbar .wps-profile>.ui-button{height:30px}
 }
 /* While a chart runs: a banner below the diagram says that a transition is
    clicked to send its event and that editing waits for Stop; transitions
