@@ -2,10 +2,10 @@
 
 **25 December 2026 · SWI-only · RC1 ready for review**
 
-**R1–R5, P1, F1 and F3 passed.** The [Studio refresh](verification/trinity-1.0/studio-refresh/README.md)
+**R1–R5, P1, F1, F3 and F4 passed.** The [Studio refresh](verification/trinity-1.0/studio-refresh/README.md)
 pins Studio `e1088f0`, native `991332c` and browser `e6f7186`.
 The [F1 review](verification/trinity-1.0/f1/README.md) covers private managed
-ISOBASE, ISOTOPE and ACTOR. F2, F4 and F5 remain open. No tag or deployment has been made.
+ISOBASE, ISOTOPE and ACTOR. F2 and F5 remain open. No tag or deployment has been made.
 
 ## Scope and decision rule
 
@@ -110,11 +110,13 @@ inspection features do not block this scope.
   [F3 results and raw samples](verification/trinity-1.0/f3/README.md) passed the
   agreed 10% limits on 25 December. The report also records the shared
   slowdown relative to the book.
-- [ ] **F4 · Operator · Recovery** — In staging, install the candidate over the
+- [x] **F4 · Operator · Recovery** — In staging, install the candidate over the
   previous supported build, check application data and configuration, restore
   the previous artifacts and configuration, and repeat the R5 smoke test. Record
   elapsed recovery time, expected session loss and any manual steps. Verify that
   operators can identify the running build and find service errors in logs.
+  [F4 rehearsal](verification/trinity-1.0/f4/README.md) passed on 25 December.
+  Recovery took 6.085 seconds including failure detection and a browser query.
 - [ ] **F5 · Release maintainer · Publication** — Align version metadata, engine
   requirements, [manual](../web/manual.html), installation guide, licence notices,
   migration notes, supported platforms and known limitations with the tested
@@ -124,7 +126,7 @@ inspection features do not block this scope.
 
 ## Evidence register
 
-E1–E11 record the 24 December inputs. E12–E14 cover the 25 December refresh.
+E1–E11 record the 24 December inputs. E12–E15 cover the 25 December refresh.
 
 | Evidence | Result and applicability |
 | --- | --- |
@@ -142,6 +144,7 @@ E1–E11 record the 24 December inputs. E12–E14 cover the 25 December refresh.
 | E12 · Studio refresh | [Candidate record](verification/trinity-1.0/studio-refresh/verified-release.json). Reproducible archives, source and minified browser checks, Studio workflows, Babel and clean restart. |
 | E13 · F1 | [Deployment boundary](verification/trinity-1.0/f1/README.md). Private startup, native policy and quota tests, origin and ownership results, and profile decisions. |
 | E14 · F3 | [Same-host medians](verification/trinity-1.0/f3/results.json). Both latency and all three throughput comparisons passed. |
+| E15 · F4 | [Recovery timings and build identities](verification/trinity-1.0/f4/results.json). Restored Studio 2026.12.24 and verified restart. |
 
 ## Reproduction and sign-off
 
@@ -174,4 +177,5 @@ Keep earlier results when superseding them.
 | RC1 · ready for review | [Refresh manifest](verification/trinity-1.0/studio-refresh/verified-release.json) | B1–B3 closed. R5 repeated. | Pending |
 | F1 · private managed use | [Profile record](verification/trinity-1.0/f1/README.md) | All three approved | Project owner · 25 Dec 2026 |
 | F3 · performance | [Comparison](verification/trinity-1.0/f3/README.md) | Five checks passed | Codex · 25 Dec 2026 |
-| 1.0 · pending | Pending | F2, F4, F5 | Pending |
+| F4 · recovery | [Rollback](verification/trinity-1.0/f4/README.md) | Five checks passed | Codex · 25 Dec 2026 |
+| 1.0 · pending | Pending | F2, F5 | Pending |
