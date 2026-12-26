@@ -773,7 +773,7 @@
         <div class="overview-grid">
           <section class="overview-card overview-wide" aria-labelledby="overviewLimitsTitle">
             <div class="overview-card-heading"><h3 id="overviewLimitsTitle">Resource ceilings</h3><span class="overview-tag">Startup only</span><button class="config-help-button" type="button" data-help-id="resource_ceilings" aria-label="Help for resource ceilings">?</button></div>
-            <p class="overview-description">Read-only here. Change these limits in the node’s startup configuration. Result-page sizes follow the caller’s <code>limit(N)</code>.</p>
+            <p class="overview-description">Set these limits at startup. The stack limit applies to each actor, not total process memory. Result-page sizes follow the caller’s <code>limit(N)</code>.</p>
             <p id="overviewLimitsError" class="overview-feedback" role="status" hidden></p>
             <dl id="overviewLimits" class="overview-values">
               <div><dt>Live actors <button class="config-help-button" type="button" data-help-id="max_actors" aria-label="Help for live actor limit">?</button></dt><dd id="overviewMaxActors">—</dd></div>
@@ -811,11 +811,13 @@
       <section id="config" class="card tab-panel" role="tabpanel" aria-labelledby="tab-config" tabindex="0">
         <div class="config-heading"><h2>Config</h2><p>Configure this running node and its built-in capability offerings.</p></div>
         <div class="config-actionbar">
-          <div><div id="configStateBadge" class="config-state" role="status" aria-live="polite">Loading configuration…</div><div id="configStateDetail" class="config-state-detail">Fetching the current node settings.</div></div>
+          <div><div id="configStateBadge" class="config-state" role="status" aria-live="polite">Loading configuration…</div><div id="configStateDetail" class="config-state-detail">Fetching the current node settings.</div>
+            <div id="configImpact" role="status" aria-live="polite" hidden></div>
+          </div>
           <div class="config-actions"><button id="reloadConfigButton" class="button" type="button">Reload</button><button id="saveConfigButton" class="button accent" type="button" disabled>Apply changes</button></div>
         </div>
         <div id="configFeedback" class="config-feedback" role="alert" hidden></div>
-        <div class="config-lifetime-note">Changes take effect on this node and reset when it restarts. Startup resource ceilings and log rotation are in <button type="button" id="configOverviewButton">Overview</button>.</div>
+        <div class="config-lifetime-note">Changes apply until this node restarts. For permanent limits, edit the startup configuration. See startup-only limits and log rotation in <button type="button" id="configOverviewButton">Overview</button>.</div>
         <div class="config-workspace">
           <nav class="config-nav" aria-label="Configuration sections"><button type="button" data-config-jump="config-access-section">Node and access</button><button type="button" data-config-jump="config-execution-section">Execution limits</button><button type="button" data-config-jump="config-capacity-section">Concurrent capacity</button><button type="button" data-config-jump="config-cache-section">Continuation cache</button><button type="button" data-config-jump="config-payloads-section">Payload sizes</button><button type="button" data-config-jump="config-rates-section">Rate limits</button><button type="button" data-config-jump="config-capabilities">Capability offerings</button></nav>
           <div class="config-sections"><fieldset class="config-group wide" id="config-access-section" disabled><legend>Node and access</legend><p class="config-section-description">Set the protocol profile and connection policies.</p><div class="config-grid">          <div class="field config-field">
@@ -862,7 +864,7 @@
               <button class="config-help-button" type="button" data-help-id="timeout" aria-label="Help for Timeout">?</button>
             </label>
             <div class="config-control"><input id="config-timeout" data-config-key="timeout" data-config-kind="positive" aria-labelledby="config-timeout-label" aria-describedby="config-timeout-hint config-timeout-error" type="number" min="0" step="any"><span class="config-unit" aria-hidden="true">s</span></div>
-            <p id="config-timeout-hint" class="config-hint">Seconds each HTTP request waits for its next response.</p>
+            <p id="config-timeout-hint" class="config-hint">Seconds an HTTP request waits for a reply. This is separate from session time limits.</p>
             <p id="config-timeout-error" class="config-field-error" hidden></p>
           </div>          <div class="field config-field">
             <label for="config-time-limit" class="field-label-row">
@@ -870,7 +872,7 @@
               <button class="config-help-button" type="button" data-help-id="time_limit" aria-label="Help for Time Limit">?</button>
             </label>
             <div class="config-control"><input id="config-time-limit" data-config-key="time_limit" data-config-kind="limit" aria-labelledby="config-time-limit-label" aria-describedby="config-time-limit-hint config-time-limit-error" type="text" placeholder="seconds or infinite"><span class="config-unit" aria-hidden="true">s</span></div>
-            <p id="config-time-limit-hint" class="config-hint">Positive seconds or infinite while a session is working.</p>
+            <p id="config-time-limit-hint" class="config-hint">Seconds a session can spend on a query. Use infinite for no time limit.</p>
             <p id="config-time-limit-error" class="config-field-error" hidden></p>
           </div>          <div class="field config-field">
             <label for="config-idle-limit" class="field-label-row">
@@ -878,16 +880,16 @@
               <button class="config-help-button" type="button" data-help-id="idle_limit" aria-label="Help for Idle Limit">?</button>
             </label>
             <div class="config-control"><input id="config-idle-limit" data-config-key="idle_limit" data-config-kind="limit" aria-labelledby="config-idle-limit-label" aria-describedby="config-idle-limit-hint config-idle-limit-error" type="text" placeholder="seconds or infinite"><span class="config-unit" aria-hidden="true">s</span></div>
-            <p id="config-idle-limit-hint" class="config-hint">Positive seconds or infinite while waiting for input or results.</p>
+            <p id="config-idle-limit-hint" class="config-hint">Seconds a session can wait for the next command before it ends. Use infinite for no limit.</p>
             <p id="config-idle-limit-error" class="config-field-error" hidden></p>
           </div></div></fieldset>
-<fieldset class="config-group " id="config-capacity-section" disabled><legend>Concurrent capacity</legend><p class="config-section-description">Bound how many requests and sessions may run at once.</p><div class="config-grid">          <div class="field config-field">
+<fieldset class="config-group " id="config-capacity-section" disabled><legend>Concurrent capacity</legend><p class="config-section-description">These limits apply separately to each principal, the identity the node uses for accounting.</p><div class="config-grid">          <div class="field config-field">
             <label for="config-max-inflight-calls" class="field-label-row">
               <span id="config-max-inflight-calls-label">Concurrent /call requests</span>
               <button class="config-help-button" type="button" data-help-id="max_inflight_calls" aria-label="Help for Max /call">?</button>
             </label>
             <div class="config-control"><input id="config-max-inflight-calls" data-config-key="max_inflight_calls" data-config-kind="integer" aria-labelledby="config-max-inflight-calls-label" aria-describedby="config-max-inflight-calls-hint config-max-inflight-calls-error" type="number" min="1" step="1"><span class="config-unit" aria-hidden="true">requests</span></div>
-            <p id="config-max-inflight-calls-hint" class="config-hint">Maximum simultaneous stateless requests on this node.</p>
+            <p id="config-max-inflight-calls-hint" class="config-hint">Simultaneous /call requests per principal.</p>
             <p id="config-max-inflight-calls-error" class="config-field-error" hidden></p>
           </div>          <div class="field config-field">
             <label for="config-max-sessions" class="field-label-row">
@@ -912,7 +914,7 @@
               <button class="config-help-button" type="button" data-help-id="cache_size" aria-label="Help for Cache Size">?</button>
             </label>
             <div class="config-control"><input id="config-cache-size" data-config-key="cache_size" data-config-kind="integer" aria-labelledby="config-cache-size-label" aria-describedby="config-cache-size-hint config-cache-size-error" type="number" min="1" step="1"><span class="config-unit" aria-hidden="true">entries</span></div>
-            <p id="config-cache-size-hint" class="config-hint">Maximum retained /call result slices.</p>
+            <p id="config-cache-size-hint" class="config-hint">Maximum cached /call continuations across this node.</p>
             <p id="config-cache-size-error" class="config-field-error" hidden></p>
           </div>          <div class="field config-field">
             <label for="config-cache-ttl" class="field-label-row">
@@ -962,7 +964,7 @@
               <button class="config-help-button" type="button" data-help-id="rate_window_seconds" aria-label="Help for Rate Window">?</button>
             </label>
             <div class="config-control"><input id="config-rate-window-seconds" data-config-key="rate_window_seconds" data-config-kind="integer" aria-labelledby="config-rate-window-seconds-label" aria-describedby="config-rate-window-seconds-hint config-rate-window-seconds-error" type="number" min="1" step="1"><span class="config-unit" aria-hidden="true">s</span></div>
-            <p id="config-rate-window-seconds-hint" class="config-hint">Shared fixed window for the request limits in this section.</p>
+            <p id="config-rate-window-seconds-hint" class="config-hint">Each principal gets a separate allowance for each activity in this fixed interval.</p>
             <p id="config-rate-window-seconds-error" class="config-field-error" hidden></p>
           </div>          <div class="field config-field">
             <label for="config-max-call-window" class="field-label-row">
@@ -970,7 +972,7 @@
               <button class="config-help-button" type="button" data-help-id="max_call_requests_per_window" aria-label="Help for Max /call Per Window">?</button>
             </label>
             <div class="config-control"><input id="config-max-call-window" data-config-key="max_call_requests_per_window" data-config-kind="integer" aria-labelledby="config-max-call-window-label" aria-describedby="config-max-call-window-hint config-max-call-window-error" type="number" min="1" step="1"><span class="config-unit" aria-hidden="true">per window</span></div>
-            <p id="config-max-call-window-hint" class="config-hint">Requests per principal in each rate window.</p>
+            <p id="config-max-call-window-hint" class="config-hint">Total /call requests per principal per window, including completed calls.</p>
             <p id="config-max-call-window-error" class="config-field-error" hidden></p>
           </div>          <div class="field config-field">
             <label for="config-max-spawn-window" class="field-label-row">
@@ -1103,28 +1105,28 @@
           profile: "Sets the node capability ceiling. RELATION offers only /call, ISOBASE adds stateless execution and RPC, ISOTOPE adds semi-stateful HTTP toplevel sessions, and ACTOR enables the full actor runtime and WebSocket API.",
           auth: "Controls the authentication boundary. OPEN accepts unauthenticated requests, DEV trusts local development identity, and PRIVATE requires authenticated principals from the node policy.",
           sandbox: "Chooses the language sandbox policy. NO SANDBOX disables checks, WHITELIST keeps the current SWI-Prolog safe-goal policy, and BLACKLIST applies an initial deny-list over risky runtime and ISO predicates.",
-          timeout: "Maximum time, in seconds, that an HTTP execution request waits for its next result. For /call, expiry retires the ephemeral computation; for a PTCP session endpoint it returns a non-destructive timeout event.",
-          time_limit: "Hard upper bound, in seconds, on PTCP execution while the session is working in state s2. Expiry reports error(resource_error(time), _) and returns the live session to s1.",
-          idle_limit: "Maximum inactivity, in seconds, while a PTCP session waits in s1 or s3. Expiry terminates the session normally.",
-          cache_size: "Maximum number of cached /call result slices for identical stateless requests. Larger values reduce recomputation; smaller values reduce memory use.",
-          cache_ttl: "Maximum idle lifetime, in seconds, of a cached /call continuation. Expiry stops the suspended toplevel so an abandoned enumeration cannot retain it indefinitely.",
-          max_inflight_calls: "Maximum number of simultaneous /call requests on this node. Use it to cap parallel stateless load.",
-          max_sessions_per_principal: "Maximum number of ISOTOPE toplevel sessions owned by one principal. When the limit is reached, toplevel_spawn is rejected until capacity is freed.",
-          max_ws_actors_per_principal: "Maximum number of WebSocket actors or toplevel connections owned by one principal. Each connection consumes memory and runtime resources.",
-          max_term_text_bytes: "Maximum UTF-8 size of one textual Prolog term input, such as a goal, template, prompt response, or command term. Oversized term text is rejected before parsing.",
-          max_load_text_bytes: "Maximum UTF-8 size of one src_text source payload. This caps how much Prolog source a request can inject into a private database at once.",
-          max_ws_frame_bytes: "Maximum UTF-8 size of one inbound WebSocket text frame. Prevents oversized frames from exhausting memory.",
-          max_admin_json_bytes: "Maximum UTF-8 size of one admin JSON request body, such as config or principal updates. Protects the admin surface from oversized payloads.",
-          rate_window_seconds: "Length of the fixed window used for request and spawn rate limits. The per-window limits below are counted inside this interval.",
-          max_call_requests_per_window: "Maximum number of /call requests one principal may issue during one rate window. Use it to throttle rapid stateless querying.",
-          max_session_spawns_per_window: "Maximum number of session spawns one principal may request during one rate window. This limits repeated toplevel_spawn churn.",
-          max_ws_commands_per_window: "Maximum number of WebSocket commands one principal may send during one rate window. Use it to contain high-rate stateful traffic.",
-          resource_ceilings: "Resource ceilings and log rotation are startup-configured and read-only here - set them with node/2 options or the WP_* environment variables. 0 means unlimited / off. Result-page sizes follow the caller's limit(N); there is no owner solution-count cap.",
-          max_actors: "Global cap on the number of live actors on this node (backpressure). A spawn beyond the cap is refused with resource_error(actors). 0 = unlimited.",
-          max_call_inferences: "Per-/call inference ceiling. Bounds a single query's work so a fast-but-infinite goal (e.g. between(1, inf, _), fail) cannot hog the node past the wall-clock timeout. 0 = unlimited.",
-          max_actor_stack_bytes: "Per-actor thread stack cap in bytes, applied at spawn. This does not bound total node memory or response bytes. 0 = SWI's default (about 1 GiB per thread).",
-          max_interaction_log_bytes: "Rotate the durable interaction/audit JSONL once it reaches this size in bytes. 0 = no rotation (the file can grow unbounded).",
-          max_interaction_log_backups: "How many rotated interaction-log files to keep (interactions.jsonl.1 ... .N) after each rotation.",
+          timeout: "How long HTTP waits for the next answer. Expiry stops a stateless /call computation. For a stateful HTTP query, the client can poll again. The session execution limit still applies. Set WP_TIMEOUT at startup.",
+          time_limit: "Maximum processing time for a stateful query. On expiry the query returns a time error and the session can accept another query. Changing this limit ends existing sessions and WebSocket actors. Set WP_TIME_LIMIT at startup.",
+          idle_limit: "A session waiting for a command or a request for more answers ends after this many seconds. Changing this limit ends existing sessions and WebSocket actors. Set WP_IDLE_LIMIT at startup.",
+          cache_size: "How many stateless /call continuations this node can keep for paging. Each entry can hold a suspended computation. Fewer entries can reduce memory use. Set WP_CACHE_SIZE at startup.",
+          cache_ttl: "Seconds an unused /call continuation stays in the cache. Expiry releases the suspended computation. Set WP_CACHE_TTL at startup.",
+          max_inflight_calls: "How many /call requests one principal can have in progress at once. The rate limit counts all requests in the window, including those already completed. Set WP_MAX_INFLIGHT at startup.",
+          max_sessions_per_principal: "Maximum number of ISOTOPE toplevel sessions owned by one principal. When the limit is reached, toplevel_spawn is rejected until capacity is freed. Set WP_MAX_SESSIONS_PER_PRINCIPAL at startup.",
+          max_ws_actors_per_principal: "Maximum WebSocket actors owned by one principal at a time. The startup actor ceiling also applies across principals. Set WP_MAX_WS_ACTORS_PER_PRINCIPAL at startup.",
+          max_term_text_bytes: "Maximum UTF-8 size of one textual Prolog term input, such as a goal, template, prompt response, or command term. Oversized term text is rejected before parsing. Set WP_MAX_TERM_BYTES at startup.",
+          max_load_text_bytes: "Maximum UTF-8 size of one src_text source payload. This caps how much Prolog source a request can inject into a private database at once. Set WP_MAX_LOAD_TEXT_BYTES at startup.",
+          max_ws_frame_bytes: "Maximum UTF-8 size of one inbound WebSocket text frame. Prevents oversized frames from exhausting memory. Set WP_MAX_WS_FRAME_BYTES at startup.",
+          max_admin_json_bytes: "Maximum UTF-8 size of one admin JSON request body, such as config or principal updates. Protects the admin surface from oversized payloads. Set WP_MAX_ADMIN_JSON_BYTES at startup.",
+          rate_window_seconds: "Length of the fixed window used for request and spawn rate limits. The per-window limits below are counted inside this interval. Set WP_RATE_WINDOW_SECONDS at startup.",
+          max_call_requests_per_window: "Maximum number of /call requests one principal may issue during one rate window. Use it to throttle rapid stateless querying. Set WP_MAX_CALLS_PER_WINDOW at startup.",
+          max_session_spawns_per_window: "Maximum number of session spawns one principal may request during one rate window. This limits repeated toplevel_spawn churn. Set WP_MAX_SPAWNS_PER_WINDOW at startup.",
+          max_ws_commands_per_window: "Maximum number of WebSocket commands one principal may send during one rate window. Use it to contain high-rate stateful traffic. Set WP_MAX_WS_COMMANDS_PER_WINDOW at startup.",
+          resource_ceilings: "Set these values at startup. The actor count and individual stack limits do not reserve memory or set a total process budget. Result page sizes follow the caller’s limit(N).",
+          max_actors: "Admission counts live actors and pending spawns across the process. Set WP_MAX_ACTORS at startup. Zero disables this ceiling.",
+          max_call_inferences: "Maximum Prolog inferences spent computing one page of answers. This counts work independently of elapsed time. Set WP_MAX_CALL_INFERENCES at startup. Zero disables this ceiling.",
+          max_actor_stack_bytes: "Stack ceiling for each new actor thread. Memory grows as needed. This is not a process memory budget. Set WP_MAX_ACTOR_STACK_BYTES at startup. Zero uses the SWI-Prolog default.",
+          max_interaction_log_bytes: "Rotate the interaction log when the current file reaches this many bytes. Allow disk space for the active file and its backups. WP_MAX_LOG_BYTES sets the threshold. Zero disables rotation.",
+          max_interaction_log_backups: "Number of rotated interaction logs to keep in addition to the active file. Set WP_MAX_LOG_BACKUPS at startup.",
           security_posture: "Security and operations settings configured outside the editable Config form (or startup-only): the registered tier, anonymous per-IP identity, source_load_uri origins, advertised RELATION patterns, IP allow/block/auto-ban, and the in-memory event-log capacity/retention. Read-only here, so the active posture can be audited from one place.",
           doctor: "Self-diagnostics: a green / amber / red review of the node's security and operational posture. Each check is informational; warnings and failures are worth addressing before exposing the node.",
           maintenance_mode: "Maintenance mode drains the node: /readyz reports 503 so a load balancer stops routing, and new work is refused while in-flight sessions finish. Liveness (/healthz) is unaffected."
@@ -2189,12 +2191,18 @@
               "this node. Only do this if the node is not publicly reachable.")) {
             return Promise.resolve();
           }
+          // The node recycles sessions on key presence, even for unchanged values.
+          var changes = TrinityAdminConfig.changes(JSON.parse(configLoadedSignature), collectConfigPayload());
+          var impact = TrinityAdminConfig.impact(changes);
+          if (impact && !window.confirm(impact + "\n\nRunning work will be lost. Apply changes?")) {
+            return Promise.resolve();
+          }
           busy.config = true;
           updateConfigToolbar();
           clearStatus();
           return requestJson("/admin/config", {
             method: "POST",
-            jsonBody: collectConfigPayload()
+            jsonBody: changes
           }).then(function(json) {
             configState = normalizeConfig(json);
             configLoadedSignature = configSignatureFromPayload(configPayloadFromState(configState));

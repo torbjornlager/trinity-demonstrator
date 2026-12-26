@@ -82,8 +82,11 @@ The nine additional settings use the native option names with the
 
 **Plan changes to session timers.** In `node_admin.pl`, an update
 containing `time_limit` or `idle_limit` triggers recycling of public
-ISOTOPE sessions and WebSocket actors. Admin should warn operators
-before applying such an update. The 10-second HTTP wait and 300-second
+ISOTOPE sessions and WebSocket actors. Admin lists the affected settings before you apply a change and asks
+for confirmation. The same warning applies to profile, authentication,
+sandbox and built-in capability changes. Cancel keeps your edits without
+sending a request. Apply sends only the changed fields, so a change to
+the HTTP wait alone leaves active sessions running. The 10-second HTTP wait and 300-second
 execution timer control different stages.
 
 Five further values are visible in Admin and configured at startup only.
@@ -114,17 +117,14 @@ original 21 numeric settings byte for byte after the launcher update.
 
 ## Remaining operator priorities
 
-1. **Explain scope and disruption.** In [Admin](../web/admin.html) label
-   the simultaneous call limit per principal, identify temporary edits,
-   and warn before session recycling. Keep startup-only values read-only.
-2. **Make use visible alongside limits.** Native `node_metrics.pl` exposes
+1. **Make use visible alongside limits.** Native `node_metrics.pl` exposes
    five configured limit gauges (HTTP wait, concurrent calls, actors,
    inferences and stack size). Its active WebSocket actor count covers a
    different population from the process-wide actor admission count in
    `actors.pl`. Show the matching live and reserved counts before
    presenting a percentage. Keep process memory and thread charts
    separate from per-principal limits.
-3. **Review capacity before tuning.** Use representative workloads to
+2. **Review capacity before tuning.** Use representative workloads to
    agree on memory, latency and log retention budgets for each deployment.
    Record the build and effective settings alongside the results.
 

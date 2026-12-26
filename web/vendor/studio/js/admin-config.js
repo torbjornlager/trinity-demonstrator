@@ -23,6 +23,23 @@
       target.scrollIntoView({block: "center", behavior: "smooth"});
     });
   });
+  function changes(baseline, payload) {
+    var patch = {};
+    Object.keys(payload).forEach(function(key) {
+      if (JSON.stringify(payload[key]) !== JSON.stringify(baseline[key])) patch[key] = payload[key];
+    });
+    return patch;
+  }
+  function impact(patch) {
+    var labels = {
+      profile: "Profile", auth: "Authentication", sandbox: "Sandbox",
+      builtin_families: "Built-in capabilities", time_limit: "Execution limit", idle_limit: "Idle limit"
+    };
+    var affected = Object.keys(patch).filter(function(key) { return labels[key]; });
+    if (!affected.length) return "";
+    return "Changing " + affected.map(function(key) { return labels[key]; }).join(", ") +
+      " will end all active HTTP toplevel sessions and WebSocket actors on this node.";
+  }
   function update(state) {
     var errors = 0, changed = 0;
     fields.forEach(function(input) {
@@ -54,11 +71,15 @@
     badge.textContent = state.saving ? "Applying changes…" : state.reading ? "Loading settings…" :
       !state.loaded ? "Settings unavailable" : state.dirty ? "Pending changes" : "Runtime config applied";
     document.getElementById("configStateDetail").textContent = errors ? errors + " fields need attention" :
-      state.dirty ? changed + " changed settings" : state.loaded ? "Settings match this node." : "Reload to try again.";
+      state.dirty ? changed + (changed === 1 ? " changed setting" : " changed settings") : state.loaded ? "Settings match this node." : "Reload to try again.";
     document.getElementById("saveConfigButton").textContent = state.saving ? "Applying…" : "Apply changes";
+    var warning = document.getElementById("configImpact");
+    var message = state.dirty ? impact(changes(state.baseline, state.payload)) : "";
+    if (warning.textContent !== message) warning.textContent = message;
+    warning.hidden = !message;
     var feedback = document.getElementById("configFeedback");
     feedback.textContent = state.error; feedback.hidden = !state.error;
     return errors === 0;
   }
-  root.TrinityAdminConfig = {update: update, filter: filter};
+  root.TrinityAdminConfig = {update: update, filter: filter, changes: changes, impact: impact};
 })(window);
