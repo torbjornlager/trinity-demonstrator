@@ -71,9 +71,9 @@ text from Bootstrap. See the [completed inventory](NOTICE-REVIEW.md).
 1. [F2 passed](../f2/README.md) on RC2. All 84 native files matched RC5.
 2. [Engineering review](../final/README.md) passed for the final archives.
    Record the owner’s distribution decision on the terms and source delivery.
-3. Download and verify the staged files against the final reviewed record.
+3. [Draft downloads](../final/staging.json) verified against the final record on 26 December.
 4. Record the approver, decision, date, exact revisions and hashes. The
-   Studio input is 9513e4d. Record the final packaging commit before tagging.
+   Studio input is 9513e4d. The packaging commit is f13b109.
 5. After approval, tag and publish the reviewed revisions. Download again
    from the published URLs, verify independently and record URLs and results
    in the [checklist](../../../TRINITY_1_0_RELEASE.md).

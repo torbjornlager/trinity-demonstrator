@@ -2,8 +2,8 @@
 
 **26 December 2026 · SWI-only · 1.0 packaged locally · F2 passed · F5 open**
 
-[Final distribution](verification/trinity-1.0/final/README.md) prepared locally.
-Use its application and source digests for staging. The RC5 hashes are historical.
+[Final distribution](verification/trinity-1.0/final/README.md) verified from GitHub draft downloads.
+Use these digests for the publication decision. The RC5 hashes are historical.
 
 [RC5](verification/trinity-1.0/rc5/README.md) includes the new Statechart
 template. Both browser engines passed the starter workflow on native and WASM nodes.
@@ -155,7 +155,7 @@ inspection features do not block this scope.
   approval, then tag and publish the reviewed revisions and verify published hashes.
   [F5 preparation](verification/trinity-1.0/f5/README.md) verified both local archives.
   [Notice inventory](verification/trinity-1.0/f5/NOTICE-REVIEW.md) and local packaging passed.
-  Final downloads, approval and publication remain open.
+  Draft downloads passed. Approval, publication and public download checks remain open.
 
 ## Evidence register
 
@@ -217,4 +217,4 @@ Keep earlier results when superseding them.
 | RC3 · assembled | [Verification](verification/trinity-1.0/rc3/README.md) | Repeat builds, WASM, Studio, profiles, restart and recovery passed | Pending |
 | RC4 · assembled | [Verification](verification/trinity-1.0/rc4/README.md) | Repeat builds, language, Studio, WASM rerun, profiles, restart and recovery passed | Pending |
 | RC5 · assembled | [Verification](verification/trinity-1.0/rc5/README.md) | Repeat builds, starter chart, profiles, restart and recovery passed | Pending |
-| 1.0 · prepared | [Final manifest](verification/trinity-1.0/final/verified-release.json) | F5 staging, approval and publication remain open | Pending |
+| 1.0 · draft verified | [Final manifest](verification/trinity-1.0/final/verified-release.json) | [Staging passed](verification/trinity-1.0/final/staging.json). F5 approval, publication and public checks remain open | Pending |

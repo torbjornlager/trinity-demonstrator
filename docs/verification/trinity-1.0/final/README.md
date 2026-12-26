@@ -1,6 +1,6 @@
 # Trinity 1.0 distribution review · 26 December 2026
 
-**Prepared locally.** [Release notes and installation](RELEASE.md) ·
+**Draft downloads verified.** [Release notes and installation](RELEASE.md) ·
 [Release record](verified-release.json) · [SHA-256 digests](SHA256SUMS)
 
 ## Files for staging
@@ -56,6 +56,19 @@ Snowball and Mersenne Twister. This engineering review preserves those
 qualifications. The release owner still needs to accept the combined
 terms and source delivery before publication.
 
+## Draft verification · 26 December 2026
+
+The [draft record](staging.json) identifies the packaging commit f13b109,
+proposed tag v1.0.0, GitHub asset URLs and downloaded digests. The saved
+release notes matched the prepared text with links pinned to that commit.
+All three downloads matched the local files and the independent record.
+All 345 application entries and 95 source checksums passed.
+
+A new isolated arm64 installation from the GitHub download passed the
+Studio query, Discovery Hub, Admin and protected-route checks. Chrome
+and WebKit opened Help. SWI-WASM 11.0.4 returned 42 before restart
+and 54 afterwards. Both shutdowns drained and the final exit code was 0.
+
 ## Next checks
 
 Use the [packaging instructions](../../../../tools/production/README.md)
@@ -67,7 +80,6 @@ python3 verify.py "$DOWNLOADS"
 (cd "$DOWNLOADS" && shasum -a 256 -c SHA256SUMS)
 ~~~
 
-Record the packaging commit, staging URLs, downloaded hashes, installation
-result and dated reviewer decision before tagging. Repeat verification
-from the public URLs after publication. No upload, approval or tag has
-been recorded here.
+Record the owner's distribution and publication decision against these
+exact digests before tagging. Repeat verification from public URLs after
+publication. The draft is unpublished and the tag has not been created.
