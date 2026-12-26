@@ -33,7 +33,8 @@ window.TrinityAdminActivity = {
       const details = document.createElement('details');
       const summary = append(details, 'summary', '');
       summary.className = 'activity-columns';
-      const action = event.action || event.route || event.event_type;
+      const action = (event.source_node ? event.source_node + ' · ' : '') +
+        (event.action || event.route || event.event_type);
       const duration = Number.isFinite(event.duration_ms) ? event.duration_ms + ' ms' : '—';
       const values = [timestamp(event.at), action && label(action), event.principal, locationName(event), event.transport, event.status, duration];
       values.forEach((value, i) => {
@@ -137,7 +138,7 @@ window.TrinityAdminActivity = {
       ui('Rows').replaceChildren(...rows.map(row));
       if (!rows.length) append(ui('Rows'), 'p', hidden ?
         'No matching events shown. Enable “Show actor lifecycle events” or adjust the filters.' : events.length ?
-        'No matching events. Try clearing the filters.' : 'No events retained on this node.');
+        'No matching events. Try clearing the filters.' : 'No events retained.');
       ui('Count').textContent = (rows.length ? (start + 1) + '–' + (start + rows.length) : '0') +
         ' of ' + matches.length + ' matching · ' + events.length + ' retained' +
         (hidden ? ' · ' + hidden + ' actor lifecycle events hidden' : '');
@@ -146,6 +147,60 @@ window.TrinityAdminActivity = {
       ui('Next').disabled = start + size >= matches.length;
     }
     function first() { page = 0; render(); }
+    let combined = false, nodes = [];
+    async function setupScope() {
+      if (!window.TRINITY_ADMIN_ACCESS) return;
+      nodes = await TrinityAdminAccess.activityNodes();
+      if (nodes.length < 2) return;
+      const scope = document.createElement('select');
+      scope.id = 'activityScope';
+      scope.setAttribute('aria-label', 'Activity scope');
+      scope.add(new Option('This node · ' + window.TRINITY_ADMIN_ACCESS.node.toUpperCase(), 'current'));
+      scope.add(new Option('All nodes (' + nodes.length + ')', 'all'));
+      ui('Memory').parentElement.before(scope);
+      scope.onchange = () => {
+        combined = scope.value === 'all';
+        resetSnapshot();
+      };
+      if (new URLSearchParams(location.search).get('activity') === 'all') {
+        scope.value = 'all';
+        combined = true;
+      }
+    }
+    const scopeReady = setupScope().catch(() => {}); // Session loss is handled by Admin access.
+
+    async function snapshot(path) {
+      await scopeReady;
+      if (!combined) return request(path, {cache:'no-store'});
+      const results = await Promise.allSettled(nodes.map(async node => {
+        const response = await TrinityAdminAccess.request(path, {}, node);
+        if (!response.ok) throw new Error('Unavailable');
+        const data = await response.json();
+        if (!Array.isArray(data?.events) || !data.history) throw new Error('Invalid snapshot');
+        return data;
+      }));
+      const merged = {events:[], as_of:0, skipped:0,
+        history:{enabled:false, city_lookup:false, write_failures:0}};
+      const missing = [], disabled = [];
+      results.forEach((result, i) => {
+        const name = nodes[i].toUpperCase();
+        if (result.status === 'rejected') return missing.push(name);
+        const data = result.value;
+        if (!data.history.enabled) disabled.push(name);
+        merged.history.enabled ||= data.history.enabled;
+        merged.history.city_lookup ||= data.history.city_lookup;
+        merged.history.write_failures += data.history.write_failures || 0;
+        merged.skipped += data.skipped || 0;
+        merged.as_of = Math.max(merged.as_of, data.as_of || 0);
+        for (const event of data.events) merged.events.push({...event, source_node:name});
+      });
+      if (missing.length === nodes.length) throw new Error('No nodes available');
+      merged.events.sort(historical ? (a,b) => b.ts - a.ts : (a,b) => b.at.localeCompare(a.at));
+      merged.coverage = (nodes.length - missing.length) + '/' + nodes.length + ' nodes · ' +
+        (missing.length ? 'Unavailable ' + missing.join(', ') + ' · ' : '') +
+        (disabled.length ? 'History off on ' + disabled.join(', ') + ' · ' : '');
+      return merged;
+    }
     async function refreshIfVisible() {
       if (!visible) return;
       const current = ++generation;
@@ -153,7 +208,7 @@ window.TrinityAdminActivity = {
       ui('Count').textContent = 'Loading events…';
       ui('Note').textContent = '';
       try {
-        const result = await request('/admin/activity' + (historical ? '?source=history' : ''), {cache:'no-store'});
+        const result = await snapshot('/admin/activity' + (historical ? '?source=history' : ''));
         if (generation !== current) return;
         if (!Array.isArray(result?.events) || (historical && !result.history)) throw new Error('Invalid snapshot');
         events = result.events;
@@ -165,7 +220,7 @@ window.TrinityAdminActivity = {
           ? (available ? 'Saved summaries · UTC · filters apply to all statistics' :
              'History is off. Set WP_ACTIVITY_DIR to a private, persistent directory and restart the node.')
           : 'Restart clears these events. History is ' + (available ? 'on.' : 'off.');
-        ui('Note').textContent = note + (failures ? ' · ' + failures + ' writes failed since startup' : '') +
+        ui('Note').textContent = (result.coverage || '') + note + (failures ? ' · ' + failures + ' writes failed since startup' : '') +
           (result.skipped ? ' · ' + result.skipped + ' unreadable records skipped' : '');
         const oldest = events[events.length - 1];
         ui('Window').textContent = (oldest ? 'Oldest ' + timestamp(oldest.at) + ' · ' : '') +
@@ -192,6 +247,10 @@ window.TrinityAdminActivity = {
       ui('Memory').setAttribute('aria-pressed', String(!history));
       ui('Period').hidden = !history;
       ui('Lifecycle').hidden = history;
+      resetSnapshot();
+    }
+    function resetSnapshot() {
+      ui('Geo').hidden = true;
       ui('Stats').hidden = true;
       ui('Window').textContent = '';
       events = [];

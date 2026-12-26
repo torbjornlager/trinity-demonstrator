@@ -15,6 +15,7 @@
   if(!/^\/admin(?:[/?]|$)/.test(path))throw new Error('Unsupported Admin endpoint');
   return config.apiBase+path;
  }
+ var activityNodes=[];
  var ready=!config?Promise.resolve():fetch(config.session,{credentials:'same-origin',cache:'no-store'}).then(function(response){
   if(!response.ok){closed();throw new Error('Admin session unavailable');}return response.json();
  }).then(async function(session){
@@ -23,6 +24,7 @@
   if(document.readyState==='loading')await new Promise(function(resolve){document.addEventListener('DOMContentLoaded',resolve,{once:true});});
   if(lost)return;
   var actions=document.querySelector('.hero-actions'),bar=document.createElement('div');bar.className='admin-session';
+  activityNodes=session.nodes.map(node=>node.id);
   var account=document.createElement('span');account.className='admin-account';account.textContent='Signed in as '+session.account;bar.appendChild(account);
   var selector=document.createElement('select');selector.setAttribute('aria-label','Admin node');
   session.nodes.forEach(function(node){var option=document.createElement('option');option.value=node.href;option.textContent=node.label;option.selected=node.id===config.node;selector.appendChild(option);});
@@ -39,17 +41,23 @@
  });
  // The bootstrap may reject before the controller installs its handlers.
  ready.catch(function(){});
- async function request(path,options){
+ async function request(path,options,activityNode){
   if(!config)return fetch(path,options);
   await ready;if(lost){var error=new Error('Admin access ended');error.status=401;throw error;}
   var init=Object.assign({},options,{credentials:'same-origin',cache:'no-store'});
   if(!['GET','HEAD'].includes((init.method||'GET').toUpperCase()))init.headers=Object.assign({},init.headers,{'X-CSRFToken':csrf});
-  var response=await fetch(endpoint(path),init);
+  var url=endpoint(path);
+  if(activityNode!==undefined){
+   if(!activityNodes.includes(activityNode) || init.method ||
+      !['/admin/activity','/admin/activity?source=history'].includes(path))throw new Error('Invalid activity scope');
+   url='/nodes/'+encodeURIComponent(activityNode)+path;
+  }
+  var response=await fetch(url,init);
   if(response.status===401 || response.status===403)closed();
   if(lost){var ended=new Error('Admin access ended');ended.status=401;throw ended;}
   return response;
  }
  function checkAccess(){if(!config || lost || checking || document.hidden)return;checking=true;request('/admin/posture',{cache:'no-store'}).catch(function(){}).finally(function(){checking=false;});}
  if(config){root.addEventListener('focus',checkAccess);document.addEventListener('visibilitychange',checkAccess);root.addEventListener('pagehide',function(){csrf='';if(heartbeat)clearInterval(heartbeat);});root.addEventListener('pageshow',function(event){if(event.persisted)root.location.reload();});if(channel)channel.onmessage=function(event){if(event.data==='logout')closed();};}
- root.TrinityAdminAccess={request:request,locked:function(){return lost;},endpoint:endpoint};
+ root.TrinityAdminAccess={activityNodes:async()=>{await ready;return activityNodes.slice();},request:request,locked:function(){return lost;},endpoint:endpoint};
 })(window);

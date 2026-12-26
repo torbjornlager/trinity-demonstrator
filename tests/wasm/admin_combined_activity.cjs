@@ -1,0 +1,46 @@
+'use strict';
+// Exercise the gateway UI with a synthetic owner and node snapshots.
+const assert = require('node:assert/strict');
+const {chromium} = require('playwright');
+(async () => {
+  const b = await chromium.launch({channel:'chrome'});
+  try {
+    const p = await b.newPage();
+    p.setDefaultTimeout(5000);
+    const origin = 'http://localhost:9000';
+    const ids = ['n1','n2','n3','n4'];
+    let offline = false;
+    await p.route('**/*', async route => {
+      const url = new URL(route.request().url());
+      const file = url.pathname;
+      if (file === '/admin') return route.fulfill({path:'web/admin.html'});
+      if (/^\/vendor\/studio\/js\/admin-(access|activity).js$/.test(file))
+        return route.fulfill({path:'web'+file});
+      if (file === '/session') return route.fulfill({json:{account:'test',csrf:'fixture',
+        nodes:ids.map(id=>({id,label:id,href:'/nodes/'+id+'/admin'}))}});
+      if (file.endsWith('/admin/activity')) {
+        const n = Number(file.split('/')[2].slice(1));
+        if (offline && n===2) return route.fulfill({status:503});
+        const ts = 1000+n;
+        return route.fulfill({json:{as_of:1010, history:{enabled:true},
+          events:[{event_type:'request',action:'call',status:'success',ts,at:new Date(ts*1000).toISOString()}]}});
+      }
+      return route.abort();
+    });
+    await p.addInitScript(()=>window.TRINITY_ADMIN_ACCESS={node:'n1',apiBase:'/nodes/n1',session:'/session'});
+    await p.goto(origin+'/admin?activity=all#activity');
+    await p.evaluate(()=>TrinityAdminActivity.create(async()=>({events:[]})).show(true));
+    const actions = p.locator('#activityRows summary span:nth-child(2)');
+    await p.waitForFunction(()=>document.querySelectorAll('#activityRows summary').length===4);
+    assert.deepEqual(await actions.allTextContents(),['N4 · call','N3 · call','N2 · call','N1 · call']);
+    await p.evaluate(()=>document.querySelector('#activityHistory').click());
+    await p.waitForFunction(()=>document.querySelector('#activityTotals b')?.textContent==='4');
+    offline=true;
+    await p.evaluate(()=>document.querySelector('#activityRefresh').click());
+    await p.waitForFunction(()=>document.querySelector('#activityNote').textContent.includes('Unavailable N2'));
+    assert.equal(await actions.count(),3);
+    await p.locator('#activityScope').selectOption('current',{force:true});
+    await p.waitForFunction(()=>!document.querySelector('#activityRows summary'));
+    console.log('Combined Activity passed');
+  } finally {await b.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});
