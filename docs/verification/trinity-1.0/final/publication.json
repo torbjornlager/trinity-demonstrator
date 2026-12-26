@@ -1,0 +1,63 @@
+{
+  "id": 498194781,
+  "name": "Trinity 1.0",
+  "tag_name": "v1.0.0",
+  "target_commitish": "f13b1091caf1c36ec0fee4d5d4fea46ff108d691",
+  "html_url": "https://github.com/torbjornlager/trinity-demonstrator/releases/tag/v1.0.0",
+  "published_at": "2026-12-26T08:27:02Z",
+  "draft": false,
+  "prerelease": false,
+  "verified": "2026-12-26",
+  "approval_commit": "0e00587",
+  "assets": [
+    {
+      "name": "SHA256SUMS",
+      "size": 185,
+      "digest": "sha256:e792b00052f2a01b95ea45be69c393d4c03d5091d5eac9094bfb23f8a052e5c4",
+      "browser_download_url": "https://github.com/torbjornlager/trinity-demonstrator/releases/download/v1.0.0/SHA256SUMS"
+    },
+    {
+      "name": "trinity-1.0.tar.gz",
+      "size": 7693366,
+      "digest": "sha256:2d679de86b99f6c2fda5b1a4789abf198fef54c007d8ba65d36c626be2648f12",
+      "browser_download_url": "https://github.com/torbjornlager/trinity-demonstrator/releases/download/v1.0.0/trinity-1.0.tar.gz"
+    },
+    {
+      "name": "trinity-wasm-11.0.4-source.tar.gz",
+      "size": 24391126,
+      "digest": "sha256:59d00c7194fe4ad4f7d2a55c120b24861bdedaf395d73c73508c2de9aeeefc9c",
+      "browser_download_url": "https://github.com/torbjornlager/trinity-demonstrator/releases/download/v1.0.0/trinity-wasm-11.0.4-source.tar.gz"
+    }
+  ],
+  "unauthenticated_downloads": true,
+  "application_files_verified": 345,
+  "source_checksums_verified": 95,
+  "smoke": [
+    {
+      "version": {
+        "git": "unknown",
+        "protocol": 1,
+        "swipl": "11.0.4",
+        "web_prolog": "0.2.0"
+      },
+      "chrome": "159.0.8154.113",
+      "node": "SWI-WASM",
+      "query": "current_prolog_flag(version,V), X is 6*7.",
+      "output": "?- current_prolog_flag(version,V), X is 6*7.\n% Spawned new session and loaded 06 ping-pong.p\nl\nV = 110004,\nX = 42."
+    },
+    {
+      "version": {
+        "git": "unknown",
+        "protocol": 1,
+        "swipl": "11.0.4",
+        "web_prolog": "0.2.0"
+      },
+      "chrome": "159.0.8154.113",
+      "node": "SWI-WASM",
+      "query": "current_prolog_flag(version,V), X is 6*9.",
+      "output": "?- current_prolog_flag(version,V), X is 6*9.\n% Spawned new session and loaded 06 ping-pong.p\nl\nV = 110004,\nX = 54."
+    }
+  ],
+  "clean_shutdowns": 2,
+  "exit_code": 0
+}

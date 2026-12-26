@@ -1,7 +1,7 @@
 # Trinity 1.0 · Publication review
 
-**Draft, 26 December 2026.** F2 passed. Publication approval remains outstanding.
-Use the [final distribution record](../final/README.md) for staging.
+**[Published 26 December 2026](https://github.com/torbjornlager/trinity-demonstrator/releases/tag/v1.0.0). F5 passed.**
+Use the [final distribution record](../final/README.md) for the published digests.
 The RC5 source archive and application hashes have both changed.
 
 ## Earlier verification
@@ -70,10 +70,7 @@ text from Bootstrap. See the [completed inventory](NOTICE-REVIEW.md).
 
 1. [F2 passed](../f2/README.md) on RC2. All 84 native files matched RC5.
 2. [Engineering review](../final/README.md) passed for the final archives.
-   Record the owner’s distribution decision on the terms and source delivery.
+   The project owner approved distribution and publication.
 3. [Draft downloads](../final/staging.json) verified against the final record on 26 December.
-4. Record the approver, decision, date, exact revisions and hashes. The
-   Studio input is 9513e4d. The packaging commit is f13b109.
-5. After approval, tag and publish the reviewed revisions. Download again
-   from the published URLs, verify independently and record URLs and results
-   in the [checklist](../../../TRINITY_1_0_RELEASE.md).
+4. [Approval](../final/approval.json) recorded in 0e00587. Studio input 9513e4d and packaging commit f13b109.
+5. [Public verification](../final/publication.json) passed for all three assets and a clean installation.

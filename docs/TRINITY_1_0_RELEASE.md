@@ -1,9 +1,8 @@
 # Trinity 1.0 release checklist
 
-**26 December 2026 · SWI-only · 1.0 packaged locally · F2 passed · F5 open**
+**26 December 2026 · SWI-only · Trinity 1.0 published · F5 passed**
 
-[Final distribution](verification/trinity-1.0/final/README.md) verified from GitHub draft downloads.
-Use these digests for the publication decision. The RC5 hashes are historical.
+[Final distribution](verification/trinity-1.0/final/README.md) verified from [public downloads](https://github.com/torbjornlager/trinity-demonstrator/releases/tag/v1.0.0). The RC5 hashes are historical.
 
 [RC5](verification/trinity-1.0/rc5/README.md) includes the new Statechart
 template. Both browser engines passed the starter workflow on native and WASM nodes.
@@ -19,7 +18,7 @@ verification notes for intermittent failures on earlier runs.
 **RC1 history · R1–R5, P1, F1, F3 and F4 passed.** The [Studio refresh](verification/trinity-1.0/studio-refresh/README.md)
 pins Studio `e1088f0`, native `991332c` and browser `e6f7186`.
 The [F1 review](verification/trinity-1.0/f1/README.md) covers private managed
-ISOBASE, ISOTOPE and ACTOR. F2 passed. F5 remains open. No tag or deployment has been made.
+ISOBASE, ISOTOPE and ACTOR. F2 and F5 passed. Publication did not deploy a service.
 
 ## Language review before publication
 
@@ -59,7 +58,7 @@ only if it leaves the supported workflows intact.
 **F5 packaging verified.** The [new production build](verification/trinity-1.0/f5/README.md)
 uses Studio 1f4d2b8 with the updated Terminal icon, 24 supplemental notice
 files and the same runtime bytes as the original RC1 endurance input. The source companion is
-staged separately. Distribution approval remains open.
+distributed separately. Final approval is recorded below.
 
 **B2 and B3 closed on the rebuilt candidate.** See [R4 verification](verification/trinity-1.0/r4/README.md).
 
@@ -147,7 +146,7 @@ inspection features do not block this scope.
   [F4 rehearsal](verification/trinity-1.0/f4/README.md) passed on 25 December.
   Recovery through a browser query took 6.085 seconds on RC1 and
   [10.145 seconds on RC2](verification/trinity-1.0/rc2/f4-results.json).
-- [ ] **F5 · Release maintainer · Publication** — Align version metadata, engine
+- [x] **F5 · Release maintainer · Publication** — Align version metadata, engine
   requirements, [manual](../web/manual.html), installation guide, licence notices,
   migration notes, supported platforms and known limitations with the tested
   artifacts. Record the mapping from Trinity 1.0 to independently versioned
@@ -155,7 +154,8 @@ inspection features do not block this scope.
   approval, then tag and publish the reviewed revisions and verify published hashes.
   [F5 preparation](verification/trinity-1.0/f5/README.md) verified both local archives.
   [Notice inventory](verification/trinity-1.0/f5/NOTICE-REVIEW.md) and local packaging passed.
-  Draft downloads passed. Approval, publication and public download checks remain open.
+  [Approval](verification/trinity-1.0/final/approval.json) preceded [publication](https://github.com/torbjornlager/trinity-demonstrator/releases/tag/v1.0.0).
+  [Public downloads and installation](verification/trinity-1.0/final/publication.json) passed.
 
 ## Evidence register
 
@@ -217,4 +217,4 @@ Keep earlier results when superseding them.
 | RC3 · assembled | [Verification](verification/trinity-1.0/rc3/README.md) | Repeat builds, WASM, Studio, profiles, restart and recovery passed | Pending |
 | RC4 · assembled | [Verification](verification/trinity-1.0/rc4/README.md) | Repeat builds, language, Studio, WASM rerun, profiles, restart and recovery passed | Pending |
 | RC5 · assembled | [Verification](verification/trinity-1.0/rc5/README.md) | Repeat builds, starter chart, profiles, restart and recovery passed | Pending |
-| 1.0 · draft verified | [Final manifest](verification/trinity-1.0/final/verified-release.json) | [Staging passed](verification/trinity-1.0/final/staging.json). F5 approval, publication and public checks remain open | Pending |
+| 1.0 · published | [Final manifest](verification/trinity-1.0/final/verified-release.json) | [Staging](verification/trinity-1.0/final/staging.json) and [public verification](verification/trinity-1.0/final/publication.json) passed | Project owner · 26 Dec 2026 |
