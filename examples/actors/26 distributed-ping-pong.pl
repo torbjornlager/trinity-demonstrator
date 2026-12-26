@@ -1,7 +1,8 @@
 %% Distributed ping-pong between N3 and N4
 %
 % Run distributed_ping_pong on SWI-WASM, n3 or n4. Follow the
-% messages between n3 and n4 in Network → Actors.
+% messages in Network → Actors. Each player reports what it
+% receives in the Terminal.
 
 distributed_ping_pong :-
     self(Me),
@@ -40,12 +41,17 @@ ping_player(Rounds) :-
     receive({play(Pong) -> true}),
     forall(between(1, Rounds, N),
            ( Pong ! ping(N),
-             receive({pong(N) -> true})
+             receive({pong(N) ->
+                 format('Ping received pong ~d.~n', [N])
+             })
            )).
 
 pong_player(Ping, Rounds) :-
     forall(between(1, Rounds, N),
-           receive({ping(N) -> Ping ! pong(N)})).
+           receive({ping(N) ->
+               format('Pong received ping ~d.~n', [N]),
+               Ping ! pong(N)
+           })).
 
 /** <examples>
 

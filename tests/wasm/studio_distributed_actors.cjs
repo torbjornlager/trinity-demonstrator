@@ -75,6 +75,14 @@ async function tab(context, home, peer, marker, errors) {
   return {page, home, peer, marker, frames, query, events: () => frames.filter(f => f.type === 'actor_event')};
 }
 
+async function checkMatchOutput(page) {
+  await page.waitForFunction(()=>/Match\s+complete\s+after\s+5\s+rounds/.test(document.querySelector('#terminal').innerText));
+  const output = (await page.locator('#terminal').innerText()).replace(/\s+/g, ' ');
+  const expected = Array.from({length:5}, (_,i) =>
+    [`Pong received ping ${i+1}.`, `Ping received pong ${i+1}.`]).flat();
+  assert.deepEqual(output.match(/(?:Pong received ping|Ping received pong) \d+\./g), expected);
+}
+
 async function browserMatches(context, a, b, source, errors) {
   const fs = require('node:fs');
   const web = path.resolve(__dirname, '../../web');
@@ -123,7 +131,7 @@ async function browserMatches(context, a, b, source, errors) {
     assert.equal(events.filter(e=>e.kind==='spawn').length,2);
     assert.equal(events.filter(e=>e.kind==='exited').length,2);
     assert.equal(events.filter(e=>e.kind==='send').length,10);
-    await t.page.waitForFunction(()=>/Match\s+complete\s+after\s+5\s+rounds/.test(document.querySelector('#terminal').innerText));
+    await checkMatchOutput(t.page);
     const spawns = t.requests.filter(m=>m.command==='spawn');
     assert.equal(spawns.length, 2);
     t.trace = spawns[0].browser_trace;
@@ -318,6 +326,7 @@ async function main() {
       await t.page.waitForFunction(() => [...document.querySelectorAll('.lws-msg title')].some(title => title.textContent === 'pong(5)'));
       const arrows = await t.page.locator('.lws-msg title').allTextContents();
       assert.deepEqual(arrows.filter(label => /^p(ing|ong)\(/.test(label)), labels);
+      await checkMatchOutput(t.page);
     }
     console.log('PASS example 26 from the query menu in both directions');
     // Explicit node(Home) still traverses the distribution socket.
