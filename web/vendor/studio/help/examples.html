@@ -1,6 +1,6 @@
 <!-- Generated from docs/STUDIO_EXAMPLES.md by tools/build_studio_help.py -->
 <h1 id="help-examples-to-try-in-trinity-studio">Examples to try in Trinity Studio</h1>
-<p>Choose <strong>Prolog</strong> or <strong>Statechart</strong>, then <strong>Open → Open example</strong>. Choose a query from <strong>?-</strong> in the Terminal to run it immediately. Use <strong>H</strong> to recall a query for editing. The links below open the source files.</p>
+<p>Choose <strong>Web Prolog</strong> or <strong>Statechart</strong>, then <strong>Open → Open example</strong>. Choose a query from <strong>?-</strong> in the Terminal to run it immediately. Use <strong>H</strong> to recall a query for editing. The links below open the source files.</p>
 <h2 id="help-prolog">Prolog</h2>
 <p>For actors, use the browser node or an ACTOR node. For examples that call public nodes, check the addresses in the source before running them.</p>
 <table>
@@ -91,6 +91,10 @@
 <td><a href="../../../examples/actors/20%20expert-system-agent.pl">20 expert-system-agent</a></td>
 <td>Run the simulation twice. A simulated user answers at random. Compare with 03, where you answer yourself.</td>
 </tr>
+<tr class="odd">
+<td><a href="../../../examples/actors/26%20distributed-ping-pong.pl">26 distributed-ping-pong</a></td>
+<td><strong>SWI-WASM, N3 or N4.</strong> Run <code>distributed_ping_pong.</code> and <a href="#help-following-the-io-arrows-in-example-26">follow the I/O arrows</a>. Compare the five exchanges between the players with the ten lines they print.</td>
+</tr>
 </tbody>
 </table>
 <h3 id="help-restarting-a-counter">Restarting a counter</h3>
@@ -101,6 +105,44 @@
 </ol>
 <p>If you already requested a count after sending <code>stop</code>, the query is waiting in <code>receive/1</code>. Click <strong>Abort</strong>, spawn again and retry. The toolbar’s <strong>Stop</strong> ends a search for further Prolog solutions. It sends no message to the counter.</p>
 <p>A successful spawn tells you an actor started. Its work can continue after the answer appears. In <strong>06 ping-pong</strong>, look for the actors’ own finishing messages to tell when both have finished.</p>
+<h3 id="help-following-the-io-arrows-in-example-26">Following the I/O arrows in example 26</h3>
+<p>Open <strong>26 distributed-ping-pong.pl</strong>. Choose <strong>Network → Actors</strong>, turn on <strong>I/O</strong> and run <code>distributed_ping_pong.</code> from <strong>?-</strong>.</p>
+<p>The players run on N3 and N4. With SWI-WASM, Ping starts on N4 and Pong on N3. If you run the query on N3 or N4, Ping starts on the selected node and Pong on the other one.</p>
+<p>Follow the first round. Each arrow’s destination tells you whether the player is talking to its opponent or printing in the Terminal.</p>
+<table>
+<thead>
+<tr class="header">
+<th>From</th>
+<th>To</th>
+<th>Arrow label</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Ping</td>
+<td>Pong</td>
+<td><code>ping(1)</code></td>
+</tr>
+<tr class="even">
+<td>Pong</td>
+<td>Studio</td>
+<td><code>Pong received ping 1.</code></td>
+</tr>
+<tr class="odd">
+<td>Pong</td>
+<td>Ping</td>
+<td><code>pong(1)</code></td>
+</tr>
+<tr class="even">
+<td>Ping</td>
+<td>Studio</td>
+<td><code>Ping received pong 1.</code></td>
+</tr>
+</tbody>
+</table>
+<p>With SWI-WASM, each solid arrow to Studio has a dashed reply labelled <code>browser_io_reply</code>. This acknowledges the write. On a native node, each write appears as a dotted arrow to Studio.</p>
+<p>Turn <strong>I/O</strong> off and back on. The arrows between the players stay visible, and the Terminal keeps its output. Select a shortened arrow label to read the message in the details.</p>
+<p>After five rounds, look for ten lines from the players, followed by <code>Match complete after 5 rounds.</code> and <code>true.</code> If you see only the summary, save any edits you want to keep, then reopen the example from <strong>Open → Open example</strong>.</p>
 <h2 id="help-statecharts">Statecharts</h2>
 <p>Use the browser node or an ACTOR node with statechart support. Choose <strong>statechart_spawn</strong> in <strong>?-</strong> first. Then use the same menu to send events. Follow the highlighted states in the Chart and open <strong>Logger → SXML trace</strong> for transitions that happen too quickly to see. If the chart finishes, spawn again to try another path.</p>
 <table>

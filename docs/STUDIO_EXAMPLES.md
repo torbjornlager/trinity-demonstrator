@@ -1,6 +1,6 @@
 # Examples to try in Trinity Studio
 
-Choose **Prolog** or **Statechart**, then **Open → Open example**.
+Choose **Web Prolog** or **Statechart**, then **Open → Open example**.
 Choose a query from **?-** in the Terminal to run it immediately.
 Use **H** to recall a query for editing. The links below open the source files.
 
@@ -31,7 +31,7 @@ call public nodes, check the addresses in the source before running them.
 | [18 proof-trees](../examples/actors/18%20proof-trees.pl) | Compare `mortal(Who).` with the proof returned by the second query. The last query calls public nodes n3 and n4. |
 | [19 promise-and-yield](../examples/actors/19%20promise-and-yield.pl) | **Remote.** In the second query, compare the initial timeout with the answer collected later by `yield/2`. |
 | [20 expert-system-agent](../examples/actors/20%20expert-system-agent.pl) | Run the simulation twice. A simulated user answers at random. Compare with 03, where you answer yourself. |
-| [26 distributed-ping-pong](../examples/actors/26%20distributed-ping-pong.pl) | **SWI-WASM, N3 or N4.** Open **Network** (choose **Actors** on native nodes) and run `distributed_ping_pong.` from **?-**. Watch five numbered exchanges. The browser starts a player on each node with N4 serving. On N3 or N4 the selected node serves. |
+| [26 distributed-ping-pong](../examples/actors/26%20distributed-ping-pong.pl) | **SWI-WASM, N3 or N4.** Run `distributed_ping_pong.` and [follow the I/O arrows](#following-the-io-arrows-in-example-26). Compare the five exchanges between the players with the ten lines they print. |
 
 ### Restarting a counter
 
@@ -51,6 +51,38 @@ It sends no message to the counter.
 A successful spawn tells you an actor started. Its work can continue
 after the answer appears. In **06 ping-pong**, look for the actors’
 own finishing messages to tell when both have finished.
+
+### Following the I/O arrows in example 26
+
+Open **26 distributed-ping-pong.pl**. Choose **Network → Actors**,
+turn on **I/O** and run `distributed_ping_pong.` from **?-**.
+
+The players run on N3 and N4. With SWI-WASM, Ping starts on N4 and
+Pong on N3. If you run the query on N3 or N4, Ping starts on the
+selected node and Pong on the other one.
+
+Follow the first round. Each arrow’s destination tells you whether
+the player is talking to its opponent or printing in the Terminal.
+
+| From | To | Arrow label |
+| --- | --- | --- |
+| Ping | Pong | `ping(1)` |
+| Pong | Studio | `Pong received ping 1.` |
+| Pong | Ping | `pong(1)` |
+| Ping | Studio | `Ping received pong 1.` |
+
+With SWI-WASM, each solid arrow to Studio has a dashed reply labelled
+`browser_io_reply`. This acknowledges the write. On a native node,
+each write appears as a dotted arrow to Studio.
+
+Turn **I/O** off and back on. The arrows between the players stay
+visible, and the Terminal keeps its output. Select a shortened arrow
+label to read the message in the details.
+
+After five rounds, look for ten lines from the players, followed by
+`Match complete after 5 rounds.` and `true.` If you see only the
+summary, save any edits you want to keep, then reopen the example
+from **Open → Open example**.
 
 ## Statecharts
 
