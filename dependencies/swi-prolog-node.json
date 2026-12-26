@@ -1,6 +1,6 @@
 {
   "repository": "https://github.com/torbjornlager/swi-prolog-node.git",
-  "revision": "8b57988482d8112aa9d64bab4eca4e7fbe100024",
+  "revision": "b1eeb7dc774707933ee14b4ea380f5f0a4326dc6",
   "pack": "web_prolog",
   "mode": "required for startup, tests and container builds"
 }

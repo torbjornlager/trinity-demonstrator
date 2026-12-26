@@ -306,7 +306,7 @@ window.TrinityAdminActivity = {
           (result.skipped ? ' · ' + result.skipped + ' unreadable records skipped' : '');
         const oldest = events[events.length - 1];
         ui('Window').textContent = (oldest ? 'Oldest ' + timestamp(oldest.at) + ' · ' : '') +
-          'Updated ' + (historical ? new Date(asOf * 1000).toISOString().slice(11,19) + ' UTC' : new Date().toLocaleTimeString());
+          'Updated ' + new Date(asOf * 1000).toISOString().slice(11,19) + ' UTC';
         options();
         first();
       } catch (error) {
