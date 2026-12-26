@@ -1,0 +1,20 @@
+{
+  "reference": {
+    "sha256": "4ebd0b90efb974fef7e43d9c71f95fe90e938eb4ddcf7824e3a3db35f3365661",
+    "version": 110004,
+    "empty_similarity": 1,
+    "arithmetic": 42
+  },
+  "fresh": {
+    "sha256": "4cef939cbb98f2fc01ce72d5cda5f706ea133bf97e756fdc433ca7ce10bedb2b",
+    "version": 110004,
+    "empty_similarity": 1,
+    "arithmetic": 42
+  },
+  "modified": {
+    "sha256": "1d66a3725355409e8acc511966e7c0e1ff487d783004b603bd205638a03b029a",
+    "version": 110004,
+    "empty_similarity": 0.875,
+    "arithmetic": 42
+  }
+}

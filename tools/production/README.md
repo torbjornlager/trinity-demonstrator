@@ -1,4 +1,4 @@
-# Production packaging for Trinity 1.0 RC5
+# Production packaging for Trinity 1.0
 
 Use clean sibling checkouts of trinity-demonstrator at `9513e4d`,
 swi-prolog-node at `7d41c01` and swi-wasm-node at `40fde19`.
@@ -42,3 +42,18 @@ Babel includes web assets, service sources and generation tools. The opening
 scene runs on a static server. Full multiplayer and WordNet services require
 separate configuration, data and routing. Historical development material
 remains in Git and the R1 source archive.
+
+## Trinity 1.0 delivery
+
+The builder also produces an independent Babel demo. Keep both build
+directories private. Their checksum files include the demo and are
+unsuitable for the Trinity release. Use the [source companion instructions](../../docs/verification/trinity-1.0/f5/COMPANION.md)
+to create the matching archive. From this tooling directory, set
+SOURCE to its absolute path and DELIVERY to an unused directory.
+
+~~~sh
+python3 assemble.py "$OUT" "$OUT-repeat" "$SOURCE" "$DELIVERY"
+python3 ../../docs/verification/trinity-1.0/final/verify.py "$DELIVERY"
+~~~
+
+Only the two archives and SHA256SUMS in DELIVERY belong in the release.

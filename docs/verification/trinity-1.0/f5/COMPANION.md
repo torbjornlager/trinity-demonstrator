@@ -4,17 +4,17 @@ The companion is a separate release asset. Use the
 [checksum](companion/trinity-wasm-11.0.4-source.tar.gz.sha256) before
 extracting. The [build instructions](companion/README.md) are also at
 the root of the archive. Keep the original three source distributions
-available alongside the optional binary preload. This is a local release
-rehearsal. Distribution review is still pending.
+available alongside the optional binary preload. See the [final distribution review](../final/README.md) for the
+updated browser export and verification.
 
 ## Create the archive
 
 Run from this directory on the build host. Set BROWSER to the path of a
-Git checkout containing swi-wasm-node e6f7186. INPUTS must contain the
+Git checkout containing swi-wasm-node 40fde19. INPUTS must contain the
 original source.tar.gz, p.tar.gz and z.tar.gz listed in [the engine
 pin](engine-pin.json). IMAGE is the reviewed engine builder image, whose
 output and inputs must pass [check_engine.py](check_engine.py) against
-the extracted RC before copying its preload tree.
+the extracted application before copying its preload tree.
 
 ```sh
 set -eu
@@ -40,7 +40,9 @@ The **fresh** build has no dependency on that preload. Differences observed
 in clean builds included the compiler timestamp, boot ZIP timestamp, temporary
 paths recorded in QLF headers and ordering within some compiled libraries.
 
-## Results · 25 December 2026
+## Historical results · 25 December 2026
+
+These figures describe the earlier e6f7186 export used through RC5.
 
 Two packaging runs produced identical archives of 24,387,408 bytes.
 All 94 file checks passed. On macOS arm64 with Linux arm64 Docker and

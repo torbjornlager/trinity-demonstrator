@@ -1,6 +1,9 @@
 # Trinity 1.0 release checklist
 
-**26 December 2026 · SWI-only · RC5 assembled · F2 passed · F5 open**
+**26 December 2026 · SWI-only · 1.0 packaged locally · F2 passed · F5 open**
+
+[Final distribution](verification/trinity-1.0/final/README.md) prepared locally.
+Use its application and source digests for staging. The RC5 hashes are historical.
 
 [RC5](verification/trinity-1.0/rc5/README.md) includes the new Statechart
 template. Both browser engines passed the starter workflow on native and WASM nodes.
@@ -214,4 +217,4 @@ Keep earlier results when superseding them.
 | RC3 · assembled | [Verification](verification/trinity-1.0/rc3/README.md) | Repeat builds, WASM, Studio, profiles, restart and recovery passed | Pending |
 | RC4 · assembled | [Verification](verification/trinity-1.0/rc4/README.md) | Repeat builds, language, Studio, WASM rerun, profiles, restart and recovery passed | Pending |
 | RC5 · assembled | [Verification](verification/trinity-1.0/rc5/README.md) | Repeat builds, starter chart, profiles, restart and recovery passed | Pending |
-| 1.0 · pending | Pending | F5 | Pending |
+| 1.0 · prepared | [Final manifest](verification/trinity-1.0/final/verified-release.json) | F5 staging, approval and publication remain open | Pending |

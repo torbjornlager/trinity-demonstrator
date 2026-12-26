@@ -1,0 +1,66 @@
+{
+  "version": "1.0",
+  "engine": "11.0.4",
+  "inputs": {
+    "swi-prolog-node": "7d41c019f07157960b2ca51524639a6bd334954b",
+    "swi-wasm-node": "40fde19e44bbdf02e461c9a8ad43ecad52fe81f3",
+    "trinity-demonstrator": "9513e4d2a70b7b69a90d03dd781e7015a6802868"
+  },
+  "tooling": {
+    "base": "3cae96e1b53e2886e8a002dcc5d464c4dc3185be",
+    "files": {
+      "README.md": "8c499a5882bea930809bbfd53156968ab4fa58046f8a3425789c4e639006a83b",
+      "START.md": "829b45de6389b7c8bf49a3cf77e826b8d4b14d128b528455cd4be337fcaa9ac6",
+      "assemble.py": "9ac262c94138b2b7eb2fd43110bb0830f7de97519bf8a881bd97616a5aaf76db",
+      "build.py": "f7b4c1bf5936d755534a07fa95b1b7234e579fe58b42ad54332e91609a8be30a",
+      "minify.cjs": "8db2b353de0bd3d320a5e1526d0c957aee3ba7d961a70873179c5904d581f21e",
+      "notices.json": "bcce186fc0762086e62dbf97f65e5185476da5bdf94d30c6ec0fda70bb6c5dfc",
+      "package-lock.json": "0b849c98a0346caf1f7dbaa096ed445d8ade9188886f72b81d2ff9fec9eea345"
+    }
+  },
+  "artifacts": {
+    "trinity-1.0.tar.gz": {
+      "sha256": "2d679de86b99f6c2fda5b1a4789abf198fef54c007d8ba65d36c626be2648f12",
+      "bytes": 7693366,
+      "files": 345
+    }
+  },
+  "companion": {
+    "name": "trinity-wasm-11.0.4-source.tar.gz",
+    "sha256": "59d00c7194fe4ad4f7d2a55c120b24861bdedaf395d73c73508c2de9aeeefc9c",
+    "bytes": 24391126
+  },
+  "checksums": {
+    "sha256": "e792b00052f2a01b95ea45be69c393d4c03d5091d5eac9094bfb23f8a052e5c4",
+    "bytes": 185
+  },
+  "smoke": [
+    {
+      "version": {
+        "git": "unknown",
+        "protocol": 1,
+        "swipl": "11.0.4",
+        "web_prolog": "0.2.0"
+      },
+      "chrome": "159.0.8154.113",
+      "node": "SWI-WASM",
+      "query": "current_prolog_flag(version,V), X is 6*7.",
+      "output": "?- current_prolog_flag(version,V), X is 6*7.\n% Spawned new session and loaded 06 ping-pong.p\nl\nV = 110004,\nX = 42."
+    },
+    {
+      "version": {
+        "git": "unknown",
+        "protocol": 1,
+        "swipl": "11.0.4",
+        "web_prolog": "0.2.0"
+      },
+      "chrome": "159.0.8154.113",
+      "node": "SWI-WASM",
+      "query": "current_prolog_flag(version,V), X is 6*9.",
+      "output": "?- current_prolog_flag(version,V), X is 6*9.\n% Spawned new session and loaded 06 ping-pong.p\nl\nV = 110004,\nX = 54."
+    }
+  ],
+  "changed_since_rc5": [
+    "START.md"
+  ]
+}

@@ -13,7 +13,7 @@ def write_tar(out, members, prefix):
             tar.addfile(m, io.BytesIO(members[name]))
 
 
-rev = 'e6f718681be485d837ec40bfde07bd700249e716'
+rev = '40fde19e44bbdf02e461c9a8ad43ecad52fe81f3'
 tree = subprocess.check_output(['git', '-C', repo, 'archive', rev])
 files = {}
 with tarfile.open(fileobj=io.BytesIO(tree)) as archive:

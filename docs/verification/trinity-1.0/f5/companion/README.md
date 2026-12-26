@@ -1,7 +1,7 @@
 # Trinity · SWI-WASM 11.0.4 source companion
 
 This is the engine source for swi-wasm-node 0.2.4 at
-e6f718681be485d837ec40bfde07bd700249e716. browser/ contains the
+40fde19e44bbdf02e461c9a8ad43ecad52fe81f3. browser/ contains the
 Git export except for web/swipl-bundle.js. inputs/ contains SWI-Prolog
 (including packages), PCRE2 and zlib in their original source archives.
 inputs/preload.tar.gz is a separate binary input, the original 333-file
