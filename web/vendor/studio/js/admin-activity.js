@@ -51,6 +51,12 @@ window.TrinityAdminActivity = {
       return details;
     }
     let historical = false, asOf = 0, available = false;
+    const nodeKey = document.createElement('div');
+    nodeKey.id = 'activityNodeKey';
+    ui('Bars').before(nodeKey);
+    const colours = {N1:'#3478dc', N2:'#e58a18', N3:'#129981', N4:'#9959ca'};
+    const seconds = e => e.ts ?? Date.parse(e.at) / 1000;
+    let unavailable = [];
     function stats(matches, start) {
       const requests = matches.filter(e => e.event_type === 'request');
       const times = requests.map(e => e.duration_ms).filter(Number.isFinite).sort((a,b) => a-b);
@@ -87,25 +93,47 @@ window.TrinityAdminActivity = {
         }
       }
       const bins = Array(24).fill(0);
+      const series = new Map();
+      if (combined) for (const id of nodes) {
+        const name = id.toUpperCase();
+        if (!unavailable.includes(name)) series.set(name, Array(bins.length).fill(0));
+      }
       const span = Math.max(1, asOf - start);
       for (const e of requests) {
-        const index = Math.floor((e.ts - start) / span * bins.length);
-        bins[Math.min(index, bins.length-1)]++;
+        const index = Math.floor((seconds(e) - start) / span * bins.length);
+        const slot = Math.max(0, Math.min(index, bins.length - 1));
+        bins[slot]++;
+        if (series.has(e.source_node)) series.get(e.source_node)[slot]++;
       }
       const peak = Math.max(1, ...bins);
       const chart = ui('Bars'), axis = ui('Axis'), caption = ui('Bucket');
       const legend = '24 intervals · ' + (requests.length ? 'Peak ' + peak : 'No requests');
       const date = t => new Date(t * 1000).toISOString().slice(5,19).replace('T',' ');
       caption.textContent = legend;
+      chart.classList.toggle('stacked', combined);
+      nodeKey.replaceChildren();
+      for (const [name, counts] of series) {
+        const item = append(nodeKey, 'span', name + ' · ' + counts.reduce((a,b) => a+b, 0));
+        item.style.setProperty('--swatch', colours[name] || 'var(--accent)');
+      }
       chart.replaceChildren();
       bins.forEach((count,i) => {
         const bar = append(chart, 'span', '');
         const from = start + i * span / bins.length;
-        const description = date(from) + ' – ' + date(from + span / bins.length) + ' UTC · ' + count;
+        const breakdown = [];
+        for (const [name, counts] of series) {
+          breakdown.push(name + ' ' + counts[i]);
+          if (!counts[i]) continue;
+          const part = append(bar, 'i', '');
+          part.style.height = (counts[i] / peak * 100) + '%';
+          part.style.background = colours[name] || 'var(--accent)';
+        }
+        const description = date(from) + ' – ' + date(from + span / bins.length) + ' UTC · ' + count +
+          ' requests' + (combined ? '  ·  ' + breakdown.join(' / ') : '');
         bar.tabIndex = 0;
         bar.setAttribute('role','img');
-        bar.setAttribute('aria-label',description + ' requests');
-        bar.onmouseenter = bar.onfocus = () => { caption.textContent = description; };
+        bar.setAttribute('aria-label',description);
+        bar.onclick = bar.onmouseenter = bar.onfocus = () => { caption.textContent = description; };
         bar.onmouseleave = bar.onblur = () => { caption.textContent = legend; };
         bar.style.setProperty('--height', (count / peak * 100) + '%');
       });
@@ -119,8 +147,10 @@ window.TrinityAdminActivity = {
     }
     function render() {
       const hours = Number(ui('Range').value);
-      const startTime = hours ? asOf - hours * 3600 : Math.min(asOf - 1, events.at(-1)?.ts ?? asOf);
-      ui('Stats').hidden = !historical || !available;
+      const oldest = events.length ? seconds(events.at(-1)) : asOf;
+      const startTime = historical && hours ? asOf - hours * 3600 : Math.min(asOf - 1, oldest);
+      ui('Stats').hidden = historical ? !available : !combined || !asOf;
+      ui('Stats').setAttribute('aria-label', historical ? 'Filtered history' : 'Retained activity');
       const query = ui('Search').value.trim().toLowerCase();
       const selected = filters.map(([id,key]) => [key,ui(id).value]);
       const hideActors = !historical && !ui('ShowActors').checked;
@@ -198,6 +228,7 @@ window.TrinityAdminActivity = {
       });
       if (missing.length === nodes.length) throw new Error('No nodes available');
       merged.events.sort(historical ? (a,b) => b.ts - a.ts : (a,b) => b.at.localeCompare(a.at));
+      merged.unavailable = historical ? missing.concat(disabled) : missing;
       merged.coverage = (nodes.length - missing.length) + '/' + nodes.length + ' nodes · ' +
         (missing.length ? 'Unavailable ' + missing.join(', ') + ' · ' : '') +
         (disabled.length ? 'History off on ' + disabled.join(', ') + ' · ' : '');
@@ -249,6 +280,7 @@ window.TrinityAdminActivity = {
         const result = await snapshot('/admin/activity' + (historical ? '?source=history' : ''));
         if (skip()) return;
         if (!Array.isArray(result?.events) || (historical && !result.history)) throw new Error('Invalid snapshot');
+        unavailable = result.unavailable || [];
         events = result.events;
         ui('Geo').hidden = !result.history?.city_lookup && !events.some(e => e.city);
         asOf = result.as_of || Date.now()/1000;
@@ -271,6 +303,7 @@ window.TrinityAdminActivity = {
           ui('Note').textContent = 'Refresh failed. Showing the last snapshot. Retrying…';
           return;
         }
+        asOf = 0;
         events = [];
         available = false;
         options();
@@ -295,6 +328,7 @@ window.TrinityAdminActivity = {
       resetSnapshot();
     }
     function resetSnapshot() {
+      asOf = 0;
       ui('Geo').hidden = true;
       ui('Stats').hidden = true;
       ui('Window').textContent = '';
