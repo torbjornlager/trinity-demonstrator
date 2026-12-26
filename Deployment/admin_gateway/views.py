@@ -85,6 +85,9 @@ def api(request,node,endpoint):
     if request.method in ('POST','DELETE') and request.content_type!='application/json' and request.method=='POST':return error('json_required',415)
     if request.method=='DELETE':
         if set(request.GET)!={'id'} or len(request.GET.getlist('id'))!=1 or not re.fullmatch(r'[A-Za-z0-9_-]{1,128}',request.GET['id']):return error('invalid_token_id',400)
+    elif endpoint=='activity' and request.GET:
+        if list(request.GET)!=['source'] or request.GET.getlist('source')!=['history']:
+            return error('query_not_allowed',400)
     elif request.GET:return error('query_not_allowed',400)
     if request.method=='POST' and len(request.body)>1048576:return error('body_too_large',413)
     return upstream(request,node,path)

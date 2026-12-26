@@ -37,6 +37,8 @@ services:
       WP_MAX_SPAWNS_PER_WINDOW: "${WP_N1_MAX_SPAWNS_PER_WINDOW:-120}"
       HOME: /tmp
       TZ: Europe/Stockholm
+      WP_ACTIVITY_DIR: "${WP_N1_ACTIVITY_DIR:-}"
+      WP_ACTIVITY_CITY_INDEX: "${WP_N1_ACTIVITY_CITY_INDEX:-}"
       WEB_PROLOG_INTERACTION_LOG: /var/log/webprolog/interactions.jsonl
       WEB_PROLOG_VIEWER_TOKEN: ${WEB_PROLOG_VIEWER_TOKEN:-}
       WEB_PROLOG_AGENT_TOKEN: ${WEB_PROLOG_AGENT_TOKEN:-}
@@ -72,6 +74,8 @@ services:
       HOME: /tmp
       WP_N2_N4_RPC_ENDPOINT: ${WP_N2_N4_RPC_ENDPOINT:-http://wp_n4:3055}
       TZ: Europe/Stockholm
+      WP_ACTIVITY_DIR: "${WP_N2_ACTIVITY_DIR:-}"
+      WP_ACTIVITY_CITY_INDEX: "${WP_N2_ACTIVITY_CITY_INDEX:-}"
       WEB_PROLOG_INTERACTION_LOG: /var/log/webprolog/interactions.jsonl
       WEB_PROLOG_VIEWER_TOKEN: ${WEB_PROLOG_VIEWER_TOKEN:-}
       WEB_PROLOG_AGENT_TOKEN: ${WEB_PROLOG_AGENT_TOKEN:-}
@@ -110,6 +114,8 @@ services:
       TYPESAFE_ENDPOINT: ${TYPESAFE_ENDPOINT:-}
       HOME: /tmp
       TZ: Europe/Stockholm
+      WP_ACTIVITY_DIR: "${WP_N3_ACTIVITY_DIR:-}"
+      WP_ACTIVITY_CITY_INDEX: "${WP_N3_ACTIVITY_CITY_INDEX:-}"
       WEB_PROLOG_INTERACTION_LOG: /var/log/webprolog/interactions.jsonl
       WEB_PROLOG_VIEWER_TOKEN: ${WEB_PROLOG_VIEWER_TOKEN:-}
       WEB_PROLOG_AGENT_TOKEN: ${WEB_PROLOG_AGENT_TOKEN:-}
@@ -144,6 +150,8 @@ services:
       WP_MAX_SPAWNS_PER_WINDOW: "${WP_N4_MAX_SPAWNS_PER_WINDOW:-120}"
       HOME: /tmp
       TZ: Europe/Stockholm
+      WP_ACTIVITY_DIR: "${WP_N4_ACTIVITY_DIR:-}"
+      WP_ACTIVITY_CITY_INDEX: "${WP_N4_ACTIVITY_CITY_INDEX:-}"
       WEB_PROLOG_INTERACTION_LOG: /var/log/webprolog/interactions.jsonl
       WEB_PROLOG_VIEWER_TOKEN: ${WEB_PROLOG_VIEWER_TOKEN:-}
       WEB_PROLOG_AGENT_TOKEN: ${WEB_PROLOG_AGENT_TOKEN:-}
@@ -175,6 +183,8 @@ services:
     environment:
       HOME: /tmp
       TZ: Europe/Stockholm
+      WP_ACTIVITY_DIR: "${WP_ADMIN_ACTIVITY_DIR:-}"
+      WP_ACTIVITY_CITY_INDEX: "${WP_ADMIN_ACTIVITY_CITY_INDEX:-}"
       WEB_PROLOG_INTERACTION_LOG: /var/log/webprolog/interactions.jsonl
       WEB_PROLOG_VIEWER_TOKEN: ${WEB_PROLOG_VIEWER_TOKEN:-}
       WEB_PROLOG_AGENT_TOKEN: ${WEB_PROLOG_AGENT_TOKEN:-}
@@ -232,6 +242,8 @@ services:
       WP_MAX_ACTOR_STACK_BYTES: "${WP_N5_MAX_ACTOR_STACK_BYTES:-268435456}"
       WP_MAX_LOG_BYTES: "${WP_N5_MAX_LOG_BYTES:-52428800}"
       WP_MAX_LOG_BACKUPS: "${WP_N5_MAX_LOG_BACKUPS:-5}"
+      WP_ACTIVITY_DIR: "${WP_N5_ACTIVITY_DIR:-}"
+      WP_ACTIVITY_CITY_INDEX: "${WP_N5_ACTIVITY_CITY_INDEX:-}"
       WEB_PROLOG_INTERACTION_LOG: /var/log/webprolog/interactions.jsonl
     volumes:
       - interaction_logs:/var/log/webprolog

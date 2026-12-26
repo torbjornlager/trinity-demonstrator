@@ -40,7 +40,10 @@ async function main() {
     assert.equal(events.length,63);
     assert.equal(events[0].duration_ms,63);
     assert.equal(events.at(-1).principal,'Ada');
-    await p.goto(origin+'/admin#activity');
+    await p.goto(origin+'/admin#runtime');
+    await p.locator('#runtimeGrid').getByText(/WebSocket Actors/).first().waitFor();
+    assert.doesNotMatch(await p.innerText('#runtimeGrid'),/Principal Activity|Recent Events/i);
+    await p.click('#tab-activity');
     const rows = p.locator('#activityRows details');
     await rows.first().waitFor();
     assert.equal(await rows.count(),25);

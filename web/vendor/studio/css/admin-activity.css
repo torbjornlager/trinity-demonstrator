@@ -7,7 +7,7 @@
 .activity-bar {justify-content:space-between; padding:12px 16px; background:var(--raised); font-size:12px}
 .activity-bar select {width:auto; min-height:30px}
 #activityWindow,.activity-bar label,.activity-box dt {color:var(--muted)}
-.activity-columns {display:grid; grid-template-columns:1.55fr 1.4fr 1fr .85fr .85fr .75fr; gap:12px; padding:12px 16px 12px 36px; border-top:1px solid var(--line); font-variant-numeric:tabular-nums}
+.activity-columns {display:grid; grid-template-columns:1.65fr 1.3fr 1fr 1.4fr .85fr .85fr .75fr; gap:12px; padding:12px 16px 12px 36px; border-top:1px solid var(--line); font-variant-numeric:tabular-nums}
 .activity-columns span {overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
 .activity-columns span:last-child {text-align:right}
 div.activity-columns {font-size:12px; color:var(--muted); font-weight:600}
@@ -37,3 +37,31 @@ summary.activity-columns:focus-visible {outline:2px solid var(--accent); outline
   .activity-pager .button {padding-inline:7px}
 }
 #activityCount {scroll-margin-top:120px}
+.activity-source,.activity-source [role=group],#activityPeriod {display:flex; align-items:center; gap:10px; flex-wrap:wrap}
+.activity-source {font-size:12px; color:var(--muted)}
+.activity-source [role=group] {gap:0}
+.activity-source .button:first-child {border-radius:7px 0 0 7px}
+.activity-source .button:last-child {border-radius:0 7px 7px 0}
+#activity .activity-source [aria-pressed=true] {background:var(--accent); color:var(--panel); border-color:var(--accent)}
+#activityNote {flex:1 1 240px; overflow-wrap:anywhere}
+#activityPeriod select {width:auto}
+#activityPeriod[hidden],#activityStats[hidden] {display:none}
+#activityTotals {display:grid; grid-template-columns:repeat(7,1fr); font-size:12px; color:var(--muted)}
+#activityTotals div {padding:14px; border-right:1px solid var(--line); overflow-wrap:anywhere}
+#activityTotals b {display:block; font-size:21px; font-variant-numeric:tabular-nums; color:var(--fg); margin-top:5px}
+#activityBars {display:flex; height:100px; gap:4px; margin:16px 16px 0; border-bottom:1px solid var(--line);
+  background:repeating-linear-gradient(to top,transparent 0 24px,var(--line) 24px 25px)}
+#activityBars span {flex:1; display:flex; align-items:end}
+#activityBars span::after {content:""; width:100%; height:var(--height); background:var(--accent); border-radius:3px 3px 0 0}
+#activityBars span:is(:hover,:focus) {background:var(--accent-soft)}
+#activityAxis {display:flex; justify-content:space-between; color:var(--muted); font-size:11px; padding:6px 16px 12px}
+@media(max-width:1000px) {#activityTotals {grid-template-columns:repeat(4,1fr)}}
+@media(max-width:560px) {#activityTotals {grid-template-columns:repeat(2,1fr)} #activityBars {gap:2px}}
+
+#activityGeo {font-size:12px; color:var(--muted)}
+#activityGeo a {color:var(--accent)}
+#activityPlaces:not([hidden]) {display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:12px 16px; border-top:1px solid var(--line)}
+@media(max-width:900px) {
+  #activity summary.activity-columns span:last-child {grid-column:2}
+  #activity summary.activity-columns span:nth-child(4)::before {content:'City · '; color:var(--muted)}
+}

@@ -501,14 +501,14 @@
       },
       // The diagram's model, written back to the source as SXML Studio's
       // commit does, keeping the source's formatting where it can.
-      commit: function(origin) {
+      commit: function(origin, layoutOptions) {
         this.clearFinal();
         var current = this.adoptedText || '';
         var text;
         root.SXML.discardManualPositions(this.model.doc);
         text = root.SXML.serialize(this.model.doc, {snapshot: this.snap,
           spaceSlash: (current.match(/" \/>/g) || []).length > (current.match(/"\/>/g) || []).length});
-        this.adopt(this.model.doc, text);
+        this.adopt(this.model.doc, text, layoutOptions);
         this.$emit('edit', {text: text, origin: origin || null});
       },
       // Whether the diagram can be edited now. The editor's text, which can
@@ -1079,8 +1079,7 @@
         if (next === 'DOWN') layout['@direction'] = 'DOWN';
         else delete layout['@direction'];
         root.SXML.setLayout(this.model.doc, layout);
-        this.diagram.userMoved = false;
-        this.commit();
+        this.commit(null, {fit: true});
         this.$emit('message', next === 'DOWN' ? 'Top-down layout' : 'Left-to-right layout');
       },
       toggleMenu: function(name) { this.menu = this.menu === name ? null : name; },

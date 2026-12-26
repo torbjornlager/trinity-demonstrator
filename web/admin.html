@@ -1059,19 +1059,44 @@
 
       <section id="activity" class="card tab-panel" role="tabpanel" aria-labelledby="tab-activity" tabindex="0">
         <div class="runtime-heading">
-          <div><h2>Activity</h2><p>Recent events in node memory, newest first. Restarting clears this history.</p></div>
+          <div><h2>Activity</h2><p>Browse recent events or review saved requests and administrative changes.</p></div>
           <button id="activityRefresh" class="button" type="button">Refresh events</button>
         </div>
+        <div class="activity-source">
+          <div role="group" aria-label="Activity source">
+            <button type="button" class="button" id="activityMemory" aria-pressed="true">In memory</button>
+            <button type="button" class="button" id="activityHistory" aria-pressed="false">History</button>
+          </div>
+          <span id="activityNote" role="status"></span>
+          <label id="activityPeriod" hidden>Period
+            <select id="activityRange">
+              <option value="1">Last hour</option>
+              <option value="24" selected>Last 24 hours</option>
+              <option value="168">Last 7 days</option>
+              <option value="0">All retained</option>
+            </select>
+          </label>
+        </div>
+        <div id="activityGeo" hidden>City estimates reflect the network exit point. Local and unmatched requests show a dash.
+          <a href="https://db-ip.com/" target="_blank" rel="noopener noreferrer">IP Geolocation by DB-IP</a>
+        </div>
         <div class="activity-filters">
-          <label>Search events<input id="activitySearch" type="search" placeholder="Principal, action, PID or keyword…" autocomplete="off"></label>
+          <label>Search events<input id="activitySearch" type="search" placeholder="City, principal, action or PID…" autocomplete="off"></label>
           <label>Event type<select id="activityType"></select></label>
           <label>Transport<select id="activityTransport"></select></label>
           <label>Status<select id="activityStatus"></select></label>
           <button id="activityClear" class="button" type="button">Clear filters</button>
         </div>
+        <section id="activityStats" class="activity-box" hidden aria-label="Filtered history">
+          <div id="activityTotals"></div>
+          <div class="activity-bar"><strong>Requests over time</strong><span id="activityBucket" aria-live="polite"></span></div>
+          <div id="activityBars" aria-label="Request counts by interval"></div>
+          <div id="activityAxis"></div>
+          <div id="activityPlaces" hidden></div>
+        </section>
         <div class="activity-box">
           <div class="activity-bar"><strong id="activityCount" role="status"></strong><span id="activityWindow"></span></div>
-          <div class="activity-columns" aria-hidden="true"><span>Time</span><span>Action</span><span>Principal</span><span>Transport</span><span>Status</span><span>Duration</span></div>
+          <div class="activity-columns" aria-hidden="true"><span>Time</span><span>Action</span><span>Principal</span><span>Approx. city</span><span>Transport</span><span>Status</span><span>Duration</span></div>
           <div id="activityRows"></div>
           <div class="activity-bar">
             <label>Rows per page <select id="activitySize"><option>10</option><option selected>25</option><option>50</option><option>100</option></select></label>
@@ -1437,9 +1462,7 @@
               active_ws_actors: 0,
               recent_principals: 0,
               recent_errors: 0
-            },
-            principal_activity: [],
-            recent_events: []
+            }
           };
         }
 
@@ -1905,12 +1928,6 @@
             runtime.activity_summary.recent_principals = typeof json.activity_summary.recent_principals === "number" ? json.activity_summary.recent_principals : 0;
             runtime.activity_summary.recent_errors = typeof json.activity_summary.recent_errors === "number" ? json.activity_summary.recent_errors : 0;
           }
-          if (json && Array.isArray(json.principal_activity)) {
-            runtime.principal_activity = json.principal_activity;
-          }
-          if (json && Array.isArray(json.recent_events)) {
-            runtime.recent_events = json.recent_events;
-          }
           return runtime;
         }
 
@@ -1979,38 +1996,7 @@
                 ],
                 "<button class=\"button subtle\" type=\"button\" data-reclaim-action=\"terminate_ws_actor\" data-pid=\"" + escapeHtmlAttr(entry.pid || "") + "\">Terminate</button>"
               );
-            }, "No active WebSocket actors."),
-            runtimePanel("Principal Activity", runtimeState.principal_activity, function(entry) {
-              return runtimeItem(
-                entry.principal || "anonymous",
-                [
-                  "sessions " + escapeHtml(String(entry.active_sessions || 0)),
-                  "session time " + escapeHtml(formatRuntimeAge(entry.recent_session_seconds)),
-                  "ws connections " + escapeHtml(String(entry.active_ws_connections || 0)),
-                  "ws time " + escapeHtml(formatRuntimeAge(entry.recent_ws_connection_seconds)),
-                  "ws actors " + escapeHtml(String(entry.active_ws_actors || 0)),
-                  "requests " + escapeHtml(String(entry.recent_requests || 0)),
-                  "errors " + escapeHtml(String(entry.recent_errors || 0)),
-                  runtimeWhenDetail("last seen", entry.recent_last_seen)
-                ],
-                ""
-              );
-            }, "No principal activity retained."),
-            runtimePanel("Recent Events", runtimeState.recent_events, function(entry) {
-              return runtimeItem(
-                entry.summary || ((entry.action || "event") + " " + (entry.status || "")),
-                [
-                  runtimeWhenDetail("at", entry.at),
-                  runtimeOptionalDetail("principal", entry.principal),
-                  runtimeOptionalDetail("transport", entry.transport),
-                  runtimeOptionalDetail("status", entry.status),
-                  runtimeOptionalDetail("pid", entry.pid),
-                  runtimeOptionalDetail("duration", runtimeDurationLabel(entry.duration_ms)),
-                  runtimeOptionalDetail("error", entry.error_kind)
-                ],
-                ""
-              );
-            }, "No retained events.")
+            }, "No active WebSocket actors.")
           ].join("");
           updateRuntimeControls();
         }
@@ -2036,13 +2022,6 @@
               runtimeWhenDetail("newest", summary.newest_event_at)
             ], "")
           ];
-        }
-
-        function runtimeDurationLabel(durationMs) {
-          if (typeof durationMs !== "number" || !isFinite(durationMs)) {
-            return "";
-          }
-          return formatRuntimeAge(durationMs / 1000);
         }
 
         function runtimeOptionalDetail(label, value) {

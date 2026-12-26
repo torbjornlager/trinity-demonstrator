@@ -23,6 +23,13 @@ class GatewayTests(unittest.TestCase):
    self.assertEqual(c.get('/nodes/n3/admin/config').json()['timeout'],before)
   with self.client('forbidden') as c:
    r=c.get('/nodes/n3/admin');self.assertEqual(r.status_code,403);self.assertNotIn('location',r.headers)
+ def test_activity_sources(self):
+  with self.client() as c:
+   self.session(c)
+   for suffix in ('','?source=history'):
+    response=c.get('/nodes/n3/admin/activity'+suffix)
+    self.assertEqual(response.status_code,200)
+    self.assertIsInstance(response.json()['events'],list)
  def test_wrong_owner_and_node_denied(self):
   with self.client('other') as c:self.assertEqual(c.get('/session').status_code,403)
   with self.client('wrong-email') as c:self.assertEqual(c.get('/session').status_code,403)
