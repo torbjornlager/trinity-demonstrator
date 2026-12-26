@@ -115,18 +115,41 @@ environment precedence, timer values, both rate window names and invalid
 input. All nine profile and language-policy combinations also matched the
 original 21 numeric settings byte for byte after the launcher update.
 
-## Remaining operator priorities
+## Read current usage in Admin
 
-1. **Make use visible alongside limits.** Native `node_metrics.pl` exposes
-   five configured limit gauges (HTTP wait, concurrent calls, actors,
-   inferences and stack size). Its active WebSocket actor count covers a
-   different population from the process-wide actor admission count in
-   `actors.pl`. Show the matching live and reserved counts before
-   presenting a percentage. Keep process memory and thread charts
-   separate from per-principal limits.
-2. **Review capacity before tuning.** Use representative workloads to
-   agree on memory, latency and log retention budgets for each deployment.
-   Record the build and effective settings alongside the results.
+Open **Runtime** from the navigation bar or from **Config**. Live metrics
+update every five seconds while the tab is active and sampling is on.
+Each reading and its limit come from the same Admin metrics response.
+
+| Reading | What counts | Comparison |
+| --- | --- | --- |
+| Actor slots | Live actors plus pending spawn reservations in the process | This node’s actor admission ceiling |
+| Continuation cache | Cached continuations for this node | Maximum cache entries |
+| Interaction log | Actual bytes in the current file, excluding backups | Rotation threshold |
+
+The actor count uses the same accounting as spawn admission. A process
+can host multiple nodes. Its actor count includes more than the WebSocket
+actors listed for one node. A log can briefly exceed its rotation threshold
+before the next append. A missing file size appears as unavailable. An
+unlimited actor ceiling or disabled log rotation has no percentage.
+
+Under **Sessions and activity**, use **Refresh snapshot** for a fresh
+per-principal breakdown. The timestamp identifies the last snapshot.
+Concurrent use includes pending reservations. Rate usage counts events
+in the current fixed window, including completed calls. Each row uses
+its own effective limit. If a limit falls below current usage, the bar
+stops at full width and the numbers still show the actual overage.
+
+These readings intentionally omit percentages for resources that have
+no comparable budget. Resident process memory cannot be compared to one
+actor’s stack limit. Inference and payload limits apply to individual
+operations. Runtime does not measure continuous use against those limits.
+
+## Remaining operator priority
+
+Review capacity before tuning. Use representative workloads to agree on
+memory, latency and log retention budgets for each deployment. Record
+the build and effective settings alongside the results.
 
 The native source references above are under `prolog/web_prolog/`.
 The scope of calls and rate windows follows `node_limits.pl` and

@@ -45,3 +45,13 @@
 .studio-admin .runtime-actions .button.danger{color:var(--error);border-color:color-mix(in srgb,var(--error) 35%,var(--line));background:var(--tblr-danger-lt)}
 .studio-admin .runtime-actions .button.danger:hover{border-color:var(--error)}
 .studio-admin .runtime-actions button[disabled]{opacity:.6;cursor:not-allowed}
+
+/* Current usage and the corresponding limits share a single sample. */
+#resourceUsage:not([hidden]){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;padding:14px 16px;border-bottom:1px solid var(--line)}
+#runtime .runtime-usage{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:6px 10px;font-size:12px;color:var(--fg);font-weight:500;line-height:1.4}
+#runtime .runtime-usage b{font-variant-numeric:tabular-nums;font-weight:650;text-align:right}
+#runtime .runtime-usage small{grid-column:1/-1;color:var(--muted);font-size:11px}
+.usage-track{grid-column:1/-1;height:6px;background:var(--line);border-radius:4px;overflow:hidden}
+.usage-track>div{height:100%;background:var(--accent);border-radius:inherit}
+.at-limit .usage-track>div{background:var(--error)}
+@media(max-width:900px){#resourceUsage:not([hidden]){grid-template-columns:1fr;gap:14px}}

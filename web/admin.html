@@ -817,7 +817,7 @@
           <div class="config-actions"><button id="reloadConfigButton" class="button" type="button">Reload</button><button id="saveConfigButton" class="button accent" type="button" disabled>Apply changes</button></div>
         </div>
         <div id="configFeedback" class="config-feedback" role="alert" hidden></div>
-        <div class="config-lifetime-note">Changes apply until this node restarts. For permanent limits, edit the startup configuration. See startup-only limits and log rotation in <button type="button" id="configOverviewButton">Overview</button>.</div>
+        <div class="config-lifetime-note">Changes apply until this node restarts. For permanent limits, edit the startup configuration. See startup-only limits in <button type="button" id="configOverviewButton">Overview</button> and current usage in <button type="button" id="configUsageButton">Runtime</button>.</div>
         <div class="config-workspace">
           <nav class="config-nav" aria-label="Configuration sections"><button type="button" data-config-jump="config-access-section">Node and access</button><button type="button" data-config-jump="config-execution-section">Execution limits</button><button type="button" data-config-jump="config-capacity-section">Concurrent capacity</button><button type="button" data-config-jump="config-cache-section">Continuation cache</button><button type="button" data-config-jump="config-payloads-section">Payload sizes</button><button type="button" data-config-jump="config-rates-section">Rate limits</button><button type="button" data-config-jump="config-capabilities">Capability offerings</button></nav>
           <div class="config-sections"><fieldset class="config-group wide" id="config-access-section" disabled><legend>Node and access</legend><p class="config-section-description">Set the protocol profile and connection policies.</p><div class="config-grid">          <div class="field config-field">
@@ -1047,10 +1047,11 @@
             </div>
           </div>
           <div class="metrics-meta"><span id="metricsStatus">Waiting for the first sample…</span><span>Hover or use arrow keys to inspect · up to 15 minutes in this tab</span></div>
+          <div id="resourceUsage" aria-label="Current resource usage" role="group" hidden></div>
           <div id="metricsGrid"></div>
           <div class="metrics-footnote">Each chart has its own scale, starting at zero. Memory, threads and tracing cover the whole process. Counters accumulate since node restart.</div>
         </section>
-        <div class="runtime-snapshot-heading"><div><h3>Sessions and activity</h3><p>Snapshot lists update on refresh. Live sampling leaves these controls in place.</p></div></div>
+        <div class="runtime-snapshot-heading"><div><h3>Sessions and activity</h3><p><span id="usageSnapshotTime"></span>Use Refresh snapshot for current per-principal usage and limits.</p></div></div>
         <div id="runtimeGrid" class="runtime-grid"></div>
       </section>
 
@@ -1835,6 +1836,7 @@
 
         function normalizeRuntime(json) {
           var runtime = emptyRuntime();
+          runtime.sampledAt = new Date().toLocaleTimeString();
           if (json && typeof json.self_url === "string") {
             runtime.self_url = json.self_url;
           }
@@ -1894,7 +1896,20 @@
         }
 
         function renderRuntime() {
+          document.getElementById("usageSnapshotTime").textContent =
+            runtimeState.sampledAt ? "Snapshot taken at " + runtimeState.sampledAt + ". " : "";
           runtimeGridNode.innerHTML = [
+            runtimePanel("Concurrent use per principal", [].concat(
+              concurrentItems("Active calls", runtimeState.limit_usage.inflight_calls, true),
+              concurrentItems("HTTP sessions", runtimeState.limit_usage.isotope_sessions),
+              concurrentItems("WebSocket actors", runtimeState.limit_usage.ws_actors)
+            ), null, "No concurrent usage recorded."),
+            runtimePanel("Per principal · " + escapeHtml(String(runtimeState.rate_limits.window_seconds)) + "s rate window",
+              [].concat(
+                runtimeRateItems("Calls", runtimeState.rate_limits.call_requests),
+                runtimeRateItems("Session starts", runtimeState.rate_limits.session_spawns),
+                runtimeRateItems("WebSocket commands", runtimeState.rate_limits.ws_commands)
+              ), null, "No activity recorded in this window."),
             runtimePanel("Activity Summary", runtimeSummaryItems(runtimeState.activity_summary), null, "No retained activity data."),
             runtimePanel("ISOTOPE Sessions", runtimeState.sessions, function(entry) {
               return runtimeItem(
@@ -1951,38 +1966,6 @@
                 ""
               );
             }, "No principal activity retained."),
-            runtimePanel("Concurrent Limit Usage", [].concat(
-              (runtimeState.limit_usage.inflight_calls || []).map(function(entry) {
-                return runtimeItem(entry.principal, [
-                  "inflight /call " + escapeHtml(String(entry.resources || 0)),
-                  "pending " + escapeHtml(String(entry.reservations || 0)),
-                  "limit " + escapeHtml(String(entry.limit || 0))
-                ], "");
-              }),
-              (runtimeState.limit_usage.isotope_sessions || []).map(function(entry) {
-                return runtimeItem(entry.principal, [
-                  "ISOTOPE sessions " + escapeHtml(String(entry.resources || 0)),
-                  "pending " + escapeHtml(String(entry.reservations || 0)),
-                  "limit " + escapeHtml(String(entry.limit || 0))
-                ], "");
-              }),
-              (runtimeState.limit_usage.ws_actors || []).map(function(entry) {
-                return runtimeItem(entry.principal, [
-                  "WS actors " + escapeHtml(String(entry.resources || 0)),
-                  "pending " + escapeHtml(String(entry.reservations || 0)),
-                  "limit " + escapeHtml(String(entry.limit || 0))
-                ], "");
-              })
-            ), null, "No active resource reservations."),
-            runtimePanel("Rate Buckets (" + escapeHtml(String(runtimeState.rate_limits.window_seconds)) + "s window)",
-              [].concat(
-                runtimeRateItems("call requests", runtimeState.rate_limits.call_requests || []),
-                runtimeRateItems("session spawns", runtimeState.rate_limits.session_spawns || []),
-                runtimeRateItems("ws commands", runtimeState.rate_limits.ws_commands || [])
-              ),
-              null,
-              "No active rate buckets."
-            ),
             runtimePanel("Recent Events", runtimeState.recent_events, function(entry) {
               return runtimeItem(
                 entry.summary || ((entry.action || "event") + " " + (entry.status || "")),
@@ -2074,15 +2057,23 @@
           });
         }
 
+        function concurrentItems(label, entries, calls) {
+          return entries.map(function(entry) {
+            var used = entry.resources + entry.reservations;
+            var detail = calls ? "" : entry.resources + " active · " + entry.reservations + " pending";
+            return runtimeItem(entry.principal, [
+              TrinityRuntimeMetrics.usage(label, used, entry.limit, detail)
+            ], "");
+          });
+        }
+
         function runtimeRateItems(label, entries) {
           return entries.map(function(entry) {
             var actions = "<button class=\"button subtle\" type=\"button\" data-reclaim-action=\"clear_principal_rate_limits\" data-principal=\"" +
               escapeHtmlAttr(entry.principal || "") + "\">Clear</button>";
-            return runtimeItem(entry.principal, compactDetailParts([
-              label + " " + escapeHtml(String(entry.count || 0)),
-              "limit " + escapeHtml(String(entry.limit || 0)),
-              "window " + escapeHtml(String(entry.window_seconds || 0)) + "s"
-            ]), actions);
+            return runtimeItem(entry.principal, [
+              TrinityRuntimeMetrics.usage(label, entry.count, entry.limit)
+            ], actions);
           });
         }
 
@@ -2311,6 +2302,10 @@
           showTab("doctor");
         });
 
+        document.getElementById("configUsageButton").addEventListener("click", function() {
+          showTab("runtime");
+          document.getElementById("refreshRuntimeButton").focus();
+        });
         document.getElementById("configOverviewButton").addEventListener("click", function() { showTab("overview"); });
         saveConfigButtonNode.addEventListener("click", function() {
           saveConfig();

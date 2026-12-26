@@ -16,7 +16,9 @@ async function checkHistoryAndTheme(browser, origin) {
   let requests = 0;
   await page.route('**/admin/metrics', route => {
     requests++;
-    const values = {threads:fixture.threads,uptime_seconds:fixture.uptime,requests_total:fixture.requests,
+    const values = {actors_live:7,actors_reserved:1,limit_max_actors:10,
+      cache_entries:12,limit_cache_entries:10,log_bytes:1048576,limit_log_bytes:0,
+      threads:fixture.threads,uptime_seconds:fixture.uptime,requests_total:fixture.requests,
       errors_total:2,active_sessions:1,active_ws_connections:2,active_ws_actors:1,recent_errors:0,
       trace_subscriptions:2,trace_actor_memberships:3,trace_forwarded:1,trace_remote_children:0};
     if (fixture.memory !== undefined) values.process_resident_bytes=fixture.memory;
@@ -32,6 +34,11 @@ async function checkHistoryAndTheme(browser, origin) {
     await page.click('#refreshRuntimeButton');
     await page.waitForFunction(n=>document.querySelector('[data-metric=threads] b').textContent===String(n),fixture.threads);
   };
+  const meters=page.locator('#resourceUsage .runtime-usage');
+  assert.match(await meters.nth(0).innerText(),/8 \/ 10[\s\S]*80% used · 7 live · 1 pending/);
+  assert.match(await meters.nth(1).innerText(),/120% used/);
+  assert.equal(await meters.nth(1).locator('.usage-track div').evaluate(el=>el.style.width),'100%');
+  assert.match(await meters.nth(2).innerText(),/1 MiB · Rotation off/);
   await sample(2,{threads:10,requests:160,memory:35*1048576,uptime:1120});
   await sample(3,{threads:12,requests:190,memory:34*1048576,uptime:1180});
   assert.match(await page.locator('#metricsStatus').innerText(),/3 samples$/);
@@ -149,7 +156,10 @@ async function main() {
       if (mode === 'partial') return route.fulfill({body:'web_prolog_threads 12\nweb_prolog_uptime_seconds 0\n'});
       return route.fulfill({status:mode, body:''});
     });
-    await page.route('**/admin/runtime', route => route.fulfill({json:{sessions:[{pid:'fixture-session',owner:'fixture',profile:'isotope',ready:true,active_seconds:30}]}}));
+    await page.route('**/admin/runtime', route => route.fulfill({json:{sessions:[{pid:'fixture-session',owner:'fixture',profile:'isotope',ready:true,active_seconds:30}],
+      limit_usage:{isotope_sessions:[{principal:'fixture',resources:2,reservations:1,limit:8}]},
+      rate_limits:{window_seconds:45,call_requests:[{principal:'fixture',count:12,limit:60}]}
+    }}));
     await page.goto(origin+'/admin');
     assert.equal(requests, 0);
     const tab = name => page.click('[data-tab="'+name+'"]');
@@ -157,6 +167,16 @@ async function main() {
     const status = page.locator('#metricsStatus');
     await tab('runtime');
     await cards.first().waitFor();
+    const actorSlots=page.locator('#resourceUsage .runtime-usage').first();
+    if(child) {
+      assert.match(await actorSlots.innerText(),/Unlimited/);
+      assert.match(await page.locator('#resourceUsage').innerText(),/0 \/ 100/);
+    }
+    const before=child?parseInt(await actorSlots.locator('b').innerText(),10):0;
+    const use=page.locator('#runtimeGrid .runtime-usage');
+    assert.match(await use.nth(0).innerText(),/3 \/ 8[\s\S]*2 active · 1 pending/);
+    assert.match(await use.nth(1).innerText(),/12 \/ 60[\s\S]*20% used/);
+    assert.match(await page.locator('#runtimeGrid').innerText(),/45s rate window/);
     assert.equal(await cards.count(),12);
     assert.equal(await cards.locator('svg[role=img][aria-label]').count(),12);
     assert.deepEqual(await page.locator('.metric-group-title').allTextContents(),
@@ -181,6 +201,7 @@ async function main() {
     assert.equal(requests,2);
     assert.ok(await page.locator('#metricsGrid path[d*="L"]').count() >= 11);
     assert.deepEqual(await traces.allTextContents(), ['1','1','0','0']);
+    if(child) assert.ok(parseInt(await actorSlots.locator('b').innerText(),10)>before);
     const focusedChart = page.locator('[data-metric=threads] .metric-chart');
     await focusedChart.focus();await focusedChart.press('Home');
     await page.evaluate(()=>{window.savedChart=document.activeElement;window.savedSessionButton=document.querySelector('[data-pid=fixture-session]');});
@@ -210,6 +231,7 @@ async function main() {
     await refresh();
     await page.waitForFunction(()=>document.querySelector('[data-metric=threads] b').textContent==='12');
     assert.equal(await page.locator('[data-metric=trace_forwarded] b').innerText(),'—');
+    assert(await page.locator('#resourceUsage').isHidden());
     assert.match(await status.innerText(),/1 sample$/);
     assert.equal(await page.locator('#metricsPanel').evaluate(n=>n.classList.contains('is-stale')),false);
     mode = 403;

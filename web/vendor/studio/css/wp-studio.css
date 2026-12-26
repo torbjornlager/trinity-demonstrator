@@ -232,7 +232,7 @@ body.light #logger,body.light #logger :is(.wps-logger-item,.wps-logger-list){bac
 .topbar:has(#studio-modes){display:grid;grid-template-columns:max-content minmax(0,1fr) max-content}
 .wps-identity{display:flex;align-items:center;gap:12px}
 #studio-modes{align-self:stretch;display:flex}
-@media(min-width:941px){.topbar:has(#studio-modes) .wps-identity{margin-right:20px}}
+@media(min-width:941px){.topbar:has(#studio-modes) .wps-identity{margin-right:calc(20px + 1.5cm)}}
 .topbar>.top-actions{justify-self:end}
 .top-actions>.wps-header-link{display:inline-flex;align-items:center;gap:6px}
 @media(max-width:1150px){

@@ -2,7 +2,61 @@
    lists or action controls. Chart controls also stay mounted across samples. */
 (function(root) {
   'use strict';
-  root.TrinityRuntimeMetrics = {create: function() {
+  // Labels are fixed UI strings. Keep the actual count when a limit is
+  // lowered below current use, even though the visual bar stops at 100%.
+  function usage(label, used, limit, detail, bytes) {
+    var box = document.createElement('div');
+    box.className = 'runtime-usage';
+    function line(tag, text) {
+      var element = document.createElement(tag);
+      element.textContent = text;
+      box.appendChild(element);
+    }
+    function amount(n) {
+      if (!bytes || n < 1024) return n.toLocaleString() + (bytes ? ' B' : '');
+      var mib = n >= 1048576;
+      return (n / (mib ? 1048576 : 1024)).toLocaleString(undefined,{maximumFractionDigits:1}) + (mib ? ' MiB' : ' KiB');
+    }
+    line('span', label);
+    if (!Number.isFinite(used) || used < 0) {
+      line('b', 'Unavailable');
+      if (limit > 0) line('small', 'Limit ' + amount(limit));
+      return box.outerHTML;
+    }
+    var suffix = limit === 0 ? (bytes ? 'Rotation off' : 'Unlimited') : 'Limit unavailable';
+    line('b', amount(used) + (limit > 0 ? ' / ' + amount(limit) : ' · ' + suffix));
+    if (limit > 0) {
+      var percentage = used / limit * 100;
+      var bar = document.createElement('div');
+      bar.className = 'usage-track';
+      bar.setAttribute('aria-hidden','true');
+      var fill = document.createElement('div');
+      fill.style.width = Math.min(100,percentage) + '%';
+      bar.appendChild(fill);
+      box.appendChild(bar);
+      box.classList.toggle('at-limit', used >= limit);
+      var pct = percentage > 0 && percentage < 1 ? '<1' : Math.floor(percentage);
+      detail = pct + '% used' + (detail ? ' · ' + detail : '');
+    }
+    if (detail) line('small',detail);
+    return box.outerHTML;
+  }
+
+  function showCapacity(values) {
+    var box = document.getElementById('resourceUsage');
+    if (!values || [values.actors_live, values.cache_entries, values.limit_log_bytes].every(function(n){return n === undefined;})) {
+      box.hidden = true;
+      box.replaceChildren();
+      return;
+    }
+    box.hidden = false;
+    box.innerHTML = usage('Actor slots', values.actors_live + values.actors_reserved, values.limit_max_actors,
+      values.actors_live + ' live · ' + values.actors_reserved + ' pending') +
+      usage('Continuation cache', values.cache_entries, values.limit_cache_entries, 'Entries on this node') +
+      usage('Interaction log', values.log_bytes, values.limit_log_bytes, 'Current file', true);
+  }
+
+  root.TrinityRuntimeMetrics = {usage: usage, create: function() {
     var groups = [
       {name:'Process resources', fields:[['process_resident_bytes','Resident memory'],['threads','Prolog threads']]},
       {name:'Traffic and sessions', fields:[['requests_total','Requests since restart'],['errors_total','Execution errors since restart'],['active_sessions','HTTP sessions'],['active_ws_connections','WebSockets'],['active_ws_actors','WebSocket actors'],['recent_errors','Errors in retained log']]},
@@ -105,6 +159,7 @@
       panel.classList.toggle('is-paused',!automatic.checked);
       panel.classList.toggle('is-stale',state==='error' && history.length>0);
       if (!history.length) {
+        showCapacity(null);
         if (state==='denied') {grid.replaceChildren();cards=[];status.textContent='Admin access required.';}
         else {
           empty(state==='error'?'Metrics unavailable':'No samples yet',state==='error'?'Refresh to try again.':'Enable live sampling or refresh the snapshot to begin.');
@@ -169,7 +224,7 @@
         if(values.uptime_seconds!==undefined) lastUptime=values.uptime_seconds;
         history.push({time:time,values:values});
         while(history.length>181 || time-history[0].time>retention) history.shift();
-        state='live';render();
+        state='live';showCapacity(values);render();
       }).catch(function(error){
         if(current!==controller) return;
         if(error.status===401 || error.status===403){history=[];selected=null;lastUptime=undefined;automatic.checked=false;state='denied';}
