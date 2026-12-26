@@ -31,7 +31,7 @@
 <li><strong>ACTOR</strong> nodes (N3, N4) are reached over a WebSocket. A session there is a stateful toplevel actor.</li>
 <li><strong>ISOTOPE</strong> nodes (N2) are reached over HTTP. A session there is a semi-stateful toplevel that the node keeps between requests.</li>
 <li><strong>ISOBASE</strong> nodes (N1), and relation-only nodes such as the Discovery Hub (N0), take stateless <code>/call</code> requests. The program goes with every request.</li>
-<li>On a WORKBENCH node, a <strong>Profile</strong> menu in the terminal chooses which of these to use.</li>
+<li>On a WORKBENCH node, choose <strong>Settings → WORKBENCH execution</strong>. ACTOR is the default and supports statecharts. Choose ISOTOPE for an HTTP session or ISOBASE for independent requests. Studio remembers the choice for this site. Changing modes starts a new session after confirmation and keeps your editor text. Resetting Settings restores ACTOR. The node still advertises WORKBENCH.</li>
 </ul>
 <p><strong>The node menu.</strong> It says what the node announces:</p>
 <ul>
@@ -292,8 +292,8 @@
 <p>Studio takes the token out of the address bar and keeps it for that tab only.</p>
 <h2 id="help-settings">Settings</h2>
 <h3 id="help-prolog-language">Prolog language</h3>
-<p>Choose <strong>Settings → Prolog language</strong>. The default, <strong>Native SWI-Prolog</strong>, reads <code>"ab"</code> as a string. <strong>Portable Web Prolog</strong> reads it as the list <code>[a,b]</code>. The owl links to the SWI-Prolog homepage. In Portable mode, the Trinity logo links to the Trinity homepage. Try <code>X = "ab", string(X).</code> in each mode. A quoted DCG terminal matches character atoms in Portable and integer codes in SWI-Prolog. Both modes keep Web Prolog actors and the node’s existing permissions.</p>
-<p>Confirming the change starts a fresh terminal session. Studio keeps the editor text and ends the previous session, including running queries and session actors. Cancel to continue where you were. Studio remembers the choice in this browser for all documents. Older nodes may require you to select Portable. Shared services and other nodes keep their own settings.</p>
+<p>Choose <strong>Settings → Prolog language</strong>. The default, <strong>Portable Web Prolog</strong>, reads <code>"ab"</code> as the list <code>[a,b]</code>. <strong>Native SWI-Prolog</strong> reads it as a string. The owl links to the SWI-Prolog homepage. In Portable mode, the Trinity logo links to the Trinity homepage. Try <code>X = "ab", string(X).</code> in each mode. A quoted DCG terminal matches character atoms in Portable and integer codes in SWI-Prolog. Both modes keep Web Prolog actors and the node’s existing permissions.</p>
+<p>Confirming the change starts a fresh terminal session. Studio keeps the editor text and ends the previous session, including running queries and session actors. Cancel to continue where you were. Studio remembers the choice in this browser for all documents. If a node offers only one language, Studio selects it and locks the menu for that node. Your saved preference returns when you connect to a node that supports it. Older nodes without a language announcement use Portable. Browser-local SWI-WASM offers both languages independently of the hosting node.</p>
 <h3 id="help-browser-execution">Browser execution</h3>
 <p><strong>Settings → Browser execution</strong> controls the browser node only. Both options support both Prolog languages.</p>
 <ul>
@@ -307,7 +307,7 @@
 <h3 id="help-editor">Editor</h3>
 <p>Both source tabs and the shared database use the same preferences.</p>
 <ul>
-<li><strong>Show line numbers</strong> and <strong>Highlight current line</strong> start on.</li>
+<li><strong>Show line numbers</strong> starts on. <strong>Highlight current line</strong> starts off.</li>
 <li><strong>Wrap long lines</strong> starts off. Wrapping affects the display only.</li>
 <li><strong>Show right margin guide</strong> draws a line after the chosen number of columns. It starts off with <strong>Margin column</strong> set to 65.</li>
 <li><strong>Tab width</strong> sets the width of tab stops and indentation. It starts at four spaces. Changing it leaves existing text intact.</li>
@@ -327,7 +327,7 @@
 </ul>
 <p>Exception terms and extra spacing start off. The other five options start on.</p>
 <h3 id="help-defaults">Defaults</h3>
-<p><strong>Reset all settings</strong> restores Native SWI-Prolog, Web Worker, font and editor defaults, terminal preferences, panel layout and the first-visit welcome screen. It keeps your documents, colour mode and code colouring.</p>
+<p><strong>Reset all settings</strong> restores Portable Web Prolog, Web Worker, font and editor defaults, terminal preferences, panel layout and the first-visit welcome screen. It keeps your documents, colour mode and code colouring.</p>
 <p>All preferences are kept in this browser.</p>
 <h2 id="help-help-and-guided-tours">Help and guided tours</h2>
 <p>Choose <strong>Help</strong> (the question mark in the header) to open this guide, the <a href="examples.html">Examples guide</a>, keyboard shortcuts or a guided tour. Press <strong>?</strong> outside an editor or text field for the shortcut list.</p>

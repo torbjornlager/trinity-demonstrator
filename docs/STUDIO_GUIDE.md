@@ -732,7 +732,7 @@ Exception terms and extra spacing start off. The other five options start on.
 
 ### Defaults
 
-**Reset all settings** restores Native SWI-Prolog, Web Worker, font and
+**Reset all settings** restores Portable Web Prolog, Web Worker, font and
 editor defaults, terminal preferences, panel layout and the first-visit
 welcome screen. It keeps your documents, colour mode and code colouring.
 

@@ -231,7 +231,8 @@
 </nav>
 
 <h2 id="language-modes">Choosing a language and reading text</h2>
-<p>In Studio, open <strong>Settings → Prolog language</strong>. A fresh Studio uses <strong>Native SWI-Prolog</strong>, including on the browser node. Choose <strong>Portable Web Prolog</strong> before loading a program that expects double quotes to produce a list of characters.</p>
+<p>Studio defaults to <strong>Portable Web Prolog</strong>, which reads <code>"ab"</code> as a list of characters. To read it as a string, choose <strong>Settings → Prolog language → Native SWI-Prolog</strong>.</p>
+<p>The browser node (SWI-WASM) offers both languages. If a server offers only one, Studio selects it and locks the menu for that connection. Your saved preference applies again when you connect to a node that supports it. Older nodes that announce no languages use Portable Web Prolog.</p>
 <p>Try this query in both modes. The test compares the values themselves, so the result does not depend on how the terminal prints text.</p>
 <pre><code>?- "ab" == [a,b].</code></pre>
 <p>Native SWI-Prolog answers <code>false</code>. Portable Web Prolog answers <code>true</code>. The query <code>string("ab")</code> gives the opposite results.</p>
@@ -247,7 +248,7 @@
 
 <h3 id="language-lifetime">Which setting applies?</h3>
 <p>Studio remembers the choice in this browser for this site. A source file carries no language setting. Changing language asks for confirmation, keeps the editor text and replaces the session. Save any results you need before switching.</p>
-<p>The node selects the reader before loading source. Queries, program clauses and callbacks use the session’s language. Child actors inherit the creator’s language. The host keeps its own reader. A client that sends a request without selecting a language gets the node default, Portable Web Prolog.</p>
+<p>The node selects the reader before loading source. Queries, program clauses and callbacks use the session’s language. Child actors inherit the creator’s language. The host keeps its own reader.</p>
 
 <h3 id="term-readers">Reading text as a term</h3>
 <p>In <code>term_string(T, '"ab"')</code>, the outer single quotes delimit an atom containing the two double quotes. The reader parses that atom as Prolog source. The result is a string in Native and <code>[a,b]</code> in Portable. An explicit option overrides the setting for one read. Both queries below succeed in either mode.</p>
@@ -522,7 +523,8 @@ output(+Data, +Options) is det.</code></pre>
     <li><p><code>target(+Pid)</code><br />
 Send the message to <code>Pid</code>. Default is the parent process.</p></li>
 </ul>
-<p>This is a convenience predicate for ordinary actor messaging. Terminal writes such as <code>format/2</code> and <code>writeln/1</code> instead use the inherited terminal I/O target described in the book’s section on terminal authority across node boundaries. Any actor may use <code>!/2</code> to send any term to any process to which it has a pid.</p>
+<p>Use <code>output/1</code> or <code>output/2</code> to send a term to another actor’s mailbox. To print in the Terminal, use <code>format/2</code> or <code>writeln/1</code>. An actor can inherit the session’s terminal I/O target even when it runs on another node.</p>
+<p>In <strong>26 distributed-ping-pong.pl</strong>, turn on <strong>Network → Actors → I/O</strong> and run <code>distributed_ping_pong.</code> Follow the first round. The arrow labelled <code>ping(1)</code> goes to Pong. The arrow labelled <code>Pong received ping 1.</code> goes to Studio. Turning off <strong>I/O</strong> hides the terminal arrows and leaves the printed output visible.</p>
 </article>
 
 <article class="predicate-entry" id="input/2-3">
