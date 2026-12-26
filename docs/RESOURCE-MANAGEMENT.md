@@ -145,11 +145,11 @@ no comparable budget. Resident process memory cannot be compared to one
 actor’s stack limit. Inference and payload limits apply to individual
 operations. Runtime does not measure continuous use against those limits.
 
-## Remaining operator priority
+## Deployment budgets
 
-Review capacity before tuning. Use representative workloads to agree on
-memory, latency and log retention budgets for each deployment. Record
-the build and effective settings alongside the results.
+The [capacity budgets and measurements](verification/capacity/README.md)
+give proposed resource targets for each profile, a measured workstation
+baseline and the checks required before increasing deployment load.
 
 The native source references above are under `prolog/web_prolog/`.
 The scope of calls and rate windows follows `node_limits.pl` and

@@ -1,0 +1,30 @@
+{
+  "status": "proposed for private qualification",
+  "unit": "one managed SWI process per container",
+  "profiles": {
+    "isobase": {"memory_mib":512,"cpu_cores":0.5,"calls_in_flight_per_principal":2},
+    "isotope": {"memory_mib":768,"cpu_cores":0.75,"calls_in_flight_per_principal":3},
+    "actor":   {"memory_mib":1024,"cpu_cores":1,"calls_in_flight_per_principal":3}
+  },
+  "operating_target_percent":75,
+  "log_space_mib_per_node":384,
+  "interactive": {
+    "samples":30,
+    "p95_ms":250,
+    "maximum_ms":1000,
+    "errors":0
+  },
+  "actor_endurance": {
+    "hours":8,
+    "peers":2,
+    "starts_per_second_per_peer":10,
+    "exchanges_per_actor":5,
+    "max_hour_8_minus_hour_2_rss_mib_per_peer":5,
+    "failures":0,
+    "remaining_monitors":0
+  },
+  "regression": {
+    "max_median_latency_increase_percent":10,
+    "max_median_throughput_decrease_percent":10
+  }
+}
