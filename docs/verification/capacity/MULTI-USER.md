@@ -131,3 +131,52 @@ ms. Sample arrays hold the driver clock in ms, RSS bytes, thread count,
 process CPU seconds, live actors, pending spawns and cached continuations.
 The cleanup fixture adds the registered ISOTOPE session count. Credentials
 and program output are excluded from the saved data.
+
+### ISOTOPE after a client leaves
+
+Run `python3 isotope_cleanup.py "$ROOT"` against the same unpacked build.
+The [diagnostic](isotope_cleanup.py) uses a disposable private loopback
+node with a two-second idle limit. It samples raw capacity charges before
+reading Admin, since reading usage can sweep stale entries.
+
+In the [recorded run](isotope_cleanup.json), three successive pairs of
+HTTP sessions expired without polling. Each time, live actors returned
+to one (the baseline) and session charges fell to zero. Admin still
+listed 2, 4 and then 6 sessions. At 14 seconds all six retained a queue
+with a down event, an owner record and a loaded-text record. Polling one
+session removed exactly one of each. Polling the other five returned all
+measured counters to baseline. These counts do not measure retained bytes.
+
+In native revision 249b96a, node_session.pl releases capacity in
+`actors:hook_stop/1` but leaves full cleanup to `session_message_event/3`
+when the client consumes the down event. The existing idle test polls
+explicitly. No expiry for the unconsumed queue was found. A regression
+test should also cover a client that never returns, while preserving
+delivery to a delayed poll and an already waiting poll.
+
+### Cleanup fix and repeat measurements
+
+The native stop hook now retires the queue and per-session state on
+exit. The existing bounded retirement table stores the reason for one
+poll by the former owner. Delivery expires after one hour. Retirements
+prune old records and trim the table above 10,000 entries. The poll
+itself checks age even if no further retirements occur.
+
+The [same six-session exercise](cleanup/isotope_cleanup.json) now
+returns to baseline after each pair, before polling. All six delayed
+polls still received down. The [four-browser run](cleanup/idle.json)
+went from five live actors and four listed sessions after closing tabs
+to one actor and zero sessions at the final sample.
+
+The repeat used a copy of the original unpacked package with only
+native node.pl and node_session.pl replaced from the clean checkout
+plus the cleanup patch (native revision `4f04b69`). The manifest file hashes were updated locally.
+The Observer was excluded. Some first-pass trials overlapped native
+tests. Treat small timing differences as noise.
+
+All 1,560 transactions met the latency reference. At eight users,
+ISOTOPE delivered 15.02 transactions/s in both runs. Completion p95
+changed from 38.4 to 38.7 ms. See [all loads](cleanup/multi.csv)
+and [raw trials](cleanup/multi/). Recalculate with
+`python3 check_multi.py cleanup/multi`. The diagnostic now asserts
+baseline counters before any final poll.

@@ -1,0 +1,115 @@
+{
+  "manifest": "afbe8617c09e4f8d589d0189bdfb058d1e208b40cd8060019bdab0abf4b0da01",
+  "samples": {
+    "fresh": {
+      "admin_rows": 0,
+      "charged": 0,
+      "down": 0,
+      "live": 1,
+      "owners": 0,
+      "queues": 0,
+      "reserved": 0,
+      "source_records": 0,
+      "seconds": 0.0
+    },
+    "active_1": {
+      "admin_rows": 2,
+      "charged": 2,
+      "down": 0,
+      "live": 3,
+      "owners": 2,
+      "queues": 2,
+      "reserved": 0,
+      "source_records": 2,
+      "seconds": 0.018
+    },
+    "idle_1": {
+      "admin_rows": 0,
+      "charged": 0,
+      "down": 0,
+      "live": 1,
+      "owners": 0,
+      "queues": 0,
+      "reserved": 0,
+      "source_records": 0,
+      "seconds": 3.029
+    },
+    "active_2": {
+      "admin_rows": 2,
+      "charged": 2,
+      "down": 0,
+      "live": 3,
+      "owners": 2,
+      "queues": 2,
+      "reserved": 0,
+      "source_records": 2,
+      "seconds": 3.046
+    },
+    "idle_2": {
+      "admin_rows": 0,
+      "charged": 0,
+      "down": 0,
+      "live": 1,
+      "owners": 0,
+      "queues": 0,
+      "reserved": 0,
+      "source_records": 0,
+      "seconds": 6.054
+    },
+    "active_3": {
+      "admin_rows": 2,
+      "charged": 2,
+      "down": 0,
+      "live": 3,
+      "owners": 2,
+      "queues": 2,
+      "reserved": 0,
+      "source_records": 2,
+      "seconds": 6.068
+    },
+    "idle_3": {
+      "admin_rows": 0,
+      "charged": 0,
+      "down": 0,
+      "live": 1,
+      "owners": 0,
+      "queues": 0,
+      "reserved": 0,
+      "source_records": 0,
+      "seconds": 9.08
+    },
+    "before_poll": {
+      "admin_rows": 0,
+      "charged": 0,
+      "down": 0,
+      "live": 1,
+      "owners": 0,
+      "queues": 0,
+      "reserved": 0,
+      "source_records": 0,
+      "seconds": 14.085
+    },
+    "one_polled": {
+      "admin_rows": 0,
+      "charged": 0,
+      "down": 0,
+      "live": 1,
+      "owners": 0,
+      "queues": 0,
+      "reserved": 0,
+      "source_records": 0,
+      "seconds": 14.099
+    },
+    "all_polled": {
+      "admin_rows": 0,
+      "charged": 0,
+      "down": 0,
+      "live": 1,
+      "owners": 0,
+      "queues": 0,
+      "reserved": 0,
+      "source_records": 0,
+      "seconds": 14.109
+    }
+  }
+}
