@@ -5,6 +5,9 @@ proposed budgets to qualify each private deployment before changing them.
 The figures describe one SWI process per container. They do not establish
 a maximum user count or approve a public deployment.
 
+See the [multi-user Studio baseline](MULTI-USER.md) for two passes with
+1, 4 and 8 private users per profile, including measurements after close.
+
 ## Per-node operating budgets
 
 | Deployment | Container limit | CPU quota | Target memory | Target CPU | Concurrent /call per principal |

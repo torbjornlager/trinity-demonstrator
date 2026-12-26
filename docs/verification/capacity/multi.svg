@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="518" viewBox="0 0 1000 518" role="img" aria-labelledby="title description">
+<title id="title">Trinity Studio workload by simultaneous user count</title>
+<desc id="description">Bars show pooled p95 transaction latency, completed transactions per second and peak sampled node resident memory. Exact values follow each bar.</desc>
+<style>text{font-family:system-ui,sans-serif;fill:#173348;font-variant-numeric:tabular-nums;font-size:15px}.muted{fill:#4c6575;font-size:13px}.heading{font-weight:650}.title{font-weight:700;font-size:24px}</style>
+<rect width="1000" height="518" rx="14" fill="#f7fafb"/>
+<text x="26" y="40" class="title">Studio with 1, 4 and 8 simultaneous users</text>
+<text x="26" y="67" class="muted">Private SWI nodes   /   Portable Web Prolog   /   Two runs per group   /   Short interactive tasks</text>
+<text x="208" y="106" class="heading">p95 latency (ms)</text>
+<text x="468" y="106" class="heading">Throughput (tasks/s)</text>
+<text x="728" y="106" class="heading">Node RSS peak (MiB)</text>
+<text x="26" y="106" class="heading">Profile</text><text x="130" y="106" class="heading">Users</text>
+<rect x="15" y="120" width="970" height="109" rx="8" fill="#fff"/>
+<text x="26" y="181" class="heading">ISOBASE</text>
+<text x="150" y="145">1</text>
+<rect x="208" y="133" width="168.0" height="14" rx="3" fill="#116d75"/>
+<text x="384.0" y="145">59</text>
+<rect x="468" y="133" width="21.5" height="14" rx="3" fill="#116d75"/>
+<text x="497.5" y="145">1.94</text>
+<rect x="728" y="133" width="95.7" height="14" rx="3" fill="#116d75"/>
+<text x="831.7" y="145">29.4</text>
+<text x="150" y="181">4</text>
+<rect x="208" y="169" width="139.5" height="14" rx="3" fill="#116d75"/>
+<text x="355.5" y="181">49</text>
+<rect x="468" y="169" width="83.4" height="14" rx="3" fill="#116d75"/>
+<text x="559.4" y="181">7.54</text>
+<rect x="728" y="169" width="125.7" height="14" rx="3" fill="#116d75"/>
+<text x="861.7" y="181">38.6</text>
+<text x="150" y="217">8</text>
+<rect x="208" y="205" width="131.3" height="14" rx="3" fill="#116d75"/>
+<text x="347.3" y="217">46.1</text>
+<rect x="468" y="205" width="162.8" height="14" rx="3" fill="#116d75"/>
+<text x="638.8" y="217">14.72</text>
+<rect x="728" y="205" width="140.0" height="14" rx="3" fill="#116d75"/>
+<text x="876.0" y="217">43.0</text>
+<rect x="15" y="241" width="970" height="109" rx="8" fill="#fff"/>
+<text x="26" y="302" class="heading">ISOTOPE</text>
+<text x="150" y="266">1</text>
+<rect x="208" y="254" width="142.4" height="14" rx="3" fill="#365cb4"/>
+<text x="358.4" y="266">50</text>
+<rect x="468" y="254" width="21.8" height="14" rx="3" fill="#365cb4"/>
+<text x="497.8" y="266">1.97</text>
+<rect x="728" y="254" width="98.0" height="14" rx="3" fill="#365cb4"/>
+<text x="834.0" y="266">30.1</text>
+<text x="150" y="302">4</text>
+<rect x="208" y="290" width="125.0" height="14" rx="3" fill="#365cb4"/>
+<text x="341.0" y="302">43.9</text>
+<rect x="468" y="290" width="83.6" height="14" rx="3" fill="#365cb4"/>
+<text x="559.6" y="302">7.56</text>
+<rect x="728" y="290" width="128.6" height="14" rx="3" fill="#365cb4"/>
+<text x="864.6" y="302">39.5</text>
+<text x="150" y="338">8</text>
+<rect x="208" y="326" width="109.3" height="14" rx="3" fill="#365cb4"/>
+<text x="325.3" y="338">38.4</text>
+<rect x="468" y="326" width="166.1" height="14" rx="3" fill="#365cb4"/>
+<text x="642.1" y="338">15.02</text>
+<rect x="728" y="326" width="145.9" height="14" rx="3" fill="#365cb4"/>
+<text x="881.9" y="338">44.8</text>
+<rect x="15" y="362" width="970" height="109" rx="8" fill="#fff"/>
+<text x="26" y="423" class="heading">ACTOR</text>
+<text x="150" y="387">1</text>
+<rect x="208" y="375" width="75.5" height="14" rx="3" fill="#935127"/>
+<text x="291.5" y="387">26.5</text>
+<rect x="468" y="375" width="22.1" height="14" rx="3" fill="#935127"/>
+<text x="498.1" y="387">2.0</text>
+<rect x="728" y="375" width="102.6" height="14" rx="3" fill="#935127"/>
+<text x="838.6" y="387">31.5</text>
+<text x="150" y="423">4</text>
+<rect x="208" y="411" width="71.2" height="14" rx="3" fill="#935127"/>
+<text x="287.2" y="423">25</text>
+<rect x="468" y="411" width="85.6" height="14" rx="3" fill="#935127"/>
+<text x="561.6" y="423">7.74</text>
+<rect x="728" y="411" width="139.0" height="14" rx="3" fill="#935127"/>
+<text x="875.0" y="423">42.7</text>
+<text x="150" y="459">8</text>
+<rect x="208" y="447" width="62.6" height="14" rx="3" fill="#935127"/>
+<text x="278.6" y="459">22</text>
+<rect x="468" y="447" width="168.0" height="14" rx="3" fill="#935127"/>
+<text x="644.0" y="459">15.19</text>
+<rect x="728" y="447" width="168.0" height="14" rx="3" fill="#935127"/>
+<text x="904.0" y="459">51.6</text>
+<text x="26" y="494" class="muted">Each column starts at zero and uses its own scale. Throughput includes pauses between tasks. Memory excludes Chrome.</text></svg>
