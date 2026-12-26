@@ -118,13 +118,31 @@ See [Examples to try](STUDIO_EXAMPLES.md) for a task and an expected
 result for each program and chart. For a first run, try **01 queens**
 in Prolog or **01 pause-and-resume** in Statechart. Open **?-** in the
 Terminal and choose the first query to run it.
-Studio asks before replacing unsaved work.
+By default, Studio asks before replacing unsaved work.
 
 A link ending in `#06` opens the ping-pong program. A link ending in
 `#sxml-01` opens the first statechart. A link leaves unsaved work alone.
 
 On a first visit with an empty editor, Studio opens ping-pong on an ACTOR
 node and queens on the others.
+
+### Automatic example updates
+
+When you return to Studio, it checks the example restored in each
+editor the first time you open that mode. If the bundled copy has
+changed and yours is untouched, Studio loads the new version and shows
+**Updated example** followed by its name. If the download fails, you
+can keep working with the restored copy. Studio tries again on your
+next visit.
+
+Studio keeps unsaved edits, including changes you make while the update
+downloads. Opening a local file, saving an example to a file or renaming
+it gives you an independent document. Studio leaves those documents alone.
+
+If you want the latest example as well as your edits, save your work
+to a file first. Then choose **Open → Open example** and select the
+example again. Each browser keeps its own recovery copy for each site,
+so the document you see on n3 can differ from the one on n4.
 
 ## Writing a program
 
@@ -524,6 +542,34 @@ A new spawn starts a separate actor. Restoring the old XML does not
 reconnect the diagram. If you want to replace a chart, halt it first.
 The list belongs to this session. A disconnect or restart clears it and
 does not confirm that a remote actor has terminated.
+
+## Terminal I/O in the Network diagram
+
+Choose **Network → Actors** and turn on **I/O** to see which actor
+wrote each line in the Terminal. Turn **I/O** off to follow just the
+actor exchanges. The Terminal keeps printing either way. Studio remembers
+this setting in your browser.
+
+Try **Open → Open example → 26 distributed-ping-pong** on SWI-WASM,
+n3 or n4. Choose `distributed_ping_pong.` from **?-**. Follow the first
+round in the diagram.
+
+1. Ping sends `ping(1)` to Pong on the other node.
+2. Pong writes `Pong received ping 1.` An arrow carries that text from
+   Pong’s lifeline to **Studio**.
+3. Pong sends `pong(1)` back. Ping’s arrow to **Studio** reads
+   `Ping received pong 1.`
+
+With SWI-WASM, a solid arrow shows each remote write and a dashed
+`browser_io_reply` arrow returns to the writer. On a native node,
+a dotted arrow shows the output notice. Select an arrow to inspect
+its text if the label is shortened. The diagram omits what you type
+in response to a prompt.
+
+After five rounds, the Terminal shows ten lines from the players and
+`Match complete after 5 rounds.` If you see only the final line, check
+whether the editor has restored an older draft. See
+[Automatic example updates](#automatic-example-updates).
 
 ## The local Prolog Web
 

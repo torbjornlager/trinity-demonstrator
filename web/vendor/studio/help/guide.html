@@ -49,9 +49,13 @@
 <p><strong>On a local Prolog Web,</strong> the menu lists the local hub's nodes instead, each with its status, port and profile. The menu asks the hub again each time it opens. With the launcher's admin token it can start a new node. The network itself is the <strong>Network</strong> side tab's.</p>
 <h2 id="help-opening-files-and-examples">Opening files and examples</h2>
 <p>Click the folder icon (<strong>Open</strong>) in the header. Choose <strong>Open local file…</strong> for a file on your computer. Choose <strong>Open example</strong> to see the examples for the current mode. You can also use the arrow keys to navigate the menu, Enter to select an item and Escape to go back.</p>
-<p>See <a href="examples.html">Examples to try</a> for a task and an expected result for each program and chart. For a first run, try <strong>01 queens</strong> in Prolog or <strong>01 pause-and-resume</strong> in Statechart. Open <strong>?-</strong> in the Terminal and choose the first query to run it. Studio asks before replacing unsaved work.</p>
+<p>See <a href="examples.html">Examples to try</a> for a task and an expected result for each program and chart. For a first run, try <strong>01 queens</strong> in Prolog or <strong>01 pause-and-resume</strong> in Statechart. Open <strong>?-</strong> in the Terminal and choose the first query to run it. By default, Studio asks before replacing unsaved work.</p>
 <p>A link ending in <code>#06</code> opens the ping-pong program. A link ending in <code>#sxml-01</code> opens the first statechart. A link leaves unsaved work alone.</p>
 <p>On a first visit with an empty editor, Studio opens ping-pong on an ACTOR node and queens on the others.</p>
+<h3 id="help-automatic-example-updates">Automatic example updates</h3>
+<p>When you return to Studio, it checks the example restored in each editor the first time you open that mode. If the bundled copy has changed and yours is untouched, Studio loads the new version and shows <strong>Updated example</strong> followed by its name. If the download fails, you can keep working with the restored copy. Studio tries again on your next visit.</p>
+<p>Studio keeps unsaved edits, including changes you make while the update downloads. Opening a local file, saving an example to a file or renaming it gives you an independent document. Studio leaves those documents alone.</p>
+<p>If you want the latest example as well as your edits, save your work to a file first. Then choose <strong>Open → Open example</strong> and select the example again. Each browser keeps its own recovery copy for each site, so the document you see on n3 can differ from the one on n4.</p>
 <h2 id="help-writing-a-program">Writing a program</h2>
 <p><strong>The editor</strong> holds one Web Prolog document and one SXML document, one per mode. Each has its own undo history. Long lines stay on one line. Use the horizontal scrollbar when a line extends beyond the editor, including in Shared DB.</p>
 <p><strong>Keyboard focus.</strong> Tab indents while you edit. Press Escape to move focus to the scrolling area, then Tab or Shift+Tab to leave the editor. Enter returns to editing. Tab and Shift+Tab move directly out of the Terminal.</p>
@@ -232,6 +236,16 @@
 <h3 id="help-when-tracking-ends">When tracking ends</h3>
 <p>Changing the chart definition, opening a different chart or following another actor can leave the previous actor running. Studio stops highlighting the old chart and keeps its PID above the Terminal. <strong>Halt</strong> in that notice targets only that PID, even after you start a new chart. <strong>×</strong> dismisses the notice without sending a message. The notice is a reminder, not a liveness check.</p>
 <p>A new spawn starts a separate actor. Restoring the old XML does not reconnect the diagram. If you want to replace a chart, halt it first. The list belongs to this session. A disconnect or restart clears it and does not confirm that a remote actor has terminated.</p>
+<h2 id="help-terminal-io-in-the-network-diagram">Terminal I/O in the Network diagram</h2>
+<p>Choose <strong>Network → Actors</strong> and turn on <strong>I/O</strong> to see which actor wrote each line in the Terminal. Turn <strong>I/O</strong> off to follow just the actor exchanges. The Terminal keeps printing either way. Studio remembers this setting in your browser.</p>
+<p>Try <strong>Open → Open example → 26 distributed-ping-pong</strong> on SWI-WASM, n3 or n4. Choose <code>distributed_ping_pong.</code> from <strong>?-</strong>. Follow the first round in the diagram.</p>
+<ol>
+<li>Ping sends <code>ping(1)</code> to Pong on the other node.</li>
+<li>Pong writes <code>Pong received ping 1.</code> An arrow carries that text from Pong’s lifeline to <strong>Studio</strong>.</li>
+<li>Pong sends <code>pong(1)</code> back. Ping’s arrow to <strong>Studio</strong> reads <code>Ping received pong 1.</code></li>
+</ol>
+<p>With SWI-WASM, a solid arrow shows each remote write and a dashed <code>browser_io_reply</code> arrow returns to the writer. On a native node, a dotted arrow shows the output notice. Select an arrow to inspect its text if the label is shortened. The diagram omits what you type in response to a prompt.</p>
+<p>After five rounds, the Terminal shows ten lines from the players and <code>Match complete after 5 rounds.</code> If you see only the final line, check whether the editor has restored an older draft. See <a href="#help-automatic-example-updates">Automatic example updates</a>.</p>
 <h2 id="help-the-local-prolog-web">The local Prolog Web</h2>
 <p>When Studio runs on the home node of a local Prolog Web, it shows the local nodes as well.</p>
 <p><strong>The Network tab</strong> lists the local hub's nodes, each with its port, name, profile and status. Choosing a node shows what the hub knows of it, with actions:</p>
