@@ -47,7 +47,9 @@
   // text only when it differs.
   function recoveryRecord(doc, text) {
     var current = normalizeText(text);
-    return {name: doc.name, source: doc.source, draft: current === doc.source ? null : current};
+    var record = {name: doc.name, source: doc.source, draft: current === doc.source ? null : current};
+    if (typeof doc.bundled === 'boolean') record.bundled = doc.bundled;
+    return record;
   }
 
   // A recovery record read back from storage, or null when there is none or
@@ -59,7 +61,9 @@
         typeof saved.source !== 'string' || (saved.draft !== null && typeof saved.draft !== 'string')) {
       return null;
     }
-    return {name: saved.name, source: saved.source, draft: saved.draft};
+    var record = {name: saved.name, source: saved.source, draft: saved.draft};
+    if (typeof saved.bundled === 'boolean') record.bundled = saved.bundled;
+    return record;
   }
 
   function canUseFileSystemAccess(env, picker) {

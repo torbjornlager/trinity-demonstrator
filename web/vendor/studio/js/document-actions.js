@@ -25,6 +25,7 @@
       documentOptions: options,
       name: options.defaultName,
       source: '',
+      bundled: undefined,
       dirty: false,
       renameValue: '',
       renameError: '',
@@ -66,12 +67,13 @@
       }
     },
     // Replaces the document, after confirming if that would lose changes.
-    replaceDocument: async function(name, text, handle, creating) {
+    replaceDocument: async function(name, text, handle, creating, bundled) {
       if (this.dirty && this.editorPrefs?.confirmReplace !== false && !await root.WPStudio.confirmAction('Discard unsaved changes?',
         'You will lose your changes to “' + this.name + '” if you ' +
           (creating ? 'start a new document.' : 'open “' + name + '”.'),
         creating ? 'Discard and create' : 'Discard and open', 'Keep editing')) return false;
       if (this.beforeReplace) await this.beforeReplace();
+      this.bundled = bundled === true;
       this.name = name;
       this.source = docs.normalizeText(text);
       this.handle = handle ? root.Vue.markRaw(handle) : null;
@@ -113,6 +115,7 @@
       return docs.saveFile(browserEnv(), this.name, text, handle).then(function(result) {
         if (!result) return;
         self.name = docs.documentName(result.name, self.documentOptions.extension) || self.name;
+        self.bundled = false;
         self.source = docs.normalizeText(text);
         self.handle = result.handle ? root.Vue.markRaw(result.handle) : null;
         self.dirty = docs.isDirty(self.document(), self.editor.getValue());
@@ -147,7 +150,7 @@
         input.reportValidity();
         return;
       }
-      if (name !== this.name) this.handle = null;
+      if (name !== this.name) { this.handle = null; this.bundled = false; }
       this.name = name;
       this.saveRecovery();
       this.$refs.renameDialog.close();

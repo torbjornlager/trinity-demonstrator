@@ -108,7 +108,7 @@
       text = options.newText ? options.newText() : '';
       return {name: options.defaultName, source: text, text: text, draft: false, fresh: true};
     }
-    return {name: recovered.name, source: recovered.source,
+    return {name: recovered.name, source: recovered.source, bundled: recovered.bundled,
       text: recovered.draft === null ? recovered.source : recovered.draft, draft: recovered.draft !== null};
   }
 
@@ -221,6 +221,8 @@
       }
     },
     watch: {
+      examples: function() { this.refreshExample(); },
+      mode: function() { this.refreshExample(); },
       codeColoring: function() { this.applyCodeColoring(); },
       editorPrefs: function(value) { root.WPStudio.documentActions.configureEditor(this.editor, value); },
       sxmlColoring: function() { this.applyCodeColoring(); },
@@ -259,8 +261,10 @@
       other = this.mode === 'statechart' ? prolog : chart;
       this.name = active.name;
       this.source = active.source;
+      this.bundled = active.bundled;
+      this.checkRecovery = {prolog: !prolog.fresh && !prolog.draft, statechart: !chart.fresh && !chart.draft};
       // The other mode's document, while this one is shown.
-      this.stash = root.Vue.markRaw({name: other.name, source: other.source, handle: null,
+      this.stash = root.Vue.markRaw({name: other.name, source: other.source, bundled: other.bundled, handle: null,
         doc: root.CodeMirror.Doc(other.text, null)});
       this.otherName = other.name;
       this.pendingRecovery = other.draft;
@@ -302,6 +306,7 @@
         if (this.mode === 'statechart') this.saveRecovery();
         else this.storage('setItem', MODES.prolog.recoveryKey, JSON.stringify(docs.recoveryRecord(this.document(), active.text)));
       }
+      this.refreshExample();
       if (active.draft) this.say('Recovered unsaved changes to ' + this.name);
       this.$emit('chart-text', chart.text);
       this.$emit('chart-name', this.chartName);
@@ -380,10 +385,11 @@
         if (this.errorLine) this.editor.removeLineClass(this.errorLine, 'background', 'err-line');
         this.errorLine = null;
         this.saveRecovery();
-        shown = {name: this.name, source: this.source, handle: this.handle,
+        shown = {name: this.name, source: this.source, bundled: this.bundled, handle: this.handle,
           doc: this.editor.swapDoc(this.stash.doc)};
         this.name = this.stash.name;
         this.source = this.stash.source;
+      this.bundled = this.stash.bundled;
         this.handle = this.stash.handle;
         this.stash = root.Vue.markRaw(shown);
         this.otherName = shown.name;
@@ -405,11 +411,11 @@
       saveStash: function() {
         var stash = this.stash;
         var key = MODES[otherMode(this.mode)].recoveryKey;
-        this.storage('setItem', key, JSON.stringify(docs.recoveryRecord({name: stash.name, source: stash.source}, stash.doc.getValue())));
+        this.storage('setItem', key, JSON.stringify(docs.recoveryRecord({name: stash.name, source: stash.source, bundled: stash.bundled}, stash.doc.getValue())));
       },
       // A document goes to the mode of its kind: an SXML file to the SXML
       // tab, anything else to the Web Prolog tab.
-      replaceDocument: async function(name, text, handle, creating) {
+      replaceDocument: async function(name, text, handle, creating, bundled) {
         var previous = this.mode;
         var replaced;
         var target = docs.kindForName(name);
@@ -418,7 +424,7 @@
           return false;
         }
         this.setMode(target);
-        replaced = await actions.methods.replaceDocument.call(this, name, text, handle, creating);
+        replaced = await actions.methods.replaceDocument.call(this, name, text, handle, creating, bundled);
         if (!replaced) this.setMode(previous);
         else if (this.chartMode) this.emitChartText(true);
         else this.emitProgramText(true);
@@ -445,7 +451,7 @@
       saveRecovery: function() {
         if (this.nest && this.nest.length) this.writeBack();
         try {
-          root.localStorage.setItem(this.documentOptions.recoveryKey, JSON.stringify(docs.recoveryRecord(this.document(), this.topText())));
+          root.localStorage.setItem(this.documentOptions.recoveryKey, JSON.stringify(docs.recoveryRecord({...this.document(), bundled: this.bundled}, this.topText())));
           return true;
         } catch (error) {
           this.say('Automatic recovery unavailable · Save your document before leaving');
@@ -894,6 +900,52 @@
         this.emitHistory();
         this.markChanged();
       },
+      // Check each restored editor once, when its menu is available.
+      async refreshExample() {
+        const mode = this.mode;
+        if (!this.checkRecovery?.[mode] || this.bundled === false || this.dirty || this.handle) return;
+        const example = this.examples[mode].find(item => item.name === this.name);
+        if (!example || this.nest.length) return;
+        this.checkRecovery[mode] = false;
+        const doc = this.editor.getDoc(), source = this.source;
+        const generation = doc.changeGeneration();
+        const key = this.documentOptions.recoveryKey;
+        const saved = this.storage('getItem', key);
+        try {
+          const response = await root.fetch(example.url, {cache: 'no-store', headers: {Accept: 'text/plain'}});
+          if (response.status !== 200 || response.redirected) return;
+          const type = response.headers.get('content-type')?.split(';')[0];
+          if (!['text/plain', 'text/xml', 'application/xml', 'application/x-perl',
+                'application/x-prolog', 'application/octet-stream'].includes(type)) return;
+          const text = docs.normalizeText(await response.text());
+          if (!text.trim()) return;
+          // Before provenance was recorded, only example 26 changed since
+          // 1.0. Recognise that exact release copy, never just a filename.
+          if (this.bundled !== true && text !== source) {
+            if (example.name !== '26 distributed-ping-pong.pl') return;
+            const digest = await root.crypto.subtle.digest('SHA-256', new TextEncoder().encode(source));
+            const hex = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
+            if (hex !== '69f2e42e7d4a3ccba86842eeb2c199de5e6feb2080989de1abe330c0a11d1a84') return;
+          }
+          if (this.mode !== mode || this.name !== example.name || this.source !== source ||
+              this.bundled === false || this.handle || this.dirty || this.nest.length ||
+              this.editor.getDoc() !== doc || !doc.isClean(generation) || doc.getValue() !== source ||
+              this.storage('getItem', key) !== saved) return;
+          if (this.bundled && text === source) return;
+          this.bundled = true;
+          if (text !== source) {
+            this.source = text;
+            doc.setValue(text);
+            doc.clearHistory();
+            if (this.chartMode) this.emitChartText(true);
+            else this.emitProgramText(true);
+            this.say('Updated example ' + this.name);
+          }
+          this.saveRecovery();
+        } catch (_) {
+          // Offline or unavailable. The recovered document stays usable.
+        }
+      },
       // Opens an example from the examples index, as a new document.
       openExample: function(example) {
         var self = this;
@@ -902,7 +954,7 @@
           if (!response.ok) throw new Error(response.status + ' ' + response.statusText);
           return response.text();
         }).then(async function(text) {
-          var opened = await self.replaceDocument(example.name, text, null);
+          var opened = await self.replaceDocument(example.name, text, null, false, true);
           self.say(opened ? 'Opened example ' + example.name : '');
           return opened;
         }).catch(function(error) {

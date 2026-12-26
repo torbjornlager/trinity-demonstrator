@@ -110,12 +110,12 @@ async function main() {
   answer = true;
   assert.equal(await pane.replaceDocument('new.pl', 'n.\r\n', null), true);
   assert.deepEqual([pane.name, pane.source, pane.dirty, editor.value, editor.history], ['new.pl', 'n.\n', false, 'n.\n', 0]);
-  assert.deepEqual(JSON.parse(storage.get(d.RECOVERY_KEY)), {name: 'new.pl', source: 'n.\n', draft: null});
+  assert.deepEqual(JSON.parse(storage.get(d.RECOVERY_KEY)), {name: 'new.pl', bundled: false, source: 'n.\n', draft: null});
   editor.value = 'changed.';
   pane.changed();
   assert.equal(pane.dirty, true);
   assert.equal(pane.saveRecovery(), true);
-  assert.deepEqual(JSON.parse(storage.get(d.RECOVERY_KEY)), {name: 'new.pl', source: 'n.\n', draft: 'changed.'});
+  assert.deepEqual(JSON.parse(storage.get(d.RECOVERY_KEY)), {name: 'new.pl', bundled: false, source: 'n.\n', draft: 'changed.'});
 
   // Renaming validates the name and forgets a file handle when the name changes.
   const input = {validity: '', setCustomValidity(v) { this.validity = v; }, reportValidity() {}};
