@@ -37,8 +37,8 @@ took 7.605 seconds.
 
 The native and browser runtimes match [RC4](../rc4/README.md). Its
 language matrix, full WASM tier and distributed checks were not repeated.
-The native payload matches RC2. The [overnight test](../rc2/f2-plan.json)
-remains scheduled against RC2. F2 and F5 remain open.
+The native payload matches RC2. The [eight-hour RC2 test](../f2/README.md)
+passed on 26 December. F2 is closed for RC5. F5 remains open.
 
 ## Recheck
 

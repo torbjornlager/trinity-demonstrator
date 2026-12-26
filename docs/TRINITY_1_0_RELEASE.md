@@ -1,6 +1,6 @@
 # Trinity 1.0 release checklist
 
-**25 December 2026 · SWI-only · RC5 assembled · F2 and F5 open**
+**26 December 2026 · SWI-only · RC5 assembled · F2 passed · F5 open**
 
 [RC5](verification/trinity-1.0/rc5/README.md) includes the new Statechart
 template. Both browser engines passed the starter workflow on native and WASM nodes.
@@ -9,14 +9,14 @@ template. Both browser engines passed the starter workflow on native and WASM no
 the manual, Help and the SWI logo. The full WASM rerun passed. See the
 verification notes for intermittent failures on earlier runs.
 
-[RC3](verification/trinity-1.0/rc3/README.md) includes the WORKBENCH settings change. Affected checks passed. The overnight job retains RC2 and uses the same native payload.
+[RC3](verification/trinity-1.0/rc3/README.md) includes the WORKBENCH settings change. Affected checks passed. The overnight job used RC2 with the same native payload.
 
 [RC2](verification/trinity-1.0/rc2/README.md) passed repeat builds, archive verification, installation and restart checks, and the complete R6 comparison. See the [RC2 recheck](verification/trinity-1.0/rc2/RECHECK.md) for updated evidence. Earlier results apply to their recorded revisions.
 
 **RC1 history · R1–R5, P1, F1, F3 and F4 passed.** The [Studio refresh](verification/trinity-1.0/studio-refresh/README.md)
 pins Studio `e1088f0`, native `991332c` and browser `e6f7186`.
 The [F1 review](verification/trinity-1.0/f1/README.md) covers private managed
-ISOBASE, ISOTOPE and ACTOR. F2 and F5 remain open. No tag or deployment has been made.
+ISOBASE, ISOTOPE and ACTOR. F2 passed. F5 remains open. No tag or deployment has been made.
 
 ## Language review before publication
 
@@ -117,7 +117,7 @@ inspection features do not block this scope.
   Resolve or explicitly document any test timeout changes with repeatable evidence.
   [Evidence and profile approvals](verification/trinity-1.0/f1/README.md) recorded
   25 December. The macOS visitor retest passed at the original deadline.
-- [ ] **F2 · Runtime maintainer · Endurance** — Repeat the eight-hour workload
+- [x] **F2 · Runtime maintainer · Endurance** — Repeat the eight-hour workload
   from Appendix E on the candidate. Two nodes each start ten actors per second
   on the peer. Each actor answers five pings and exits. Require 576,000 completions,
   2,880,000 exchanges, no lost replies, crashes or leftover test actors or monitors.
@@ -125,7 +125,9 @@ inspection features do not block this scope.
   and acceptable post-warm-up drift. Compare hours 2 and 8 against that limit.
   Attach the raw series, graph and cleanup counts. A reduced or interrupted run
   remains partial evidence. The [RC2 plan](verification/trinity-1.0/rc2/f2-plan.json)
-  covers 26 December 2026 from 01:00 to 09:00 CET. Both peers passed preflight.
+  covers 26 December 2026 from 01:00 to 09:00 CET. The [completed run](verification/trinity-1.0/f2/README.md)
+  passed all criteria. All 84 native files matched RC5. Both peers returned
+  to baseline with no monitors. RSS drift was −0.998 and −0.485 MiB.
 - [x] **F3 · Runtime maintainer · Performance** — Repeat the Appendix E lifecycle,
   chain and 1/4/8-pair benchmarks on the same host as a reference build. Record
   samples and medians. Agree latency and throughput budgets before testing. Require
@@ -163,7 +165,7 @@ E1–E11 record the 24 December inputs. E12–E15 cover the 25 December refresh.
 | E3 · Native suites | [Fresh native test record](verification/trinity-1.0/native-2026-12-24.json). T0 passed all 139 numbered tests and T4 native passed all 1,225, including the guarded and timeout cases. Both processes exited 0 on the proposed native archive. T4 used the local Studio asset tree. An earlier separate-process guarded ping passed in development. See E9 for the assembled build. |
 | E4 · Browser | The installed package at `7fcfb38e2c68b5fbcfb4b3d9b5fb76ec62f56599` passed `tools.pinned_browser.check` against the proposed native schema. Manifest SHA-256 `bde9cf19b679b017d312db84c8621ae908be6c55875ae74bb6d690499b327102`. [Engine release notes](STUDIO_RELEASE_2026_12_24.md). This checks package identity and compatibility only. |
 | E5 · Timings | [Appendix E data and drivers](https://github.com/torbjornlager/boken/tree/0863bb3b1727f1791fcb261e29678c796abf9e7a/author/companions/benchmarks-2026-12-24). On the M3 iMac, 100 lifecycles fell from 65.683 to 46.026 ms and eight pairs from 249.699 to 68.786 ms. The latter is 1,000 round trips per pair. |
-| E6 · Memory | [Earlier eight-hour run](https://github.com/torbjornlager/boken/tree/0863bb3b1727f1791fcb261e29678c796abf9e7a/author/companions/benchmarks-2026-12-24/overnight) completed all exchanges. It predates the mailbox and routing changes. F2 remains open. |
+| E6 · Memory | [Earlier eight-hour run](https://github.com/torbjornlager/boken/tree/0863bb3b1727f1791fcb261e29678c796abf9e7a/author/companions/benchmarks-2026-12-24/overnight) completed all exchanges. It predates the mailbox and routing changes. The [new F2 run](verification/trinity-1.0/f2/README.md) passed. |
 | E7 · HTTP | Origin tests passed in development. The HTTP visitor suite exceeded its default five-second client timeout and passed with an extended timeout. See [F1-HTTP](verification/trinity-1.0/r2/README.md#f1-http) for the candidate results and required retest. |
 | E8 · Versioning | The [native pack](https://github.com/torbjornlager/swi-prolog-node/blob/991332c/pack.pl) declares 0.2.0 and its README cites 11.0.0 as verified. Record the intended support range and package mapping under F5. |
 | E9 · R2 | [Native and protocol report](verification/trinity-1.0/r2/README.md). All 1,958 numbered native and integration tests passed, including the historical peer. Three process pairs verified remote cleanup. Linux passed the default standalone runner. The additional macOS HTTP visitor timeout was resolved in E13. |
@@ -212,4 +214,4 @@ Keep earlier results when superseding them.
 | RC3 · assembled | [Verification](verification/trinity-1.0/rc3/README.md) | Repeat builds, WASM, Studio, profiles, restart and recovery passed | Pending |
 | RC4 · assembled | [Verification](verification/trinity-1.0/rc4/README.md) | Repeat builds, language, Studio, WASM rerun, profiles, restart and recovery passed | Pending |
 | RC5 · assembled | [Verification](verification/trinity-1.0/rc5/README.md) | Repeat builds, starter chart, profiles, restart and recovery passed | Pending |
-| 1.0 · pending | Pending | F2 and F5 | Pending |
+| 1.0 · pending | Pending | F5 | Pending |

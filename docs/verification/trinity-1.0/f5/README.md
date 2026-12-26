@@ -1,9 +1,9 @@
 # Trinity 1.0 · Publication review
 
-**Draft, 25 December 2026.** F2 and publication approval remain outstanding.
+**Draft, 26 December 2026.** F2 passed. Publication approval remains outstanding.
 [Installation and migration](RELEASE.md) describes the isolated F5 production
 build. The earlier [Studio refresh](../studio-refresh/README.md) was
-superseded by [RC2](../rc2/RECHECK.md) for the scheduled endurance run.
+superseded by [RC2](../rc2/RECHECK.md) for the completed endurance run.
 
 ## Local verification
 
@@ -63,12 +63,11 @@ jQuery 3.7.1, jQuery Terminal 2.45.2 and globe.gl 2.46.2, plus the
 Tabler 1.4.0 uses the copyright lines in web/tabler.min.css and the MIT
 text from Bootstrap. See the [completed inventory](NOTICE-REVIEW.md).
 
-1. Record F2 against its original inputs. Review the unchanged runtime
-   hashes when deciding whether to carry that result forward.
+1. [F2 passed](../f2/README.md) on RC2. All 84 native files matched RC5.
 2. Obtain distribution review for the source and licence terms. Record any new checks for changed artifacts.
 3. Download and verify the staged files against the final reviewed record.
 4. Record the approver, decision, date, exact revisions and hashes. The
-   RC5 Studio input is 9513e4d. Record the packaging revision separately.
+   RC5 Studio input is 9513e4d. The packaging revision is 054c260.
 5. After approval, tag and publish the reviewed revisions. Download again
    from the published URLs, verify independently and record URLs and results
    in the [checklist](../../../TRINITY_1_0_RELEASE.md).
