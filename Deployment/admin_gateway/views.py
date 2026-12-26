@@ -8,7 +8,7 @@ from django.http import JsonResponse,HttpResponse,FileResponse,HttpResponseRedir
 from django.middleware.csrf import get_token
 from .middleware import error
 AUDIT=logging.getLogger('admin.audit')
-ENDPOINTS={'config':{'GET','POST'},'principals':{'GET','POST'},'runtime':{'GET'},'metrics':{'GET'},'doctor':{'GET'},'posture':{'GET'},'maintenance':{'GET','POST'},'reclaim':{'POST'},'tokens':{'GET','POST','DELETE'}}
+ENDPOINTS={'config':{'GET','POST'},'principals':{'GET','POST'},'runtime':{'GET'},'activity':{'GET'},'metrics':{'GET'},'doctor':{'GET'},'posture':{'GET'},'maintenance':{'GET','POST'},'reclaim':{'POST'},'tokens':{'GET','POST','DELETE'}}
 
 def csrf_failure(request,reason=''):return error('csrf_rejected_reload_required',403)
 def health(request):return JsonResponse({'status':'ready'})

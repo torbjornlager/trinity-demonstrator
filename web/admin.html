@@ -721,6 +721,7 @@
     <link rel="stylesheet" href="/vendor/studio/css/studio-theme.css">
     <link rel="stylesheet" href="/vendor/studio/css/admin-shell.css">
     <link rel="stylesheet" href="/vendor/studio/css/admin-runtime.css">
+    <link rel="stylesheet" href="/vendor/studio/css/admin-activity.css">
     <link rel="stylesheet" href="/vendor/studio/css/admin-config.css">
     <link rel="stylesheet" href="/vendor/studio/css/admin-principals.css">
     <link rel="stylesheet" href="/vendor/studio/css/admin-tokens.css">
@@ -763,6 +764,7 @@
         <button class="tab-link" type="button" id="tab-config" data-tab="config" role="tab" aria-controls="config" tabindex="-1" aria-selected="false">Config</button>
         <button class="tab-link" type="button" id="tab-principals" data-tab="principals" role="tab" aria-controls="principals" tabindex="-1" aria-selected="false">Principals</button>
         <button class="tab-link" type="button" id="tab-runtime" data-tab="runtime" role="tab" aria-controls="runtime" tabindex="-1" aria-selected="false">Runtime</button>
+        <button class="tab-link" type="button" id="tab-activity" data-tab="activity" role="tab" aria-controls="activity" tabindex="-1" aria-selected="false">Activity</button>
         <button class="tab-link" type="button" id="tab-tokens" data-tab="tokens" role="tab" aria-controls="tokens" tabindex="-1" aria-selected="false">Tokens</button>
         <button class="tab-link" type="button" id="tab-doctor" data-tab="doctor" role="tab" aria-controls="doctor" tabindex="-1" aria-selected="false">Doctor</button>
       </nav>
@@ -1055,6 +1057,33 @@
         <div id="runtimeGrid" class="runtime-grid"></div>
       </section>
 
+      <section id="activity" class="card tab-panel" role="tabpanel" aria-labelledby="tab-activity" tabindex="0">
+        <div class="runtime-heading">
+          <div><h2>Activity</h2><p>Recent events in node memory, newest first. Restarting clears this history.</p></div>
+          <button id="activityRefresh" class="button" type="button">Refresh events</button>
+        </div>
+        <div class="activity-filters">
+          <label>Search events<input id="activitySearch" type="search" placeholder="Principal, action, PID or keyword…" autocomplete="off"></label>
+          <label>Event type<select id="activityType"></select></label>
+          <label>Transport<select id="activityTransport"></select></label>
+          <label>Status<select id="activityStatus"></select></label>
+          <button id="activityClear" class="button" type="button">Clear filters</button>
+        </div>
+        <div class="activity-box">
+          <div class="activity-bar"><strong id="activityCount" role="status"></strong><span id="activityWindow"></span></div>
+          <div class="activity-columns" aria-hidden="true"><span>Time</span><span>Action</span><span>Principal</span><span>Transport</span><span>Status</span><span>Duration</span></div>
+          <div id="activityRows"></div>
+          <div class="activity-bar">
+            <label>Rows per page <select id="activitySize"><option>10</option><option selected>25</option><option>50</option><option>100</option></select></label>
+            <div class="activity-pager">
+              <button type="button" class="button" id="activityPrev">Previous</button>
+              <span id="activityPage"></span>
+              <button type="button" class="button" id="activityNext">Next</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <section id="tokens" class="card tab-panel" role="tabpanel" aria-labelledby="tab-tokens" tabindex="0">
         <div class="tokens-heading"><h2>Tokens</h2><p>Issue and manage bearer API credentials for clients that call this node directly.</p></div>
         <div class="tokens-actionbar"><div><div id="tokensState" class="tokens-state" role="status" aria-live="polite">Loading tokens…</div><div id="tokensStateDetail" class="tokens-detail">Fetching token metadata from this node.</div></div><button id="refreshTokensButton" class="button" type="button">Refresh list</button></div>
@@ -1094,6 +1123,7 @@
     <div id="configHelpPopover" class="config-help-popover" hidden></div>
 
     <script src="/vendor/studio/js/admin-runtime.js"></script>
+    <script src="/vendor/studio/js/admin-activity.js"></script>
     <script src="/vendor/studio/js/admin-config.js"></script>
     <script src="/vendor/studio/js/admin-principals.js"></script>
     <script src="/vendor/studio/js/admin-tokens.js"></script>
@@ -2246,6 +2276,7 @@
           }
         }
 
+        var activity = TrinityAdminActivity.create(requestJson);
         var overview = TrinityAdminOverview.create({request: requestJson});
         var doctor = TrinityAdminDoctor.create({request: requestJson});
 
@@ -2295,7 +2326,10 @@
           var pending = [];
           if (configIsDirty()) pending.push("Config");
           if (principalEditor.hasEdits()) pending.push("Principals");
-          if (!pending.length || window.confirm("Discard pending " + pending.join(" and ") + " edits and reload all admin data?")) loadAll();
+          if (!pending.length || window.confirm("Discard pending " + pending.join(" and ") + " edits and reload all admin data?")) {
+            activity.refreshIfVisible();
+            loadAll();
+          }
         });
 
         document.getElementById("doctorHeroButton").addEventListener("click", function() {
@@ -2362,7 +2396,7 @@
           });
         });
 
-        var TAB_NAMES = ["overview", "config", "principals", "runtime", "tokens", "doctor"];
+        var TAB_NAMES = ["overview", "config", "principals", "runtime", "activity", "tokens", "doctor"];
 
         function revealActiveTab() {
           var link = document.querySelector(".section-nav .tab-link.is-active");
@@ -2391,6 +2425,7 @@
           }
           revealActiveTab();
           metrics.show(name === "runtime");
+          activity.show(name === "activity");
           tokensPanel.show(name === "tokens");
           if (window.history && window.history.replaceState) {
             window.history.replaceState(null, "", "#" + name);

@@ -1,0 +1,39 @@
+.studio-admin #activity {border:0; padding:0; background:transparent; gap:16px}
+.activity-filters {display:grid; grid-template-columns:2fr repeat(3,minmax(0,1fr)) auto; gap:12px; align-items:end}
+.activity-filters label {display:grid; gap:5px; font-size:12px; min-width:0}
+.activity-filters :is(input,select) {width:100%; min-width:0; min-height:36px}
+.activity-box {min-width:0; border:1px solid var(--line); border-radius:10px; background:var(--panel); overflow:hidden; font-size:13px}
+.activity-bar,.activity-pager,.activity-bar label {display:flex; align-items:center; flex-wrap:wrap; gap:10px}
+.activity-bar {justify-content:space-between; padding:12px 16px; background:var(--raised); font-size:12px}
+.activity-bar select {width:auto; min-height:30px}
+#activityWindow,.activity-bar label,.activity-box dt {color:var(--muted)}
+.activity-columns {display:grid; grid-template-columns:1.55fr 1.4fr 1fr .85fr .85fr .75fr; gap:12px; padding:12px 16px 12px 36px; border-top:1px solid var(--line); font-variant-numeric:tabular-nums}
+.activity-columns span {overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.activity-columns span:last-child {text-align:right}
+div.activity-columns {font-size:12px; color:var(--muted); font-weight:600}
+summary.activity-columns {cursor:pointer; position:relative; list-style:none}
+summary.activity-columns::-webkit-details-marker {display:none}
+summary.activity-columns::before {content:'›'; position:absolute; left:15px; top:50%; transform:translateY(-50%); font-size:19px; color:var(--accent)}
+details[open] summary.activity-columns::before {transform:translateY(-50%) rotate(90deg)}
+summary.activity-columns:hover,details[open] summary.activity-columns {background:var(--raised)}
+summary.activity-columns:focus-visible {outline:2px solid var(--accent); outline-offset:-2px}
+.activity-columns [data-status=success] {color:var(--tblr-success); font-weight:600}
+.activity-columns :is([data-status=error],[data-status=denied]) {color:var(--tblr-danger); font-weight:600}
+.activity-box dl {display:grid; grid-template-columns:minmax(90px,18%) 1fr; gap:7px 16px; padding:16px 36px; margin:0; font-size:12px; overflow-wrap:anywhere}
+.activity-box dd {margin:0; white-space:pre-wrap; font-family:monospace}
+#activityRows p {padding:24px; text-align:center}
+@media(max-width:900px) {
+  .activity-filters {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .activity-filters label:first-child {grid-column:1/-1}
+  div.activity-columns {display:none}
+  summary.activity-columns {grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px 12px}
+  .activity-columns span:nth-child(even) {text-align:right}
+  .activity-columns span:first-child {white-space:normal; overflow-wrap:anywhere}
+  .activity-box dl {padding:12px}
+}
+@media(max-width:520px) {
+  #activity .runtime-heading {align-items:start; flex-direction:column}
+  .activity-pager {gap:6px; justify-content:space-between; width:100%}
+  .activity-pager .button {padding-inline:7px}
+}
+#activityCount {scroll-margin-top:120px}
