@@ -119,7 +119,7 @@
         :network="localWeb" :launcher="launcherOn"
         @sign-out="signOut" @reconnect="reconnect" @open="refreshLocalNodes"
         @new-node="newNodeFromMenu" @launch-db="launchDbFromMenu"></wp-node-menu>
-      <a v-if="nodeLinks ? nodeLinks.secureAdmin : false" id="studio-admin" class="ui-button" aria-label="Open secure Admin for this node" :href="nodeLinks.secureAdmin" target="_blank" rel="noopener noreferrer" title="Open secure Admin for this node">
+      <a v-if="localWeb || (nodeLinks && nodeLinks.secureAdmin)" id="studio-admin" class="ui-button" aria-label="Open Admin for the node hosting Studio in a new tab" :href="localWeb ? '/admin' : nodeLinks.secureAdmin" target="_blank" rel="noopener noreferrer" title="Open Admin for the node hosting Studio in a new tab">
         <wp-icon name="shield"></wp-icon><span class="ui-button-label">Admin</span></a>
     </template>
   </wp-studio-header>
@@ -216,7 +216,7 @@
       <div id="settings" class="side-view settings-view" role="tabpanel" aria-labelledby="tab-settings" v-show="activeSideTab === 'settings'">
         <wp-settings :workbench-mode="terminalNode?.profile === 'workbench' ? terminalNode.transport : null"
           @workbench-mode="changeWorkbenchMode" :editor-prefs="editorPrefs" @editor-pref="setEditorPref"
-          :welcome-startup="welcomeStartup" @welcome-startup="setWelcomeStartup" :browser-mode="browserMode" @browser-mode="changeBrowserMode" :prefs="terminalPrefs" @preference="setPreference" :language="language" :swi-available="!!terminalNode?.swiLanguage" @language="changeLanguage" :font-size="fontSize" :font-weight="fontWeight" :code-coloring="codeColoring"
+          :welcome-startup="welcomeStartup" @welcome-startup="setWelcomeStartup" :browser-mode="browserMode" @browser-mode="changeBrowserMode" :prefs="terminalPrefs" @preference="setPreference" :language="language" :languages="availableLanguages" @language="changeLanguage" :font-size="fontSize" :font-weight="fontWeight" :code-coloring="codeColoring"
           :sxml-coloring="sxmlColoring" @update-ui="setUi" @reset-fonts="resetFonts"
           @update-code-coloring="setCodeColoring" @update-sxml-coloring="setSxmlColoring"
           @show-welcome="welcomeOpen = true" @reset-all="resetAll"></wp-settings>
@@ -264,7 +264,7 @@
           terminalPrefs: stored.terminal(),
           editorPrefs: stored.editor(),
           welcomeStartup: stored.welcomeStartup(),
-          language: stored.language(),
+          preferredLanguage: stored.language(),
           browserMode: stored.browserMode(),
           codeColoring: stored.codeColoring(),
           sxmlColoring: stored.sxmlColoring(),
@@ -419,6 +419,15 @@
         localWeb: function() { return !!host.localWebHub; },
         networkHub: function() { return host.localWebHub || new URL(this.hubUrl).origin; },
         // The page runs on the browser node, whichever node served it.
+        availableLanguages: function() {
+          if (this.onBrowserNode) return window.SwiWasmNode?.languages || ["portable"];
+          if (this.nodeState?.swiOnly) return ["swi"];
+          return this.nodeState?.swiLanguage ? ["portable","swi"] : ["portable"];
+        },
+        language: function() {
+          return this.availableLanguages.includes(this.preferredLanguage)
+            ? this.preferredLanguage : this.availableLanguages[0];
+        },
         onBrowserNode: function() { return !!this.nodeState && this.nodeState.kind === "browser"; },
         networkVisible: function() { return this.activeSideTab === "network"; },
         tabOrder: function() {
@@ -1273,18 +1282,18 @@
         },
         changeLanguage: function(select) {
           const value = select.value;
-          if (value === this.language) return true;
+          if (!this.availableLanguages.includes(value) || value === this.language) return true;
           if (!this.confirmSessionChange(select, this.language)) return false;
           stored.setLanguage(value);
-          this.language = value;
+          this.preferredLanguage = value;
           return true;
         },
         resetAll: function() {
           const node = this.terminalNode;
-          const restart = this.language !== "swi" || (node?.browser && this.browserMode !== "worker") ||
+          const restart = this.language !== this.availableLanguages[0] || (node?.browser && this.browserMode !== "worker") ||
             (node?.profile === "workbench" && this.transportChoice !== "actor");
           if (restart && !this.confirmSessionChange()) return;
-          this.language = "swi";
+          this.preferredLanguage = "portable";
           this.browserMode = "worker";
           this.transportChoice = "actor";
           var ui;

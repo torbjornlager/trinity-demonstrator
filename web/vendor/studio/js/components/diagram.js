@@ -1167,12 +1167,14 @@
         if ((this.run || this.completedRun)?.id !== frame.runId) return;
         this.review = frame;
         this.paint();
+        if (this.run && frame.facts) this.showFacts(frame.facts);
         if (frame.key) this.show(frame.key);
       },
       returnLive: function() {
         if (!this.review) return;
         this.review = null;
         this.paint();
+        if (this.run && this.run.facts) this.showFacts(this.run.facts);
         this.$emit('return-live');
       },
       trace: function(trace) {
@@ -1186,7 +1188,7 @@
         var state = this.model.byId.get(run.active[run.active.length - 1]);
         var source = this.model.byId.get(unquote(t.args[0] || ''));
         var key = t.name === 'transition' ? transition?.key || source?.key : state?.key;
-        var frame = {runId: run.id, step: run.step, label: run.trigger, active: run.active.slice(), fired: fired, key: key};
+        var frame = {runId: run.id, facts: run.facts, step: run.step, label: run.trigger, active: run.active.slice(), fired: fired, key: key};
         // SWI-WASM emits the exact index immediately after the visible To line.
         if (t.name === 'transition_fired' && transition && run.pendingTransition) {
           run.pendingTransition.key = transition.key;
@@ -1213,7 +1215,7 @@
         if (t.name === 'datamodel_snapshot') {
           var updates = datamodelUpdates(model, t);
           if (!updates) return;
-          if (this.run && this.run.pid === pid) this.showFacts(updates);
+          if (this.run && this.run.pid === pid) this.updateFacts(updates);
           else if (!this.seen.has(pid)) this.earlyFacts = {pid: pid, updates: updates};
           return;
         }
@@ -1232,7 +1234,7 @@
           if (this.run.externalEvent) this.run.feedback = this.run.externalEvent + ' → ' + this.runStatus.where;
           this.run.atFinal = !!(only && only.kind === 'final' && only.parent === model.root);
           this.paint();
-          if (this.earlyFacts && this.earlyFacts.pid === pid) this.showFacts(this.earlyFacts.updates);
+          if (this.earlyFacts && this.earlyFacts.pid === pid) this.updateFacts(this.earlyFacts.updates);
           this.earlyFacts = null;
           return;
         }
@@ -1289,6 +1291,10 @@
         if (this.terminalReady) this.$emit('halt-chart', {pid: run.pid});
       },
       // The followed chart's facts, in its datamodel notes.
+      updateFacts: function(updates) {
+        this.run.facts = updates;
+        if (!this.review) this.showFacts(updates);
+      },
       showFacts: function(updates) {
         this.diagram.setDatamodelFacts(updates).catch(function(error) {
           console.warn('Could not display live facts:', error);
@@ -1313,7 +1319,13 @@
         this.renderInspector();
       },
       paint: function() {
-        if (this.completedRun) this.diagram.setRun(false, (this.review || this.completedRun).active);
+        if (this.completedRun) {
+          var frame = this.review || this.completedRun;
+          // Leaving run mode clears live notes. Restore the selected snapshot
+          // while the final marker is visible, without locking the editor.
+          this.diagram.setRun(false, frame.active);
+          if (frame.facts) this.showFacts(frame.facts);
+        }
         if (this.run) this.diagram.setRun(true, (this.review || this.run).active, this.review?.fired || Array.from(this.fired), null);
       },
       // A problem chosen under the source: show its state.

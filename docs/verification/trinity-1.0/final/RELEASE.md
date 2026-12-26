@@ -56,6 +56,23 @@ a separate tab. See the [language contract](../r6/CONTRACT.md) for the
 comparison between Native SWI-Prolog and Portable Web Prolog.
 Stop the local service with Ctrl-C when finished.
 
+## Open Admin
+
+In a local installation, select **Admin** (the shield beside the node
+menu) to open the hosting node’s console in a new tab. Check **Node**
+and **Profile** before making changes. With **SWI-WASM** selected,
+Admin still manages the server hosting Studio. To inspect another
+node, open its Studio first.
+
+If the shield is absent, as in the original 1.0 archive, replace
+`/studio` and any query string with `/admin` on the same local address.
+On managed installations use the Admin URL supplied by the operator.
+Opening the console grants no additional permissions.
+
+To start or stop local nodes, use the private **Admin** link printed
+by the launcher. It opens the Discovery Hub with a token. Keep that
+link private.
+
 ## Managed upgrades
 
 Use Deployment/start_node.pl with the site's private configuration.

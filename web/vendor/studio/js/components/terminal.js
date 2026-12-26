@@ -236,6 +236,41 @@
   root.WPStudio.isobaseNodeSession = isobaseNodeSession;
   // Decorate rendered text only. Keep the original transcript, links and
   // command history intact, including literal terminal markup in output.
+  // Let the browser reflow the display without changing saved terminal text.
+  function wrapOutput(div) {
+    var walker = root.document.createTreeWalker(div[0], root.NodeFilter.SHOW_TEXT);
+    var nodes = [], node;
+    while ((node = walker.nextNode())) nodes.push(node);
+    nodes.forEach(function(text) {
+      // jQuery Terminal uses non-breaking spaces for its fixed-column layout.
+      var value = text.data.replace(/\u00a0/g, ' ');
+      // Break after complete terms and list elements, not between p(a,b)'s arguments.
+      var parts = [], start = 0, depth = 0;
+      if (value.includes(',')) {
+        for (var i = 0; i < value.length; i++) {
+          var c = value[i];
+          if (c === '(') depth++;
+          if (c === ')' && depth) depth--;
+          if (c === ',' && !depth && i + 1 < value.length && !/\s/.test(value[i + 1])) {
+            parts.push(value.slice(start, i + 1));
+            start = i + 1;
+          }
+        }
+      }
+      parts.push(value.slice(start));
+      if (parts.length === 1) {
+        if (value !== text.data) text.data = value;
+        return;
+      }
+      var fragment = root.document.createDocumentFragment();
+      parts.forEach(function(part, index) {
+        if (index) fragment.append(root.document.createElement('wbr'));
+        fragment.append(part);
+      });
+      text.replaceWith(fragment);
+    });
+  }
+
   function highlight(div) {
     var overlay = root.WPClient.webPrologOverlay?.overlay;
     if (!overlay || !root.CodeMirror?.StringStream || !div[0]) return;
@@ -375,6 +410,7 @@
       var echo = function(text, className, extra) {
         var decorate = self.prefs?.highlight !== false;
         term.echo(escape(text), Object.assign({exec: false, convertLinks: self.prefs?.links !== false, finalize: function(div) {
+          wrapOutput(div);
           if (className) div.addClass(className);
           if (decorate && (!className || className === 'terminal-command')) highlight(div);
         }}, extra || {}));
@@ -389,6 +425,12 @@
         if (self.toplevel) self.toplevel.command(command);
       }, {
         name: 'wps-terminal',
+        wrap: false,
+        onFlush: function() {
+          // Late actor writes leave a partial line. Reset the command editor's
+          // column count as well as the visible prompt margin in wp-studio.css.
+          if (self.state === 'query' && self.term) self.term.cmd().__set_prompt_margin?.(0);
+        },
         tabindex: 0,
         onCommandChange: function(value) { self.draft = !!value.trim(); },
         greetings: false,
@@ -539,7 +581,7 @@
           this.disconnect('Could not read node capabilities. Check the node and sign-in, then choose Reconnect in the node menu.');
           return;
         }
-        if (!this.greeted && this.prefs?.greeting !== false) this.term.echo(greeting(node));
+        if (!this.greeted && this.prefs?.greeting !== false) this.term.echo(greeting(node), {finalize: wrapOutput});
         this.greeted = true;
         if (!node.supported) {
           this.screen.error('% This node announces ' + node.nodeProfileLabel + '. Trinity Studio cannot run queries ' +
@@ -695,7 +737,7 @@
     </div>\
   </div>\
   <slot name="pending"></slot>\
-  <div ref="host" class="wps-terminal-host"></div>\
+  <div ref="host" class="wps-terminal-host" :data-state="state"></div>\
   <div v-if="promptHint" id="terminal-hint" role="status">{{ promptHint }}</div>\
 </div>'
   };

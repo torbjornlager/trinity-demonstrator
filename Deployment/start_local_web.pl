@@ -30,6 +30,7 @@ does not set it already:
     WP_PORT=3060
     WP_PUBLIC_URL=http://localhost:<port>
     WP_PROFILE=relation            the hub's narrow public contract, as n0's
+    WP_LANGUAGES=both                  inherited by the local nodes
     WP_AUTH=open, WP_ACK_PUBLIC=yes
     WP_IP_ALLOWLIST=127.0.0.0/8    only this machine may run goals
     WP_DISCOVERY_HUB=yes
@@ -105,6 +106,7 @@ local_web_defaults :-
     format(atom(PublicUrl), 'http://localhost:~w', [Port]),
     local_web_default('WP_PUBLIC_URL', PublicUrl),
     local_web_default('WP_PROFILE', relation),
+    local_web_default('WP_LANGUAGES', both),
     local_web_default('WP_AUTH', open),
     local_web_default('WP_ACK_PUBLIC', yes),
     local_web_default('WP_IP_ALLOWLIST', '127.0.0.0/8'),

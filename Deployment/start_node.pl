@@ -335,6 +335,7 @@ resolve_config([port-Port, public_url-PublicURL, options-Options]) :-
     env_atom('WP_PUBLIC_URL', '', PublicURL),
     one_of('WP_PROFILE', [relation, isobase, isotope, actor], actor, Profile),
     one_of('WP_AUTH', [open, dev, private], private, Auth),
+    one_of('WP_LANGUAGES', [portable, swi, both], portable, Languages),
     one_of('WP_SANDBOX', [whitelist, blacklist], blacklist, Sandbox),
     ack_public(Auth),
     env_int('WP_TIMEOUT', 10, Timeout),
@@ -370,7 +371,8 @@ resolve_config([port-Port, public_url-PublicURL, options-Options]) :-
     admin_owner_options(AdminOwnerOpts),
     shared_db_option(SharedOpts),
     append([
-        [ sandbox(Sandbox),
+        [ languages(Languages),
+          sandbox(Sandbox),
           profile(Profile),
           auth(Auth),
           timeout(Timeout),

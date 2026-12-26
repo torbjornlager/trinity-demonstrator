@@ -1,5 +1,8 @@
 # Security Report
 
+See the [Trinity security and deployment contract](SECURITY-CONTRACT.md)
+for the private deployment baseline and review of both language modes.
+
 A consolidated description of the current security posture of this
 Web Prolog demonstrator: the threat model, the defences in place,
 the explicit limitations, and what would have to change for a

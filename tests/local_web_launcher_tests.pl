@@ -105,7 +105,7 @@ test(a_launched_node_gets_its_own_settings) :-
     launch_environment(alpha, [port(3061), profile(isotope), description('Family relations'),
                                shared_db('/tmp/alpha.pl')], Env),
     forall(member(K=V, [ 'WP_PORT'=3061, 'WP_PUBLIC_URL'='http://localhost:3061',
-                         'WP_PROFILE'=isotope, 'WP_AUTH'=open, 'WP_ACK_PUBLIC'=yes,
+                         'WP_PROFILE'=isotope, 'WP_LANGUAGES'=both, 'WP_AUTH'=open, 'WP_ACK_PUBLIC'=yes,
                          'WP_IP_ALLOWLIST'='127.0.0.0/8',
                          'WP_DISCOVERY_HUBS'='http://localhost:3060',
                          'WP_LOCAL_WEB_HUB'='http://localhost:3060',

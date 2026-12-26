@@ -914,6 +914,11 @@
     template: '\
 <section class="editor-pane" :aria-label="kindLabel + \' editor\'">\
   <Teleport to="#studio-modes">\
+    <select class="wps-mode-picker" aria-label="Studio mode" :value="hubOpen ? \'hub\' : chartMode ? \'statechart\' : \'prolog\'" @change="selectTab($event.target.value)">\
+      <option value="prolog">Web Prolog{{ prologDirty ? \' *\' : \'\' }}</option>\
+      <option v-if="chartsAvailable" value="statechart">Statechart{{ chartDirty ? \' *\' : \'\' }}</option>\
+      <option value="hub">Discovery Hub</option>\
+    </select>\
     <div class="wps-mode-tabs" role="tablist" aria-label="Mode" @keydown="modeKey">\
       <button id="mode-prolog" ref="modeProlog" type="button" role="tab" class="ui-button" aria-label="Web Prolog" :aria-selected="String(!hubOpen && !chartMode)"\
         :tabindex="hubOpen || chartMode ? -1 : 0" title="Web Prolog: a program and the terminal" @click="selectTab(\'prolog\')">\

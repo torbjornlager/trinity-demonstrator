@@ -59,7 +59,7 @@
   var SPLITS = ["beside", "below"];
   var EDITOR_KEY = "wps.editor.v1";
   var EDITOR_DEFAULTS = Object.freeze({
-    codeSize: 12, codeWeight: 500, lineNumbers: true, activeLine: true,
+    codeSize: 12, codeWeight: 500, lineNumbers: true, activeLine: false,
     wrap: false, tabWidth: 4, guide: false, column: 65, confirmReplace: true
   });
   function editorPreferences(value) {
@@ -309,7 +309,7 @@
       setWorkbenchMode: function(mode) { env.storage.setItem(WORKBENCH_KEY, mode); },
       browserMode: function() { return env.storage.getItem(MODE_KEY) === "main" ? "main" : "worker"; },
       setBrowserMode: function(value) { env.storage.setItem(MODE_KEY, value); },
-      language: function() { return env.storage.getItem(LANGUAGE_KEY) === "portable" ? "portable" : "swi"; },
+      language: function() { return env.storage.getItem(LANGUAGE_KEY) === "swi" ? "swi" : "portable"; },
       setLanguage: function(value) { env.storage.setItem(LANGUAGE_KEY, value); },
       codeColoring: function() { return normalizeCodeColoring(env.storage.getItem(CODE_COLORING_KEY)); },
       setCodeColoring: function(value) {

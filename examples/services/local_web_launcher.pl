@@ -784,7 +784,11 @@ launch_environment(Name, Options, Environment) :-
     format(atom(Url), 'http://localhost:~w', [Port]),
     local_web_page_origins(PageOrigins),
     node_report_token(Name, ReportToken),
-    Own = [ 'WP_PORT'=Port,
+    ( current_predicate(user:one_of/4)
+    -> user:one_of('WP_LANGUAGES', [portable,swi,both], both, Languages)
+    ;  Languages = both ),
+    Own = [ 'WP_LANGUAGES'=Languages,
+            'WP_PORT'=Port,
             'WP_PUBLIC_URL'=Url,
             'WP_PROFILE'=Profile,
             'WP_AUTH'=open,

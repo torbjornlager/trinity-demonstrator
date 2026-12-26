@@ -603,9 +603,9 @@ only.
 
 ### Prolog language
 
-Choose **Settings → Prolog language**. The default, **Native SWI-Prolog**,
-reads `"ab"` as a string. **Portable Web Prolog** reads it as the list
-`[a,b]`. The owl links to the SWI-Prolog homepage. In Portable mode,
+Choose **Settings → Prolog language**. The default, **Portable Web Prolog**,
+reads `"ab"` as the list `[a,b]`. **Native SWI-Prolog** reads it as a
+string. The owl links to the SWI-Prolog homepage. In Portable mode,
 the Trinity logo links to the Trinity homepage.
 Try `X = "ab", string(X).` in each mode. A quoted DCG terminal matches
 character atoms in Portable and integer codes in SWI-Prolog. Both modes
@@ -614,8 +614,11 @@ keep Web Prolog actors and the node’s existing permissions.
 Confirming the change starts a fresh terminal session. Studio keeps the
 editor text and ends the previous session, including running queries and
 session actors. Cancel to continue where you were. Studio remembers the
-choice in this browser for all documents. Older nodes may require you to
-select Portable. Shared services and other nodes keep their own settings.
+choice in this browser for all documents. If a node offers only one
+language, Studio selects it and locks the menu for that node. Your saved
+preference returns when you connect to a node that supports it. Older
+nodes without a language announcement use Portable. Browser-local
+SWI-WASM offers both languages independently of the hosting node.
 
 ### Browser execution
 
@@ -649,7 +652,7 @@ Network messages. **Reset fonts** restores both groups of defaults.
 
 Both source tabs and the shared database use the same preferences.
 
-- **Show line numbers** and **Highlight current line** start on.
+- **Show line numbers** starts on. **Highlight current line** starts off.
 - **Wrap long lines** starts off. Wrapping affects the display only.
 - **Show right margin guide** draws a line after the chosen number
   of columns. It starts off with **Margin column** set to 65.

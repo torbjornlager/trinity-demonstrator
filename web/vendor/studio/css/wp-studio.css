@@ -164,6 +164,11 @@ body.light .CodeMirror span.cm-wp-builtin{color:#006400}
    rounded to whole pixels as jquery.terminal's own --terminal-line is. */
 .wps-terminal-host.terminal{--terminal-line:calc(var(--size,1) * 19.2px)}
 .wps-terminal-host.terminal .terminal-output>:not(.raw)>div,.wps-terminal-host.terminal .cmd div{line-height:var(--terminal-line)}
+/* Reflow output, including late actor writes, independently of editable input. */
+.wps-terminal-host.terminal .terminal-output>div:not(.raw) div{white-space:pre-wrap;overflow-wrap:anywhere}
+.wps-terminal-host.terminal .terminal-output>div:not(.raw) :is(span,a){display:inline;white-space:inherit}
+.wps-terminal-host.terminal .terminal-output>.partial{max-width:100%}
+.wps-terminal-host[data-state="query"] .cmd{top:0!important;--prompt-offset:0px!important}
 /* CodeMirror paints its scrollbars in separate elements above the text. */
 body{--scroll-thumb:color-mix(in srgb,var(--muted) 72%,var(--raised));scrollbar-color:var(--scroll-thumb) var(--raised)}
 .wps-terminal-host .terminal-scroller,.CodeMirror-vscrollbar,.CodeMirror-hscrollbar{
@@ -224,9 +229,10 @@ body.light #logger,body.light #logger :is(.wps-logger-item,.wps-logger-list){bac
 /* The mode tabs at the start of the tab strip, in the look of SXML Studio's
    view switch; a star marks a mode whose document has unsaved changes. */
 /* Keep tabs centred until a title or a header action needs more room. */
-.topbar:has(#studio-modes){display:grid;grid-template-columns:minmax(max-content,1fr) max-content minmax(max-content,1fr)}
+.topbar:has(#studio-modes){display:grid;grid-template-columns:max-content minmax(0,1fr) max-content}
 .wps-identity{display:flex;align-items:center;gap:12px}
 #studio-modes{align-self:stretch;display:flex}
+@media(min-width:941px){.topbar:has(#studio-modes) .wps-identity{margin-right:20px}}
 .topbar>.top-actions{justify-self:end}
 .top-actions>.wps-header-link{display:inline-flex;align-items:center;gap:6px}
 @media(max-width:1150px){
@@ -608,15 +614,32 @@ body.light :is(.source-toolbar,.chart-toolbar,.topbar) .ui-button:disabled{opaci
 body.light .wps-menu,body.light #open-example[aria-expanded=true]{--accent:#106f60}
 
 @media(max-width:600px){#studio-admin{width:30px;min-width:30px;padding:6px;gap:0}#studio-admin .ui-button-label{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}}
-/* Shared Studio headers keep actions and mode tabs on separate rows when space is tight. */
+/* Let the tabs move towards the brand as the actions need more room. */
 @media(max-width:1150px){
- .topbar:has(#studio-modes){height:auto;grid-template-columns:minmax(42px,1fr) max-content;grid-template-rows:auto auto;gap:6px;padding:8px 14px 0}
- .topbar:has(#studio-modes) .wps-identity{min-width:0;grid-column:1;grid-row:1}
- .topbar:has(#studio-modes) .top-actions{grid-column:2;grid-row:1;min-width:0}
- .topbar:has(#studio-modes) #studio-modes{grid-column:1 / -1;grid-row:2;justify-content:center;min-width:0}
- .topbar:has(#studio-modes) .wps-mode-tabs button{height:36px;padding-inline:8px;font-size:12px}
- .topbar:has(#studio-modes) #studio-help{width:36px;padding:7px}
- .topbar:has(#studio-modes) #studio-help .ui-button-label{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
+ .topbar:has(#studio-modes){grid-template-columns:max-content minmax(0,1fr) max-content;gap:10px;padding-inline:12px}
+ .topbar:has(#studio-modes) #studio-modes{justify-content:flex-start;min-width:0;overflow-x:auto;scrollbar-width:none}
+ #studio-modes .wps-mode-tabs{flex:none}
+ .topbar:has(#studio-modes) .wps-mode-tabs button{padding-inline:8px;font-size:12px}
+ .topbar:has(#studio-modes) :is(#studio-help,#studio-admin){width:36px;min-width:36px;padding:7px;gap:0}
+ .topbar:has(#studio-modes) :is(#studio-help,#studio-admin) .ui-button-label{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
+}
+@media(max-width:940px){
+ .topbar:has(#studio-modes) .brand>span{display:none}
+ .topbar:has(#studio-modes){gap:6px;padding-inline:8px}
+}
+@media(max-width:800px){
+ .topbar:has(#studio-modes) .wps-node-menu .ui-button-label{display:none}
+ .topbar:has(#studio-modes) .top-actions{gap:4px}
+}
+@media(max-width:640px){
+ .topbar:has(#studio-modes){grid-template-columns:minmax(0,1fr) max-content;padding-inline:4px}
+ .topbar:has(#studio-modes) .wps-identity{display:none}
+}
+.wps-mode-picker{display:none}
+@media(max-width:610px){
+ #studio-modes .wps-mode-tabs{display:none}
+ #studio-modes .wps-mode-picker{display:block;width:100%;min-width:0;max-width:155px;height:36px;align-self:center;background:var(--raised);color:var(--fg);border:1px solid var(--line);border-radius:8px;font-size:12px}
+ .topbar:has(#studio-modes) #studio-modes{justify-content:start}
 }
 
 /* Keep appearance last in every shared Studio header, including the Hub view. */
@@ -626,7 +649,6 @@ body.light .wps-menu,body.light #open-example[aria-expanded=true]{--accent:#106f
 .top-actions>#studio-admin .ui-icon{width:17px;height:17px;margin:0}
 @media(max-width:600px){.top-actions>#studio-admin{min-width:36px;width:36px;padding:7px;gap:0}}
 
-@media(max-width:760px){.topbar:has(#studio-modes){grid-template-columns:42px minmax(0,1fr);padding-inline:10px}.topbar:has(#studio-modes) .brand>span{display:none}}
 @media(max-width:380px){.topbar .top-actions{gap:4px}.top-actions>#studio-admin{width:32px;min-width:32px;padding:6px}.topbar:has(#studio-modes) #studio-help,.top-actions>#toggle-drawer{width:30px;min-width:30px;padding:6px!important}.top-actions .wps-node-menu>.wps-header-link{padding-inline:5px;gap:4px}}
 
 #settings .wps-terminal-choice{display:flex;align-items:center;gap:8px;min-height:30px;cursor:pointer}
@@ -640,3 +662,5 @@ body.light .wps-menu,body.light #open-example[aria-expanded=true]{--accent:#106f
 .CodeMirror.wps-guide .CodeMirror-lines{
   background:linear-gradient(var(--line),var(--line)) calc(4px + var(--wps-column)) 0/1px 100% no-repeat}
 #settings .ui-weight-control input[type=number]{width:6em;padding:4px 6px;color:var(--fg);background:var(--editor);border:1px solid var(--line);border-radius:4px}
+
+@media(max-width:340px){.topbar .top-actions:has(#studio-admin){gap:1px}}

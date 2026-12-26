@@ -76,6 +76,8 @@ const assert = require('node:assert/strict');
       const cm=webPrologStudio.$refs.editor.editor;
       return cm.lineInfo(cm.getCursor().line).bgClass.includes('wps-current-line');
     }));
+    assert.equal(await page.isChecked('#editor-activeLine'),false);
+    await page.check('#editor-activeLine');
     await page.uncheck('#editor-activeLine');
     assert.equal(await page.locator('.CodeMirror.wps-active').count(),0);
     await page.evaluate(()=>{
@@ -93,7 +95,7 @@ const assert = require('node:assert/strict');
     assert.equal(await page.isChecked('#editor-guide'),true);
     await page.click('#preferences-reset');
     const prefs=await page.evaluate(()=>webPrologStudio.editorPrefs);
-    assert.deepEqual(prefs,{codeSize:12,codeWeight:500,lineNumbers:true,activeLine:true,wrap:false,
+    assert.deepEqual(prefs,{codeSize:12,codeWeight:500,lineNumbers:true,activeLine:false,wrap:false,
       tabWidth:4,guide:false,column:65,confirmReplace:true});
     assert.deepEqual(errors,[]);
     console.log('PASS welcome, typography, editor modes, shared DB, persistence, replacement and resets');

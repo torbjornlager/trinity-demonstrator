@@ -23,10 +23,10 @@ async function exercise(browser, transport, mode = 'worker') {
   }
   await ready();
   const select = page.locator('#prolog-language');
-  assert.equal(await select.inputValue(),'swi');
+  assert.equal(await select.inputValue(),'portable');
   page.once('dialog', d=>d.dismiss());
-  await select.selectOption('portable');
-  assert.equal(await select.inputValue(),'swi');
+  await select.selectOption('swi');
+  assert.equal(await select.inputValue(),'portable');
   const execution = page.locator('#browser-mode');
   assert.equal(await execution.inputValue(),'worker');
   if (mode === 'main') {

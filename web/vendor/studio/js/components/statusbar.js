@@ -13,7 +13,7 @@
 <footer class="statusbar">\
   <span class="engine"><i></i> {{ runtime }}</span>\
   <span id="status" role="status">Node: {{ node }} · Transport: {{ transport }}</span>\
-  <span>Trinity Studio preview</span>\
+  <span>Trinity Studio 1.0</span>\
 </footer>'
   };
 }(typeof window !== 'undefined' ? window : this));

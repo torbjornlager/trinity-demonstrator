@@ -37,6 +37,15 @@ const fs=require('node:fs');const assert=require('node:assert/strict');const {ch
    if(out && [1440,390].includes(width)){await p.screenshot({path:out+'/studio-header-'+width+'.png'});await p.locator('.topbar').screenshot({path:out+'/studio-toolbar-'+width+'.png'});}
   }
   await p.goto(origin+'/studio?node=swi-wasm');await p.locator('#node-menu').waitFor();assert.equal(await p.locator('#studio-admin').count(),0);await headerRight();
+  await p.unroute(origin+'/studio*');
+  await p.addInitScript(hub=>{window.WEB_PROLOG_HOST={localWebHub:hub};},origin);
+  for(const suffix of ['', '?node=swi-wasm']){
+   await p.goto(origin+'/studio'+suffix);
+   await admin.waitFor({timeout:5000});
+   assert.equal(await admin.getAttribute('href'),'/admin');
+   assert.match(await admin.getAttribute('rel'),/noreferrer/);
+   await headerRight();
+  }
   console.log('Studio: Admin spacing/link, rightmost appearance in all modes, Network link removal, mobile and browser-node exclusion passed');
  }finally{await b.close();await new Promise(r=>server.close(r));}
 })().catch(e=>{console.error(e);process.exitCode=1;});

@@ -96,6 +96,8 @@
       var id, execution;
       state.available = true;
       state.swiLanguage = !!json && Array.isArray(json.studio_languages) && json.studio_languages.includes("swi");
+      if (state.swiLanguage && !json.studio_languages.includes('portable')) state.swiOnly = true;
+      else delete state.swiOnly;
       state.sessionActorEvents = !!json && json.session_actor_events === true;
       state.statechartInspection = !!json && json.statechart_inspection === true;
       if (json && typeof json.self_url === 'string') state.selfUrl = json.self_url;

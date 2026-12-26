@@ -1551,6 +1551,7 @@
 
         function normalizeConfig(json) {
           return {
+            studio_languages: Array.isArray(json?.studio_languages) ? json.studio_languages : [],
             self_url: json && typeof json.self_url === "string" ? json.self_url : "",
             profile: json && typeof json.profile === "string" && json.profile !== "stateless"
               ? json.profile
@@ -1613,7 +1614,11 @@
             "<div><strong>Node:</strong> " + escapeHtml(configState.self_url || window.location.origin) + "</div>",
             "<div><strong>Profile:</strong> " + escapeHtml(profileLabel(configState.profile)) +
               "  |  <strong>Auth:</strong> " + escapeHtml(String(configState.auth || "").toUpperCase()) +
-              "  |  <strong>Sandbox:</strong> " + escapeHtml(String(configState.sandbox || "").toUpperCase()) + "</div>"
+              "  |  <strong>Sandbox:</strong> " + escapeHtml(String(configState.sandbox || "").toUpperCase()) +
+              "  |  <strong title='Set WP_LANGUAGES and restart the node'>Languages:</strong> " +
+              (configState.studio_languages.map(function(lang) {
+                return lang === "swi" ? "Native SWI-Prolog" : lang === "portable" ? "Portable Web Prolog" : escapeHtml(lang);
+              }).join(", ") || "Not advertised") + "</div>"
           ].join("");
         }
 
