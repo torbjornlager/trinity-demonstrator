@@ -12,8 +12,8 @@ tools = Path(__file__).resolve().parent
 studio, output = (Path(arg).resolve() for arg in sys.argv[1:])
 native = studio.parent / 'swi-prolog-node'
 browser = studio.parent / 'swi-wasm-node'
-pins = {'trinity-demonstrator':'bd49d79dcb1e00836888d8d5137d63a70d160f75',
-        'swi-prolog-node':'a0368ec019699e40461552231ba1040e8762cfda',
+pins = {'trinity-demonstrator':'89357bd719d18fee5fecffb4c910261db503e4ed',
+        'swi-prolog-node':'249b96a6dedcc6ae19f3acf3f9c43f6d7426570c',
         'swi-wasm-node':'40fde19e44bbdf02e461c9a8ad43ecad52fe81f3'}
 
 
