@@ -75,6 +75,31 @@ async function tab(context, home, peer, marker, errors) {
   return {page, home, peer, marker, frames, query, events: () => frames.filter(f => f.type === 'actor_event')};
 }
 
+async function checkIO(page, browser) {
+  const button = page.locator('#network-seq-io');
+  const op = browser ? 'io_request' : 'output';
+  const writes = page.locator('.lws-msg[data-kind="' + op + '"]');
+  await writes.nth(9).waitFor({state:'attached'});
+  const rows = await writes.evaluateAll(items=>items.map(m=>[m.dataset.from,m.dataset.to,m.querySelector('title').textContent]));
+  const terminal = 'studio:' + new URL(page.url()).origin;
+  const [pong,ping] = rows.map(r=>r[0]);
+  assert.notEqual(pong.split('@')[1],ping.split('@')[1]);
+  for (const actor of [pong,ping]) {
+    assert.match(actor, /^a:\d+@http:/);
+    assert.deepEqual(rows.filter(r=>r[0]===actor), Array(5).fill([actor,terminal,op]));
+  }
+  if (browser) {
+    const replies = await page.locator('.lws-msg[data-kind="browser_io_reply"]').evaluateAll(ms=>ms.map(m=>[m.dataset.from,m.dataset.to]));
+    assert.deepEqual(replies,rows.map(([from,to])=>[to,from]));
+  }
+  await button.click();
+  await writes.first().waitFor({state:'detached'});
+  assert.equal(await page.locator('.lws-msg[data-kind="browser_io_reply"]').count(),0);
+  assert.equal(await page.locator('.lws-msg[data-kind="down"]').count(),2);
+  await button.click();
+  await writes.nth(9).waitFor({state:'attached'});
+}
+
 async function checkMatchOutput(page) {
   await page.waitForFunction(()=>/Match\s+complete\s+after\s+5\s+rounds/.test(document.querySelector('#terminal').innerText));
   const output = (await page.locator('#terminal').innerText()).replace(/\s+/g, ' ');
@@ -132,6 +157,7 @@ async function browserMatches(context, a, b, source, errors) {
     assert.equal(events.filter(e=>e.kind==='exited').length,2);
     assert.equal(events.filter(e=>e.kind==='send').length,10);
     await checkMatchOutput(t.page);
+    await checkIO(t.page, true);
     const spawns = t.requests.filter(m=>m.command==='spawn');
     assert.equal(spawns.length, 2);
     t.trace = spawns[0].browser_trace;
@@ -327,6 +353,7 @@ async function main() {
       const arrows = await t.page.locator('.lws-msg title').allTextContents();
       assert.deepEqual(arrows.filter(label => /^p(ing|ong)\(/.test(label)), labels);
       await checkMatchOutput(t.page);
+      await checkIO(t.page, false);
     }
     console.log('PASS example 26 from the query menu in both directions');
     // Explicit node(Home) still traverses the distribution socket.

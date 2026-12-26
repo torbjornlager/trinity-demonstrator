@@ -129,7 +129,7 @@
       return {rows: [], launched: [], answered: false, offline: false, selectedKey: '', tick: 0,
         loading: false, busy: false, result: '', bad: false, log: '', logName: '',
         profile: '', status: '', provides: '', matches: null, matchError: false,
-        seqHidden: this.local ? storedHidden() : [], seqMode: this.local ? storedMode() : (this.browserNode || this.sessionActors ? 'actors' : 'nodes'),
+        seqHidden: storedHidden().filter(g => this.local || g === 'io'), seqMode: this.local ? storedMode() : (this.browserNode || this.sessionActors ? 'actors' : 'nodes'),
         findOpen: this.local ? storedMode() !== 'actors' : !(this.browserNode || this.sessionActors)};
     },
     computed: {
@@ -286,6 +286,19 @@
         }
         this.seq.add([item]);
       },
+      // Preserve the writer's node even when a peer relays its output.
+      // Keep only the route and operation, never terminal contents.
+      recordIO: function(node, pid, kind, reply) {
+        var match = /^(\d+)(?:@'([^']+)')?$/.exec(String(pid));
+        if (!match) return;
+        var writer = match[2] ? origin(match[2]) : node;
+        if (!/^https?:\/\//.test(writer)) return;
+        var terminal = 'studio:' + root.location.origin;
+        var item = {t: Date.now(), layer: 'actor', kind: kind, what: kind,
+          from: reply ? terminal : writer, to: reply ? writer : terminal};
+        item[reply ? 'toActor' : 'fromActor'] = match[1] + '@' + writer;
+        this.seq.add([item]);
+      },
       // Only protocol labels go to the diagram. Never retain query text,
       // source, credentials, answers or prompt input in sequence history.
       recordBrowserTransport: function(transport, direction) {
@@ -296,6 +309,9 @@
         var worker = 'browser:' + root.location.origin;
         var start = transport.origin ? worker : 'studio:' + root.location.origin;
         var end = transport.origin ? origin(transport.origin) : worker;
+        if (transport.ioPid && (op === 'io_request' || op === 'browser_io_reply')) {
+          this.recordIO(end, transport.ioPid, op, outgoing);
+        }
         this.seq.add([{t: Date.now(), kind: op, what: op,
           from: outgoing ? start : end, to: outgoing ? end : start}]);
       },
@@ -311,6 +327,10 @@
           try {
             var frame = JSON.parse(message);
             var name = outgoing ? frame.command : frame.type;
+            if (this.sessionActors && scope === 'ws' &&
+                (outgoing ? name === 'toplevel_respond' : name === 'output' || name === 'prompt')) {
+              this.recordIO(origin(address), frame.pid, name, outgoing);
+            }
             if (typeof name === 'string' && /^[a-z_]{1,48}$/.test(name)) op = name;
           } catch (e) { /* An unrecognised frame gets a direction label. */ }
         }
@@ -553,11 +573,11 @@
         :title="local ? \'Actor messages on one node or across nodes\' : \'Messages in this session, including actors on its trusted peer\'">Actors</button>\
     </span>\
     \
-    <span v-if="local" class="wps-network-views" role="group" aria-label="Show">\
-      <button type="button" id="network-seq-handshake" :aria-pressed="seqShows(\'handshake\') ? \'true\' : \'false\'" @click="toggleSeqGroup(\'handshake\')"\
+    <span class="wps-network-views" role="group" aria-label="Show">\
+      <button v-if="local" type="button" id="network-seq-handshake" :aria-pressed="seqShows(\'handshake\') ? \'true\' : \'false\'" @click="toggleSeqGroup(\'handshake\')"\
         title="Show or hide the handshake a browser node makes with each node it first talks to (transport_hello, transport_welcome)">Handshake</button>\
       <button type="button" id="network-seq-io" :aria-pressed="seqShows(\'io\') ? \'true\' : \'false\'" @click="toggleSeqGroup(\'io\')"\
-        title="Show or hide terminal I/O: an actor\'s output and prompts, and their acknowledgements">I/O</button>\
+        title="Show or hide terminal I/O arrows">I/O</button>\
     </span>\
     </span>\
     <button type="button" id="network-seq-clear" @click="clearSequence" class="ui-button" aria-label="Clear messages" title="Clear messages"><wp-icon name="eraser"></wp-icon></button>\

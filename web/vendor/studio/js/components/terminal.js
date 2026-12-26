@@ -85,8 +85,8 @@
       onEvent(e);
     }
     node = root.SwiWasmNode.create(Object.assign({mode: mode || 'worker', language: language, onEvent: event, statechartInspection: true,
-      onTransport: function(origin, direction, operation) {
-        record('transport', operation, 'wasm-ws', direction, {origin: origin, operation: operation});
+      onTransport: function(origin, direction, operation, ioPid) {
+        record('transport', operation, 'wasm-ws', direction, {origin: origin, operation: operation, ioPid: ioPid});
       },
       actorTracePair: ['https://n3.elfenbenstornet.se', 'https://n4.elfenbenstornet.se']}, assets || {},
       sharedUrl ? {sharedDatabaseUrl: sharedUrl} : {}));

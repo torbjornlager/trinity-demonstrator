@@ -245,7 +245,7 @@
       if (order.indexOf(a) < 0) order.push(a);
     }
     function talks(e) {
-      if (e.layer === 'actor' && ['send', 'exit', 'down', 'undelivered'].indexOf(String(e.kind)) < 0) return false;
+      if (e.layer === 'actor' && groupOf(e.kind) !== 'io' && ['send', 'exit', 'down', 'undelivered'].indexOf(String(e.kind)) < 0) return false;
       return !/^'?\$/.test(String(e.what || ''));
     }
     function remember(e) {
@@ -424,6 +424,17 @@
     function add(list) {
       (list || []).forEach(function(e) {
         if (!e || typeof e.t !== 'number' || e.t < cleared) return;
+        // Terminal frames arrive without a trace timestamp. Within one
+        // burst, put them just after the latest actor event we received.
+        // Using the page clock alone can put a write after its actor exits.
+        if (o.separateActors && e.layer === 'actor' && groupOf(e.kind) === 'io') {
+          for (var i = events.length - 1; i >= 0; i--) {
+            var prior = events[i];
+            if (prior.layer !== 'actor' || groupOf(prior.kind) === 'io') continue;
+            if (Math.abs(e.t - prior.t) < GAP_MS) e.t = prior.t;
+            break;
+          }
+        }
         var lo = 0, hi = events.length;
         while (lo < hi) { var mid = (lo + hi) >> 1; if (events[mid].t <= e.t) lo = mid + 1; else hi = mid; }
         events.splice(lo, 0, e);
