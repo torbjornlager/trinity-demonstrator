@@ -76,3 +76,18 @@ summary.activity-columns:focus-visible {outline:2px solid var(--accent); outline
 #activityBars.stacked span {flex-direction:column-reverse; align-items:stretch; cursor:crosshair}
 #activityBars.stacked span::after {display:none}
 #activityBars.stacked i:last-child {border-radius:3px 3px 0 0}
+
+#activity .activity-source {gap:12px 16px; padding:12px 16px; border:1px solid var(--line); border-radius:10px; background:var(--panel)}
+#activity .activity-source :is(select,.button) {width:auto; min-width:0; min-height:34px; margin:0}
+#activity .activity-source label {margin:0; font-size:13px; font-weight:500; color:var(--fg)}
+#activity .activity-source .activity-auto {display:flex; align-items:center; gap:8px; margin-inline-start:auto; flex-wrap:wrap}
+#activity .activity-auto span:empty {display:none}
+#activity .activity-source [role=group] {flex-wrap:nowrap}
+#activity .activity-info {display:flex; align-items:baseline; flex-wrap:wrap; gap:4px 16px; margin-top:-8px; font-size:12px; color:var(--muted)}
+@media(max-width:900px) {
+  #activity .activity-source {gap:10px; padding:10px}
+  #activity .activity-source .activity-auto {margin-inline-start:0}
+  #activity .activity-source #activityRefresh {margin-inline-start:auto}
+  #activityLifecycle:not([hidden]),#activityPeriod:not([hidden]) {flex-basis:100%}
+}
+#activityGeo a {white-space:nowrap}

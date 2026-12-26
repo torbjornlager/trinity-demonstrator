@@ -1059,15 +1059,13 @@
 
       <section id="activity" class="card tab-panel" role="tabpanel" aria-labelledby="tab-activity" tabindex="0">
         <div class="runtime-heading">
-          <div><h2>Activity</h2><p>Browse recent events or review saved requests and administrative changes.</p></div>
-          <button id="activityRefresh" class="button" type="button">Refresh events</button>
+          <h2>Activity</h2>
         </div>
         <div class="activity-source">
           <div role="group" aria-label="Activity source">
             <button type="button" class="button" id="activityMemory" aria-pressed="true">In memory</button>
             <button type="button" class="button" id="activityHistory" aria-pressed="false">History</button>
           </div>
-          <span id="activityNote" role="status"></span>
           <label id="activityLifecycle"><input type="checkbox" id="activityShowActors" autocomplete="off"> Show actor lifecycle events</label>
           <label id="activityPeriod" hidden>Period
             <select id="activityRange">
@@ -1077,9 +1075,13 @@
               <option value="0">All retained</option>
             </select>
           </label>
+          <button id="activityRefresh" class="button" type="button">Refresh events</button>
         </div>
-        <div id="activityGeo" hidden>City estimates reflect the network exit point. Local and unmatched requests show a dash.
-          <a href="https://db-ip.com/" target="_blank" rel="noopener noreferrer">IP Geolocation by DB-IP</a>
+        <div class="activity-info">
+          <span id="activityNote" role="status"></span>
+          <span id="activityGeo" hidden>City estimates use public IP addresses only ·
+            <a href="https://db-ip.com/" target="_blank" rel="noopener noreferrer">IP Geolocation by DB-IP</a>
+          </span>
         </div>
         <div class="activity-filters">
           <label>Search events<input id="activitySearch" type="search" placeholder="City, principal, action or PID…" autocomplete="off"></label>

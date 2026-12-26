@@ -30,6 +30,17 @@ window.TrinityAdminActivity = {
       }
     }
     const locationName = e => e.city ? [e.city,e.country].filter(Boolean).join(', ') : '';
+    function originLabel(event) {
+      if (event.city) return locationName(event);
+      // History omits peer addresses. Never infer a city from the server.
+      if (event.event_type !== 'request' || !event.peer) return '';
+      const ip = String(event.peer).split(',').pop().trim().toLowerCase().replace(/^::ffff:/, '');
+      if (ip === '::1' || /^127\./.test(ip)) return 'Loopback';
+      if (/^(10\.|172\.(1[6-9]|2\d|3[01])\.|192\.168\.|169\.254\.|f[cd][0-9a-f]{2}:|fe[89ab][0-9a-f]:)/.test(ip)) {
+        return 'Private network';
+      }
+      return '';
+    }
     function row(event) {
       const details = document.createElement('details');
       const summary = append(details, 'summary', '');
@@ -37,7 +48,7 @@ window.TrinityAdminActivity = {
       const action = (event.source_node ? event.source_node + ' · ' : '') +
         (event.action || event.route || event.event_type);
       const duration = Number.isFinite(event.duration_ms) ? event.duration_ms + ' ms' : '—';
-      const values = [timestamp(event.at), action && label(action), event.principal, locationName(event), event.transport, event.status, duration];
+      const values = [timestamp(event.at), action && label(action), event.principal, originLabel(event), event.transport, event.status, duration];
       values.forEach((value, i) => {
         const cell = append(summary, 'span', value || '—');
         cell.title = cell.textContent;
@@ -159,7 +170,7 @@ window.TrinityAdminActivity = {
         (!hideActors || !isActorLifecycle(e)) &&
         (!historical || (e.ts >= startTime && e.ts <= asOf)) &&
         selected.every(([key,value]) => !value || e[key] === value) &&
-        (!query || locationName(e).toLowerCase().includes(query) || Object.values(e).some(v => {
+        (!query || originLabel(e).toLowerCase().includes(query) || Object.values(e).some(v => {
           const raw = text(v).toLowerCase();
           return raw.includes(query) || label(raw).includes(query);
         })));
@@ -242,9 +253,10 @@ window.TrinityAdminActivity = {
       auto.add(new Option(seconds + ' s', String(seconds)));
     }
     const labelAuto = document.createElement('label');
+    labelAuto.className = 'activity-auto';
     labelAuto.append('Auto-refresh ', auto);
     const paused = append(labelAuto, 'span', '');
-    ui('Note').before(labelAuto);
+    ui('Refresh').before(labelAuto);
     let timer;
     function reading() {
       return page > 0 || !!ui('Rows').querySelector('details[open]');
@@ -287,9 +299,9 @@ window.TrinityAdminActivity = {
         available = !!result.history?.enabled;
         const failures = result.history?.write_failures || 0;
         const note = historical
-          ? (available ? 'Saved summaries · UTC · filters apply to all statistics' :
+          ? (available ? 'Saved summaries · UTC · No IP addresses stored' :
              'History is off. Set WP_ACTIVITY_DIR to a private, persistent directory and restart the node.')
-          : 'Restart clears these events. History is ' + (available ? 'on.' : 'off.');
+          : 'Cleared on restart · History ' + (available ? 'on.' : 'off.');
         ui('Note').textContent = (result.coverage || '') + note + (failures ? ' · ' + failures + ' writes failed since startup' : '') +
           (result.skipped ? ' · ' + result.skipped + ' unreadable records skipped' : '');
         const oldest = events[events.length - 1];
