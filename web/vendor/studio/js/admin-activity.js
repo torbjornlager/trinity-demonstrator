@@ -25,7 +25,8 @@ window.TrinityAdminActivity = {
         const values = [...new Set(events.map(e => e[key]).filter(Boolean))].sort();
         select.replaceChildren(new Option(all, ''));
         for (const value of values) select.add(new Option(label(value), value));
-        if (values.includes(previous)) select.value = previous;
+        if (previous && !values.includes(previous)) select.add(new Option(label(previous), previous));
+        select.value = previous;
       }
     }
     const locationName = e => e.city ? [e.city,e.country].filter(Boolean).join(', ') : '';
@@ -145,6 +146,7 @@ window.TrinityAdminActivity = {
       ui('Page').textContent = rows.length ? 'Page ' + (page + 1) + ' of ' + Math.ceil(matches.length / size) : '';
       ui('Prev').disabled = !page;
       ui('Next').disabled = start + size >= matches.length;
+      schedule();
     }
     function first() { page = 0; render(); }
     let combined = false, nodes = [];
@@ -201,15 +203,51 @@ window.TrinityAdminActivity = {
         (disabled.length ? 'History off on ' + disabled.join(', ') + ' · ' : '');
       return merged;
     }
-    async function refreshIfVisible() {
+    const auto = document.createElement('select');
+    auto.id = 'activityAutoRefresh';
+    auto.autocomplete = 'off';
+    auto.add(new Option('Off', '0'));
+    for (const seconds of [5, 15, 30, 60]) {
+      auto.add(new Option(seconds + ' s', String(seconds)));
+    }
+    const labelAuto = document.createElement('label');
+    labelAuto.append('Auto-refresh ', auto);
+    const paused = append(labelAuto, 'span', '');
+    ui('Note').before(labelAuto);
+    let timer;
+    function reading() {
+      return page > 0 || !!ui('Rows').querySelector('details[open]');
+    }
+    function schedule() {
+      clearTimeout(timer);
+      paused.textContent = '';
+      if (!visible || document.hidden || !Number(auto.value)) return;
+      if (reading()) {
+        paused.textContent = ' · Paused while browsing';
+        return;
+      }
+      if (!ui('Refresh').disabled) {
+        timer = setTimeout(() => refreshIfVisible(true), Number(auto.value) * 1000);
+      }
+    }
+    auto.onchange = schedule;
+    document.addEventListener('visibilitychange', schedule);
+    ui('Rows').addEventListener('toggle', schedule, true);
+
+    async function refreshIfVisible(automatic = false) {
       if (!visible) return;
+      clearTimeout(timer);
       const current = ++generation;
       ui('Refresh').disabled = true;
-      ui('Count').textContent = 'Loading events…';
-      ui('Note').textContent = '';
+      if (!automatic) {
+        ui('Count').textContent = 'Loading events…';
+        ui('Note').textContent = '';
+      }
+      const skip = () => generation !== current ||
+        (automatic && (document.hidden || reading() || !Number(auto.value)));
       try {
         const result = await snapshot('/admin/activity' + (historical ? '?source=history' : ''));
-        if (generation !== current) return;
+        if (skip()) return;
         if (!Array.isArray(result?.events) || (historical && !result.history)) throw new Error('Invalid snapshot');
         events = result.events;
         ui('Geo').hidden = !result.history?.city_lookup && !events.some(e => e.city);
@@ -228,7 +266,11 @@ window.TrinityAdminActivity = {
         options();
         first();
       } catch (error) {
-        if (generation !== current) return;
+        if (skip()) return;
+        if (automatic) {
+          ui('Note').textContent = 'Refresh failed. Showing the last snapshot. Retrying…';
+          return;
+        }
         events = [];
         available = false;
         options();
@@ -237,7 +279,10 @@ window.TrinityAdminActivity = {
         ui('Rows').replaceChildren();
         ui('Count').textContent = 'Could not load events. Check Admin access and refresh.';
       } finally {
-        if (generation === current) ui('Refresh').disabled = false;
+        if (generation === current) {
+          ui('Refresh').disabled = false;
+          schedule();
+        }
       }
     }
     function source(history) {
@@ -279,12 +324,12 @@ window.TrinityAdminActivity = {
     }
     ui('Prev').onclick = () => changePage(-1);
     ui('Next').onclick = () => changePage(1);
-    ui('Refresh').onclick = refreshIfVisible;
+    ui('Refresh').onclick = () => refreshIfVisible();
     options();
     return {refreshIfVisible, show(active) {
       visible = active;
       if (active) refreshIfVisible();
-      else generation++;
+      else { generation++; schedule(); }
     }};
   }
 };
