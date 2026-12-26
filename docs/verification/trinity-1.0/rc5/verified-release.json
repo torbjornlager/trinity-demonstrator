@@ -1,0 +1,66 @@
+{
+  "engine": "11.0.4",
+  "inputs": {
+    "swi-prolog-node": "7d41c019f07157960b2ca51524639a6bd334954b",
+    "swi-wasm-node": "40fde19e44bbdf02e461c9a8ad43ecad52fe81f3",
+    "trinity-demonstrator": "9513e4d2a70b7b69a90d03dd781e7015a6802868"
+  },
+  "tooling": {
+    "base": "9513e4d2a70b7b69a90d03dd781e7015a6802868",
+    "files": {
+      "START.md": "d7d1f54c70c4265453cd529855507a38f2535de7fd62a2ff083e5bb88dd7bd9f",
+      "build.py": "f7b4c1bf5936d755534a07fa95b1b7234e579fe58b42ad54332e91609a8be30a",
+      "README.md": "3e20a95171a2d98c158c38bd1f609ec794623af13efeab1df027b91f4c10ff15"
+    }
+  },
+  "artifacts": {
+    "trinity-1.0.tar.gz": {
+      "sha256": "56db1219c5fc9f026fb0d425e187006042a82b6061c05bf784b3bcca05cf946e",
+      "bytes": 7693375,
+      "files": 345
+    },
+    "babel-1.0.tar.gz": {
+      "sha256": "2c7fbe8fa59325b1fb8a73d9766f19d6c18ed74e11932fdbff00c2854e438a3a",
+      "bytes": 13492005,
+      "files": 98
+    }
+  },
+  "companion": {
+    "name": "trinity-wasm-11.0.4-source.tar.gz",
+    "sha256": "4b6b6e2470c913274ad9bf0ca855dfe8915300c00c9f7d99845b171472dcdbe3",
+    "bytes": 24387408
+  },
+  "smoke": [
+    {
+      "version": {
+        "git": "unknown",
+        "protocol": 1,
+        "swipl": "11.0.4",
+        "web_prolog": "0.2.0"
+      },
+      "chrome": "159.0.8154.113",
+      "node": "SWI-WASM",
+      "query": "current_prolog_flag(version,V), X is 6*7.",
+      "output": "?- current_prolog_flag(version,V), X is 6*7.\n% Spawned new session and loaded 06 ping-pong.p\nl\nV = 110004,\nX = 42."
+    },
+    {
+      "version": {
+        "git": "unknown",
+        "protocol": 1,
+        "swipl": "11.0.4",
+        "web_prolog": "0.2.0"
+      },
+      "chrome": "159.0.8154.113",
+      "node": "SWI-WASM",
+      "query": "current_prolog_flag(version,V), X is 6*9.",
+      "output": "?- current_prolog_flag(version,V), X is 6*9.\n% Spawned new session and loaded 06 ping-pong.p\nl\nV = 110004,\nX = 54."
+    }
+  ],
+  "changed_payloads": {
+    "trinity": [
+      "START.md",
+      "web/vendor/studio/js/components/editor.js"
+    ],
+    "babel": []
+  }
+}

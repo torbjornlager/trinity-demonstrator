@@ -1850,7 +1850,7 @@ async function chartToolbar(browser) {
     assert.equal(await page.$('.chart-toolbar #chart-run-controls button'), null);
     assert.ok(await page.isVisible('#direction') && await page.isDisabled('#direction'));
     assert.equal(await page.$('.wps-chart-area #chart-run-banner'), null);
-    assert.equal(await page.getAttribute('.brand .wps-home', 'href'), 'https://trinity.elfenbenstornet.se/');
+    assert.equal(await page.getAttribute('.brand .wps-home', 'href'), 'https://www.swi-prolog.org/');
     for (const mode of ['light', 'dark']) {
       await page.click('[data-theme=' + mode + ']');
       const bg = await page.$eval('#logger .wps-logger-item', item => getComputedStyle(item).backgroundColor);

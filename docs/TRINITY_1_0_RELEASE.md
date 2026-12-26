@@ -1,6 +1,9 @@
 # Trinity 1.0 release checklist
 
-**25 December 2026 · SWI-only · RC4 assembled · F2 and F5 open**
+**25 December 2026 · SWI-only · RC5 assembled · F2 and F5 open**
+
+[RC5](verification/trinity-1.0/rc5/README.md) includes the new Statechart
+template. Both browser engines passed the starter workflow on native and WASM nodes.
 
 [RC4](verification/trinity-1.0/rc4/README.md) updates browser string display,
 the manual, Help and the SWI logo. The full WASM rerun passed. See the
@@ -208,4 +211,5 @@ Keep earlier results when superseding them.
 | RC2 · recheck | [Report](verification/trinity-1.0/rc2/RECHECK.md) | R2–R4, F1, F3 and F4 repeated. Timing variations recorded. | Codex · 25 Dec 2026 |
 | RC3 · assembled | [Verification](verification/trinity-1.0/rc3/README.md) | Repeat builds, WASM, Studio, profiles, restart and recovery passed | Pending |
 | RC4 · assembled | [Verification](verification/trinity-1.0/rc4/README.md) | Repeat builds, language, Studio, WASM rerun, profiles, restart and recovery passed | Pending |
+| RC5 · assembled | [Verification](verification/trinity-1.0/rc5/README.md) | Repeat builds, starter chart, profiles, restart and recovery passed | Pending |
 | 1.0 · pending | Pending | F2 and F5 | Pending |

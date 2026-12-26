@@ -33,8 +33,8 @@ bundle checks passed.
 The [Trinity 1.0 manual](../../../../web/manual.html) now covers the
 [R6 language contract](../r6/CONTRACT.md) and links to the pinned runtime
 and service guides. [RC4](../rc4/README.md) includes the revised manual and browser
-runtime. Its [installation guide](../rc4/RELEASE.md) and
-[verification record](../rc4/verified-release.json) supersede the
+runtime. The RC5 [installation guide](../rc5/RELEASE.md) and
+[verification record](../rc5/verified-release.json) supersede the
 original F5 build for candidate review.
 
 On 25 December, 17 queries in each language ran against the RC3 native
@@ -68,7 +68,7 @@ text from Bootstrap. See the [completed inventory](NOTICE-REVIEW.md).
 2. Obtain distribution review for the source and licence terms. Record any new checks for changed artifacts.
 3. Download and verify the staged files against the final reviewed record.
 4. Record the approver, decision, date, exact revisions and hashes. The
-   RC4 Studio input is 056d41d. Record the packaging revision separately.
+   RC5 Studio input is 9513e4d. Record the packaging revision separately.
 5. After approval, tag and publish the reviewed revisions. Download again
    from the published URLs, verify independently and record URLs and results
    in the [checklist](../../../TRINITY_1_0_RELEASE.md).
