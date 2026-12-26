@@ -1,0 +1,33 @@
+{
+  "date": "2026-12-26",
+  "reviewer": "Project owner (Torbj\u00f6rn Lager)",
+  "decision": "Approved distribution and publication of Trinity 1.0",
+  "release_id": 498194781,
+  "tag": "v1.0.0",
+  "target": "f13b1091caf1c36ec0fee4d5d4fea46ff108d691",
+  "inputs": {
+    "swi-prolog-node": "7d41c019f07157960b2ca51524639a6bd334954b",
+    "swi-wasm-node": "40fde19e44bbdf02e461c9a8ad43ecad52fe81f3",
+    "trinity-demonstrator": "9513e4d2a70b7b69a90d03dd781e7015a6802868"
+  },
+  "assets": [
+    {
+      "name": "SHA256SUMS",
+      "size": 185,
+      "digest": "sha256:e792b00052f2a01b95ea45be69c393d4c03d5091d5eac9094bfb23f8a052e5c4",
+      "url": "https://api.github.com/repos/torbjornlager/trinity-demonstrator/releases/assets/945307789"
+    },
+    {
+      "name": "trinity-1.0.tar.gz",
+      "size": 7693366,
+      "digest": "sha256:2d679de86b99f6c2fda5b1a4789abf198fef54c007d8ba65d36c626be2648f12",
+      "url": "https://api.github.com/repos/torbjornlager/trinity-demonstrator/releases/assets/945307791"
+    },
+    {
+      "name": "trinity-wasm-11.0.4-source.tar.gz",
+      "size": 24391126,
+      "digest": "sha256:59d00c7194fe4ad4f7d2a55c120b24861bdedaf395d73c73508c2de9aeeefc9c",
+      "url": "https://api.github.com/repos/torbjornlager/trinity-demonstrator/releases/assets/945307787"
+    }
+  ]
+}
