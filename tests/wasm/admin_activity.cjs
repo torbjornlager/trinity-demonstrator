@@ -78,6 +78,26 @@ async function main() {
     await p.unroute('**/admin/activity');
     await p.click('#activityRefresh');
     await rows.first().waitFor();
+    const lifecycle = (resource_kind,event_type) => ({resource_kind,event_type,action:event_type});
+    const mixed = [lifecycle('ws_actor','activity_start'), lifecycle('ws_actor','activity_end'),
+      lifecycle('ws_connection','activity_start'), lifecycle('isotope_session','activity_end'),
+      {...events[0],resource_kind:'ws_actor'}, ...events.slice(0,7)];
+    await p.route('**/admin/activity',r=>r.fulfill({json:{events:mixed}}));
+    await p.click('#activityRefresh');
+    await p.getByText(/2 actor lifecycle events hidden/).waitFor();
+    const actors = p.getByRole('checkbox',{name:'Show actor lifecycle events'});
+    assert.equal(await actors.isChecked(),false);
+    assert.equal(await rows.count(),10);
+    assert(await p.isDisabled('#activityNext'));
+    await actors.check();
+    await p.click('#activityNext');
+    assert.equal(await rows.count(),2);
+    await actors.uncheck();
+    assert(await p.isDisabled('#activityPrev'));
+    await p.click('#activityHistory');
+    assert(await p.locator('#activityLifecycle').isHidden());
+    await p.click('#activityMemory');
+    await p.getByText(/2 actor lifecycle events hidden/).waitFor();
     assert.deepEqual(errors,[]);
     console.log('PASS Activity snapshot, paging, filters, details, responsive layout and recovery');
   } finally {

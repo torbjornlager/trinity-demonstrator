@@ -111,13 +111,20 @@ window.TrinityAdminActivity = {
       append(axis, 'span', date(start));
       append(axis, 'span', date(asOf) + ' UTC');
     }
+    function isActorLifecycle(event) {
+      return event.resource_kind === 'ws_actor' &&
+        (event.event_type === 'activity_start' || event.event_type === 'activity_end');
+    }
     function render() {
       const hours = Number(ui('Range').value);
       const startTime = hours ? asOf - hours * 3600 : Math.min(asOf - 1, events.at(-1)?.ts ?? asOf);
       ui('Stats').hidden = !historical || !available;
       const query = ui('Search').value.trim().toLowerCase();
       const selected = filters.map(([id,key]) => [key,ui(id).value]);
+      const hideActors = !historical && !ui('ShowActors').checked;
+      const hidden = hideActors ? events.filter(isActorLifecycle).length : 0;
       const matches = events.filter(e =>
+        (!hideActors || !isActorLifecycle(e)) &&
         (!historical || (e.ts >= startTime && e.ts <= asOf)) &&
         selected.every(([key,value]) => !value || e[key] === value) &&
         (!query || locationName(e).toLowerCase().includes(query) || Object.values(e).some(v => {
@@ -128,10 +135,12 @@ window.TrinityAdminActivity = {
       const size = Number(ui('Size').value), start = page * size;
       const rows = matches.slice(start, start + size);
       ui('Rows').replaceChildren(...rows.map(row));
-      if (!rows.length) append(ui('Rows'), 'p', events.length ?
+      if (!rows.length) append(ui('Rows'), 'p', hidden ?
+        'No matching events shown. Enable “Show actor lifecycle events” or adjust the filters.' : events.length ?
         'No matching events. Try clearing the filters.' : 'No events retained on this node.');
       ui('Count').textContent = (rows.length ? (start + 1) + '–' + (start + rows.length) : '0') +
-        ' of ' + matches.length + ' matching · ' + events.length + ' retained';
+        ' of ' + matches.length + ' matching · ' + events.length + ' retained' +
+        (hidden ? ' · ' + hidden + ' actor lifecycle events hidden' : '');
       ui('Page').textContent = rows.length ? 'Page ' + (page + 1) + ' of ' + Math.ceil(matches.length / size) : '';
       ui('Prev').disabled = !page;
       ui('Next').disabled = start + size >= matches.length;
@@ -182,6 +191,7 @@ window.TrinityAdminActivity = {
       ui('History').setAttribute('aria-pressed', String(history));
       ui('Memory').setAttribute('aria-pressed', String(!history));
       ui('Period').hidden = !history;
+      ui('Lifecycle').hidden = history;
       ui('Stats').hidden = true;
       ui('Window').textContent = '';
       events = [];
@@ -192,6 +202,7 @@ window.TrinityAdminActivity = {
     }
     ui('Memory').onclick = () => source(false);
     ui('History').onclick = () => source(true);
+    ui('ShowActors').onchange = first;
     ui('Range').onchange = first;
     ui('Search').oninput = first;
     for (const [id] of filters) ui(id).onchange = first;
