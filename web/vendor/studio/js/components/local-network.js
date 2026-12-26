@@ -236,7 +236,7 @@
           separateActors: !this.local,
           findPid: function(pid) { self.$emit('find-pid', pid); },
           label: function(ep) { return self.endpointLabel(ep); },
-          empty: function() { return self.seqMode === 'actors' ? 'Run a goal such as ping_pong. from the ping-pong example to see actor messages.' : self.local ? 'No node traffic.' : 'Run a query in the terminal to see requests and replies from this tab.'; },
+          empty: function() { return self.seqMode === 'actors' ? '' : self.local ? 'No node traffic.' : 'Run a query in the terminal to see requests and replies from this tab.'; },
           showActors: function() {
             self.seqMode = 'actors';
             self.$nextTick(() => self.$el.querySelector('#network-seq-actors')?.focus());
