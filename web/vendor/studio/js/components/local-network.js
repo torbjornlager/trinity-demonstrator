@@ -287,19 +287,21 @@
         this.seq.add([item]);
       },
       // Preserve the writer's node even when a peer relays its output.
-      // Keep only the route and operation, never terminal contents.
-      recordIO: function(node, pid, kind, reply) {
+      // Only display printed output, never input or query answers.
+      recordIO: function(node, pid, kind, reply, output) {
         var match = /^(\d+)(?:@'([^']+)')?$/.exec(String(pid));
         if (!match) return;
         var writer = match[2] ? origin(match[2]) : node;
         if (!/^https?:\/\//.test(writer)) return;
         var terminal = 'studio:' + root.location.origin;
-        var item = {t: Date.now(), layer: 'actor', kind: kind, what: kind,
+        var label = typeof output === 'string' ? output.trim().replace(/\s+/g, ' ') : '';
+        if (label.length > 160) label = label.slice(0, 159) + '…';
+        var item = {t: Date.now(), layer: 'actor', kind: kind, what: label || kind,
           from: reply ? terminal : writer, to: reply ? writer : terminal};
         item[reply ? 'toActor' : 'fromActor'] = match[1] + '@' + writer;
         this.seq.add([item]);
       },
-      // Only protocol labels go to the diagram. Never retain query text,
+      // Node arrows use protocol labels only. Never retain query text,
       // source, credentials, answers or prompt input in sequence history.
       recordBrowserTransport: function(transport, direction) {
         if (!this.seq || !this.browserNode || this.local) return;
@@ -310,7 +312,7 @@
         var start = transport.origin ? worker : 'studio:' + root.location.origin;
         var end = transport.origin ? origin(transport.origin) : worker;
         if (transport.ioPid && (op === 'io_request' || op === 'browser_io_reply')) {
-          this.recordIO(end, transport.ioPid, op, outgoing);
+          this.recordIO(end, transport.ioPid, op, outgoing, transport.output);
         }
         this.seq.add([{t: Date.now(), kind: op, what: op,
           from: outgoing ? start : end, to: outgoing ? end : start}]);
@@ -329,7 +331,9 @@
             var name = outgoing ? frame.command : frame.type;
             if (this.sessionActors && scope === 'ws' &&
                 (outgoing ? name === 'toplevel_respond' : name === 'output' || name === 'prompt')) {
-              this.recordIO(origin(address), frame.pid, name, outgoing);
+              var printed = name === 'output' && !outgoing && frame.kind !== 'timing'
+                ? frame.stdout ?? root.WPClient.outputFormat.renderOutputData(frame.data) : '';
+              this.recordIO(origin(address), frame.pid, name, outgoing, printed);
             }
             if (typeof name === 'string' && /^[a-z_]{1,48}$/.test(name)) op = name;
           } catch (e) { /* An unrecognised frame gets a direction label. */ }

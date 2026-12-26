@@ -81,12 +81,16 @@ async function checkIO(page, browser) {
   const writes = page.locator('.lws-msg[data-kind="' + op + '"]');
   await writes.nth(9).waitFor({state:'attached'});
   const rows = await writes.evaluateAll(items=>items.map(m=>[m.dataset.from,m.dataset.to,m.querySelector('title').textContent]));
+  const visible = await writes.locator('text').allTextContents();
+  assert.deepEqual(visible.slice(0,10), rows.slice(0,10).map(row=>row[2]));
   const terminal = 'studio:' + new URL(page.url()).origin;
   const [pong,ping] = rows.map(r=>r[0]);
   assert.notEqual(pong.split('@')[1],ping.split('@')[1]);
   for (const actor of [pong,ping]) {
     assert.match(actor, /^a:\d+@http:/);
-    assert.deepEqual(rows.filter(r=>r[0]===actor), Array(5).fill([actor,terminal,op]));
+    const prefix = actor === pong ? 'Pong received ping' : 'Ping received pong';
+    assert.deepEqual(rows.filter(r=>r[0]===actor), Array.from({length:5}, (_,i)=>
+      [actor, terminal, prefix + ' ' + (i+1) + '.']));
   }
   if (browser) {
     const replies = await page.locator('.lws-msg[data-kind="browser_io_reply"]').evaluateAll(ms=>ms.map(m=>[m.dataset.from,m.dataset.to]));

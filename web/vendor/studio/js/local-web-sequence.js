@@ -830,7 +830,14 @@
         // as much of it as fits along the arrow, or beside a node's arrow to itself; all of it in the tooltip.
         var said = e.what || e.kind;
         var room = f === t ? W - x1 - Math.min(18, colW / 2 - 4) - 10 : Math.abs(x2 - x1) - 14;
-        var cut = fit(said, Math.max(24, room));
+        // Printed text can use the whole row even on a short arrow.
+        var printed = f !== t && (e.kind === 'output' || e.kind === 'io_request') && said !== e.kind;
+        var cut = fit(said, Math.max(24, printed ? W - 16 : room));
+        var center = (x1 + x2) / 2;
+        if (printed) {
+          var margin = textWidth(cut) / 2 + 8;
+          center = Math.max(margin, Math.min(center, W - margin));
+        }
         var label = esc(cut);
         var title = '<title>' + esc(said) + '</title>';
         out += '<g data-row="' + rowIndex + '" class="lws-msg ' + cls + '" data-kind="' + esc(e.kind) + '" data-from="' + esc(f) + '" data-to="' + esc(t) + '">' + title;
@@ -845,7 +852,7 @@
           out += '<line class="hit" x1="' + x1.toFixed(1) + '" x2="' + x2.toFixed(1) + '" y1="' + (y - 5) + '" y2="' + (y - 5) + '"/>' +
             '<line x1="' + (x1 + dir * 2).toFixed(1) + '" x2="' + (tip - dir * 6).toFixed(1) + '" y1="' + y + '" y2="' + y + '"/>' +
             '<path class="lws-head-' + cls + '" style="stroke:none" d="M' + tip.toFixed(1) + ',' + y + ' l' + (-dir * 8) + ',-4 v8 z"/>' +
-            '<text x="' + ((x1 + x2) / 2).toFixed(1) + '" y="' + (y - 4) + '" text-anchor="middle">' + label + '</text>';
+            '<text x="' + center.toFixed(1) + '" y="' + (y - 4) + '" text-anchor="middle">' + label + '</text>';
         }
         out += '</g>';
       });

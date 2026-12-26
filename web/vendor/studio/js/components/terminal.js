@@ -67,7 +67,16 @@
       if (node.swiWasm2ShellPid) request.pid = Number(node.swiWasm2ShellPid);
       traffic(Object.assign(request, fields || {}), 'request');
     }
+    // Each remote write is delivered synchronously between its request
+    // and acknowledgement. Keep the route only until that write arrives.
+    var remoteWrite;
     function event(e) {
+      if (e.type === 'output' && e.source === 'remote' && remoteWrite) {
+        const route = remoteWrite;
+        remoteWrite = null;
+        route.output = client.outputFormat.renderOutputData(e.data);
+        record('transport', route.operation, 'wasm-ws', 'response', route);
+      }
       if (e.type === 'answer') traffic(e.message, 'response');
       else if (e.type === 'traffic') traffic(e.message, e.direction);
       else if (e.type === 'log') record(e.level, e.text, e.scope, e.direction);
@@ -86,7 +95,16 @@
     }
     node = root.SwiWasmNode.create(Object.assign({mode: mode || 'worker', language: language, onEvent: event, statechartInspection: true,
       onTransport: function(origin, direction, operation, ioPid) {
-        record('transport', operation, 'wasm-ws', direction, {origin: origin, operation: operation, ioPid: ioPid});
+        var route = {origin: origin, operation: operation, ioPid: ioPid};
+        if (operation === 'io_request' && ioPid) {
+          remoteWrite = route;
+          return;
+        }
+        if (operation === 'browser_io_reply' && remoteWrite) {
+          record('transport', remoteWrite.operation, 'wasm-ws', 'response', remoteWrite);
+          remoteWrite = null;
+        }
+        record('transport', operation, 'wasm-ws', direction, route);
       },
       actorTracePair: ['https://n3.elfenbenstornet.se', 'https://n4.elfenbenstornet.se']}, assets || {},
       sharedUrl ? {sharedDatabaseUrl: sharedUrl} : {}));
