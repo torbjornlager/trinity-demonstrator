@@ -1,5 +1,9 @@
 # Deployment Bundle
 
+For managed node limits, see [Resource management](../docs/RESOURCE-MANAGEMENT.md).
+It lists the startup variables, defaults, configuration file syntax and
+how to check the resolved configuration before starting a node.
+
 Public N7 now runs in Compose as `wp_n7`. See the [N7 Compose runbook](README.n7-compose.md) for restart, rebuild, configuration and worker isolation. Older host-adapter deployment descriptions are historical.
 
 For a static UI on another origin, see [CDN remote authentication](../docs/CDN_REMOTE_AUTH.md).

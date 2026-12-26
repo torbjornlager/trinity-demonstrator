@@ -338,15 +338,23 @@ resolve_config([port-Port, public_url-PublicURL, options-Options]) :-
     one_of('WP_LANGUAGES', [portable, swi, both], portable, Languages),
     one_of('WP_SANDBOX', [whitelist, blacklist], blacklist, Sandbox),
     ack_public(Auth),
-    env_int('WP_TIMEOUT', 10, Timeout),
-    env_int('WP_MAX_INFLIGHT', 3, MaxInflight),
-    ( getenv('WP_RATE_WINDOW_SECONDS', WindowText), WindowText \== ''
-    -> env_int('WP_RATE_WINDOW_SECONDS', 60, RateWindow)
-    ; env_int('WP_RATE_WINDOW', 60, RateWindow) ),
-    env_int('WP_MAX_CALLS_PER_WINDOW', 120, MaxCalls),
-    env_int('WP_MAX_SPAWNS_PER_WINDOW', 120, MaxSpawns),
-    env_int('WP_MAX_TERM_BYTES', 32768, MaxTermBytes),
-    env_int('WP_MAX_LOAD_TEXT_BYTES', 131072, MaxLoadTextBytes),
+    % Keep these defaults aligned with the managed node's Admin settings.
+    seconds_option('WP_TIMEOUT', 10, nonnegative, Timeout),
+    seconds_option('WP_TIME_LIMIT', 300, session, TimeLimit),
+    seconds_option('WP_IDLE_LIMIT', 300, session, IdleLimit),
+    positive_int('WP_CACHE_SIZE', 100, CacheSize),
+    seconds_option('WP_CACHE_TTL', 300, positive, CacheTTL),
+    positive_int('WP_MAX_INFLIGHT', 3, MaxInflight),
+    positive_int('WP_MAX_SESSIONS_PER_PRINCIPAL', 8, MaxSessions),
+    positive_int('WP_MAX_WS_ACTORS_PER_PRINCIPAL', 16, MaxWSActors),
+    rate_window_option(RateWindow),
+    positive_int('WP_MAX_CALLS_PER_WINDOW', 120, MaxCalls),
+    positive_int('WP_MAX_SPAWNS_PER_WINDOW', 120, MaxSpawns),
+    positive_int('WP_MAX_WS_COMMANDS_PER_WINDOW', 1000, MaxWSCommands),
+    positive_int('WP_MAX_TERM_BYTES', 32768, MaxTermBytes),
+    positive_int('WP_MAX_LOAD_TEXT_BYTES', 131072, MaxLoadTextBytes),
+    positive_int('WP_MAX_WS_FRAME_BYTES', 262144, MaxWSFrameBytes),
+    positive_int('WP_MAX_ADMIN_JSON_BYTES', 65536, MaxAdminJSONBytes),
     %  Resource ceilings — bounded by default (a turn-key public node
     %  must survive one client's runaway goal). Set to 0 to disable.
     env_int('WP_MAX_ACTOR_STACK_BYTES', 268435456, MaxActorStackBytes),
@@ -376,10 +384,19 @@ resolve_config([port-Port, public_url-PublicURL, options-Options]) :-
           profile(Profile),
           auth(Auth),
           timeout(Timeout),
+          time_limit(TimeLimit),
+          idle_limit(IdleLimit),
+          cache_size(CacheSize),
+          cache_ttl(CacheTTL),
           max_inflight_calls(MaxInflight),
+          max_sessions_per_principal(MaxSessions),
+          max_ws_actors_per_principal(MaxWSActors),
           rate_window_seconds(RateWindow),
           max_call_requests_per_window(MaxCalls),
           max_session_spawns_per_window(MaxSpawns),
+          max_ws_commands_per_window(MaxWSCommands),
+          max_ws_frame_bytes(MaxWSFrameBytes),
+          max_admin_json_bytes(MaxAdminJSONBytes),
           max_term_text_bytes(MaxTermBytes),
           max_load_text_bytes(MaxLoadTextBytes),
           max_actor_stack_bytes(MaxActorStackBytes),
@@ -655,6 +672,33 @@ env_int(Name, Default, Value) :-
     ;   Value = Default
     ).
 
+positive_int(Name, Default, Value) :-
+    env_int(Name, Default, Value),
+    ( Value > 0 -> true ; throw(bad_resource_setting(Name, positive_integer)) ).
+
+% Environment wins over file, including the legacy WP_RATE_WINDOW alias.
+rate_window_option(Value) :-
+    (   getenv('WP_RATE_WINDOW_SECONDS', A), A \== ''
+    ->  Name = 'WP_RATE_WINDOW_SECONDS'
+    ;   getenv('WP_RATE_WINDOW', B), B \== ''
+    ->  Name = 'WP_RATE_WINDOW'
+    ;   config_lookup('WP_RATE_WINDOW_SECONDS', _)
+    ->  Name = 'WP_RATE_WINDOW_SECONDS'
+    ;   Name = 'WP_RATE_WINDOW'
+    ),
+    positive_int(Name, 60, Value).
+
+seconds_option(Name, Default, Kind, Value) :-
+    env_atom(Name, Default, Raw),
+    (   Kind == session, Raw == infinite
+    ->  Value = infinite
+    ;   ( number(Raw) -> N = Raw ; atom_number(Raw, N) ),
+        ( float(N) -> float_class(N, Class), memberchk(Class,[normal,subnormal,zero]) ; true ),
+        ( Kind == nonnegative -> N >= 0 ; N > 0 )
+    ->  Value = N
+    ;   throw(bad_resource_setting(Name, Kind))
+    ).
+
 one_of(Name, Allowed, Default, Value) :-
     env_atom(Name, Default, V),
     (   memberchk(V, Allowed)
@@ -712,3 +756,12 @@ prolog:message(bad_config_syntax(Path, _Error)) -->
     [ 'config file ~w has a syntax error (expected `key = Value.` terms).'-[Path] ].
 prolog:message(bad_integer_config(Name, V)) -->
     [ 'config key for ~w is ~q, which is not an integer.'-[Name, V] ].
+
+prolog:message(bad_resource_setting(Name, positive_integer)) -->
+    [ '~w must be a positive integer.'-[Name] ].
+prolog:message(bad_resource_setting(Name, positive)) -->
+    [ '~w must be a positive number of seconds.'-[Name] ].
+prolog:message(bad_resource_setting(Name, nonnegative)) -->
+    [ '~w must be a nonnegative number of seconds.'-[Name] ].
+prolog:message(bad_resource_setting(Name, session)) -->
+    [ '~w must be positive seconds or infinite.'-[Name] ].
