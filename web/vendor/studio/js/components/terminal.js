@@ -324,7 +324,6 @@
         if (this.state === 'more') return this.earlierProgram
           ? 'Next uses the previous program. Run again to use your edits.'
           : 'Next (;) or Space for another answer · Stop (Enter) to keep this one';
-        if (this.state === 'prompt') return 'Type your response here and press Enter. End a Prolog term with a full stop.';
         if (this.longRunning && this.state === 'running') return this.stateless
           ? 'Still running · Abort cancels the request. The server may continue.'
           : 'Still running · Abort cancels this query';
@@ -567,7 +566,7 @@
         var input = host && host.querySelector && host.querySelector('textarea');
         if (input) {
           input.setAttribute('aria-label', name === 'prompt' ? 'Prolog response' : name === 'more' ? 'Answer controls' : 'Prolog query');
-          if (name === 'prompt' || name === 'more') input.setAttribute('aria-describedby', 'terminal-hint');
+          if (name === 'more') input.setAttribute('aria-describedby', 'terminal-hint');
           else input.removeAttribute('aria-describedby');
         }
         this.$emit('status', name);

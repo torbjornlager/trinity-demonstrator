@@ -1281,7 +1281,8 @@ async function listsAndInput(browser) {
       document.querySelector('#terminal').innerText.replace(/\s+/g, ' ').includes(q) &&
       document.activeElement?.closest('#terminal'), question);
     assert.equal(await page.locator('#input-dialog, #input-dialog-setting').count(), 0);
-    assert.match(await page.textContent('#terminal-hint'), /response.*Enter/);
+    assert.equal(await page.locator('#terminal-hint').count(), 0);
+    assert.equal(await page.getAttribute('.cmd-clipboard:focus', 'aria-describedby'), null);
     assert.equal(await page.getAttribute('.cmd-clipboard:focus', 'aria-label'), 'Prolog response');
   };
   await context.addInitScript(() => localStorage.setItem('wps.terminal.v1', '{"inputDialog":true}'));
