@@ -549,6 +549,20 @@ async function chartRun(page, row, browserNode = false) {
   await setChart('<statechart version="0.2" initial="idle">\n    <state id="idle">\n        <go on="start" to="busy"/>\n    </state>\n' +
     '    <state id="busy">\n        <go on="done" to="idle"/>\n    </state>\n</statechart>\n');
   await page.waitForFunction(() => document.querySelectorAll('#chart svg.chart g.state').length === 2);
+  // The mobile terminal uses contenteditable="" instead of a textarea.
+  assert.deepEqual(await page.evaluate(() => {
+    const field = document.createElement('div');
+    field.setAttribute('contenteditable', '');
+    document.body.append(field);
+    function space(target) {
+      const options = {key: ' ', code: 'Space', bubbles: true, cancelable: true};
+      const allowed = target.dispatchEvent(new KeyboardEvent('keydown', options));
+      target.dispatchEvent(new KeyboardEvent('keyup', options));
+      return allowed;
+    }
+    try { return [space(field), space(document.querySelector('#chart svg.chart'))]; }
+    finally { field.remove(); }
+  }), [true, false], 'Space types in the mobile terminal and pans on the chart');
   assert.equal(await following(page), false, 'no chart followed yet');
   let output = await run(page, 'statechart_spawn(Pid, [src_text(<editor>)]).');
   assert.match(output.replace(/\n/g, ''), /Pid = \S+\.$/, output);

@@ -214,6 +214,18 @@ async function main() {
     let list3 = await arrows3();
     assert.ok(has(list3, 'browser_io_request', a(writer), P) && has(list3, 'browser_io_reply', P, a(writer)), JSON.stringify(list3));
     assert.ok(has(list3, 'spawn', B, a(writer)), 'an actor that writes to a page is not quiet: ' + JSON.stringify(list3));
+    const longWrite = 'i'.repeat(100);
+    await tab.evaluate(({B, P, writer, last, longWrite}) => {
+      seq3.add(['output', 'io_request'].map((kind, i) => ({
+        from: B, to: P, fromActor: writer, layer: 'actor', kind, what: longWrite, t: last + 5 + i
+      })));
+    }, {B, P, writer, last, longWrite});
+    await settle();
+    for (const kind of ['output', 'io_request']) {
+      const row = tab.locator('#box3 .lws-msg[data-kind="' + kind + '"]').last();
+      assert.match(await row.locator('text').textContent({timeout: 2000}), /^i{1,47}…$/);
+      assert.equal(await row.locator('title').textContent(), longWrite);
+    }
     await tab.evaluate(() => seq3.mode('nodes'));
     await settle();
     list3 = await arrows3();

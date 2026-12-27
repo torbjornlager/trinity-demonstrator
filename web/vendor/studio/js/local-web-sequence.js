@@ -832,7 +832,13 @@
         var room = f === t ? W - x1 - Math.min(18, colW / 2 - 4) - 10 : Math.abs(x2 - x1) - 14;
         // Printed text can use the whole row even on a short arrow.
         var printed = f !== t && (e.kind === 'output' || e.kind === 'io_request') && said !== e.kind;
-        var cut = fit(said, Math.max(24, printed ? W - 16 : room));
+        // Keep I/O previews short even on wide displays. Keep said for details.
+        var preview = said;
+        if (GROUPS.io.indexOf(e.kind) >= 0 && said.length > 48) {
+          var chars = Array.from(said);
+          if (chars.length > 48) preview = chars.slice(0, 47).join('').trimEnd() + '…';
+        }
+        var cut = fit(preview, Math.max(24, printed ? W - 16 : room));
         var center = (x1 + x2) / 2;
         if (printed) {
           var margin = textWidth(cut) / 2 + 8;

@@ -929,7 +929,8 @@
     global.addEventListener?.('keydown', ev => {
       if (ev.key === 'Meta') commandDown = true;
       if ((ev.code === 'Space' || ev.key === ' ') && !ev.ctrlKey && !ev.metaKey && !ev.altKey &&
-          !ev.target?.closest?.('input,textarea,select,button,summary,a,[contenteditable="true"],.CodeMirror,.inplace')) {
+          !ev.target?.isContentEditable &&
+          !ev.target?.closest?.('input,textarea,select,button,summary,a,.CodeMirror,.inplace')) {
         spaceDown = true;
         svg.classList.add('pan-ready');
         ev.preventDefault();
