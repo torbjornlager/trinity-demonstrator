@@ -490,8 +490,21 @@ async function sxmlMode(page, row) {
   row('SXML mode: the diagram follows the source, and problems are listed under it');
 
   await setChart('<statechart version="0.2" initial="a"><state id="a"><go on="t" to="b"/></state><state id="b"/></statechart>');
-  await page.click('#source-format');
-  assert.ok((await cm()).split('\n').length > 4, 'formatted: ' + await cm());
+  for (const [width,numbers] of [[2, false], [4, true]]) {
+    await page.evaluate(([width,numbers])=>{
+      webPrologStudio.setEditorPref('lineNumbers',numbers);
+      webPrologStudio.setEditorPref('tabWidth',width);
+    },[width,numbers]);
+    await page.click('#source-format');
+    const lines=(await cm()).split('\n');
+    assert.equal(lines[1].indexOf('<state '),width);
+    assert.equal(lines[2].indexOf('<go '),2*width);
+    const inset=await page.evaluate(()=>{
+      const editor=document.querySelector('.source-pane .CodeMirror').CodeMirror;
+      return Math.round(editor.charCoords({line:0,ch:0},'window').left-editor.getWrapperElement().getBoundingClientRect().left);
+    });
+    assert.ok(numbers ? inset > 12 : inset === 12, 'editor inset ' + inset);
+  }
   await page.waitForFunction(() => document.querySelectorAll('#chart svg.chart g.state').length === 2);
   const zoom = await page.textContent('#zoom');
   await page.click('#zoom-in');

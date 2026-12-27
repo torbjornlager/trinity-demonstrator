@@ -593,7 +593,8 @@
         var scroll;
         if (parsed.error) { this.say('Cannot format: fix the XML syntax first'); return; }
         try {
-          formatted = root.SXMLFormat.format(source, parsed.doc, root.SXML.locate(source, parsed.doc));
+          formatted = root.SXMLFormat.format(source, parsed.doc, root.SXML.locate(source, parsed.doc),
+            this.editor.getOption('indentUnit'));
         } catch (error) {
           this.say('Could not format XML: ' + error.message);
           return;

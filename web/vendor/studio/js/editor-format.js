@@ -37,7 +37,8 @@
     });
     return '<!--\n\n' + paragraphs.join('\n\n') + '\n\n-->';
   }
-  function format(source, doc, locations) {
+  function format(source, doc, locations, tabWidth = 4) {
+    const indent = ' '.repeat(tabWidth);
     const root = doc.documentElement;
     const protectedTags = new Set(['datamodel', 'onentry', 'onexit', 'go', 'spawn']);
     const trivia = /<!--[\s\S]*?-->|<\?[\s\S]*?\?>/g;
@@ -69,8 +70,8 @@
       if (!after) return raw;
       items.push(...after);
       return source.slice(range.start, range.openEnd) + '\n' +
-        items.map(item => '    '.repeat(depth + 1) + item).join('\n') + '\n' +
-        '    '.repeat(depth) + source.slice(closeStart, range.end);
+        items.map(item => indent.repeat(depth + 1) + item).join('\n') + '\n' +
+        indent.repeat(depth) + source.slice(closeStart, range.end);
     }
     const range = locations.map.get(root);
     if (!range) throw new Error('Could not locate the XML structure.');

@@ -659,8 +659,10 @@ body.light .wps-menu,body.light #open-example[aria-expanded=true]{--accent:#106f
 .CodeMirror,.wps-logger-message{font-size:var(--wps-code-size,12px);font-weight:var(--wps-code-weight,500)}
 .wps-terminal-host.terminal,.wps-terminal-host.terminal .cmd{font-weight:var(--wps-code-weight,500)}
 .CodeMirror.wps-active .wps-current-line{background:color-mix(in srgb,var(--accent) 9%,transparent)}
+.CodeMirror.wps-no-numbers{--wps-left-inset:12px}
+.CodeMirror.wps-no-numbers pre:is(.CodeMirror-line,.CodeMirror-line-like){padding-left:var(--wps-left-inset)}
 .CodeMirror.wps-guide .CodeMirror-lines{
-  background:linear-gradient(var(--line),var(--line)) calc(4px + var(--wps-column)) 0/1px 100% no-repeat}
+  background:linear-gradient(var(--line),var(--line)) calc(var(--wps-left-inset,4px) + var(--wps-column)) 0/1px 100% no-repeat}
 #settings .ui-weight-control input[type=number]{width:6em;padding:4px 6px;color:var(--fg);background:var(--editor);border:1px solid var(--line);border-radius:4px}
 
 @media(max-width:340px){.topbar .top-actions:has(#studio-admin){gap:1px}}

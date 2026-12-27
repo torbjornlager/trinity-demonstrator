@@ -180,6 +180,7 @@
   function configureEditor(cm, prefs) {
     if (!prefs) return;
     cm.operation(function() {
+      cm.getWrapperElement().classList.toggle('wps-no-numbers', !prefs.lineNumbers);
       cm.setOption('lineNumbers', prefs.lineNumbers);
       cm.setOption('lineWrapping', prefs.wrap);
       cm.setOption('indentUnit', prefs.tabWidth);
