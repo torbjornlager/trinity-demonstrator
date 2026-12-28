@@ -1,5 +1,5 @@
 {
-  "description": "Files copied unchanged from SXML Studio for Web Prolog Studio. Do not edit them here: put changes in wp-studio.css or in Web Prolog Studio's own scripts, or recopy from a newer commit and update this record. Paths are relative to this file. See docs/EDITOR_UI_PLAN.md.",
+  "description": "SXML Studio assets for Web Prolog Studio. Paths are relative to this file. For adapted scripts, source_sha256 identifies the original at the recorded commit and sha256 identifies the reviewed local file. Keep other copies unchanged. Put new changes in wp-studio.css or Web Prolog Studio's own scripts, or recopy from a newer commit and update this record. See docs/EDITOR_UI_PLAN.md.",
   "repository": "https://github.com/torbjornlager/book-project-home.git",
   "commit": "de358c44bed104ac4e922fc728f57e6679eedf3d",
   "copied": "2026-12-07",
@@ -54,7 +54,9 @@
     {
       "file": "../js/sxml-diagram.js",
       "source": "sxml-studio/js/sxml-diagram.js",
-      "sha256": "761293b7cf94033e33b7b7608f9004336f4eba55687cbad031dca2d9904286bd"
+      "source_sha256": "761293b7cf94033e33b7b7608f9004336f4eba55687cbad031dca2d9904286bd",
+      "sha256": "a4b6fe115bf58a84b914455f61899be1d812ff1588e394e4c9800bd621eaa7a0",
+      "note": "Respect editable elements when handling Space so the mobile terminal can accept spaces."
     },
     {
       "file": "../js/diagram-image.js",
@@ -64,7 +66,9 @@
     {
       "file": "../js/editor-format.js",
       "source": "sxml-studio/js/editor-format.js",
-      "sha256": "db64147bda2f5368d29aed7f311d9ae120aefc7813787d2cdf3a19cacb979ca0"
+      "source_sha256": "db64147bda2f5368d29aed7f311d9ae120aefc7813787d2cdf3a19cacb979ca0",
+      "sha256": "08166cd15012d23f0ff0192b7b249ecee0daa864a90c6375990268068e3f2e0c",
+      "note": "Use the configured tab width for XML indentation, defaulting to four spaces."
     },
     {
       "file": "../js/elk.bundled.js",

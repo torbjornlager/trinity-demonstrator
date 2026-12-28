@@ -40,14 +40,28 @@ for (const entry of provenance.files) {
   assert.ok(html.includes('href="/vendor/studio/css/' + entry.file + '"'), entry.file + ' is loaded');
 }
 for (const entry of provenance.scripts) {
+  if ('source_sha256' in entry) {
+    assert.match(entry.source_sha256, /^[0-9a-f]{64}$/);
+    assert.notEqual(entry.source_sha256, entry.sha256, entry.file + ' is marked as adapted');
+    assert.ok(entry.note?.trim(), entry.file + ' explains the local adaptation');
+  }
   const digest = crypto.createHash('sha256').update(fs.readFileSync(path.join(cssDir, entry.file))).digest('hex');
-  assert.equal(digest, entry.sha256, entry.file + ' differs from its SXML Studio copy');
+  assert.equal(digest, entry.sha256, entry.file + ' differs from its recorded script digest');
   assert.ok(html.includes('src="/vendor/studio/js/' + path.basename(entry.file) + '"'), entry.file + ' is loaded');
 }
 const cssFiles = fs.readdirSync(cssDir).filter(name => name.endsWith('.css')).sort();
-assert.deepEqual(cssFiles, [...listed, 'wp-studio.css', 'studio-theme.css', 'admin-shell.css', 'admin-access-ended.css', 'admin-runtime.css', 'admin-config.css', 'admin-principals.css', 'admin-tokens.css', 'admin-overview.css', 'admin-doctor.css'].sort(), 'only provenance copies and owned Studio/Admin styles');
+const adminStyles = [
+  'admin-shell.css', 'admin-runtime.css', 'admin-activity.css', 'admin-config.css',
+  'admin-principals.css', 'admin-tokens.css', 'admin-overview.css', 'admin-doctor.css'
+];
+assert.deepEqual(cssFiles, [
+  ...listed, 'wp-studio.css', 'studio-theme.css', 'admin-access-ended.css', ...adminStyles
+].sort(), 'only provenance copies and owned Studio/Admin styles');
 assert.ok(html.includes('href="/vendor/studio/css/studio-theme.css"'), 'Studio loads the shared palette');
-assert.ok(fs.readFileSync(path.join(root,'web/admin.html'),'utf8').includes('href="/vendor/studio/css/studio-theme.css"'), 'Admin loads the same palette');
+const admin = fs.readFileSync(path.join(root, 'web/admin.html'), 'utf8');
+for (const name of ['studio-theme.css', ...adminStyles]) {
+  assert.ok(admin.includes('href="/vendor/studio/css/' + name + '"'), 'Admin loads ' + name);
+}
 assert.ok(html.indexOf('wp-studio.css') > Math.max(...listed.map(name => html.indexOf(name))),
   'wp-studio.css comes after the copies');
 
