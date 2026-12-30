@@ -194,10 +194,9 @@ The **Discovery Hub** page, [`web/discovery-hub.html`](../../web/discovery-hub.h
 between them, and places where Prolog and other logic programming systems are developed and
 taught. Besides the directory relations it asks for `node_tier/2`, `node_location/3` and
 `node_place/2`, and the optional `node_link(From, To, Kind)`, which the hub does not serve yet.
-The Demo switch adds two pretend nodes (Brisbane and Helsinki) running actor sessions against N3.
 Off n0 the page queries the public hub; `?hub=` points it elsewhere. The former
-`/examples/APIs/discovery-globe.html` now redirects here. The page's source is maintained in the
-separate `trinity-discovery-hub` repository, whose build output is copied to `web/discovery-hub.html`.
+`/examples/APIs/discovery-globe.html` now redirects here. The demonstrator maintains its own version
+of the page alongside the standalone `trinity-discovery-hub` project.
 
 **Open self-registration** (plan §5.1). Anyone may nominate an address,
 from the "Add your node" panel in the Discovery Globe, with

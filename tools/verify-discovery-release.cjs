@@ -55,9 +55,9 @@ if (candidate) assert.equal(hash(fs.readFileSync(candidate)), hash(expected));
     fault = '';
     await page.press('#retry-details','Enter');
     await ready(page);
-    assert.equal(await page.isChecked('#demo'),false);
-    assert.deepEqual(await page.evaluate(()=>ALL.map(r=>r.id).sort()),ids);
-    console.log('Snapshot recovered without demo');
+    assert.equal(await page.locator('#demo').count(),0);
+    assert.deepEqual(await page.evaluate(()=>RAW.map(r=>r.id).sort()),ids);
+    console.log('Snapshot recovered with the live register');
     // Use the local Studio shell with the public iframe URL used outside loopback.
     await page.goto('http://localhost:3061/studio?node=swi-wasm',{waitUntil:'domcontentloaded'});
     await page.click('#welcome-edit');

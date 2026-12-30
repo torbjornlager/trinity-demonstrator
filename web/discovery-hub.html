@@ -17,19 +17,19 @@
   --bg:#f4f6f8;--panel:#fff;--raised:#f0f3f6;--fg:#25333f;--muted:#546574;--line:#e0e6eb;
   --accent:#106b5c;--accent-bg:#e6f3ee;--blue:#456bc2;--error:#ae3730;
   --up:#137442;--unreach:#8a5700;--maint:#365ba8;--down:#ad3131;--unknown:#55636d;
-  --dev:#b8590f;--lp:#b5367a;--teach:#456bc2;--link:#8b4fc9;
+  --dev:#b8590f;--link:#8b4fc9;
   --sea:#f7faf9;--land:#d2e7dc;--border:#a8c9b9;--grat:#e6eeea;
   --shadow:0 2px 8px #152b3b10,0 8px 28px #152b3b0a;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){
   color-scheme:dark;--bg:#151a1c;--panel:#1c2225;--raised:#252d31;--fg:#dce5e3;--muted:#a3b2bb;--line:#303c40;
   --accent:#88d9b4;--accent-bg:#203f34;--blue:#98c7e8;--error:#ffaba5;
-  --up:#6fd39a;--unreach:#f2c14e;--maint:#98c7e8;--down:#ff8f87;--unknown:#7d8b90;--dev:#f0a86a;--lp:#f08cc0;--teach:#98c7e8;--link:#c9a0f0;
+  --up:#6fd39a;--unreach:#f2c14e;--maint:#98c7e8;--down:#ff8f87;--unknown:#7d8b90;--dev:#f0a86a;--link:#c9a0f0;
   --sea:#101517;--land:#24493b;--border:#3a6b58;--grat:#222b2e;--shadow:0 2px 10px #0006}}
 :root[data-theme=dark]{
   color-scheme:dark;--bg:#151a1c;--panel:#1c2225;--raised:#252d31;--fg:#dce5e3;--muted:#a3b2bb;--line:#303c40;
   --accent:#88d9b4;--accent-bg:#203f34;--blue:#98c7e8;--error:#ffaba5;
-  --up:#6fd39a;--unreach:#f2c14e;--maint:#98c7e8;--down:#ff8f87;--unknown:#7d8b90;--dev:#f0a86a;--lp:#f08cc0;--teach:#98c7e8;--link:#c9a0f0;
+  --up:#6fd39a;--unreach:#f2c14e;--maint:#98c7e8;--down:#ff8f87;--unknown:#7d8b90;--dev:#f0a86a;--link:#c9a0f0;
   --sea:#101517;--land:#24493b;--border:#3a6b58;--grat:#222b2e;--shadow:0 2px 10px #0006}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -150,7 +150,7 @@ input::placeholder{color:var(--muted);opacity:1;font-weight:400}
 .goal-row .goal.short{flex-basis:150px}
 .goal{font:500 1.25rem/1.55 var(--font-mono);white-space:pre-wrap;word-break:break-word;background:var(--raised);border:1px solid var(--line);border-radius:7px;padding:10px 12px;margin:0}
 .goal .kw{color:var(--accent)}
-#catalogue:not(:empty),#demo-note:not(:empty){font-size:1.2rem;margin-top:8px;color:var(--fg)}
+#catalogue:not(:empty){font-size:1.2rem;margin-top:8px;color:var(--fg)}
 #retry-details[hidden],#updated[hidden],.chip[hidden]{display:none}
 #retry-details{margin-left:auto;color:var(--unreach)}
 #run-result:not(:empty){font-size:1.2rem;color:var(--muted);margin-top:6px;min-height:18px}
@@ -203,7 +203,6 @@ input::placeholder{color:var(--muted);opacity:1;font-weight:400}
 .peers{display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-size:1.15rem;color:var(--muted)}
 .peer{min-height:24px;display:inline-flex;align-items:center;gap:4px;padding:1px 7px;border-radius:5px;border:1px solid color-mix(in srgb,var(--link) 35%,var(--line));color:var(--link);background:color-mix(in srgb,var(--link) 8%,transparent);font-size:1.1rem;cursor:pointer}
 .peer:hover{background:color-mix(in srgb,var(--link) 16%,transparent)}
-.card.demo{border-style:dashed}
 .key i.ln{width:16px;height:0;border-radius:0;border-top:2px dashed var(--link);background:none}
 .info .meta{font:1.1rem var(--font-mono);color:var(--muted);margin:-4px 0 8px}
 .addnode{margin-bottom:14px;overflow-wrap:anywhere;border-color:var(--accent)}
@@ -245,9 +244,7 @@ input::placeholder{color:var(--muted);opacity:1;font-weight:400}
 .chip:hover{color:var(--fg)}
 .chip:has(input:checked){color:var(--accent);background:var(--accent-bg)}
 .chip:focus-within{position:relative;z-index:1}
-.layers:not(#history-layers) .sw{display:none}
 .chip input{flex:none;margin:0;accent-color:var(--accent);width:13px;height:13px}
-.chip .sw{width:9px;height:9px;border-radius:50%;background:var(--c)}
 .chip b{font-weight:600;color:var(--fg)}
 input.find{margin-left:auto;flex:1 1 148px;min-width:0;max-width:245px;height:30px}
 @container map (max-width:620px){
@@ -261,13 +258,9 @@ input.find{margin-left:auto;flex:1 1 148px;min-width:0;max-width:245px;height:30
   .right .layers{gap:4px}
   .right .chip{border-radius:7px;margin:0}
 }
-.history-toggle{font-size:1.2rem;padding:4px 8px;min-height:30px}
-.history-toggle::after{content:" ▾"}
-.history-toggle[aria-expanded=true]::after{content:" ▴"}
-.history-toggle.active{color:var(--accent);background:var(--accent-bg)}
-#history-layers,#find-message:not(:empty){flex-basis:100%}
+#find-message:not(:empty){flex-basis:100%}
 #find-message{font-size:1.2rem;color:var(--muted)}
-#history-layers[hidden],#find-message:empty,body.local-web .history-toggle{display:none}
+#find-message:empty{display:none}
 .globe-key span[hidden],.stage:has(.info:not([hidden])) .globe-key{display:none}
 .stage:has(.info:not([hidden])) .tile-credit{left:10px;transform:none}
 #info{max-height:calc(100% - 48px);overflow:auto;bottom:28px}
@@ -309,18 +302,14 @@ input.find{margin-left:auto;flex:1 1 148px;min-width:0;max-width:245px;height:30
 .mk{position:relative;width:0;height:0;pointer-events:auto;cursor:pointer}
 .mk i{position:absolute;left:0;top:0;width:var(--s);height:var(--s);transform:translate(-50%,-50%);border-radius:50%;background:var(--c);border:1.5px solid var(--panel);box-shadow:0 1px 3px #0003;transition:width .15s,height .15s}
 .mk.site i{--s:9px}
-.mk.site.lp i{border-radius:2.5px;--s:8px}
-.mk.site.teach i{border-radius:2px;transform:translate(-50%,-50%) rotate(45deg);--s:8px}
 .mk:hover i,.mk.sel i{--s:15px}.mk.sel i{box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 35%,transparent)}
 .mk .gt{position:absolute;left:10px;top:-12px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .12s}
 .mk:hover .gt{opacity:1;z-index:5}
-.key i.bx{border-radius:2px;width:7px;height:7px}
-.key i.sq{border-radius:2px;transform:rotate(45deg);width:7px;height:7px}
 .noglobe{position:absolute;inset:0;display:grid;place-items:center;padding:30px;text-align:center;color:var(--muted)}
 /* local web: the nodes of one machine as a network round the hub, in place of the globe */
 /* local web: the network is drawn by /vendor/studio/js/local-web-network.js, which brings its own styles */
 #network[hidden],.key.net-key{display:none}
-body.local-web #history-layers,body.local-web #globe,body.local-web .layers,body.local-web .find,body.local-web .ctrls,body.local-web .key.globe-key{display:none}
+body.local-web #globe,body.local-web .layers,body.local-web .find,body.local-web .ctrls,body.local-web .key.globe-key{display:none}
 body.local-web .key.net-key{display:grid;left:auto;bottom:auto;top:12px;right:12px}
 .key i.spoke{width:16px;height:0;border-radius:0;border-top:2px solid color-mix(in srgb,var(--up) 45%,var(--line));background:none}
 .key i.talk{width:16px;height:0;border-radius:0;border-top:2px dashed var(--link);background:none}
@@ -501,7 +490,7 @@ if (studioEmbed) document.body.classList.add("studio-embed");
         </div>
         <dialog id="cap-picker" aria-labelledby="cap-title">
           <header><h2 id="cap-title">Browse capabilities</h2><button type="button" id="cap-close" aria-label="Close capability browser">✕</button></header>
-          <p>Counts reflect your profile, listing and access filters and exclude simulated nodes. Choose a capability to filter the register.</p>
+          <p>Counts reflect your profile, listing and access filters. Choose a capability to filter the register.</p>
           <input type="search" id="cap-search" aria-label="Search services and predicates" placeholder="Search services and predicates…" autofocus>
           <div id="cap-list"></div>
         </dialog>
@@ -512,7 +501,6 @@ if (studioEmbed) document.body.classList.add("studio-embed");
           <div class="goal-actions"><button type="button" id="copy-goal" title="Copy Prolog query without the prompt" aria-label="Copy Prolog query"><svg class="i" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V3H3v12h2"/></svg></button>
           <button type="button" class="primary ui-button" id="run"><svg class="i" viewBox="0 0 24 24"><path d="M7 5l11 7-11 7z"/></svg><span id="run-label">Run on hub</span></button></div></div>
         <div id="copy-status" role="status"></div>
-        <div id="demo-note"></div>
         <div id="run-result" aria-live="polite"></div>
       </div>
       <div class="summary" id="summary"></div>
@@ -528,17 +516,11 @@ if (studioEmbed) document.body.classList.add("studio-embed");
     <div class="pane-head">
       <span class="pane-title" role="heading" aria-level="2" id="right-title" tabindex="-1"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg>Globe</span>
       <div class="layers">
-        <label class="chip" style="--c:var(--up)"><input type="checkbox" id="ly-nodes" checked><i class="sw"></i>Nodes <b id="n-nodes">0</b></label>
-        <label class="chip" style="--c:var(--link)"><input type="checkbox" id="ly-links" checked><i class="sw"></i>Links <b id="n-links">0</b></label>
-        <label class="chip" style="--c:var(--muted)" title="Add two pretend nodes, in Brisbane and Helsinki, running actor sessions against N3"><input type="checkbox" id="demo">Demo</label>
+        <label class="chip"><input type="checkbox" id="ly-nodes" checked>Nodes <b id="n-nodes">0</b></label>
+        <label class="chip"><input type="checkbox" id="ly-links" checked>Links <b id="n-links">0</b></label>
+        <label class="chip" title="Prolog or other LP-systems developed here"><input type="checkbox" id="ly-dev" checked>Development <b id="n-dev">0</b></label>
       </div>
-      <button type="button" class="history-toggle" id="history-toggle" aria-expanded="false" aria-controls="history-layers">Prolog history</button>
       <input type="search" class="find" id="find" list="places" placeholder="Node or place" aria-label="Find a node or place"><datalist id="places"></datalist>
-      <div id="history-layers" class="layers" hidden>
-        <label class="chip" style="--c:var(--dev)"><input type="checkbox" id="ly-dev"><i class="sw"></i>Prolog developed <b id="n-dev">0</b></label>
-        <label class="chip" style="--c:var(--lp)" title="Other logic programming systems"><input type="checkbox" id="ly-lp"><i class="sw"></i>LP systems <b id="n-lp">0</b></label>
-        <label class="chip" style="--c:var(--teach)"><input type="checkbox" id="ly-teach"><i class="sw"></i>Prolog taught <b id="n-teach">0</b></label>
-      </div>
       <div id="find-message" role="status"></div>
     </div>
     <div class="stage" id="stage">
@@ -565,11 +547,9 @@ if (studioEmbed) document.body.classList.add("studio-embed");
         <span><i class="talk"></i>Talking: violet out, green back</span>
       </div>
       <div class="key globe-key" aria-hidden="true">
-        <span><b>●</b> Number of nodes at a location</span>
-        <span><i style="--c:var(--dev)"></i>Prolog developed here</span>
-        <span><i class="bx" style="--c:var(--lp)"></i>LP system developed here</span>
-        <span><i class="sq" style="--c:var(--teach)"></i>Prolog taught here</span>
-        <span><i class="ln"></i>Link · dashes flow with the messages</span>
+        <span id="key-nodes"><b>●</b> Number of nodes at a location</span>
+        <span id="key-dev"><i style="--c:var(--dev)"></i>Prolog or other LP-systems developed here</span>
+        <span id="key-links"><i class="ln"></i>Link · dashes flow with the messages</span>
       </div>
       <div class="info" id="info" role="region" aria-label="Details" hidden></div>
       <div class="tile-credit" id="tile-credit" hidden>Map © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors<span id="carto-credit"> © <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a></span><span id="esri-credit"> · Powered by <a href="https://www.esri.com" target="_blank" rel="noopener">Esri</a> · Esri and its data providers</span></div>
@@ -633,19 +613,11 @@ var NODE_HOME = { lat: 57.9938, lng: 11.5415, place: "Skärhamn, Tjörn, Sweden"
 var NODE_LOCATIONS = { /* n5: { lat: 52.52, lng: 13.40, place: "Berlin" } */ };
 
 // Links between nodes. The hub may publish node_link(From, To, Kind), Kind in actor | toplevel | call:
-// "From is currently running against To". The demo below adds two pretend client nodes.
+// "From is currently running against To".
 var LINK_KIND = { actor: "actor session over /ws", toplevel: "toplevel session", call: "stateless queries over /call" };
-var DEMO_NODES = [
-  { id: "n8", status: "up", profile: "actor", auth: "open", lastSeen: 0, url: "", implementation: "SWI-Prolog", version: "11.0.0",
-    description: "Pretend node in Brisbane. Spawns actors on N3 and exchanges messages with them.", selfContained: "unknown", services: [], provides: [], demo: true },
-  { id: "n9", status: "up", profile: "actor", auth: "open", lastSeen: 0, url: "", implementation: "Trealla Prolog", version: "3.14.20",
-    description: "Pretend node in Helsinki. Runs an actor session against N3.", selfContained: "unknown", services: [], provides: [], demo: true }
-];
-var DEMO_LOCATIONS = { n8: { lat: -27.4698, lng: 153.0251, place: "Brisbane, Australia" }, n9: { lat: 60.1699, lng: 24.9384, place: "Helsinki, Finland" } };
-var DEMO_LINKS = [ { from: "n8", to: "n3", kind: "actor" }, { from: "n9", to: "n3", kind: "actor" } ];
 
-// Where Prolog and other logic programming systems are developed, and where Prolog is taught. A curated starting set (checked Nov 2026); extend freely.
-// [kind, name, place, lat, lng, note, url]   kind: "dev" (Prolog) | "lp" (other LP systems) | "teach"
+// Development sites for Prolog and other logic programming systems.
+// [kind, name, place, lat, lng, note, url]   kind: "dev" (Prolog) | "lp" (other LP systems)
 var SITES = [
   ["dev", "SWI-Prolog", "Amsterdam, Netherlands", 52.3676, 4.9041, "SWI-Prolog Solutions b.v.; the most widely used open-source Prolog.", "https://www.swi-prolog.org"],
   ["dev", "SICStus Prolog", "RISE, Kista, Sweden", 59.4045, 17.9497, "Commercial ISO Prolog from RISE Research Institutes of Sweden.", "https://sicstus.sics.se"],
@@ -671,20 +643,7 @@ var SITES = [
   ["dev", "EyeProlog", "IDLab, Ghent University – imec, Belgium", 51.0245, 3.7110, "ISO Prolog that writes a checkable proof with each answer, by Jos De Roo (KNoWS, IDLab); from the EYE reasoner family.", "https://github.com/eyereasoner/eyeprolog"],
   ["dev", "Trealla Prolog", "Brisbane, Australia", -27.5200, 152.9800, "Compact ISO Prolog in C by Andrew Davison.", "https://github.com/trealla-prolog/trealla"],
   ["lp", "LPS (Logic Production System)", "Imperial College London, UK", 51.4994, -0.1765, "Logic and production rules for reactive systems, by Robert Kowalski and Fariba Sadri.", "https://lps.doc.ic.ac.uk"],
-  ["dev", "Trinity / Web Prolog", "Skärhamn, Tjörn, Sweden", 57.9938, 11.5415, "Web Prolog: actor concurrency and federated nodes.", "https://trinity.elfenbenstornet.se"],
-  ["teach", "Imperial College London", "London, UK", 51.4988, -0.1749, "Prolog (module 70074).", "https://www.imperial.ac.uk/computing/"],
-  ["teach", "University of Cambridge", "Cambridge, UK", 52.2109, 0.0917, "Prolog – Programming in Logic, 2025–26.", "https://www.cl.cam.ac.uk/teaching/2526/Prolog/"],
-  ["teach", "Charles University", "Prague, Czechia", 50.0875, 14.4036, "Non-Procedural Programming (Prolog and Haskell), 2026.", "https://ksvi.mff.cuni.cz/~dingle/2025-6/npp/npp.html"],
-  ["teach", "Johannes Kepler University (RISC)", "Linz, Austria", 48.3369, 14.3195, "Logic Programming, winter 2025.", "https://www3.risc.jku.at/education/courses/ws2025/logic-programming/"],
-  ["teach", "TU Dresden", "Dresden, Germany", 51.0277, 13.7268, "Foundations of Logic Programming, winter 2025.", "https://iccl.inf.tu-dresden.de/web/Foundations_of_Logic_Programming_(WS2025)/en"],
-  ["teach", "Babeș-Bolyai University", "Cluj-Napoca, Romania", 46.7672, 23.5917, "Functional and Logic Programming (SWI-Prolog), 2025–26.", "https://www.cs.ubbcluj.ro"],
-  ["teach", "Technical University of Cluj-Napoca", "Cluj-Napoca, Romania", 46.7730, 23.6200, "Logic Programming.", "https://cs.utcluj.ro"],
-  ["teach", "Eötvös Loránd University", "Budapest, Hungary", 47.4729, 19.0622, "Logic Programming: Knights, Knaves and Prolog, 2025.", "https://molnatt.github.io/prolog"],
-  ["teach", "University of Malta", "Msida, Malta", 35.9022, 14.4839, "Logic Programming (CSA5016), 2025/6.", "https://www.um.edu.mt/courses/studyunit/CSA5016"],
-  ["teach", "Institute of Science Tokyo", "Tokyo, Japan", 35.6050, 139.6840, "Logic and Reasoning (propositional logic to Prolog), 2025.", "https://syllabus.s.isct.ac.jp"],
-  ["teach", "California State University, Northridge", "Los Angeles, USA", 34.2410, -118.5277, "COMP 410 Logic Programming, fall 2025.", "https://kyledewey.github.io/comp410-fall25/"],
-  ["teach", "University of Waterloo", "Waterloo, Canada", 43.4723, -80.5449, "CS 442, Prolog module, 2025.", "https://student.cs.uwaterloo.ca/~cs442/"],
-  ["teach", "University of Melbourne", "Melbourne, Australia", -37.7983, 144.9610, "Declarative Programming (COMP30020).", "https://handbook.unimelb.edu.au/subjects/comp30020"]
+  ["dev", "Trinity / Web Prolog", "Skärhamn, Tjörn, Sweden", 57.9938, 11.5415, "Web Prolog: actor concurrency and federated nodes.", "https://trinity.elfenbenstornet.se"]
 ].map(function (s, i) { return { kind: s[0], name: s[1], place: s[2], lat: s[3], lng: s[4], note: s[5], url: s[6], key: "s" + i }; });
 
 // Used only when the hub cannot be reached from where this page is shown (e.g. a sandboxed preview).
@@ -727,7 +686,7 @@ var PROFILE_ROUTES = {
   isotope:  "/call · toplevel sessions",
   actor:    "/call · toplevel sessions · /ws actors"
 };
-var RAW = [], ALL = [], HUB_LINKS = [], demoOn = false, FILTERS = { profileMin: "", auth: "", tier: "", capability: "" };
+var RAW = [], HUB_LINKS = [], FILTERS = { profileMin: "", auth: "", tier: "", capability: "" };
 var linksAvailable = false;
 var missing = {}, confirmed = null, activeGoal = "", goalMode = "", requestId = 0, polling = false;
 var MODE = "connecting", lastFetch = 0, hubLocations = null;
@@ -793,7 +752,9 @@ function chooseView() {
     .then(function (scope) { LOCAL = scope === "local"; });
 }
 function prologAtom(v) {
-  return "'" + String(v).replace(/\\/g, "\\\\").replace(/'/g, "''").replace(/\n/g, "\\n").replace(/\r/g, "\\r").replace(/\t/g, "\\t") + "'";
+  var name = String(v);
+  if (/^[a-z][A-Za-z0-9_]*$/.test(name)) return name;
+  return "'" + name.replace(/\\/g, "\\\\").replace(/'/g, "''").replace(/\n/g, "\\n").replace(/\r/g, "\\r").replace(/\t/g, "\\t") + "'";
 }
 function buildGoal(f) {
   var conj = [];
@@ -813,25 +774,18 @@ function applyFilters(rows, f) {
     return true;
   });
 }
-function recompute() {
-  ALL = RAW.concat(demoOn ? DEMO_NODES.filter(function (d) { return !RAW.some(function (r) { return r.id === d.id; }); }) : []);
-}
-function isDemo(id) { return demoOn && DEMO_LOCATIONS[id] && !RAW.some(function (r) { return r.id === id; }); }
 // Links whose two ends are both visible under the current filter.
 function links() {
   var vis = {}; shown().forEach(function (r) { vis[r.id] = r; });
-  var all = HUB_LINKS.concat(demoOn ? DEMO_LINKS : []), seen = {};
-  return all.filter(function (l) {
+  var seen = {};
+  return HUB_LINKS.filter(function (l) {
     var k = l.from + ">" + l.to; if (seen[k] || !vis[l.from] || !vis[l.to]) return false; return (seen[k] = true);
   }).map(function (l) { return { from: vis[l.from], to: vis[l.to], kind: l.kind, key: "link:" + l.from + ">" + l.to }; });
 }
 function linkSummary() {
-  var list = links();
-  var simulated = list.filter(function (l) { return l.from.demo || l.to.demo; }).length;
-  var count = list.length - simulated;
-  var label = !linksAvailable ? "Links unavailable" : unknownMatches() ? "Links unknown" :
+  var count = links().length;
+  return !linksAvailable ? "Links unavailable" : unknownMatches() ? "Links unknown" :
     count + (count === 1 ? " link" : " links");
-  return label + (simulated ? " + " + simulated + " simulated" : "");
 }
 function peersOf(id) {
   return links().filter(function (l) { return l.from.id === id || l.to.id === id; });
@@ -842,12 +796,9 @@ function missingFilter() {
 }
 function unknownMatches() { return missingFilter() && !confirmed; }
 function shown() {
-  var rows = applyFilters(ALL, FILTERS);
-  if (missingFilter()) {
-    // A specific query can succeed even when the bulk catalogue failed.
-    rows = rows.filter(function (r) { return r.demo; });
-    if (confirmed) rows = rows.concat(RAW.filter(function (r) { return confirmed.has(r.id); }));
-  }
+  // A specific query can succeed even when the bulk catalogue failed.
+  var rows = missingFilter() ? RAW.filter(function (r) { return confirmed && confirmed.has(r.id); })
+                             : applyFilters(RAW, FILTERS);
   return rows.sort(function (a, b) {
     return (STATUS[a.status] || STATUS.unknown).rank - (STATUS[b.status] || STATUS.unknown).rank || a.id.localeCompare(b.id);
   });
@@ -880,7 +831,7 @@ function capabilityList(values, unavailable, service) {
 }
 function displayStatus(r) {
   var st = STATUS[r.status] || STATUS.unknown;
-  if (r.demo || (MODE !== "offline" && MODE !== "snapshot")) return st;
+  if (MODE !== "offline" && MODE !== "snapshot") return st;
   return {v:"--muted", label:"Last known " + st.label};
 }
 function nodeCard(r) {
@@ -894,23 +845,22 @@ function nodeCard(r) {
   if (r.selfContained === "true") storage = "Self-contained shared DB";
   else if (r.selfContained === "false") storage = "Shared DB depends on other modules or predicates";
   var predicates = r.provides || [], services = r.services || [];
-  var noPredicates = !r.demo && missing.predicates, noServices = !r.demo && missing.services;
+  var noPredicates = missing.predicates, noServices = missing.services;
   var counts = (noPredicates ? "Predicates unavailable" : predicates.length + (predicates.length === 1 ? " predicate" : " predicates")) +
     " · " + (noServices ? "Services unavailable" : services.length + (services.length === 1 ? " service" : " services"));
   var cap = FILTERS.capability;
-  var match = cap && (predicates.includes(cap) || services.includes(cap) || (!r.demo && confirmed && confirmed.has(r.id)));
-  var seen = r.demo ? "Demo node" : MODE === "snapshot" ? "Snapshot" : (relTime(r.lastSeen) ? "Last seen " + relTime(r.lastSeen) : "");
+  var match = cap && (predicates.includes(cap) || services.includes(cap) || (confirmed && confirmed.has(r.id)));
+  var seen = MODE === "snapshot" ? "Snapshot" : (relTime(r.lastSeen) ? "Last seen " + relTime(r.lastSeen) : "");
   var loc = locOf(r.id), pl = peersOf(r.id);
   var peers = pl.length ? '<div class="peers">' + pl.map(function (l) {
     var out = l.from.id === r.id, o = out ? l.to : l.from;
     return '<button type="button" class="peer" data-link="' + esc(l.key) + '" title="' + esc(LINK_KIND[l.kind] || l.kind) + '">' + (out ? "→ " : "← ") + esc(o.id.toUpperCase()) + " · " + esc(locOf(o.id).place.split(",")[0]) + "</button>";
   }).join("") + "</div>" : "";
-  return '<article class="card' + (r.status === "down" ? " down" : "") + (r.demo ? " demo" : "") + '" id="card-' + esc(r.id) + '" style="--st:var(' + st.v + ')">' +
+  return '<article class="card' + (r.status === "down" ? " down" : "") + '" id="card-' + esc(r.id) + '" style="--st:var(' + st.v + ')">' +
     '<div class="card-h"><div><h3>' + esc(r.id) + "</h3>" + (engine ? '<div class="impl">' + esc(engine) + "</div>" : "") + "</div>" +
       '<span class="state"><i class="dot' + (st.v === "--up" ? " live" : "") + '"></i>' + esc(st.label) + "</span></div>" +
     '<div class="card-b">' +
-      '<div class="badges">' + badges + (r.tier === "registered" ? tag("community", "var(--blue)", "Joined the register by opting in from its own /node_info") : "") +
-        (r.demo ? tag("demo", "var(--muted)") : "") + "</div>" + peers +
+      '<div class="badges">' + badges + (r.tier === "registered" ? tag("community", "var(--blue)", "Joined the register by opting in from its own /node_info") : "") + "</div>" + peers +
       (r.description ? '<p class="desc">' + esc(r.description) + '</p>' : "") +
       (match ? '<div class="match">' + (cap.includes("/") ? "Provides " : "Service ") + '<mark>' + esc(cap) + '</mark></div>' : "") +
       '<details class="card-details"><summary data-action="details">' + counts + '</summary>' +
@@ -930,8 +880,6 @@ function nodeCard(r) {
       "</span></div></article>";
 }
 function summary(list, total) {
-  var simulated = list.filter(function (r) { return r.demo; }).length;
-  list = list.filter(function (r) { return !r.demo; });
   var c = { up: 0, unreachable: 0, maintenance: 0, down: 0, unknown: 0 };
   list.forEach(function (r) { c[r.status in c ? r.status : "unknown"]++; });
   var out = "<span>" + list.length + (list.length !== total ? " of " + total : "") + (total === 1 ? " node" : " nodes") + "</span>";
@@ -940,7 +888,6 @@ function summary(list, total) {
   [["up", "--up"], ["unreachable", "--unreach"], ["maintenance", "--maint"], ["down", "--down"], ["unknown", "--unknown"]].forEach(function (p) {
     if (c[p[0]]) out += tag(c[p[0]] + " " + p[0], "var(" + p[1] + ")");
   });
-  if (demoOn) out += tag(simulated + " simulated", "var(--muted)");
   return out;
 }
 function renderGoal() {
@@ -1008,11 +955,11 @@ function renderFilters(list) {
       '">' + esc(label) + '<span aria-hidden="true">×</span></button>';
   }).join("");
   if (el.innerHTML !== html) el.innerHTML = html;
-  if (list.length || !ALL.length || unknownMatches()) return "";
+  if (list.length || !RAW.length || unknownMatches()) return "";
   var options = keys.filter(function (key) {
     var relaxed = Object.assign({}, FILTERS);
     relaxed[key] = "";
-    return applyFilters(ALL, relaxed).length > 0;
+    return applyFilters(RAW, relaxed).length > 0;
   });
   if (!options.length) return "Try clearing the filters.";
   return "Remove " + options.map(function (key) { return labels[key]; }).join(" or ") + " to see matches.";
@@ -1021,7 +968,7 @@ function predicateSuggestions(list) {
   var name = FILTERS.capability;
   if (!name || name.includes("/") || list.length || unknownMatches()) return [];
   var choices = new Set();
-  var candidates = applyFilters(ALL, Object.assign({}, FILTERS, {capability: ""}));
+  var candidates = applyFilters(RAW, Object.assign({}, FILTERS, {capability: ""}));
   candidates.forEach(function (r) {
     (r.provides || []).forEach(function (pi) {
       if (pi.startsWith(name + "/") && /^\d+$/.test(pi.slice(name.length + 1))) choices.add(pi);
@@ -1089,7 +1036,7 @@ function render() {
   if ($("cap-picker").open) renderPicker(true);
   if (listedId) registrationState();
   var recovery = renderFilters(list);
-  updateCards(list.length ? list.map(nodeCard).join("") : '<div class="empty">' + (unknownMatches() ? (MODE === "offline" ? "Reconnect to check for matches." : "Run the query to check for matches.") : ALL.length ? "No nodes match this filter.<p>" + recovery + "</p>" : registerMessage()) + "</div>");
+  updateCards(list.length ? list.map(nodeCard).join("") : '<div class="empty">' + (unknownMatches() ? (MODE === "offline" ? "Reconnect to check for matches." : "Run the query to check for matches.") : RAW.length ? "No nodes match this filter.<p>" + recovery + "</p>" : registerMessage()) + "</div>");
   $("summary").innerHTML = summary(list, RAW.length);
   if (typeof selectedKey === "string" && selectedKey.startsWith("group:")) {
     var group = nodePoints(list).centres.find(function (g) { return g.key === selectedKey; });
@@ -1112,14 +1059,13 @@ function render() {
   var warning = missingFilter() ? missingFilter() + " unavailable. " +
     (confirmed ? "Showing the last query result." : MODE === "offline" ? "Reconnect to check this filter." : "Run on hub to check this filter.") : "";
   if (notice.textContent !== warning) notice.textContent = warning;
-  $("demo-note").textContent = demoOn ? "Simulated nodes are excluded from query results." : "";
   $("run-label").textContent = MODE === "snapshot" ? "Run on snapshot" : "Run on hub";
   updateGlobe();
   setStatus();
 }
 function rebuildCapList() {
   var set = new Set();
-  ALL.forEach(function (r) { (r.provides || []).concat(r.services || []).forEach(function (c) { set.add(c); }); });
+  RAW.forEach(function (r) { (r.provides || []).concat(r.services || []).forEach(function (c) { set.add(c); }); });
   $("caps").innerHTML = Array.from(set).sort().map(function (c) { return '<option value="' + esc(c) + '">'; }).join("");
 }
 function setAlert(html) {
@@ -1163,11 +1109,9 @@ function announceStatus(text) {
   if ($("status").textContent !== text) $("status").textContent = text;
 }
 function setStatus() {
-  var rows = shown(), list = rows.filter(function (r) { return !r.demo; });
-  var simulated = rows.length - list.length;
+  var list = shown();
   var counts = unknownMatches() ? "Matches unknown" : list.length + " node" + (list.length === 1 ? "" : "s") + " shown, " +
     (MODE === "snapshot" || MODE === "offline" ? "last known " : "") + list.filter(function (r) { return r.status === "up"; }).length + " up";
-  if (demoOn) counts += " · " + simulated + " simulated";
   if (LOCAL) {
     announceStatus("● " + (MODE === "live" ? "Live" : MODE === "offline" ? "Hub unreachable" : "Ready") + " · local Prolog Web · " +
       counts);
@@ -1232,7 +1176,6 @@ function tick() {
       predicates: !successful(res[2]) && "Predicate list",
       tiers: !successful(res[5]) && "Listing details"
     };
-    recompute();
     setMode("live");
     lastFetch = Date.now();
     rebuildCapList(); rebuildPlaces(); render();
@@ -1242,7 +1185,6 @@ function tick() {
     // A local hub's nodes are on this machine: a snapshot of the public nodes would mislead.
     if (!LOCAL && !lastFetch) {
       RAW = SNAPSHOT.map(function (r) { return Object.assign({}, r); });
-      recompute();
       if (MODE !== "snapshot") {
         missing = {};
         setMode("snapshot");
@@ -1443,7 +1385,7 @@ var COUNTRIES = [{"type":"Feature","properties":{"n":"Fiji"},"geometry":{"type":
 function hexRgb(h) { h = h.replace("#", ""); if (h.length === 3) h = h.replace(/./g, "$&$&"); var n = parseInt(h.slice(0, 6), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255].join(","); }
 function css(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim() || "#888"; }
 function locOf(id) {
-  return (hubLocations && hubLocations[id]) || NODE_LOCATIONS[id] || (isDemo(id) && DEMO_LOCATIONS[id]) || NODE_HOME;
+  return (hubLocations && hubLocations[id]) || NODE_LOCATIONS[id] || NODE_HOME;
 }
 // Keep link endpoints at their reported coordinates and use one pin per location.
 function nodePoints(list) {
@@ -1458,13 +1400,12 @@ function nodePoints(list) {
   });
   return {pts:pts, centres:Array.from(groups.values())};
 }
-var KINDS = {
-  dev:   { v: "--dev",   layer: "ly-dev",   label: "Prolog developed here",    short: "Prolog developed here" },
-  lp:    { v: "--lp",    layer: "ly-lp",    label: "LP system developed here", short: "LP system developed here" },
-  teach: { v: "--teach", layer: "ly-teach", label: "Prolog taught here",       short: "taught here" }
+var SITE_LABELS = {
+  dev: "Prolog developed here",
+  lp: "LP system developed here"
 };
 function tooltip(d) {
-  return '<div class="gt"><b>' + esc(d.name) + "</b><small>" + esc(d.place) + " · " + KINDS[d.kind].short + "</small></div>";
+  return '<div class="gt"><b>' + esc(d.name) + "</b><small>" + esc(d.place) + " · " + SITE_LABELS[d.kind] + "</small></div>";
 }
 function marker(d) {
   var el = document.createElement("div");
@@ -1496,11 +1437,11 @@ function marker(d) {
   }
   el.tabIndex = 0;
   el.setAttribute("role", "button");
-  el.setAttribute("aria-label", d.name + " · " + d.place + " · " + KINDS[d.kind].short);
+  el.setAttribute("aria-label", d.name + " · " + d.place + " · " + SITE_LABELS[d.kind]);
   el.addEventListener("keydown", function (e) {
     if (e.key === "Enter" || e.key === " ") { e.preventDefault(); el.click(); }
   });
-  el.style.setProperty("--c", css(KINDS[d.kind].v));
+  el.style.setProperty("--c", css("--dev"));
   el.innerHTML = "<i></i>" + tooltip(d);
   el.addEventListener("click", function (e) {
     e.stopPropagation();
@@ -1573,12 +1514,6 @@ function fitAll() {
   var c = sideView(a, b);
   flyTo(c.lat, c.lng, Math.max(0.6, Math.min(3.1, best / 40)));
 }
-function setDemo(on) {
-  demoOn = on; $("demo").checked = on;
-  if (selectedKey) showInfo(null);
-  recompute(); rebuildCapList(); rebuildPlaces(); render();
-  if (on) fitAll();
-}
 // Group pins have a zero-size anchor at the actual location. Shift only the
 // label when nearby locations project onto the same part of the screen.
 var pinLayoutPending = false;
@@ -1616,7 +1551,6 @@ function shareView() {
   var params = new URLSearchParams();
   Object.keys(FILTERS).forEach(function (k) { if (FILTERS[k]) params.set(k, FILTERS[k]); });
   if (selectedKey.startsWith("node:")) params.set("node", selectedKey.slice(5));
-  if (demoOn) params.set("demo", "1");
   var view = params.toString();
   if (view === lastView) return;
   lastView = view;
@@ -1632,29 +1566,25 @@ function restoreView() {
   var profile = params.get("profileMin");
   if (["isobase","isotope","actor"].includes(profile)) setProfileUI(FILTERS.profileMin = profile);
   FILTERS.capability = $("cap").value = params.get("capability") || "";
-  if (params.get("demo") === "1" || location.hash === "#demo") setDemo(true);
   return params.get("node");
 }
 function updateGlobe() {
   shareView();
   if (LOCAL) { updateNetwork(); return; }
-  var rows = shown(), simulated = rows.filter(function (r) { return r.demo; }).length;
-  $("n-nodes").textContent = (unknownMatches() ? "?" : rows.length - simulated) + (simulated ? " + " + simulated + " simulated" : "");
+  var rows = shown();
+  $("n-nodes").textContent = unknownMatches() ? "?" : rows.length;
   $("fit-nodes").disabled = !rows.length || !globe;
   var linkControl = $("ly-links").closest("label");
-  linkControl.hidden = !linksAvailable && !demoOn;
-  $("n-links").textContent = demoOn ? (linksAvailable ? links().length : "demo") :
-    (unknownMatches() ? "?" : links().length);
+  linkControl.hidden = !linksAvailable;
+  $("n-links").textContent = unknownMatches() ? "?" : links().length;
   linkControl.title = linkSummary();
-  var layers = ["ly-nodes", "ly-dev", "ly-lp", "ly-teach", "ly-links"];
-  var keys = document.querySelectorAll(".globe-key span");
-  keys.forEach(function (el, i) { el.hidden = !$(layers[i]).checked || (i === 4 && !links().length); });
-  $("history-toggle").classList.toggle("active", Object.values(KINDS).some(function (kind) { return $(kind.layer).checked; }));
+  $("key-nodes").hidden = !$("ly-nodes").checked;
+  $("key-dev").hidden = !$("ly-dev").checked;
+  $("key-links").hidden = !$("ly-links").checked || !links().length;
   if (!globe) return;
   var list = $("ly-nodes").checked ? rows : [];
   var np = nodePoints(list);
-  var sites = SITES.filter(function (s) { return $(KINDS[s.kind].layer).checked; })
-    .map(function (s) { return Object.assign({ type: "site" }, s); });
+  var sites = $("ly-dev").checked ? SITES.map(function (s) { return Object.assign({ type: "site" }, s); }) : [];
   var lk = $("ly-links").checked ? links() : [];
 
   var key = np.pts.map(function (p) { return p.key + p.r.status + p.lat.toFixed(4) + "," + p.lng.toFixed(4); }).join("|") + "#" + sites.map(function (s) { return s.key; }).join("") + "#" + lk.map(function (l) { return l.key; }).join("") + "#" + selectedKey;
@@ -1873,8 +1803,7 @@ function showInfo(d, restoringInfo) {
       '<div class="meta">' + esc(LINK_KIND[l.kind] || l.kind) + " · " + km.toLocaleString("en") + " km great-circle</div>" +
       "<p>" + esc(l.from.id.toUpperCase()) + " (" + esc(l.from.implementation) + ") is running against " + esc(l.to.id.toUpperCase()) + " (" + esc(l.to.implementation) + ")." +
       (l.kind === "call" ? "" : " Violet dashes are messages to " + esc(l.to.id.toUpperCase()) + "; green dashes are replies.") + "</p>" +
-      '<div class="row"><button type="button" class="btn" data-card="' + esc(l.from.id) + '">' + esc(l.from.id.toUpperCase()) + '</button><button type="button" class="btn" data-card="' + esc(l.to.id) + '">' + esc(l.to.id.toUpperCase()) + "</button>" +
-      (l.from.demo || l.to.demo ? '<span style="margin-left:auto">' + tag("demo", "var(--muted)") + "</span>" : "") + "</div>";
+      '<div class="row"><button type="button" class="btn" data-card="' + esc(l.from.id) + '">' + esc(l.from.id.toUpperCase()) + '</button><button type="button" class="btn" data-card="' + esc(l.to.id) + '">' + esc(l.to.id.toUpperCase()) + "</button>" + "</div>";
   } else if (d.type === "node" && d.r.browser) {
     box.innerHTML = '<button type="button" class="x" aria-label="Close">✕</button><h4>' + esc(d.r.home ? "The browser node" : "A browser page") + "</h4>" +
       '<div class="place">' + esc(d.r.url) + "</div><p>" + esc(d.r.description) + "</p>" +
@@ -1896,7 +1825,7 @@ function showInfo(d, restoringInfo) {
   } else {
     box.innerHTML = '<button type="button" class="x" aria-label="Close">✕</button><h4>' + esc(d.name) + "</h4>" +
       '<div class="place">' + esc(d.place) + "</div><p>" + esc(d.note) + "</p>" +
-      '<div class="row">' + tag(KINDS[d.kind].label, "var(" + KINDS[d.kind].v + ")") +
+      '<div class="row">' + tag(SITE_LABELS[d.kind], "var(--dev)") +
       '<a class="btn" style="margin-left:auto" href="' + esc(d.url) + '" target="_blank" rel="noopener">Website ↗</a></div>';
   }
   box.setAttribute("aria-label", box.querySelector("h4").textContent);
@@ -2003,7 +1932,7 @@ function netRows() {
   var list = shown().slice();
   if (!adminOn()) return list;
   LAUNCHED.forEach(function (n) {
-    if (n.hub_id && ALL.some(function (r) { return r.id === n.hub_id; })) return;
+    if (n.hub_id && RAW.some(function (r) { return r.id === n.hub_id; })) return;
     list.push({ id: n.name, url: n.url, status: n.state === "exited" || n.state === "failed" ? "down" : "unknown", profile: n.profile,
       description: n.description || "", implementation: "", version: "", _ln: n });
   });
@@ -2035,7 +1964,7 @@ function initNetwork() {
     selected: function () { return selectedKey; },
     onSelect: function (d) { if (!d) { showInfo(null); return; } showInfo(d); flashCard(d.r.id); if (document.activeElement.closest(".net-node")) focusInfo(); },
     trafficOn: trafficOn, listen: trafficOn(),
-    emptyText: function () { return unknownMatches() ? "Matches unknown" : ALL.length ? "No nodes match this filter." : registerMessage(); }
+    emptyText: function () { return unknownMatches() ? "Matches unknown" : RAW.length ? "No nodes match this filter." : registerMessage(); }
   });
   NET.start();
 }
@@ -2296,7 +2225,7 @@ function launchNode(e) {
 
 // ---------------------------------------------------------------- places search
 function rebuildPlaces() {
-  var opts = ALL.map(function (r) { return "Node " + r.id.toUpperCase() + " — " + locOf(r.id).place; })
+  var opts = RAW.map(function (r) { return "Node " + r.id.toUpperCase() + " — " + locOf(r.id).place; })
     .concat(SITES.map(function (s) { return s.name + " — " + s.place; }));
   $("places").innerHTML = opts.map(function (o) { return '<option value="' + esc(o) + '">'; }).join("");
 }
@@ -2313,7 +2242,7 @@ function findPlace(v) {
   if (!v) return;
   if (selectedKey) showInfo(null);
   var id = v.replace(/^node\s+/, "").split(" — ")[0];
-  var node = ALL.find(function (r) { return r.id.toLowerCase() === id; });
+  var node = RAW.find(function (r) { return r.id.toLowerCase() === id; });
   var points = nodePoints(shown());
   if (node) {
     var point = points.pts.find(function (p) { return p.r.id === node.id; });
@@ -2336,14 +2265,9 @@ function findPlace(v) {
     return;
   }
   var d = Object.assign({type:"site"}, exact || sites[0]);
-  $(KINDS[d.kind].layer).checked = true;
-  setHistoryOpen(true);
+  $("ly-dev").checked = true;
   showInfo(d);
   flyTo(d.lat, d.lng, 0.8);
-}
-function setHistoryOpen(open) {
-  $("history-layers").hidden = !open;
-  $("history-toggle").setAttribute("aria-expanded", String(open));
 }
 function resetGlobe() {
   $("find").value = "";
@@ -2497,7 +2421,7 @@ $("cards").addEventListener("click", function (e) {
     if (card) b = card.querySelector("[data-locate]");
   }
   if (!b) return;
-  var id = b.getAttribute("data-locate"), r = ALL.filter(function (x) { return x.id === id; })[0]; if (!r) return;
+  var id = b.getAttribute("data-locate"), r = RAW.filter(function (x) { return x.id === id; })[0]; if (!r) return;
   if (LOCAL) {
     var p = netPoint(id); if (p) { showInfo(p); if (e.detail === 0) focusInfo(); }
     if (innerWidth <= 900) $("stage").scrollIntoView({ behavior: "smooth", block: "center" });
@@ -2551,12 +2475,8 @@ $("retry-details").addEventListener("click", function () {
   this.textContent = "Retrying…";
   tick();
 });
-$("demo").addEventListener("change", function (e) { setDemo(e.target.checked); });
-["ly-nodes", "ly-dev", "ly-lp", "ly-teach", "ly-links"].forEach(function (id) { $(id).addEventListener("change", function () { if (selectedKey) showInfo(null); updateGlobe(); }); });
-$("n-dev").textContent = SITES.filter(function (s) { return s.kind === "dev"; }).length;
-$("n-lp").textContent = SITES.filter(function (s) { return s.kind === "lp"; }).length;
-$("n-teach").textContent = SITES.filter(function (s) { return s.kind === "teach"; }).length;
-$("history-toggle").addEventListener("click", function () { setHistoryOpen($("history-layers").hidden); });
+["ly-nodes", "ly-links", "ly-dev"].forEach(function (id) { $(id).addEventListener("change", function () { if (selectedKey) showInfo(null); updateGlobe(); }); });
+$("n-dev").textContent = SITES.length;
 $("find").addEventListener("input", function (e) {
   $("find-message").textContent = "";
   if (Array.from($("places").options).some(function (o) { return o.value === e.target.value; })) findPlace(e.target.value);
@@ -2564,9 +2484,7 @@ $("find").addEventListener("input", function (e) {
 document.addEventListener("keydown", function (e) {
   if ($("cap-picker").open || e.key !== "Escape" || e.defaultPrevented) return;
   if (e.target === $("find")) { $("find-message").textContent = ""; $("find").value = ""; }
-  if (selectedKey) {
-    closeInfo();
-  } else if (!$("history-layers").hidden) { setHistoryOpen(false); $("history-toggle").focus(); }
+  if (selectedKey) closeInfo();
 });
 $("find").addEventListener("keydown", function (e) {
   if (e.key === "Enter") { e.preventDefault(); findPlace(e.target.value); if (selectedKey) focusInfo(); }

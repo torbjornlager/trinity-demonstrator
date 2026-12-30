@@ -13,10 +13,11 @@ const context = vm.createContext({});
 vm.runInContext(html.slice(start, end), context);
 
 assert.equal(context.buildGoal({}), 'node_id(Id)');
-assert.equal(context.buildGoal({profileMin:'actor', auth:'open'}),
-  "node_profile_at_least(Id, 'actor'),\n   node_auth(Id, 'open')");
+assert.equal(context.buildGoal({profileMin:'actor', auth:'open', tier:'curated', capability:'myService_2'}),
+  "node_profile_at_least(Id, actor),\n   node_auth(Id, open),\n   node_tier(Id, curated),\n   node_service(Id, myService_2)");
+assert.equal(context.buildGoal({capability:'human/1'}), "node_provides(Id, 'human/1')");
 
-for (const capability of ['counter', 'Counter', 'my-service', "owner's-service",
+for (const capability of ['counter', 'myService_2', 'Counter', '_name', '42', 'two words', 'my-service', "owner's-service",
                           'path\\service', 'human/1', "owner's/2", 'line\nbreak', 'räksmörgås😀']) {
   const goal = context.buildGoal({capability});
   assert.ok(goal.startsWith(capability.includes('/') ? 'node_provides(' : 'node_service('));
@@ -46,7 +47,7 @@ async function checkCards(unavailable = false, offline = false) {
   // The page's globe and map are stubbed: only the register's data flow is under test.
   const page = vm.createContext({AbortController, setTimeout, clearTimeout, URLSearchParams, HUB: '', location: {origin:'https://hub.example'},
     locOf: () => ({lat: 0, lng: 0, place: 'Somewhere'}),
-    rebuildPlaces() {}, updateGlobe() {}, setDemo(on) { page.demoOn = on; },
+    rebuildPlaces() {}, updateGlobe() {},
     document: {getElementById(id) {
       if (!elements.has(id)) elements.set(id, {innerHTML:'', textContent:'', className:''});
       return elements.get(id);
@@ -87,24 +88,21 @@ async function checkCards(unavailable = false, offline = false) {
   await page.tick();
   if (offline) {
     assert.equal(page.MODE, 'snapshot');
-    assert.equal(page.demoOn, false);
-    assert.equal(page.ALL.length, page.SNAPSHOT.length);
+    assert.equal(page.RAW.length, page.SNAPSHOT.length);
     assert.match(el('status').textContent, /last known/);
-    page.demoOn = true;
-    page.recompute();
-    page.render();
+    assert.doesNotMatch(el('cards').innerHTML, /card-n[89]/);
+    assert.equal(page.links().length, 0);
     page.runOnHub();
-    assert.match(el('summary').innerHTML, /2 simulated/);
     assert.doesNotMatch(el('run-result').innerHTML, /n8|n9/);
-    page.demoOn = false;
     offline = false;
     await page.tick();
     assert.equal(page.MODE, 'live');
-    assert.equal(page.demoOn, false);
-    assert.equal(page.ALL.length, page.RAW.length);
-    page.demoOn = true;
-    await page.tick();
-    assert.match(el('status').textContent, /4 nodes shown, 3 up · 1 simulated/); // n9 is real here
+    assert.match(el('status').textContent, /4 nodes shown, 3 up/);
+    assert.equal(page.RAW.length, 4);
+    page.RAW.push({id:'n3', status:'up'}, {id:'n8', status:'up'});
+    assert.equal(page.links().length, 0, 'real nodes must not acquire simulated links');
+    page.HUB_LINKS = [{from:'n8', to:'n3', kind:'actor'}, {from:'n9', to:'n3', kind:'call'}];
+    assert.deepEqual(Array.from(page.links(), l => l.key), ['link:n8>n3', 'link:n9>n3']);
     return;
   }
   assert.ok(page.lastFetch, 'directory polling did not finish');
@@ -138,7 +136,7 @@ async function checkCards(unavailable = false, offline = false) {
     return;
   }
   assert.equal(alert, '');
-  const card = id => page.nodeCard(page.ALL.find(r => r.id === id));
+  const card = id => page.nodeCard(page.RAW.find(r => r.id === id));
   assert.match(card('n0'), /Show on globe/);
   assert.match(card('n0'), /Shared DB ↗/);
   assert.match(card('n0'), /Open Shell ↗/);
