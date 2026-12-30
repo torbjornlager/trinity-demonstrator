@@ -90,6 +90,8 @@ run :-
         set_setting(node_ip_policy:auto_ban_threshold, AutoBanThreshold),
         set_setting(node_ip_policy:auto_ban_window_seconds, AutoBanWindow),
         set_setting(node_ip_policy:auto_ban_seconds, AutoBanSeconds),
+        script_dir(BootDir), directory_file_path(BootDir, 'browser_activity.pl', ActivityFile),
+        use_module(ActivityFile, []),
         node(Port, Options),
         maybe_attach_discovery_hub(Port, Admit),
         install_drain_on_signal(Port),

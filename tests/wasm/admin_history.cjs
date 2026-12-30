@@ -52,7 +52,7 @@ async function main() {
     assert.equal(saved.skipped,1);
     assert(!JSON.stringify(saved).includes('private'));
     await page.goto(origin+'/admin#activity');
-    await page.getByText('No events retained on this node.').waitFor();
+    await page.locator('#activityRows').getByText('No events retained.', {exact:true}).waitFor();
     await page.click('#activityHistory');
     await page.locator('#activityTotals b').first().waitFor();
     const totals = () => page.locator('#activityTotals b').allTextContents();

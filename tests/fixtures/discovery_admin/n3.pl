@@ -2,6 +2,7 @@
 :- use_module(library(web_prolog)).
 :- use_module(library(settings)).
 :- use_module('/fixture/admin_owners.pl').
+:- use_module('/fixture/browser_activity.pl', []).
 :- initialization(main,main).
 main :-
     set_setting(http:public_scheme,https),

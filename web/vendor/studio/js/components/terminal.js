@@ -54,7 +54,16 @@
       ? root.URL.createObjectURL(new root.Blob([sharedDb], {type: 'text/plain'})) : null;
     var client = root.WPClient;
     var record = log || function() {};
-    var node;
+    var node, reported = false;
+    async function reportReady() {
+      if (reported || !host || !host.interactionLogging || !host.nodeBase ||
+          new URL(host.nodeBase).origin !== root.location.origin) return;
+      reported = true;
+      await root.fetch(host.endpoint('/browser-node-ready'), {
+        method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer',
+        mode: 'same-origin', headers: {'X-Trinity-Browser':'swi-wasm'}
+      });
+    }
     function traffic(message, direction) {
       record('transport', client.logFormat.formatJavaScriptObject(message || {}), mode === 'main' ? 'wasm-main' : 'wasm-worker', direction,
         {operation: message && (direction === 'request' ? message.command : message.type)});
@@ -114,7 +123,13 @@
       if (local) onEvent({type: 'actor_exit', pid: local[1]});
     });
     return {
-      open: function(source) { return node.open({source: source}); },
+      open: function(source) {
+        return node.open({source: source}).then(function(result) {
+          // Reporting is optional. It cannot delay startup or send program text.
+          reportReady().catch(function() {});
+          return result;
+        });
+      },
       query: function(goal) {
         command('toplevel_call', {goal: goal, options: node.toplevelCallOptionsText({limit: 1})});
         return node.query(goal, {limit: 1});

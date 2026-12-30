@@ -15,8 +15,11 @@ def app(env,start):
         data=data.replace(b'https://n0.elfenbenstornet.se',os.environ['FIXTURE_ORIGIN'].encode())
         start('200 OK',[('Content-Type','text/html; charset=utf-8')])
         return [data]
-    if path in ['/call','/discovery/sites']:
-        r=httpx.get('http://n0:3060'+path+'?'+env['QUERY_STRING'],headers={'If-None-Match':env.get('HTTP_IF_NONE_MATCH','')})
+    if path in ['/call','/discovery/sites','/browser-node-ready']:
+        if path=='/browser-node-ready':
+            r=httpx.post('http://n3:3053'+path,headers={'X-Trinity-Browser':env.get('HTTP_X_TRINITY_BROWSER','')})
+        else:
+            r=httpx.get('http://n0:3060'+path+'?'+env['QUERY_STRING'],headers={'If-None-Match':env.get('HTTP_IF_NONE_MATCH','')})
         headers=[('Content-Type','application/json')]
         if 'etag' in r.headers:
             headers.extend([('ETag',r.headers['etag']),('Cache-Control','no-cache')])

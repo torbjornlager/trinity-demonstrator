@@ -33,7 +33,7 @@ else
 fi
 mkdir "$lab/fixture"
 cp examples/services/{discovery_directory.pl,discovery_hub.pl,discovery_admin.pl,development-sites.json} \
-   Deployment/admin_owners.pl "$fixtures"/{n0,n3}.pl "$lab/fixture/"
+   Deployment/{admin_owners.pl,browser_activity.pl} "$fixtures"/{n0,n3}.pl "$lab/fixture/"
 start_node() {
   local name=$1 id
   local mount=(--tmpfs /var/tmp)
@@ -93,6 +93,8 @@ done
 kill -0 "$relay"
 curl --noproxy '*' -fsS --max-time 3 "$DISCOVERY_FIXTURE_ORIGIN/healthz"
 if [[ "$mode" == test ]]; then
+  # Check the first browser load before the embedded globe test starts Studio.
+  node tests/wasm/browser_load_activity.cjs
   node tests/wasm/discovery_admin.cjs
 else
   echo " Local preview at $DISCOVERY_FIXTURE_ORIGIN/nodes/n0/admin"
