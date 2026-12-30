@@ -41,6 +41,17 @@ class ExtractionTools(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             executor = native / 'prolog/web_prolog/statechart_exec.pl'
             original = executor.read_text()
+            if 'stop_invocations/1' in original:
+                cleanup = '    stop_invocations(State),\n'
+                delete = '    configuration_delete(State),\n'
+                self.assertIn(cleanup + delete, original)
+                for replacement in (delete, delete + cleanup, cleanup + cleanup + delete):
+                    with self.subTest(state_exit=replacement):
+                        executor.write_text(original.replace(cleanup + delete, replacement))
+                        result = tool('check_statechart_wasm_equivalence.py', *equiv)
+                        self.assertNotEqual(result.returncode, 0)
+                        self.assertIn('shared microstep algorithm: FAIL', result.stderr)
+                executor.write_text(original)
             if 'dedup_selected(' in original:
                 for before, after in [
                     ('( evaluate_condition(Condition)', '( evaluate_condition(Condition), evaluate_condition(Condition)'),

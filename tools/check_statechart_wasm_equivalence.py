@@ -11,11 +11,21 @@ from pinned_browser import check as browser_check
 from setup_swi import check, DEFAULT
 
 def native_execution(text):
-    """Project the native selected(T,Index) wrapper onto the shared t/3 form.
+    """Project native invocation cleanup and selected(T,Index) onto shared code.
 
     Keep the pinned browser checker intact. Match complete helper bodies so
     changed guard calls, priority or deduplication semantics still fail.
     """
+    # The browser checker excludes inline child cancellation on both hosts.
+    # Native SWI now delegates it to a helper shared with interpreter shutdown.
+    # Require the same position between onexit and configuration deletion.
+    if 'stop_invocations/1' in text:
+        cleanup = '    stop_invocations(State),\n'
+        sequence = ('    forall(statechart_actor:onexit(State, Content), execute_content(Content)),\n'
+                    + cleanup + '    configuration_delete(State),\n')
+        if text.count(sequence) != 1 or text.count(cleanup) != 1:
+            sys.exit('statechart WASM shared microstep algorithm: FAIL (native state exit)')
+        text = text.replace(cleanup, '', 1)
     text = text.replace("""    dedup_selected(EnabledTransitions0, [], EnabledTransitions1),
     remove_conflicting_transitions(EnabledTransitions1, Selected),
     maplist(trace_transition, Selected, EnabledTransitions).""", """    dedup(EnabledTransitions0, EnabledTransitions1),
