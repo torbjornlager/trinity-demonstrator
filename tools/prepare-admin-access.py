@@ -12,8 +12,9 @@ if a.init:
 credentials=json.loads(a.credentials.read_text())
 if any(not credentials.get(key) for key in ['owner_login','owner_email','client_id','client_secret']):raise SystemExit('Fill owner identity and dedicated GitHub app credentials in the private template first')
 nodes=a.nodes.split(',')
-if not nodes or set(nodes)-{'n1','n2','n3','n4'}:raise SystemExit('Only approved N1–N4 nodes may be selected')
-registry={n:{'upstream':'http://wp_'+n+':'+str({'n1':3051,'n2':3052,'n3':3053,'n4':3055}[n]),'studio':'https://'+n+'.elfenbenstornet.se/studio'} for n in nodes}
+targets={'n0':'n0:3060','n1':'wp_n1:3051','n2':'wp_n2:3052','n3':'wp_n3:3053','n4':'wp_n4:3055'}
+if not nodes or set(nodes)-targets.keys():raise SystemExit('Only approved N0–N4 nodes may be selected')
+registry={n:{'upstream':'http://'+targets[n],'studio':'https://'+n+'.elfenbenstornet.se'+('/discovery-hub' if n=='n0' else '/studio')} for n in nodes}
 login=credentials['owner_login'].lower();email=credentials['owner_email'];principal=credentials.get('owner_principal') or email
 config={'origin':'https://n7.elfenbenstornet.se','oauth_url':'http://admin_oauth:4180','nodes':registry,'owners':{login:{'email':email,'principal':principal,'nodes':nodes}}}
 keys=a.output/'service-secrets.private.json'

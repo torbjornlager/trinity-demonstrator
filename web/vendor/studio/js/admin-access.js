@@ -24,7 +24,7 @@
   if(document.readyState==='loading')await new Promise(function(resolve){document.addEventListener('DOMContentLoaded',resolve,{once:true});});
   if(lost)return;
   var actions=document.querySelector('.hero-actions'),bar=document.createElement('div');bar.className='admin-session';
-  activityNodes=session.nodes.map(node=>node.id);
+  activityNodes=session.nodes.map(node=>node.id).filter(id=>id!=='n0');
   var account=document.createElement('span');account.className='admin-account';account.textContent='Signed in as '+session.account;bar.appendChild(account);
   var selector=document.createElement('select');selector.setAttribute('aria-label','Admin node');
   session.nodes.forEach(function(node){var option=document.createElement('option');option.value=node.href;option.textContent=node.label;option.selected=node.id===config.node;selector.appendChild(option);});
@@ -57,7 +57,7 @@
   if(lost){var ended=new Error('Admin access ended');ended.status=401;throw ended;}
   return response;
  }
- function checkAccess(){if(!config || lost || checking || document.hidden)return;checking=true;request('/admin/posture',{cache:'no-store'}).catch(function(){}).finally(function(){checking=false;});}
+ function checkAccess(){if(!config || lost || checking || document.hidden)return;checking=true;request(config.node==='n0'?'/admin/register':'/admin/posture',{cache:'no-store'}).catch(function(){}).finally(function(){checking=false;});}
  if(config){root.addEventListener('focus',checkAccess);document.addEventListener('visibilitychange',checkAccess);root.addEventListener('pagehide',function(){csrf='';if(heartbeat)clearInterval(heartbeat);});root.addEventListener('pageshow',function(event){if(event.persisted)root.location.reload();});if(channel)channel.onmessage=function(event){if(event.data==='logout')closed();};}
  root.TrinityAdminAccess={activityNodes:async()=>{await ready;return activityNodes.slice();},request:request,locked:function(){return lost;},endpoint:endpoint};
 })(window);

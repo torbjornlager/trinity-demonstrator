@@ -11,6 +11,7 @@
     seed_node/2,                  % ?Id, ?Url
     nominate/2,                   % +Url, -Answer
     nominate/3,                   % +Url, +Options, -Answer
+    register_admin/2,             % +Command, -Reply (owner only)
     deregister_node/1,            % +Id
     probe_node/1,                 % +Id
     node_exited/1,                % +Id
@@ -79,6 +80,7 @@ probe at once (probe_node/1), and report that a node's process exited
 :- use_module(library(apply)).
 :- use_module(library(lists)).
 :- use_module(library(uri)).
+:- use_module(library(uuid), [uuid/1]).
 :- use_module(library(socket)).
 :- use_module(library(http/http_dispatch)).
 :- use_module(library(http/http_json)).
@@ -414,6 +416,15 @@ registry_actor(StateIn, Deadline0) :-
             ),
             registry_actor(State2, Deadline) ;
 
+        manage(Token, Command, Reply) ->
+            (   get_dict(token, State0, Expected), Token == Expected
+            ->  manage_register(Command, State0, State1, Answer),
+                ( State1 == State0 -> State2 = State1 ; publish_replica(State1, State2) ),
+                reply(Reply, Answer)
+            ;   State2 = State0
+            ),
+            registry_actor(State2, Deadline) ;
+
         deregister(Token, Id, Reply) ->
             (   get_dict(token, State0, Expected), Token == Expected
             ->  remove_registered(Id, State0, State1, Answer),
@@ -725,7 +736,8 @@ publish_replica(State0, State) :-
 
 published_record(Node, Record) :-
     ( del_dict(probe_url, Node, _, R1) -> true ; R1 = Node ),
-    ( del_dict(seed_location, R1, _, Record) -> true ; Record = R1 ).
+    ( del_dict(seed_location, R1, _, R2) -> true ; R2 = R1 ),
+    ( del_dict(registration_id, R2, _, Record) -> true ; Record = R2 ).
 
 
                 /*******************************
@@ -928,7 +940,9 @@ answers_call(Url) :-
 registered_node(Url, Info, LatencyMs, Node) :-
     now(Now),
     url_default_id(Url, Id),
+    uuid(Registration),
     Node0 = node{
+        registration_id: Registration,
         id: Id,
         tier: registered,
         url: Url,
@@ -1113,6 +1127,43 @@ unblock_host(Host0) :-
 
 blocked_host(Host) :-
     blocked_host_fact(Host).
+
+%!  register_admin(+Command, -Answer) is det.
+%
+%   Keep the comparison and action in the same custodian turn. A new
+%   registration at the same address may reuse the old directory id.
+register_admin(Command, Answer) :-
+    (   Command == rows
+    ->  registry_request(manage, rows, Answer)
+    ;   Command = action(Action, Id, Registration),
+        atom(Action), memberchk(Action, [probe, deregister]),
+        atom(Id), atom(Registration)
+    ->  registry_request(manage, Command, Answer)
+    ;   Answer = refused(action)
+    ).
+
+manage_register(rows, State, State, rows(Rows)) :- !,
+    maplist(admin_row(State.module), State.nodes, Rows).
+manage_register(action(Action, Id, Registration), State0, State, Reply) :-
+    (   member(N, State0.nodes), N.id == Id,
+        registration_id(N, Registration)
+    ->  ( Action == probe
+        -> probe_listed(Id, State0, Reply), State = State0
+        ;  Action == deregister
+        -> remove_registered(Id, State0, State, Reply)
+        ;  State = State0, Reply = refused(action) )
+    ;   State = State0, Reply = stale
+    ).
+
+registration_id(N, Key) :-
+    ( get_dict(registration_id, N, Value) -> Key = Value ; Key = curated ).
+
+admin_row(Module, N, Row) :-
+    node_tier(N, Tier),
+    registration_id(N, Key),
+    Module:record_with_status(N, StatusRecord),
+    Row = json{id:N.id, url:N.url, tier:Tier, status:StatusRecord.status,
+               lastSeen:N.last_seen, registration:Key}.
 
 %!  deregister_node(+Id) is det.
 %

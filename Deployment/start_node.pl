@@ -149,6 +149,10 @@ maybe_attach_discovery_hub(Port, Admit) :-
         ;   format("  discovery seed: built-in default~n", [])
         ),
         discovery_hub:attach_discovery_hub(Port),
+        ( getenv('WP_DISCOVERY_SITES_FILE', Sites), Sites \== '', Admit == 'public'
+        -> example_service_file('discovery_admin.pl', AdminFile),
+           use_module(AdminFile, []), discovery_admin:attach(Port, Sites)
+        ; true ),
         format("Discovery hub registry attached on port ~w.~n", [Port])
     ;   true
     ).

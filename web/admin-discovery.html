@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Discovery Hub · Trinity Admin</title>
+  <link rel="stylesheet" href="/vendor/studio/css/studio-fonts.css">
+  <link rel="stylesheet" href="/vendor/studio/css/studio-theme.css">
+  <link rel="stylesheet" href="/vendor/studio/css/admin-shell.css">
+  <link rel="stylesheet" href="/vendor/studio/css/admin-discovery.css">
+  <script src="/vendor/wp-client/preferences.js"></script>
+  <script src="/vendor/studio/js/admin-access.js"></script>
+  <script defer src="/vendor/studio/js/admin-discovery.js"></script>
+</head>
+<body class="studio-admin">
+  <div class="page">
+    <header class="hero">
+      <div class="admin-brand">
+        <a href="https://trinity.elfenbenstornet.se/" aria-label="Trinity home"><img class="brand-mark" src="/img/spider-agent.png" alt=""></a>
+        <div><h1>Trinity <span>Admin</span></h1><div class="hero-meta">Discovery Hub</div></div>
+      </div>
+      <div class="hero-actions">
+        <div class="admin-tools"><a id="openHub" target="_blank" rel="noopener noreferrer" class="button">Open Discovery Hub ↗</a></div>
+        <div id="adminTheme" class="mode-switch" role="group" aria-label="Colour mode"><button type="button" class="ui-button icon-only" data-theme="system" aria-label="System mode" aria-pressed="true" title="Use system colour mode"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v12H3z M12 16v4 M8 20h8"></path></svg><span class="ui-button-label">System mode</span></button><button type="button" class="ui-button icon-only" data-theme="light" aria-label="Light mode" aria-pressed="false" title="Light mode"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 12a4 4 0 1 1-8 0a4 4 0 1 1 8 0 M12 2v2 M12 20v2 M2 12h2 M20 12h2 M5 5l1.5 1.5 M17.5 17.5L19 19 M5 19l1.5-1.5 M17.5 6.5L19 5"></path></svg><span class="ui-button-label">Light mode</span></button><button type="button" class="ui-button icon-only" data-theme="dark" aria-label="Dark mode" aria-pressed="false" title="Dark mode"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"></path></svg><span class="ui-button-label">Dark mode</span></button></div>
+      </div>
+    </header>
+    <nav class="section-nav" role="tablist" aria-label="Discovery administration">
+      <button role="tab" class="tab-link" id="tab-register" aria-selected="true" aria-controls="register">Register</button>
+      <button role="tab" class="tab-link" id="tab-sites" aria-selected="false" aria-controls="sites" tabindex="-1">Development sites</button>
+    </nav>
+    <div role="status" id="notice"></div>
+    <main>
+      <section id="register" role="tabpanel" aria-labelledby="tab-register">
+        <div class="toolbar"><h2>Registered and curated nodes <span id="nodeCount"></span></h2>
+          <button class="button" id="refreshNodes">Refresh</button></div>
+        <p>Probe a node to request a new status check. Curated nodes are managed in the hub’s seed file.</p>
+        <div id="nodes" class="list"></div>
+      </section>
+      <section id="sites" role="tabpanel" aria-labelledby="tab-sites" hidden>
+        <div class="toolbar"><h2>Development sites <span id="siteCount"></span></h2>
+          <input type="search" id="filter" placeholder="Find a system or place" aria-label="Find a system or place">
+          <button class="button" id="refreshSites">Refresh</button>
+          <button class="button accent" id="addSite" disabled>Add site</button></div>
+        <p>Published changes appear on the Discovery Hub globe at its next refresh.</p>
+        <div id="catalog" class="list"></div>
+      </section>
+    </main>
+    <dialog id="editor" aria-labelledby="editorTitle">
+      <form id="siteForm">
+        <h2 id="editorTitle">Edit development site</h2>
+        <label>System name<input name="name" required maxlength="120" autofocus></label>
+        <label>System type<select name="kind"><option value="dev">Prolog</option><option value="lp">Other LP system</option></select></label>
+        <label>Place<input name="place" required maxlength="180" placeholder="City, country"></label>
+        <div class="coords">
+          <label>Latitude<input name="lat" type="number" step="any" min="-90" max="90" required></label>
+          <label>Longitude<input name="lng" type="number" step="any" min="-180" max="180" required></label>
+        </div>
+        <label>Website<input name="url" type="url" required maxlength="1024" placeholder="https://…"></label>
+        <label>Description<textarea name="note" rows="3" maxlength="1000"></textarea></label>
+        <div id="formError" role="alert"></div>
+        <div class="actions"><button type="button" class="button" id="cancel">Cancel</button>
+          <button class="button accent" type="submit">Save and publish</button></div>
+      </form>
+    </dialog>
+  </div>
+</body>
+</html>

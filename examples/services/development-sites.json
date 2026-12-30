@@ -1,0 +1,255 @@
+{
+  "revision": 1,
+  "sites": [
+    {
+      "id": "s0",
+      "kind": "dev",
+      "name": "SWI-Prolog",
+      "place": "Amsterdam, Netherlands",
+      "lat": 52.3676,
+      "lng": 4.9041,
+      "note": "SWI-Prolog Solutions b.v.; the most widely used open-source Prolog.",
+      "url": "https://www.swi-prolog.org"
+    },
+    {
+      "id": "s1",
+      "kind": "dev",
+      "name": "SICStus Prolog",
+      "place": "RISE, Kista, Sweden",
+      "lat": 59.4045,
+      "lng": 17.9497,
+      "note": "Commercial ISO Prolog from RISE Research Institutes of Sweden.",
+      "url": "https://sicstus.sics.se"
+    },
+    {
+      "id": "s2",
+      "kind": "dev",
+      "name": "Ciao Prolog",
+      "place": "IMDEA Software Institute, Madrid, Spain",
+      "lat": 40.4052,
+      "lng": -3.8394,
+      "note": "Multi-paradigm Prolog with assertions and static analysis.",
+      "url": "https://ciao-lang.org"
+    },
+    {
+      "id": "s3",
+      "kind": "dev",
+      "name": "XSB",
+      "place": "Stony Brook University, NY, USA",
+      "lat": 40.9124,
+      "lng": -73.1234,
+      "note": "Prolog with tabling and well-founded negation.",
+      "url": "https://xsb.sourceforge.net"
+    },
+    {
+      "id": "s4",
+      "kind": "dev",
+      "name": "GNU Prolog",
+      "place": "Université Paris 1 Panthéon-Sorbonne, France",
+      "lat": 48.8467,
+      "lng": 2.3443,
+      "note": "ISO Prolog compiler with finite-domain constraints.",
+      "url": "http://www.gprolog.org"
+    },
+    {
+      "id": "s5",
+      "kind": "dev",
+      "name": "ECLiPSe CLP",
+      "place": "London, UK",
+      "lat": 51.5155,
+      "lng": -0.0922,
+      "note": "Constraint logic programming system.",
+      "url": "https://eclipseclp.org"
+    },
+    {
+      "id": "s6",
+      "kind": "dev",
+      "name": "YAP Prolog",
+      "place": "University of Porto, Portugal",
+      "lat": 41.178,
+      "lng": -8.598,
+      "note": "High-performance Prolog from Porto.",
+      "url": "https://github.com/vscosta/yap"
+    },
+    {
+      "id": "s7",
+      "kind": "lp",
+      "name": "Picat",
+      "place": "Brooklyn College, CUNY, USA",
+      "lat": 40.6311,
+      "lng": -73.9527,
+      "note": "Logic-based language descended from B-Prolog.",
+      "url": "http://picat-lang.org"
+    },
+    {
+      "id": "s8",
+      "kind": "dev",
+      "name": "Scryer Prolog",
+      "place": "Vienna, Austria",
+      "lat": 48.2082,
+      "lng": 16.3738,
+      "note": "ISO Prolog in Rust; the community meets yearly in Vienna.",
+      "url": "https://www.scryer.pl"
+    },
+    {
+      "id": "s9",
+      "kind": "dev",
+      "name": "Tau Prolog",
+      "place": "University of Castilla-La Mancha, Albacete, Spain",
+      "lat": 38.9786,
+      "lng": -1.8556,
+      "note": "ISO Prolog interpreter written in JavaScript.",
+      "url": "http://tau-prolog.org"
+    },
+    {
+      "id": "s10",
+      "kind": "dev",
+      "name": "tuProlog / 2P-Kt",
+      "place": "University of Bologna, Cesena, Italy",
+      "lat": 44.1391,
+      "lng": 12.2431,
+      "note": "Lightweight Prolog for the JVM and JavaScript.",
+      "url": "https://github.com/tuProlog/2p-kt"
+    },
+    {
+      "id": "s11",
+      "kind": "lp",
+      "name": "ProbLog",
+      "place": "KU Leuven, Belgium",
+      "lat": 50.8638,
+      "lng": 4.6786,
+      "note": "Probabilistic logic programming.",
+      "url": "https://dtai.cs.kuleuven.be/problog/"
+    },
+    {
+      "id": "s12",
+      "kind": "lp",
+      "name": "s(CASP)",
+      "place": "University of Texas at Dallas, USA",
+      "lat": 32.9858,
+      "lng": -96.7501,
+      "note": "Goal-directed answer set programming built on Prolog.",
+      "url": "https://github.com/SWI-Prolog/sCASP"
+    },
+    {
+      "id": "s13",
+      "kind": "lp",
+      "name": "ProB",
+      "place": "Heinrich Heine University Düsseldorf, Germany",
+      "lat": 51.1893,
+      "lng": 6.7943,
+      "note": "Formal-methods toolset written in Prolog.",
+      "url": "https://prob.hhu.de"
+    },
+    {
+      "id": "s14",
+      "kind": "dev",
+      "name": "Visual Prolog",
+      "place": "Prolog Development Center, Copenhagen, Denmark",
+      "lat": 55.6497,
+      "lng": 12.4194,
+      "note": "Strongly typed, object-oriented Prolog.",
+      "url": "https://www.visual-prolog.com"
+    },
+    {
+      "id": "s15",
+      "kind": "dev",
+      "name": "B-Prolog",
+      "place": "Kyushu Institute of Technology, Iizuka, Japan",
+      "lat": 33.6526,
+      "lng": 130.672,
+      "note": "Constraint logic programming system by Neng-Fa Zhou, begun at Kyutech (1994), later Afany Software and CUNY; Picat's predecessor.",
+      "url": "https://www.picat-lang.org/bprolog/"
+    },
+    {
+      "id": "s16",
+      "kind": "lp",
+      "name": "Mercury",
+      "place": "Melbourne, Australia",
+      "lat": -37.8136,
+      "lng": 144.9631,
+      "note": "Pure, statically typed logic/functional language from the University of Melbourne, now maintained by YesLogic and Opturion.",
+      "url": "https://mercurylang.org"
+    },
+    {
+      "id": "s17",
+      "kind": "lp",
+      "name": "Logtalk",
+      "place": "University of Beira Interior, Covilhã, Portugal",
+      "lat": 40.2777,
+      "lng": -7.5096,
+      "note": "Object-oriented logic programming language by Paulo Moura, running on many Prolog systems.",
+      "url": "https://logtalk.org"
+    },
+    {
+      "id": "s18",
+      "kind": "lp",
+      "name": "cplint",
+      "place": "University of Ferrara, Italy",
+      "lat": 44.8386,
+      "lng": 11.6209,
+      "note": "Probabilistic logic programming suite by Fabrizio Riguzzi.",
+      "url": "https://github.com/friguzzi/cplint"
+    },
+    {
+      "id": "s19",
+      "kind": "dev",
+      "name": "Strawberry Prolog",
+      "place": "Institute of Mathematics and Informatics, Sofia, Bulgaria",
+      "lat": 42.6744,
+      "lng": 23.3683,
+      "note": "Prolog for Windows by Dimiter Dobrev (Bulgarian Academy of Sciences and Sofia University).",
+      "url": "https://dobrev.com"
+    },
+    {
+      "id": "s20",
+      "kind": "dev",
+      "name": "Ichiban Prolog",
+      "place": "Tokyo, Japan",
+      "lat": 35.6812,
+      "lng": 139.7671,
+      "note": "Embeddable ISO Prolog interpreter for Go by Yutaka Ichibangase.",
+      "url": "https://github.com/ichiban/prolog"
+    },
+    {
+      "id": "s21",
+      "kind": "dev",
+      "name": "EyeProlog",
+      "place": "IDLab, Ghent University – imec, Belgium",
+      "lat": 51.0245,
+      "lng": 3.711,
+      "note": "ISO Prolog that writes a checkable proof with each answer, by Jos De Roo (KNoWS, IDLab); from the EYE reasoner family.",
+      "url": "https://github.com/eyereasoner/eyeprolog"
+    },
+    {
+      "id": "s22",
+      "kind": "dev",
+      "name": "Trealla Prolog",
+      "place": "Brisbane, Australia",
+      "lat": -27.52,
+      "lng": 152.98,
+      "note": "Compact ISO Prolog in C by Andrew Davison.",
+      "url": "https://github.com/trealla-prolog/trealla"
+    },
+    {
+      "id": "s23",
+      "kind": "lp",
+      "name": "LPS (Logic Production System)",
+      "place": "Imperial College London, UK",
+      "lat": 51.4994,
+      "lng": -0.1765,
+      "note": "Logic and production rules for reactive systems, by Robert Kowalski and Fariba Sadri.",
+      "url": "https://lps.doc.ic.ac.uk"
+    },
+    {
+      "id": "s24",
+      "kind": "dev",
+      "name": "Trinity / Web Prolog",
+      "place": "Skärhamn, Tjörn, Sweden",
+      "lat": 57.9938,
+      "lng": 11.5415,
+      "note": "Web Prolog: actor concurrency and federated nodes.",
+      "url": "https://trinity.elfenbenstornet.se"
+    }
+  ]
+}

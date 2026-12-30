@@ -55,12 +55,16 @@ const adminStyles = [
   'admin-principals.css', 'admin-tokens.css', 'admin-overview.css', 'admin-doctor.css'
 ];
 assert.deepEqual(cssFiles, [
-  ...listed, 'wp-studio.css', 'studio-theme.css', 'admin-access-ended.css', ...adminStyles
+  ...listed, 'wp-studio.css', 'studio-theme.css', 'admin-access-ended.css', 'admin-discovery.css', ...adminStyles
 ].sort(), 'only provenance copies and owned Studio/Admin styles');
 assert.ok(html.includes('href="/vendor/studio/css/studio-theme.css"'), 'Studio loads the shared palette');
 const admin = fs.readFileSync(path.join(root, 'web/admin.html'), 'utf8');
 for (const name of ['studio-theme.css', ...adminStyles]) {
   assert.ok(admin.includes('href="/vendor/studio/css/' + name + '"'), 'Admin loads ' + name);
+}
+const discoveryAdmin = fs.readFileSync(path.join(root, 'web/admin-discovery.html'), 'utf8');
+for (const name of ['studio-theme.css', 'admin-shell.css', 'admin-discovery.css']) {
+  assert.ok(discoveryAdmin.includes('href="/vendor/studio/css/' + name + '"'), 'Discovery Hub Admin loads ' + name);
 }
 assert.ok(html.indexOf('wp-studio.css') > Math.max(...listed.map(name => html.indexOf(name))),
   'wp-studio.css comes after the copies');

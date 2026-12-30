@@ -8,6 +8,7 @@ from django.http import JsonResponse,HttpResponse,FileResponse,HttpResponseRedir
 from django.middleware.csrf import get_token
 from .middleware import error
 AUDIT=logging.getLogger('admin.audit')
+HUB_ENDPOINTS={'register':{'GET','POST'},'sites':{'GET','POST'}}
 ENDPOINTS={'config':{'GET','POST'},'principals':{'GET','POST'},'runtime':{'GET'},'activity':{'GET'},'metrics':{'GET'},'doctor':{'GET'},'posture':{'GET'},'maintenance':{'GET','POST'},'reclaim':{'POST'},'tokens':{'GET','POST','DELETE'}}
 
 def csrf_failure(request,reason=''):return error('csrf_rejected_reload_required',403)
@@ -25,7 +26,7 @@ controls.addEventListener('click',function(e){var b=e.target.closest('[data-them
 adminPreferences.onSystemChange(apply);window.addEventListener('storage',apply);apply();"""
     studio=settings.CONFIG['nodes'][node]['studio'] if node in settings.CONFIG['nodes'] else 'https://trinity.elfenbenstornet.se/'
     logo=base64.b64encode((settings.UI_ROOT.parent/'img/spider-agent.png').read_bytes()).decode('ascii')
-    values={'NONCE':nonce,'STYLES':styles,'PREFERENCES':preferences,'APPEARANCE':appearance,'LOGO':logo,'MESSAGE':escape(message),'DESTINATION':escape(destination,quote=True),'STUDIO':escape(studio,quote=True),'STUDIO_LABEL':'Open Studio' if node in settings.CONFIG['nodes'] else 'Trinity home'}
+    values={'NONCE':nonce,'STYLES':styles,'PREFERENCES':preferences,'APPEARANCE':appearance,'LOGO':logo,'MESSAGE':escape(message),'DESTINATION':escape(destination,quote=True),'STUDIO':escape(studio,quote=True),'STUDIO_LABEL':('Open Discovery Hub' if node=='n0' else 'Open Studio') if node in settings.CONFIG['nodes'] else 'Trinity home'}
     template=(settings.UI_ROOT/'admin-access-ended.html').read_text()
     # One substitution pass keeps reflected text from becoming a template marker.
     html=re.sub(r'__(NONCE|STYLES|PREFERENCES|APPEARANCE|LOGO|MESSAGE|DESTINATION|STUDIO|STUDIO_LABEL)__',lambda match:values[match[1]],template)
@@ -79,7 +80,10 @@ def upstream(request,node,path):
     return JsonResponse(payload,safe=isinstance(payload,dict))
 
 def api(request,node,endpoint):
-    if endpoint=='version':methods={'GET'};path='/version'
+    if node=='n0':
+        methods=HUB_ENDPOINTS.get(endpoint,set())
+        path='/admin/'+endpoint
+    elif endpoint=='version':methods={'GET'};path='/version'
     else:methods=ENDPOINTS.get(endpoint,set());path='/admin/'+endpoint
     if request.method not in methods:return error('method_not_allowed',405)
     if request.method in ('POST','DELETE') and request.content_type!='application/json' and request.method=='POST':return error('json_required',415)
@@ -89,7 +93,7 @@ def api(request,node,endpoint):
         if list(request.GET)!=['source'] or request.GET.getlist('source')!=['history']:
             return error('query_not_allowed',400)
     elif request.GET:return error('query_not_allowed',400)
-    if request.method=='POST' and len(request.body)>1048576:return error('body_too_large',413)
+    if request.method=='POST' and len(request.body)>(16384 if node=='n0' else 1048576):return error('body_too_large',413)
     return upstream(request,node,path)
 
 def session(request):
@@ -126,7 +130,7 @@ def shell(request,node):
     nonce=secrets.token_urlsafe(24)
     config={'node':node,'apiBase':'/nodes/'+node,'session':'/session','logout':'/logout','signedOut':'/signed-out?node='+node,'studio':registry['studio']}
     bootstrap='<script nonce="'+nonce+'">window.TRINITY_ADMIN_ACCESS='+json.dumps(config,separators=(',',':')).replace('<','\\u003c')+';</script>'
-    html=(settings.UI_ROOT/'admin.html').read_text()
+    html=(settings.UI_ROOT/('admin-discovery.html' if node=='n0' else 'admin.html')).read_text()
     html=html.replace('href="/admin/tabler.min.css"','href="/assets/admin/tabler.min.css"')
     for prefix in ('src="/vendor/','href="/vendor/','src="/img/','href="/img/'):
         html=html.replace(prefix,prefix.split('="')[0]+'="/assets/admin/'+prefix.split('="/')[1])
