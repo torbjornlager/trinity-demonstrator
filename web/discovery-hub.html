@@ -1501,10 +1501,37 @@ function marker(d) {
   el.innerHTML = "<i></i>" + tooltip(d);
   el.addEventListener("click", function (e) {
     e.stopPropagation();
-    showInfo(d); flyTo(d.lat, d.lng, Math.min(globe.pointOfView().altitude, 0.9));
+    // WebKit can deliver a finger tap as a mouse click on the topmost dot.
+    var touch = e.pointerType === "touch" || matchMedia("(pointer: coarse)").matches;
+    selectSite(touch && e.detail ? nearestSite(e) || d : d);
     if (e.detail === 0) focusInfo();
   });
   return el;
+}
+function selectSite(site) {
+  showInfo(site);
+  flyTo(site.lat, site.lng, Math.min(globe.pointOfView().altitude, 0.9));
+}
+// A 32px touch target without invisible overlapping buttons. In a cluster
+// use the closest visible centre, regardless of the markers' stacking order.
+function nearestSite(event) {
+  var nearest, distance = 16;
+  $("globe").querySelectorAll(".mk.site").forEach(function (el) {
+    if (el.style.visibility !== "visible") return;
+    var rect = el.getBoundingClientRect();
+    var gap = Math.hypot(rect.left - event.clientX, rect.top - event.clientY);
+    if (gap < distance) { nearest = el.dataset.marker; distance = gap; }
+  });
+  var site = SITES.find(function (s) { return s.key === nearest; });
+  return site && Object.assign({type:"site"}, site);
+}
+// globe.gl also dispatches a scene click from pointerup on the next frame.
+// The HTML marker already handles its own click, even over a link or the globe.
+function globeClick(coords, event) {
+  if (event.target.closest(".mk")) return;
+  var site = event.pointerType === "touch" && $("ly-dev").checked && nearestSite(event);
+  if (site) selectSite(site);
+  else if (selectedKey) showInfo(null);
 }
 function angle(a, b) {
   var r = Math.PI / 180, x = Math.sin((b.lat - a.lat) * r / 2), y = Math.sin((b.lng - a.lng) * r / 2);
@@ -1910,7 +1937,7 @@ function initGlobe() {
         if (el.style.visibility !== next && el.classList.contains("group")) schedulePins();
         el.style.visibility = next;
       })
-      .onGlobeClick(function () { if (selectedKey) showInfo(null); })
+      .onGlobeClick(globeClick)
       .pathPoints("pts").pathPointLat(function (p) { return p[0]; }).pathPointLng(function (p) { return p[1]; }).pathPointAlt(function (p) { return p[2]; })
       .pathColor(function (d) {
         var c = hexRgb(css(d.dir === "req" ? "--link" : "--accent")), sel = d.key === selectedKey;
@@ -1925,7 +1952,9 @@ function initGlobe() {
       .pathDashAnimateTime(function (d) { return Math.round(1500 + d.deg * 60); })
       .pathTransitionDuration(0)
       .pathLabel(function (d) { return linkTip(d.link); })
-      .onPathClick(function (d) { showInfo({ type: "link", key: d.key, link: d.link }); })
+      .onPathClick(function (d, event) {
+        if (!event.target.closest(".mk")) showInfo({ type: "link", key: d.key, link: d.link });
+      })
       .onPathHover(function (d) { host.style.cursor = d ? "pointer" : "grab"; });
   } catch (e) {
     globe = null; host.innerHTML = '<div class="noglobe">This browser could not start WebGL, so the globe is unavailable.<br>' + esc(e.message) + "</div>"; return;
